@@ -1,23 +1,42 @@
-/* กะประจำสัปดาห์ของตำแหน่งที่ "ไม่ใช่พนักงานสาขา" (HR · Finance · IT Advance · Final Verifier)
+/* ตารางงาน Back Office — ตำแหน่งที่ "ไม่ใช่พนักงานสาขา" (HR · Finance · IT Advance · Final Verifier)
  *
  * กติกาที่เจ้าของร้านกำหนดไว้ (อย่าเปลี่ยนโดยไม่ถาม):
  *   - ตำแหน่งระดับบริษัทไม่สังกัดสาขา → ไม่เข้าตารางงานและไม่นับในกำลังคนที่ต้องการต่อกะของสาขา
+ *   - **สาขาไม่เห็นตารางและไม่ตั้งกะของ Back Office** → แท็บนี้เปิดให้เฉพาะคนที่ไม่สังกัดสาขา
  *   - เวลาทำงาน "กำหนดรายตำแหน่ง ไม่เหมือนกัน" → สร้างกะของตัวเองที่แท็บ Shifts เว้นช่อง "ใช้ที่สาขา" ว่าง
- *   - ลงเวลาเฉพาะตอนไปสาขา → ไม่ต้องมีกะทุกวัน เว้นวันที่ไม่เข้าสาขาไว้ได้
- *   - Final Verifier ไม่มีกะ ไม่มีตารางงาน → เว้นว่างทั้งแถว = ถูกต้องแล้ว ไม่ต้องใส่อะไร
+ *   - ลงเวลาเฉพาะตอนไปสาขา ไม่บังคับรัศมี (ดู js/clock.js) → ไม่ต้องมีกะทุกวัน เว้นวันที่ไม่เข้าสาขาได้
+ *   - Final Verifier ไม่มีกะ ไม่มีตารางงาน → เว้นว่างทั้งแถว = ถูกต้องแล้ว
  *
- * ปัญหาที่ไฟล์นี้แก้: `pPatterns()` กรองคนด้วย `e.branch === b` คนที่ไม่สังกัดสาขา (branch ว่าง)
- * จึงไม่โผล่ในหน้าไหนเลย ตั้งกะประจำสัปดาห์ให้ไม่ได้ → ต่อตาราง "ส่วนกลาง" ท้ายหน้าเดิม
- * ใช้ปุ่ม แปรงระบายกะ และการบันทึกชุดเดียวกับของเดิมทั้งหมด (`data-a="patCell:"` → `patTap` → `patSave`)
+ * ใครเห็นแท็บนี้: คนที่ไม่สังกัดสาขา (scope '*' → Owner · Admin · HR · Final Verifier)
+ *   ให้สิทธิ์คนอื่นเพิ่ม: ดันคีย์ PERM เข้า S.me.perms ที่ grant() — จุดเดียว
+ *   Owner ผ่าน can() เสมออยู่แล้ว ไม่ต้องให้สิทธิ์
  *
- * ต่อยอดด้วยการ wrap view เดิม ไม่แก้ `mod-schedule.js`
+ * ปัญหาที่แก้: `pPatterns()` กรองคนด้วย `e.branch === b` คนที่ไม่สังกัดสาขาจึงไม่โผล่ที่ไหนเลย
+ *   ตั้งกะประจำสัปดาห์ให้ไม่ได้ · แท็บนี้ใช้ปุ่ม แปรงระบายกะ และการบันทึกชุดเดียวกับของเดิม
+ *   (`data-a="patCell:"` → `patTap` → `patSave`)
+ *
+ * ต่อยอดของเดิมทั้งหมด ไม่แก้ `mod-schedule.js`
  */
 'use strict';
 (function () {
   if (typeof modBy !== 'function') return;
-  const m = modBy('sched'), sub = m && m.subs && m.subs.find(s => s.key === 'pattern');
-  if (!sub || sub.__central) return;
-  sub.__central = 1;
+  const m = modBy('sched');
+  if (!m || !m.subs || m.__bo) return;
+  m.__bo = 1;
+
+  const PERM = '__bosched';
+  /** ไม่สังกัดสาขา = เห็นแท็บนี้ · เพิ่มเงื่อนไขให้สิทธิ์คนอื่นได้ที่บรรทัดนี้จุดเดียว */
+  const maySee = () => typeof allBranch === 'function' && allBranch();
+  function grant() {
+    if (!S.me) return;
+    const has = (S.me.perms || []).indexOf(PERM) >= 0;
+    if (maySee() && !has) S.me.perms = (S.me.perms || []).concat(PERM);
+    else if (!maySee() && has) S.me.perms = (S.me.perms || []).filter(k => k !== PERM);
+  }
+  if (typeof renderNav === 'function') {
+    const r0 = renderNav;
+    window.renderNav = function () { grant(); return r0.apply(this, arguments); };
+  }
 
   /** พนักงานที่ไม่สังกัดสาขา — ตัดสินจากระดับ org. ชุดเดียวกับที่ใช้ทั้งระบบ (hr-position-perms.js) */
   function centralEmps() {
@@ -27,14 +46,19 @@
       .sort(typeof byRole === 'function' ? byRole : undefined);
   }
 
-  function table(emps) {
+  function pBackOffice() {
     const edit = typeof can === 'function' && can('schedule_edit');
-    let h = `<h3 class="h3">ส่วนกลาง — ไม่สังกัดสาขา ${emps.length} คน</h3>`;
-    h += '<p class="note">ตำแหน่งระดับบริษัทไม่เข้าตารางงานของสาขา และไม่ถูกนับในกำลังคนที่ต้องการต่อกะ '
-      + 'เวลาทำงานกำหนดรายตำแหน่ง สร้างกะของตัวเองที่แท็บ Shifts แล้วเว้นช่อง "ใช้ที่สาขา" ว่าง '
-      + 'ลงเวลาเฉพาะตอนไปสาขา จึงเว้นวันที่ไม่เข้าสาขาไว้ได้ '
+    const emps = centralEmps();
+    let h = '<p class="note">ตารางของตำแหน่งที่ไม่สังกัดสาขา — ไม่เข้าตารางงานของสาขา และไม่ถูกนับในกำลังคนที่ต้องการต่อกะ '
+      + 'พนักงานสาขาไม่เห็นหน้านี้ · เวลาทำงานกำหนดรายตำแหน่ง สร้างกะของตัวเองที่แท็บ Shifts แล้วเว้นช่อง "ใช้ที่สาขา" ว่าง '
+      + 'ลงเวลาเฉพาะตอนไปสาขา ไม่บังคับรัศมี จึงเว้นวันที่ไม่เข้าสาขาไว้ได้ '
       + 'ตำแหน่งที่ทำงานตามรอบเอกสาร เช่น Final Verifier เว้นว่างทั้งแถวไว้ได้เลย</p>';
-    h += `<div class="roster-wrap"><table class="roster pat"><thead><tr><th class="rname">ส่วนกลาง</th>${
+    if (!emps.length) return h + `<div class="group">${empty('ยังไม่มีพนักงานที่ไม่สังกัดสาขา')}</div>`;
+    const pendN = Object.keys(S.f.patPend || {}).length;
+    if (pendN) h += `<div class="group pad" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">`
+      + `<span class="main">แก้รูปแบบกะ ${pendN} คน ยังไม่ได้บันทึก</span>`
+      + `<button class="btn" data-a="patDiscard">ยกเลิก</button><button class="btn primary" data-a="patSave">บันทึก</button></div>`;
+    h += `<div class="roster-wrap"><table class="roster pat"><thead><tr><th class="rname">Back Office</th>${
       WEEK.map(w => `<th class="${w === 0 || w === 6 ? 'wkend' : ''}">${WD[w]}<small>${WD_FULL[w]}</small></th>`).join('')
     }<th>ต่อสัปดาห์</th></tr></thead><tbody>`;
     emps.forEach(e => {
@@ -54,13 +78,8 @@
     return h + '</tbody></table></div>';
   }
 
-  const view0 = sub.view;
-  sub.view = function () {
-    let h = view0.apply(this, arguments);
-    try {
-      const emps = centralEmps();
-      if (emps.length) h += table(emps);
-    } catch (_) { /* ถ้าโครงหน้าเปลี่ยน ให้แสดงของเดิมไว้ก่อน ไม่ทำหน้าพัง */ }
-    return h;
-  };
+  // แท็บของตัวเอง ต่อท้าย Shift Patterns — perm คุมการมองเห็น (allowedSubs ใน app.js ใช้ can())
+  const at = m.subs.findIndex(s => s.key === 'pattern');
+  m.subs.splice(at < 0 ? m.subs.length : at + 1, 0,
+    { key: 'backoffice', label: 'Back Office', perm: [PERM], view: pBackOffice });
 })();

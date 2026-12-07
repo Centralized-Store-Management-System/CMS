@@ -1,6 +1,6 @@
 {
  "note": "เมนูของเว็บหลังร้าน (index.html) สำหรับให้แอป Owner ใช้ · สร้างด้วย tools/mod-manifest.mjs · แก้ไฟล์ mod-*.js แล้วต้องสร้างใหม่",
- "generated_at": "2026-12-07T05:33:14.281Z",
+ "generated_at": "2026-12-07T10:48:04.004Z",
  "nav": [
   [
    "",
@@ -270,6 +270,13 @@
       "schedule_view",
       "schedule_edit",
       "time"
+     ]
+    },
+    {
+     "key": "backoffice",
+     "label": "Back Office",
+     "perm": [
+      "__bosched"
      ]
     },
     {
