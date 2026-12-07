@@ -200,7 +200,7 @@
     if (typeof logout === 'function') {
       const origLogout = logout;
       logout = function () {
-        if (dev() && S.me && ROLES[S.me.role]) return appLogout();
+        if (dev() && S.me) return appLogout();   // ผูกเครื่องแล้ว (ทุกระดับที่ตั้งรหัสได้) → กลับหน้าใส่รหัส · เดิมอ้าง ROLES ที่ถูกลบไปแล้ว (37ac878) → Sign out พัง
         return origLogout();
       };
     }
