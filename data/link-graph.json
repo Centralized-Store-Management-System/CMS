@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T10:30:26.262Z",
+ "generated_at": "2026-12-07T10:58:27.613Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 117,
+  "scripts": 118,
   "functions": 13,
   "tables": 64,
-  "edges": 334,
+  "edges": 336,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -330,6 +330,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/auth-web.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/bg-render.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/bg-render.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1792,7 +1800,7 @@
    "from": "clock.html",
    "to": "js/clock.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.6.0"
   },
   {
    "from": "clock.html",
@@ -1816,7 +1824,7 @@
    "from": "clock.html",
    "to": "js/clock-ux.js",
    "kind": "script",
-   "note": "v=4.9.0"
+   "note": "v=4.9.1"
   },
   {
    "from": "clock.html",
@@ -2174,15 +2182,21 @@
   },
   {
    "from": "index.html",
+   "to": "js/bg-render.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.3.0"
+   "note": "v=1.4.0"
   },
   {
    "from": "index.html",
    "to": "js/schedule-central.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -2194,7 +2208,7 @@
    "from": "index.html",
    "to": "js/positions-sync.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -2450,9 +2464,15 @@
   },
   {
    "from": "owner.html",
-   "to": "js/positions-sync.js",
+   "to": "js/bg-render.js",
    "kind": "script",
    "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/positions-sync.js",
+   "kind": "script",
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",

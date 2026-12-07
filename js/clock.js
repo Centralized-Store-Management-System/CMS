@@ -284,7 +284,10 @@ async function doClock(type, btn) {
       if (!pos) { msg('กำลังหาตำแหน่ง GPS…'); try { pos = await getPos(); } catch (ge) { throw new Error(geoErr(ge)); } }
       ({ latitude: lat, longitude: lng, accuracy: acc } = pos.coords);
       const n = nearest(lat, lng);
-      if (n.near && !n.hit) {
+      /* คนที่ไม่สังกัดสาขา (Back office: HR · Finance · IT Advance · Final Verifier) ไม่บังคับรัศมี
+         เจ้าของร้านกำหนดไว้: บังคับเฉพาะพนักงานสาขา · ยังบันทึกพิกัดไว้ตามเดิมทุกครั้ง */
+      const central = !String((C.my && C.my.homeBranch) || '').trim();
+      if (!central && n.near && !n.hit) {
         const ref = tb.hasGeo ? { b: tb, d: haversine(tb.lat, tb.lng, lat, lng) } : n.near;
         throw new Error(`อยู่นอกพื้นที่ร้าน ห่าง${ref.b.name} ${fmt(ref.d)} ม. (ลงเวลาได้ในรัศมี ${ref.b.radius} ม.)`);
       }

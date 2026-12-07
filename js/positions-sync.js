@@ -55,7 +55,7 @@
       setLoading(false);
       job = null;
       if (typeof App !== 'undefined' && App && typeof App.render === 'function') {
-        try { App.render(); } catch (e) { /* หน้ายังไม่พร้อมวาด */ }
+        try { (typeof bgRender === 'function' ? bgRender : App.render)(); } catch (e) { /* หน้ายังไม่พร้อมวาด */ }
       }
     });
     return job;
