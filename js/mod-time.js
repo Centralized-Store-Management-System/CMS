@@ -85,7 +85,7 @@ function pLeave() {
   const y = S.month.slice(0, 4), st = S.settings;
   const used = (eid, t) => sum(S.t.leaves.filter(l => l.empId === eid && l.type === t && l.status === 'อนุมัติ' && (l.dateFrom || '').startsWith(y)), 'days');
   const order = { รออนุมัติ: 0, อนุมัติ: 1, ไม่อนุมัติ: 2, ยกเลิก: 3 };
-  const list = S.t.leaves.filter(l => (l.dateFrom || '').startsWith(y) && inBr((empById(l.empId) || {}).branch)).sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4) || String(b.dateFrom).localeCompare(String(a.dateFrom)));
+  const list = S.t.leaves.filter(l => (l.dateFrom || '').startsWith(y) && (typeof empRowIn === 'function' ? empRowIn(l) : inBr((empById(l.empId) || {}).branch))).sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4) || String(b.dateFrom).localeCompare(String(a.dateFrom)));
   return `<div class="h2">การลาและขาดงาน ปี ${+y + 543}<span class="spacer"></span><button class="btn primary" data-a="newLeave">บันทึกการลา</button></div>
   <div class="group">${list.map(leaveRow).join('') || empty('ยังไม่มีการลาในปีนี้')}</div>
   <h3 class="h3">สิทธิ์ลาที่ใช้ไป</h3><div class="group">${activeEmps().map(e => `<div class="row static">${avatar(e)}<span class="main"><span class="t">${esc(shortName(e))}</span><span class="s">ป่วย ${fmtQ(used(e.id, 'ลาป่วย'))}/${st.sickPaidDays}, กิจ ${fmtQ(used(e.id, 'ลากิจ'))}/${st.personalPaidDays}, พักร้อน ${fmtQ(used(e.id, 'ลาพักร้อน'))}/${st.annualDays}, ขาดงาน ${fmtQ(used(e.id, 'ขาดงาน'))} วัน</span></span></div>`).join('') || empty('ยังไม่มีพนักงาน')}</div>
@@ -122,7 +122,7 @@ defMod({
   summary: () => {
     const T = today();
     const inNow = S.t.attendance.filter(a => a.date === T && a.inTime && !a.outTime && inBr(a.branch)).length;
-    const lv = S.t.leaves.filter(l => l.status === 'อนุมัติ' && l.dateFrom <= T && (l.dateTo || l.dateFrom) >= T && inBr((empById(l.empId) || {}).branch)).length;
+    const lv = S.t.leaves.filter(l => l.status === 'อนุมัติ' && l.dateFrom <= T && (l.dateTo || l.dateFrom) >= T && (typeof empRowIn === 'function' ? empRowIn(l) : inBr((empById(l.empId) || {}).branch))).length;
     return `ตอนนี้อยู่ในร้าน ${inNow} คน` + (lv ? `, ลาวันนี้ ${lv} คน` : '');
   },
   acts: {

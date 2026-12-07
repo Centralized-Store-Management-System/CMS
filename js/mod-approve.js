@@ -19,7 +19,7 @@ function missingDays() {
   return _miss;
 }
 function approvals() {
-  const T = can('approve_time'), empIn = r => inBr((empById(r.empId) || {}).branch);
+  const T = can('approve_time'), empIn = r => typeof empRowIn === 'function' ? empRowIn(r) : inBr((empById(r.empId) || {}).branch);
   const L = T ? S.t.leaves.filter(l => l.status === 'รออนุมัติ' && empIn(l)) : [];
   const OT = T ? S.t.attendance.filter(a => a.otStatus === 'รออนุมัติ' && num(a.otMin) > 0 && attInBr(a)) : [];
   const OFF = T ? S.t.attendance.filter(a => a.offStatus === 'รออนุมัติ' && a.offWork === 'true' && attInBr(a)) : [];

@@ -46,6 +46,15 @@ with sync_playwright() as p:
     for h in ['today','hr','payroll','time','sched']:
         pg.evaluate(f"location.hash='#{h}'; App.render()"); pg.wait_for_timeout(600)
         t=pg.inner_text('body'); ok(f'Manager ทุกสาขา › #{h}: ไม่เห็น FVX / Chacha', 'FVX' not in t and 'Chacha' not in t)
+    # แถวข้อมูล (ใบลา · ลงเวลา · คำขอ OT) ของ Back Office / ผู้บริหาร
+    pg.evaluate("(()=>{const T=today();S.t.leaves=[{id:'L1',empId:'E9',type:'ลาพักร้อน',status:'อนุมัติ',dateFrom:T,dateTo:T,days:1},{id:'L2',empId:'E2',type:'ลาป่วย',status:'อนุมัติ',dateFrom:T,dateTo:T,days:1},{id:'L3',empId:'E8',type:'ลากิจ',status:'รออนุมัติ',dateFrom:T,dateTo:T,days:1}];S.t.attendance=[{empId:'E9',date:T,branch:'B0001',inTime:'09:00'},{empId:'E2',date:T,branch:'B0001',inTime:'07:00'}];S.rev++})()")
+    for name in ['Manager ทุกสาขา','Staff','HR','Owner']:
+        pg.evaluate(VIEW[name]); r=pg.evaluate("({lv:S.t.leaves.filter(empRowIn).map(l=>l.empId).sort().join(','), att:S.t.attendance.filter(attInBr).map(a=>a.empId).sort().join(',')})")
+        want = ('E2','E2') if 'Manager' in name or name=='Staff' else ('E2,E8,E9','E2,E9')
+        ok(f'{name}: ใบลา/ลงเวลา ของ Back Office ตามกลุ่ม', (r['lv'],r['att'])==want, r)
+    for name, see in [('Manager ทุกสาขา', False), ('HR', True)]:
+        pg.evaluate(VIEW[name]); pg.evaluate("location.hash='#time/leave'; App.render()"); pg.wait_for_timeout(600)
+        t=pg.inner_text('body'); ok(f'{name} › Time › Leave: {"เห็น" if see else "ไม่เห็น"} Chacha', ('การลาและขาดงาน' in t) and (('Chacha' in t) == see), t[:200])
     pg.evaluate(VIEW['HR']); pg.evaluate("location.hash='#hr'; App.render()"); pg.wait_for_timeout(600)
     t=pg.inner_text('body'); ok('HR › #hr: เห็น Chacha (Back Office) และ FVX (ข้อมูล HR ผู้บริหาร)', 'Chacha' in t and 'FVX' in t)
     ok('ไม่มี error ในหน้าเว็บ', not errs, errs[:3])
