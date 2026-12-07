@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.3.4', BASE = 'modules/finance/';
+  const V = '1.3.5', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -21,7 +21,9 @@
     ['รายงาน', [['profit-loss', 'งบกำไรขาดทุน'], ['balance-sheet', 'งบแสดงฐานะการเงิน'], ['trial-balance', 'งบทดลอง'], ['ledger', 'บัญชีแยกประเภท'], ['aging', 'อายุลูกหนี้ / เจ้าหนี้']]],
     ['ตั้งค่า', [['company', 'ข้อมูลบริษัท'], ['users', 'ผู้ใช้งาน Finance', 'admin'], ['audit', 'ประวัติการทำรายการ', 'approve'], ['settings', 'ตั้งค่าระบบ', 'admin']]],
   ];
-  const ST = { page: 'dashboard', title: 'ภาพรวม', pending: 0, flow: 0, open: null };   // open: null = ตามหน้าปัจจุบัน
+  // groups = ชื่อกลุ่มเมนูที่ผู้ใช้กางไว้ · ต้องเก็บใน ST ไม่ใช่อ่านจาก DOM
+  // เพราะ renderNav() สร้างแถบ #nav ใหม่ทั้งแถบก่อน decorate() จะได้อ่าน กลุ่มจึงหุบเองทุกครั้งที่กด
+  const ST = { page: 'dashboard', title: 'ภาพรวม', pending: 0, flow: 0, open: null, groups: [] };   // open: null = ตามหน้าปัจจุบัน
   const FINX = () => window.FIN;
   const canSee = need => !need || (FINX() && FINX().session ? FINX().can(need) : false);
   const canSeePage = key => {
@@ -46,7 +48,7 @@
         return `<a href="#fin/${k}" data-fin-page="${k}"${k === cur ? ' aria-current="page"' : ''}>${esc(label)}${n}</a>`;
       }).join('');
       if (!g) return links;
-      const active = vis.some(i => i[0] === cur);
+      const active = vis.some(i => i[0] === cur) || ST.groups.indexOf(g) >= 0;
       return `<details class="${cls}-group"${active ? ' open' : ''}><summary>${esc(g)}</summary><div class="${cls}-items">${links}</div></details>`;
     }).join('');
   }
@@ -182,6 +184,16 @@
     }
     return ar.apply(this, arguments);
   };
+  /* จำกลุ่มเมนูที่กาง/หุบ — ใช้ capture เพื่ออ่านสถานะ "ก่อน" เบราว์เซอร์สลับ <details>
+     ไม่งั้นกดแล้วกลุ่มย่อเองกลับไปทุกครั้งที่แถบเมนูถูกวาดใหม่ */
+  document.addEventListener('click', e => {
+    const s = e.target.closest('.fin-subnav-group > summary, .fin-mnav-group > summary');
+    if (!s) return;
+    const g = s.textContent, willOpen = !s.parentElement.open;
+    ST.groups = ST.groups.filter(x => x !== g);
+    if (willOpen) ST.groups.push(g);
+  }, true);
+
   document.addEventListener('click', e => {
     const a = e.target.closest('#nav a.fin-main');
     if (!a) return;
