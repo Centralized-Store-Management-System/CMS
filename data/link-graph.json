@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T10:58:27.613Z",
+ "generated_at": "2026-12-07T11:11:13.413Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1800,7 +1800,7 @@
    "from": "clock.html",
    "to": "js/clock.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "clock.html",
