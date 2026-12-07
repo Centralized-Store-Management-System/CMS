@@ -40,6 +40,7 @@ async function actor(token: string): Promise<Who> {
 // ---------- แม่แบบสิทธิ์ ----------
 const CMS_ROLES = ["admin", "hr", "manager", "staff"];
 const FIN_ROLES = ["approver", "manager", "staff", "verifier", "accountant", "viewer"];
+const ROLE_FIN: Record<string, string> = { verifier: "verifier" };   // Role หลังร้าน → บทบาท Finance (เฉพาะ Role ที่ไม่มีตำแหน่ง)
 const FIN_BASIC = ["manager", "staff", "viewer"];   // Admin/HR ให้ได้เฉพาะบทบาทพื้นฐาน · ผู้อนุมัติ/ผู้ตรวจ/บัญชี = Owner เท่านั้น (แยกหน้าที่)
 function tmplOf(rows: Array<{ application_key: string; permission_codes: string[]; status: string; branch_scope?: string }>) {
   const cms = rows.find(r => r.application_key === "cms" && r.status === "active");
@@ -185,7 +186,7 @@ Deno.serve(async (req) => {
     }
     // บทบาท Finance ตามตำแหน่ง: items = [{ uid, position_id|null, name }] ของบัญชีผู้ใช้ CMS ที่ผูกกับพนักงาน
     if (b.action === "sync-finance") {
-      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500) as Array<{ uid?: unknown; position_id?: unknown; name?: unknown }>;
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500) as Array<{ uid?: unknown; position_id?: unknown; name?: unknown; cms_role?: unknown }>;
       const perm = await sql`select position_id,application_key,permission_codes,status from public.it_position_permissions where application_key='finance'`;
       const codeOf = new Map((await sql`select id,position_code from public.hr_positions where status='active'`).map(r => [String(r.id), String(r.position_code)]));
       const finOf = (pid: string) => { const r = perm.find(x => String(x.position_id) === pid && x.status === "active"); return r ? ((r.permission_codes || []).find((c: string) => c.startsWith("role:")) || "").slice(5) : ""; };
@@ -199,18 +200,24 @@ Deno.serve(async (req) => {
           if (ref === who.ref) { res.skipped++; continue; }   // ไม่ปรับสิทธิ์ Finance ของตัวเอง
           const pid = it.position_id && UUID.test(String(it.position_id)) ? String(it.position_id) : "";
           const code = pid ? codeOf.get(pid) : undefined;
-          const role = code ? finOf(pid) : "";
+          let role = code ? finOf(pid) : "", src = code ? "position:" + code : "";
+          // Role หลังร้านที่เป็นสิทธิ์อนุมัติล้วน ไม่มีตำแหน่ง (Final Verifier) → บทบาท Finance ตาม Role (เจ้าของร้านกำหนด: Final Verifier ไม่มีตำแหน่ง)
+          const cmsRole = String(it.cms_role || "");
+          if (!role && ROLE_FIN[cmsRole]) { role = ROLE_FIN[cmsRole]; src = "role:" + cmsRole; }
           if (role && who.role !== "owner" && !FIN_BASIC.includes(role)) { res.skipped++; continue; }   // บทบาทระดับสูง ให้ Owner เป็นผู้ซิงก์
           const name = String(it.name || "").slice(0, 120);
           for (const c of companies) {
             const [old] = await tx`select role_code,is_active,granted_by from finance.user_roles where company_id=${c.id} and cms_actor_ref=${ref} for update`;
-            const byPos = old && String(old.granted_by || "").startsWith("position:");
+            const gb = old ? String(old.granted_by || "") : "";
+            const byPos = gb.startsWith("position:"), byRole = gb.startsWith("role:");
+            // แถว role: ปิดได้เฉพาะเมื่อหน้าเว็บส่ง cms_role มาด้วย (หน้าเว็บรุ่นเก่าไม่ส่ง → ห้ามปิดสิทธิ์ผู้ตรวจสุดท้ายทิ้ง)
+            const auto = byPos || byRole, mayRevoke = byPos || (byRole && "cms_role" in it);
             if (role) {
-              if (!old) { await tx`insert into finance.user_roles(company_id,cms_actor_ref,role_code,is_active,display_name,granted_by) values(${c.id},${ref},${role},true,${name},${"position:" + code})`; res.granted++; }
-              else if (byPos) {
-                if (old.role_code !== role || !old.is_active || old.granted_by !== "position:" + code) { await tx`update finance.user_roles set role_code=${role},is_active=true,granted_by=${"position:" + code},updated_at=now() where company_id=${c.id} and cms_actor_ref=${ref}`; res.updated++; }
+              if (!old) { await tx`insert into finance.user_roles(company_id,cms_actor_ref,role_code,is_active,display_name,granted_by) values(${c.id},${ref},${role},true,${name},${src})`; res.granted++; }
+              else if (auto) {
+                if (old.role_code !== role || !old.is_active || gb !== src) { await tx`update finance.user_roles set role_code=${role},is_active=true,granted_by=${src},updated_at=now() where company_id=${c.id} and cms_actor_ref=${ref}`; res.updated++; }
               } else res.kept++;   // Owner ตั้งสิทธิ์ Finance ให้เองแล้ว → คงไว้
-            } else if (old && byPos && old.is_active) {
+            } else if (old && mayRevoke && old.is_active) {
               await tx`update finance.user_roles set is_active=false,updated_at=now() where company_id=${c.id} and cms_actor_ref=${ref}`; res.revoked++;
             }
           }
