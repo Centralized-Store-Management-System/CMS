@@ -39,7 +39,7 @@ function userRow(u) {
   if (u.lineUserId) ch.push('<span class="chip ok">LINE</span>');
   if (typeof authChip === 'function') ch.push(authChip(u));
   if (u.perms) ch.push('<span class="chip warn">สิทธิ์เฉพาะคน</span>');
-  if (!u.master && u.role !== 'owner' && u.role !== 'admin' && S.t.branches.length > 1) ch.push(`<span class="chip br">${u.branchAccess === '*' || (u.role === 'hr' && !u.branchAccess) ? 'ทุกสาขา' : esc([u.branch, ...String(u.branchAccess || '').split(',').filter(Boolean)].filter(Boolean).join('+') || 'ไม่ระบุสาขา')}</span>`);
+  if (!u.master && u.role !== 'owner' && u.role !== 'admin' && S.t.branches.length > 1) ch.push(`<span class="chip br">${u.branchAccess === '*' || (!u.branchAccess && (typeof roleIsCompany === 'function' ? roleIsCompany(u.role) : u.role === 'hr')) ? 'ทุกสาขา' : esc([u.branch, ...String(u.branchAccess || '').split(',').filter(Boolean)].filter(Boolean).join('+') || 'ไม่ระบุสาขา')}</span>`);
   const emp = u.empId && empById(u.empId);
   const seen = u.lastLogin || lastSeen(u);
   return `<button class="row" data-a="user:${esc(u.id)}">${avatar({ nickname: u.name })}<span class="main"><span class="t"><b>${esc(u.username)}</b> <span class="muted">${esc(u.name)}</span></span><span class="s">${emp ? 'ผูกกับ ' + esc(shortName(emp)) + ', ' : ''}${seen ? 'ใช้งานล่าสุด ' + esc(seen) : 'ยังไม่เคยเข้าระบบ'}</span><span class="chips">${ch.join('')}</span></span></button>`;
@@ -83,7 +83,10 @@ function openUser(id, empId) {
       v.username = id && nm === String(u.uname).toLowerCase() && v.role === u.role ? un0.toLowerCase() : (nm.startsWith(pre) ? nm : pre + nm);
       delete v.uname;
       // ตรวจ org. เหมือนฝั่ง HR — Role/ตำแหน่งระดับบริษัท (Owner · HR · Admin · Final Verifier) ไม่สังกัดสาขา
-      if (typeof isCompanyLevel === 'function' && isCompanyLevel(v.empId ? empById(v.empId) : null, v.role)) v.branch = '';
+      if (typeof isCompanyLevel === 'function' && isCompanyLevel(v.empId ? empById(v.empId) : null, v.role)) {
+        v.branch = '';
+        if (!String(v.branchAccess || '').trim()) v.branchAccess = '*';   // ดูแลทุกสาขา — เลือกเฉพาะบางสาขาเองได้ ของเดิมไม่ถูกทับ
+      }
       const r = await DB.upsert('users', v);
       if (r && r.setupCode) {
         const code = r.setupCode, row = userRows().find(x => x.id === r.id);
