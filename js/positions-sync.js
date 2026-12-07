@@ -12,7 +12,7 @@
 'use strict';
 (function () {
   const API_POS = (typeof AMZ_API === 'string' && AMZ_API ? AMZ_API.replace(/\/[^/]*$/, '/hr-position-api') : '');
-  let job = null, doneFor = '';
+  let job = null, doneFor = '', failFor = '', failAt = 0;
 
   /* เว็บหลังร้านประกาศตัวแปรเหล่านี้ไว้แล้วด้วย let (mod-hr.js) แอป Owner ยังไม่มี
    * เขียนตรงๆ ก่อน ถ้าไม่มีตัวแปร (ReferenceError) จึงค่อยสร้างไว้บน window */
@@ -47,7 +47,10 @@
       doneFor = tok;
       return p.positions;
     }).catch(e => {
-      /* โหลดไม่ได้: ปล่อยให้รายการสำรองเดิมทำงานต่อ แต่บอกไว้ว่าไม่ใช่ของจริง */
+      /* โหลดไม่ได้: ปล่อยให้รายการสำรองเดิมทำงานต่อ แต่บอกไว้ว่าไม่ใช่ของจริง
+       * จำไว้ว่า token นี้ลองแล้ว — เดิมไม่จำ ตัวตั้งเวลาด้านล่างจึงลองใหม่ทุก 0.7 วิ + วาดหน้าใหม่ทั้งหน้าทุกครั้ง
+       * (บัญชีที่ไม่มีสิทธิ์ HR ได้ 403 ตลอด → หน้าจอกระพริบ รูปโปรไฟล์กระพริบ) · ลองใหม่เมื่อเปิดหน้า HR (posEnsure(true)) หรือ 5 นาทีถัดไป */
+      failFor = tok; failAt = Date.now();
       setErr(e.message || 'โหลดทะเบียนตำแหน่งไม่สำเร็จ');
       return getPositions();
     }).finally(() => {
@@ -65,7 +68,7 @@
   setInterval(() => {
     if (document.hidden || job) return;
     const tok = (typeof S !== 'undefined' && S.token) || '';
-    if (!tok || tok === doneFor) return;
+    if (!tok || tok === doneFor || (tok === failFor && Date.now() - failAt < 300e3)) return;
     posEnsure();
   }, 700);
 })();
