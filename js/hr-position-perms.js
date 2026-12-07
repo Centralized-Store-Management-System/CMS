@@ -34,25 +34,28 @@
   window.posLevelOf = e => { const p = posOfEmp(e); return p ? tmpl(p.id).scope : ''; };
 
   /* ── Role ไหนอยู่ใต้สาขา Role ไหนไม่อยู่ ──────────────────────────────────
-   * อยู่ใต้สาขา (ต้องมีสาขาประจำ)   : staff (หน้าร้าน) · manager (Manager สาขา)
-   * ไม่อยู่ใต้สาขา (ระดับบริษัท)     : owner · admin (IT) · hr (บุคคล/เงินเดือน) · verifier (ผู้อนุมัติลำดับสุดท้าย)
-   * ระดับบริษัทไม่สังกัดสาขา เห็นทุกสาขา → ช่อง "สาขาประจำ" ต้องว่าง = ทั้งบริษัท
-   * เพิ่ม Role ใหม่ในอนาคต: ถ้าอยู่ใต้สาขาให้ใส่ใน BRANCH_ROLES นอกนั้นถือเป็นระดับบริษัทเอง
+   * อยู่ใต้สาขา (ต้องมีสาขาประจำ)   : manager (Manager สาขา) · staff (หน้าร้าน)
+   * ไม่อยู่ใต้สาขา (ระดับบริษัท)     : owner · verifier (ผู้บริหารสูงสุด) · admin (IT) · hr → ช่อง "สาขาประจำ" ต้องว่าง
+   *
+   * กติกานี้ย้ายไปอยู่ที่ `js/role-groups.js` จุดเดียวแล้ว (ดู AGENTS.md)
+   * เดิมไฟล์นี้นิยาม BRANCH_ROLES / roleIsCompany ซ้ำอีกชุด แล้วถูก role-groups.js ที่โหลดทีหลัง
+   * เขียนทับ → แก้ตรงนี้ไม่มีผล เป็นกับดักแบบเดียวกับ core.js/branchscope.js ที่เคยทำให้หลงทางมาแล้ว
+   * **เพิ่ม Role ใหม่: เพิ่มที่ ROLE_GROUP ใน js/role-groups.js** ไม่ใช่ที่นี่
    */
-  const BRANCH_ROLES = ['staff', 'manager'];
-  window.BRANCH_ROLES = BRANCH_ROLES;
-  window.roleIsCompany = r => { const s = String(r || '').trim(); return !!s && BRANCH_ROLES.indexOf(s) < 0; };
+  const roleIsCo = r => (typeof window.roleIsCompany === 'function'
+    ? window.roleIsCompany(r)                                          // role-groups.js — แหล่งความจริง
+    : !!String(r || '').trim() && ['manager', 'staff'].indexOf(String(r).trim()) < 0);   // เผื่อหน้าที่ไม่ได้โหลด role-groups.js
 
   /* ระดับของพนักงาน 1 คน — ตำแหน่งที่ตั้ง "ขอบเขตสาขา = ทุกสาขา" ชนะก่อน ถ้าไม่เข้าเงื่อนไขก็ตัดสินจาก Role
    * ส่ง role เข้ามาด้วยได้ เวลาตรวจค่าที่กำลังกรอกในฟอร์ม (ยังไม่ได้บันทึก) */
   window.isCompanyLevel = (e, role) => window.posLevelOf(e) === 'all'
-    || window.roleIsCompany(role === undefined ? (e && e.role) : role);
+    || roleIsCo(role === undefined ? (e && e.role) : role);
 
   /* Role กับตำแหน่งขัดกันไหม — คืนข้อความเตือน ('' = ไม่ขัด) ใช้เตือน ไม่บล็อก เพราะขอบเขตตำแหน่งเป็นค่าที่ตั้งใจตั้ง */
   window.orgMismatch = (e, role) => {
     const p = posOfEmp(e); if (!p) return '';
     const r = String((role === undefined ? (e && e.role) : role) || '').trim(); if (!r) return '';
-    const posAll = tmpl(p.id).scope === 'all', roleAll = window.roleIsCompany(r);
+    const posAll = tmpl(p.id).scope === 'all', roleAll = roleIsCo(r);
     if (posAll === roleAll) return '';
     const nm = p.name_th || p.position_code || 'ตำแหน่งนี้', rn = ROLE_TH[r] || r;
     return posAll

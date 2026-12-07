@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T14:59:20.080Z",
+ "generated_at": "2026-12-07T15:01:39.430Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2236,7 +2236,7 @@
    "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.4.1"
+   "note": "v=1.5.0"
   },
   {
    "from": "index.html",
