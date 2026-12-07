@@ -36,20 +36,13 @@
     const b = cmsBranches().find(x => x.code === code);
     return (b && b.name) || code;
   }
-  /** สาขาของผู้สร้างเอกสาร — created_by = 'owner' หรือ 'u:<id ผู้ใช้>' */
-  function branchOfActor(ref) {
-    const t = window.S && window.S.t;
-    const r = String(ref || '');
-    if (!t || !t.users || r === 'owner') return '';
-    const u = t.users.find(x => 'u:' + x.id === r);
-    return u ? String(u.branch || '').trim() : '';
-  }
-  /** คืน [รหัสสาขา, ที่มา] — 'บันทึกไว้' เชื่อถือได้ · 'อนุมานจากผู้ขอ' เป็นการเดา */
+  /** คืน [รหัสสาขา, ที่มา] — เซิร์ฟเวอร์คำนวณมาให้แล้ว (branch_eff / branch_src)
+   *  recorded = เอกสารบันทึกสาขาไว้เอง · creator = ถอยไปใช้สาขาของผู้สร้าง · none = ไม่สังกัดสาขา */
+  const SRC_TH = { recorded: 'บันทึกไว้', creator: 'จากผู้สร้างเอกสาร', none: 'ส่วนกลาง' };
   function branchOf(d) {
-    const rec = String(d.branch_code || '').trim();
-    if (rec) return [rec, 'บันทึกไว้'];
-    const guess = branchOfActor(d.created_by);
-    return guess ? [guess, 'อนุมานจากผู้ขอ'] : ['', 'ไม่ระบุ'];
+    const code = String(d.branch_eff || d.branch_code || '').trim();
+    const src = d.branch_src || (code ? 'recorded' : 'none');
+    return [code, SRC_TH[src] || src];
   }
 
   const ST = { rows: [], from: '', to: '', branch: '', kind: '', loading: false, err: '' };
@@ -78,15 +71,22 @@
   }
 
   const COLUMNS = ['เลขที่เอกสาร', 'วันที่', 'ประเภท', 'สถานะ', 'สาขา', 'รหัสสาขา', 'ที่มาของสาขา',
-    'คู่ค้า', 'อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ', 'ผู้สร้าง'];
+    'ผู้สร้างเอกสาร', 'คู่ค้า', 'เลขที่อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ',
+    'สถานะเคลียร์', 'ยอดที่เคลียร์จริง', 'วันที่เคลียร์', 'เลขอ้างอิงการจ่าย'];
+  const MONEY_COLS = [10, 11, 12, 13, 15];   // คอลัมน์ที่เป็นตัวเงิน (จัดชิดขวา + ใส่ทศนิยม)
+  const CLR_TH = { draft: 'ร่าง', submitted: 'รอตรวจ', owner_approved: 'เจ้าของอนุมัติ', verified: 'ตรวจแล้ว', returned: 'ตีกลับ' };
 
   function aoa(list) {
     return [COLUMNS].concat(list.map(d => {
       const [code, src] = branchOf(d);
       return [d.document_number || '', d.document_date || '', th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
-        branchNameOf(code), code || '', src, d.partner_name || '', d.reference || '',
+        branchNameOf(code), code || '', src,
+        d.created_by_name || (d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')),
+        d.partner_name || '', d.reference || '',
         Number(d.subtotal) || 0, Number(d.vat_total) || 0, Number(d.wht_total) || 0, Number(d.grand_total) || 0,
-        d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')];
+        d.clearance_status ? (CLR_TH[d.clearance_status] || d.clearance_status) : 'ยังไม่เคลียร์',
+        d.clearance_amount == null ? '' : Number(d.clearance_amount),
+        d.clearance_date || '', d.clearance_ref || ''];
     }));
   }
 
@@ -141,7 +141,10 @@
       <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
       <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>
         <div style="overflow:auto"><table class="fm-table"><thead><tr>${COLUMNS.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
-          aoa(list).slice(1, 201).map(r => `<tr>${r.map((v, i) => `<td${i >= 9 && i <= 12 ? ' style="text-align:right"' : ''}>${esc(i >= 9 && i <= 12 ? baht(v) : v)}</td>`).join('')}</tr>`).join('')
+          aoa(list).slice(1, 201).map(r => `<tr>${r.map((v, i) => {
+            const m = MONEY_COLS.indexOf(i) >= 0;
+            return `<td${m ? ' style="text-align:right"' : ''}>${esc(m && v !== '' ? baht(v) : v)}</td>`;
+          }).join('')}</tr>`).join('')
         }</tbody></table></div>
         ${list.length > 200 ? '<p class="fm-muted">แสดง 200 รายการแรก — ไฟล์ CSV จะได้ครบทุกรายการ</p>' : ''}
       </div>`;
