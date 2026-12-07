@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T10:58:09.857Z",
+ "generated_at": "2026-12-07T10:58:27.613Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,8 +82,8 @@
   "scripts": 118,
   "functions": 13,
   "tables": 64,
-  "edges": 335,
-  "errors": 1,
+  "edges": 336,
+  "errors": 0,
   "warns": 0,
   "debt": 23,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -246,8 +246,8 @@
   },
   {
    "id": "owner.html",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "page",
    "label": "owner.html",
    "layer": "หน้าเว็บ / แอป"
@@ -862,8 +862,8 @@
   },
   {
    "id": "js/positions-sync.js",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "js/positions-sync.js",
    "layer": "ไฟล์โปรแกรม"
@@ -2464,9 +2464,15 @@
   },
   {
    "from": "owner.html",
-   "to": "js/positions-sync.js",
+   "to": "js/bg-render.js",
    "kind": "script",
    "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/positions-sync.js",
+   "kind": "script",
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3524,20 +3530,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "version-stale|owner.html|js/positions-sync.js",
-   "code": "version-stale",
-   "level": "error",
-   "at": [
-    "owner.html",
-    "js/positions-sync.js"
-   ],
-   "title": "แก้ไฟล์แล้วไม่ได้เปลี่ยนเลขเวอร์ชัน",
-   "detail": "js/positions-sync.js เปลี่ยนไปจาก origin/main แต่ owner.html ยังโหลด ?v=1.0.0 เท่าเดิม · เครื่องผู้ใช้จะยังใช้ไฟล์เก่า",
-   "fix": "เพิ่มเลข ?v= ของ js/positions-sync.js ใน owner.html",
-   "where": "owner.html",
-   "baselined": false
-  },
   {
    "key": "action-missing|lvApp",
    "code": "action-missing",
