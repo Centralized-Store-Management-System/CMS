@@ -1,0 +1,174 @@
+/* fin-pages-export.js — Export รายการการเงินทุกสาขา (เจ้าของร้านสั่ง: ดูได้ว่ารายการไหนมาจาก Location ไหน)
+ *
+ * ครอบคลุม "ทุกเอกสารการเงิน" — เบิกค่าใช้จ่าย · รายรับ/ลูกหนี้ · รายจ่าย/เจ้าหนี้ ฯลฯ
+ *
+ * เรื่องสาขา (Location) — อ่านก่อนแก้:
+ *   finance.documents เพิ่งมีคอลัมน์ branch_code · เอกสารที่สร้างหลังจากนี้จะบันทึกสาขาไว้จริง
+ *   เอกสารเก่า 10 รายการไม่มีค่านี้ เพราะ 8 รายการ "ลงบัญชีแล้ว" และ finance.guard_locked_transition()
+ *   ห้ามแก้ทุกคอลัมน์ของเอกสารที่ปิดแล้ว (ถูกต้องตามหลักบัญชี — จะแก้ต้องออกใบกลับรายการ)
+ *   → หน้านี้จึง "อนุมาน" สาขาจากผู้สร้างเอกสาร (created_by → ผู้ใช้ CMS → สาขาหลัก)
+ *     และ **ติดป้ายว่าอนุมาน** ไม่ปนกับของที่บันทึกไว้จริง · ในไฟล์ CSV แยกเป็นคอลัมน์ "ที่มาของสาขา"
+ *
+ * ไฟล์ใหม่ ไม่แก้หน้าเดิม · ลงทะเบียนผ่าน FIN.page() เหมือนหน้าอื่น
+ */
+(function () {
+  'use strict';
+  const F = window.FIN; if (!F || !F.page) return;
+  const { api, esc, baht } = F;
+
+  const TYPE_TH = {
+    expense_request: 'ขอเบิกค่าใช้จ่าย', expense: 'รายจ่าย', purchase_invoice: 'ใบแจ้งหนี้ซื้อ',
+    sales_invoice: 'ใบแจ้งหนี้ขาย', receipt: 'ใบเสร็จรับเงิน', credit_note: 'ใบลดหนี้', debit_note: 'ใบเพิ่มหนี้',
+  };
+  const STATUS_TH = {
+    draft: 'ร่าง', submitted: 'ส่งตรวจแล้ว', approved: 'อนุมัติแล้ว', posted: 'ลงบัญชีแล้ว',
+    paid: 'จ่ายแล้ว', voided: 'ยกเลิก', reversed: 'กลับรายการ', returned: 'ตีกลับ',
+  };
+  const th = (m, k) => m[k] || k || '';
+
+  /* ทะเบียนสาขาและผู้ใช้จากฝั่ง CMS (หน้านี้ฝังอยู่ในหลังร้าน จึงอ่านได้ตรง ๆ ไม่ต้องยิง API เพิ่ม) */
+  function cmsBranches() {
+    const t = window.S && window.S.t;
+    return (t && t.branches) || [];
+  }
+  function branchNameOf(code) {
+    if (!String(code || '').trim()) return 'ส่วนกลาง';
+    const b = cmsBranches().find(x => x.code === code);
+    return (b && b.name) || code;
+  }
+  /** สาขาของผู้สร้างเอกสาร — created_by = 'owner' หรือ 'u:<id ผู้ใช้>' */
+  function branchOfActor(ref) {
+    const t = window.S && window.S.t;
+    const r = String(ref || '');
+    if (!t || !t.users || r === 'owner') return '';
+    const u = t.users.find(x => 'u:' + x.id === r);
+    return u ? String(u.branch || '').trim() : '';
+  }
+  /** คืน [รหัสสาขา, ที่มา] — 'บันทึกไว้' เชื่อถือได้ · 'อนุมานจากผู้ขอ' เป็นการเดา */
+  function branchOf(d) {
+    const rec = String(d.branch_code || '').trim();
+    if (rec) return [rec, 'บันทึกไว้'];
+    const guess = branchOfActor(d.created_by);
+    return guess ? [guess, 'อนุมานจากผู้ขอ'] : ['', 'ไม่ระบุ'];
+  }
+
+  const ST = { rows: [], from: '', to: '', branch: '', kind: '', loading: false, err: '' };
+
+  async function fetchAll() {
+    const out = [];
+    for (let off = 0; off < 5000; off += 200) {
+      const p = { limit: 200, offset: off };
+      if (ST.kind) p.kind = ST.kind;
+      const r = await api.get('documents', p);
+      const list = (r && r.items) || [];
+      out.push(...list);
+      if (list.length < 200) break;
+    }
+    return out;
+  }
+
+  function filtered() {
+    return ST.rows.filter(d => {
+      if (ST.from && String(d.document_date) < ST.from) return false;
+      if (ST.to && String(d.document_date) > ST.to) return false;
+      if (ST.branch === '__central') return !branchOf(d)[0];
+      if (ST.branch && branchOf(d)[0] !== ST.branch) return false;
+      return true;
+    });
+  }
+
+  const COLUMNS = ['เลขที่เอกสาร', 'วันที่', 'ประเภท', 'สถานะ', 'สาขา', 'รหัสสาขา', 'ที่มาของสาขา',
+    'คู่ค้า', 'อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ', 'ผู้สร้าง'];
+
+  function aoa(list) {
+    return [COLUMNS].concat(list.map(d => {
+      const [code, src] = branchOf(d);
+      return [d.document_number || '', d.document_date || '', th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
+        branchNameOf(code), code || '', src, d.partner_name || '', d.reference || '',
+        Number(d.subtotal) || 0, Number(d.vat_total) || 0, Number(d.wht_total) || 0, Number(d.grand_total) || 0,
+        d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')];
+    }));
+  }
+
+  function download(list) {
+    const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const csv = aoa(list).map(r => r.map(cell).join(',')).join('\n');
+    const name = 'รายการการเงิน' + (ST.branch ? '-' + branchNameOf(ST.branch === '__central' ? '' : ST.branch) : '-ทุกสาขา')
+      + (ST.from || ST.to ? `-${ST.from || 'เริ่มต้น'}_${ST.to || 'ล่าสุด'}` : '') + '.csv';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));   // BOM ให้ Excel อ่านภาษาไทยถูก
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function summary(list) {
+    const by = {};
+    list.forEach(d => {
+      const [code] = branchOf(d);
+      const k = code || '__central';
+      (by[k] = by[k] || { n: 0, sum: 0 }).n++;
+      by[k].sum += Number(d.grand_total) || 0;
+    });
+    const keys = Object.keys(by).sort();
+    if (!keys.length) return '';
+    return `<table class="fm-table"><thead><tr><th>สาขา</th><th style="text-align:right">จำนวนรายการ</th><th style="text-align:right">รวมสุทธิ</th></tr></thead><tbody>${
+      keys.map(k => `<tr><td>${esc(k === '__central' ? 'ส่วนกลาง' : branchNameOf(k))}</td><td style="text-align:right">${by[k].n}</td><td style="text-align:right">${baht(by[k].sum)}</td></tr>`).join('')
+    }<tr><td><b>รวมทุกสาขา</b></td><td style="text-align:right"><b>${list.length}</b></td><td style="text-align:right"><b>${baht(list.reduce((s, d) => s + (Number(d.grand_total) || 0), 0))}</b></td></tr></tbody></table>`;
+  }
+
+  function view() {
+    const list = filtered();
+    const guessed = list.filter(d => branchOf(d)[1] === 'อนุมานจากผู้ขอ').length;
+    const brOpts = ['<option value="">ทุกสาขา</option>', '<option value="__central">ส่วนกลาง (ไม่สังกัดสาขา)</option>']
+      .concat(cmsBranches().map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');
+    return `
+      <div class="fm-card">
+        <div class="fm-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <label>ตั้งแต่วันที่<input type="date" id="fx-from" value="${esc(ST.from)}"></label>
+          <label>ถึงวันที่<input type="date" id="fx-to" value="${esc(ST.to)}"></label>
+          <label>สาขา<select id="fx-br">${brOpts}</select></label>
+          <label>ประเภท<select id="fx-kind">
+            <option value=""${ST.kind ? '' : ' selected'}>ทุกเอกสาร</option>
+            <option value="expense"${ST.kind === 'expense' ? ' selected' : ''}>รายจ่าย / เบิกค่าใช้จ่าย</option>
+            <option value="income"${ST.kind === 'income' ? ' selected' : ''}>รายรับ / ลูกหนี้</option>
+          </select></label>
+          <button class="fm-btn" id="fx-reload">ดึงข้อมูลใหม่</button>
+          <button class="fm-btn fm-btn-primary" id="fx-csv"${list.length ? '' : ' disabled'}>ดาวน์โหลด CSV (${list.length})</button>
+        </div>
+      </div>
+      ${ST.err ? `<div class="fm-notice"><span>⚠</span><div><b>ดึงข้อมูลไม่สำเร็จ</b><small>${esc(ST.err)}</small></div></div>` : ''}
+      ${guessed ? `<div class="fm-notice"><span>ⓘ</span><div><b>${guessed} รายการยังไม่ได้บันทึกสาขาไว้</b><small>เป็นเอกสารที่สร้างก่อนระบบเก็บสาขา ระบบอนุมานให้จากสาขาของผู้สร้างเอกสาร และกำกับไว้ในคอลัมน์ "ที่มาของสาขา" ว่า “อนุมานจากผู้ขอ” — เอกสารที่ลงบัญชีแล้วแก้ย้อนหลังไม่ได้ตามหลักบัญชี เอกสารที่สร้างใหม่จะบันทึกสาขาไว้จริง</small></div></div>` : ''}
+      <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
+      <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>
+        <div style="overflow:auto"><table class="fm-table"><thead><tr>${COLUMNS.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+          aoa(list).slice(1, 201).map(r => `<tr>${r.map((v, i) => `<td${i >= 9 && i <= 12 ? ' style="text-align:right"' : ''}>${esc(i >= 9 && i <= 12 ? baht(v) : v)}</td>`).join('')}</tr>`).join('')
+        }</tbody></table></div>
+        ${list.length > 200 ? '<p class="fm-muted">แสดง 200 รายการแรก — ไฟล์ CSV จะได้ครบทุกรายการ</p>' : ''}
+      </div>`;
+  }
+
+  async function load(host) {
+    ST.loading = true; ST.err = '';
+    try { ST.rows = await fetchAll(); } catch (e) { ST.err = (e && e.message) || String(e); ST.rows = []; }
+    ST.loading = false;
+    draw(host);
+  }
+  function draw(host) {
+    host.innerHTML = view();
+    const on = (id, ev, fn) => { const el = host.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
+    on('fx-from', 'change', e => { ST.from = e.target.value; draw(host); });
+    on('fx-to', 'change', e => { ST.to = e.target.value; draw(host); });
+    on('fx-br', 'change', e => { ST.branch = e.target.value; draw(host); });
+    on('fx-kind', 'change', e => { ST.kind = e.target.value; load(host); });
+    on('fx-reload', 'click', () => load(host));
+    on('fx-csv', 'click', () => download(filtered()));
+  }
+
+  F.page('export', {
+    title: 'Export รายการทุกสาขา',
+    async render(host) {
+      host.innerHTML = '<div class="fm-card"><p class="fm-muted">กำลังดึงรายการ…</p></div>';
+      await load(host);
+    },
+  });
+})();

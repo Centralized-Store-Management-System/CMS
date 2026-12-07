@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T15:01:39.430Z",
+ "generated_at": "2026-12-07T15:18:07.283Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,7 +79,7 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 122,
+  "scripts": 123,
   "functions": 14,
   "tables": 64,
   "edges": 347,
@@ -1098,6 +1098,14 @@
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/fin-pages-docs.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "modules/finance/js/fin-pages-export.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-pages-export.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2332,7 +2340,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.3.7"
+   "note": "v=1.3.8"
   },
   {
    "from": "index.html",

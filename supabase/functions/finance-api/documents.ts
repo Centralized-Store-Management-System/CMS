@@ -54,7 +54,7 @@ async function writeLines(tx: Tx, docId: string, c: Calc) {
       values (${docId}::uuid, ${i + 1}, ${l.description}, ${l.quantity}, ${l.unit_price}, ${c.vatRate}, ${l.vat}, ${c.whtRate}, ${l.wht}, ${l.account_code}, ${l.base})`;
   }
 }
-const COLS = "id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, created_by, submitted_by, approved_by, posted_at, created_at";
+const COLS = "id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, created_by, submitted_by, approved_by, posted_at, created_at";
 
 export async function createDocument(body: Record<string, unknown>, u: User, rid: string, idem: string) {
   need(u, "request");
@@ -74,9 +74,9 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
     await checkLineAccounts(tx, u, type, c);
     const no = await nextDocNumber(tx, u, type, d);
     const [doc] = await tx`insert into finance.documents
-      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, created_by, idempotency_key)
+      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, created_by, idempotency_key)
       values (${u.companyId}::uuid, ${type}, ${no}, ${d}::date, ${due}::date, ${partnerId}::uuid, 'draft', ${c.subtotal}, ${c.vat}, ${c.wht}, ${c.grand},
-              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${u.actorRef}, ${idem || null})
+              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${opt(body.branch_code, 20)}, ${u.actorRef}, ${idem || null})
       returning id, document_type, document_number, document_date, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, doc.id, c);
     await audit(tx, u, "create", "document", doc.id, { ...doc, lines: c.lines.length }, rid);
@@ -106,7 +106,8 @@ export async function updateDocument(body: Record<string, unknown>, u: User, rid
     await checkLineAccounts(tx, u, old.document_type, c);
     await tx`delete from finance.document_lines where document_id = ${id}::uuid`;
     const [doc] = await tx`update finance.documents set document_date = ${d}::date, due_date = ${due}::date, partner_id = ${partnerId}::uuid,
-        subtotal = ${c.subtotal}, vat_total = ${c.vat}, wht_total = ${c.wht}, grand_total = ${c.grand}, reference = ${opt(body.reference, 120)}, notes = ${opt(body.notes, 2000)}
+        subtotal = ${c.subtotal}, vat_total = ${c.vat}, wht_total = ${c.wht}, grand_total = ${c.grand}, reference = ${opt(body.reference, 120)}, notes = ${opt(body.notes, 2000)},
+        branch_code = ${opt(body.branch_code, 20)}
         where id = ${id}::uuid returning id, document_number, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, id, c);
     await audit(tx, u, "update", "document", id, doc, rid, { grand_total: old.grand_total, document_date: old.document_date });
@@ -271,7 +272,7 @@ export async function listDocuments(url: URL, u: User) {
   const types = kind === "income" ? REVENUE_DOCS : kind === "expense" ? EXPENSE_DOCS : [...TYPES];
   const sql = db();
   const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.partner_id, p.display_name as partner_name,
-      d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.created_by, d.approved_by, d.created_at,
+      d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.branch_code, d.created_by, d.approved_by, d.created_at,
       coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
