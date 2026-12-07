@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## Schedule › Roster: ตารางงาน Back Office รายเดือน (7 ธ.ค. 2569 · Claude Opus)
+- `js/roster-backoffice.js` (ไฟล์ใหม่ ต่อท้าย view ของ Roster ไม่แก้ `mod-schedule.js`): ตารางรายวันของคนไม่สังกัดสาขา (ใช้ `isCompanyLevel` ชุดเดียวกับทั้งระบบ) ใต้ตารางสาขา
+- กติกาเดิมคงไว้: เห็นเฉพาะคนที่ดูแลทุกสาขา (`allBranch`) · ไม่นับในกำลังคนสาขา · บันทึก `schedule.branch = ''` · Role ใน `noClockRoles` (Final Verifier) ไม่แสดง · ตัวเลือกกะ = กะกลาง (ไม่ผูกสาขา) ถ้าไม่มีใช้ทุกกะ
+- ปุ่มลงทะเบียนที่ `ACT` โดยตรง (หมายเหตุ: `mod.acts` ที่เพิ่มหลัง `defMod` ไม่ถูกเรียก — defMod รวม acts ไปแล้ว) · ทดสอบ `tests/hr/roster_bo_test.py` 9/9
+
 ## Final Verifier ไม่ได้รับงาน + ตัวเลขรออนุมัติ + ลงเวลาคนไม่สังกัดสาขา (7 ธ.ค. 2569 · Claude Opus)
 - **ต้นเหตุงานไม่วิ่งไปผู้ตรวจสุดท้าย**: Final Verifier (E004) เป็น Role `verifier` ที่ "ไม่มีตำแหน่ง" (`js/role-no-position.js`) แต่สิทธิ์ Finance เดิมได้มาจากตำแหน่ง → ตำแหน่งว่าง = ซิงก์ปิดสิทธิ์ verifier ทิ้ง (23 พ.ย.) → ไม่มีผู้ตรวจที่ใช้งานอยู่ คำขอค้างที่ `owner_approved`
   - แก้ `hr-position-api` (v7 deploy แล้ว ปัก `3d81309`): Role ที่ไม่มีตำแหน่งได้บทบาท Finance ตาม Role (`ROLE_FIN = { verifier: 'verifier' }`, `granted_by = 'role:verifier'`, ให้ได้เฉพาะ Owner) · แถว `role:` ปิดได้เฉพาะเมื่อหน้าเว็บส่ง `cms_role` มา (หน้าเว็บรุ่นเก่าปิดไม่ได้) · `hr-position-perms.js` ส่ง `cms_role`
