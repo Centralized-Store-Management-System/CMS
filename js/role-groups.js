@@ -76,6 +76,18 @@
     return (typeof myEmp !== 'function' || myEmp(e)) && (all || typeof inBr !== 'function' || inBr(e.branch));
   };
 
+  /* แถวข้อมูลที่ผูกกับพนักงาน (ใบลา คำขอ OT แก้เวลา แลกกะ ลงเวลา ประวัติอนุมัติ) — ใช้กติกาเดียวกับรายชื่อ
+   * empRowIn(r)  : ตามพนักงานเจ้าของแถว (ใบลา/คำขอ)
+   * rowInScope(a): ลงเวลา — พนักงานสาขาจากสาขาอื่นที่มาช่วยสาขานี้ยังเห็น (a.branch) · Back Office/ผู้บริหาร ตามกลุ่มคนดู */
+  const empOf = id => emps().find(e => e.id === id);
+  window.empRowIn = r => { const e = r && empOf(r.empId); return e ? empInScope(e, false, { exec: true }) : (typeof inBr !== 'function' || inBr('')); };
+  window.rowInScope = a => {
+    const e = a && empOf(a.empId);
+    if (!e) return typeof inBr !== 'function' || inBr(a && a.branch);
+    if (empGroup(e) !== 'branch') return canSeeBO();
+    return typeof inBr !== 'function' || inBr(a.branch) || inBr(e.branch);
+  };
+
   /* Role อยู่ใต้สาขาไหม (ใช้ในฟอร์ม HR/Users) — ให้ตรงกับกลุ่มข้างบน */
   window.roleIsCompany = r => { const s = String(r || '').trim(); if (!s) return false; const g = roleGroupOf(s); return g ? g !== 'branch' : false; };
   window.BRANCH_ROLES = Object.keys(map()).filter(r => map()[r] === 'branch');

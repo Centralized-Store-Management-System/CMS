@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้ต่อ: ใบลา/คำขอ/ลงเวลา ของ Back Office ยังขึ้นให้ Manager (7 ธ.ค. 2569 · Claude Opus)
+- รอบ role-groups ครอบเฉพาะ "รายชื่อพนักงาน" — แถวข้อมูลที่ผูกพนักงานกรองด้วย `inBr((empById(x.empId)||{}).branch)` / `attInBr` ซึ่ง `inBr('')` ผ่านทุกสาขา → Chacha ขึ้นใน Time › Leave
+- เพิ่ม `empRowIn(r)` / `rowInScope(a)` ใน `js/role-groups.js` (v1.0.1) · `attInBr` (core.js) เรียกใช้ · เปลี่ยน mod-time.js (Leave + ลาวันนี้), mod-approve.js, approve-history.js
+- ทดสอบ `tests/hr/role_groups_test.py` 20/20
+
 ## กลุ่มพนักงานจุดเดียว: ผู้บริหาร · Back Office · สาขา (7 ธ.ค. 2569 · Claude Opus)
 - เจ้าของร้านเจอ: แก้ทีละหน้าแล้วหลุด (Final ขึ้นหน้า Today ของ Manager) เพราะ 21 จุดตัดสินกลุ่มเอง คนละเกณฑ์ (บางที่ดู Role บางที่ดู "ไม่มีสาขา" ซึ่ง `inBr('')` ผ่านทุกสาขา)
 - ใหม่: `js/role-groups.js` — `empGroup` / `viewerGroup` / `canSeeBO` / `empInScope` / `isExecEmp` · `activeEmps` (core.js) เรียกใช้ → ทุกหน้าที่ใช้ activeEmps ได้กติกาเดียวกัน

@@ -355,7 +355,7 @@ const planLabel = p => p.off ? (p.pubHoliday && p.source === 'ตารางง
 const shiftsFor = b => S.t.shifts.filter(s => !s.branch || !b || s.branch === b);
 const isLate = a => num(a.lateMin) > 0;
 /** เวลาทำงานที่เกี่ยวกับสาขาที่กำลังดู: ทำงานที่สาขานี้ หรือเป็นพนักงานของสาขานี้ */
-const attInBr = a => inBr(a.branch) || inBr((empById(a.empId) || {}).branch);
+const attInBr = a => typeof rowInScope === 'function' ? rowInScope(a) : inBr(a.branch) || inBr((empById(a.empId) || {}).branch);   // กลุ่ม: js/role-groups.js
 const leaveOn = (empId, date, statuses = ['อนุมัติ', 'รออนุมัติ']) => S.t.leaves.find(l => l.empId === empId && statuses.includes(l.status) && l.dateFrom <= date && (l.dateTo || l.dateFrom) >= date);
 
 /* ===== ทะเบียนระบบย่อย (แต่ละไฟล์ mod-*.js ลงทะเบียนตัวเอง) ===== */

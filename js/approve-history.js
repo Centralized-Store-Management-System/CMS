@@ -8,7 +8,7 @@
   const pad = n => String(n).padStart(2, '0');
   const localDay = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(0, 10) : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   const hm = iso => { const d = new Date(iso); return isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  const empIn = r => inBr((empById(r.empId) || {}).branch);
+  const empIn = r => typeof empRowIn === 'function' ? empRowIn(r) : inBr((empById(r.empId) || {}).branch);
   const dd = d => d ? thDate(d, { day: 'numeric', month: 'short' }) : '';
 
   /** รายการที่ตัดสินแล้วในวันที่เลือก */

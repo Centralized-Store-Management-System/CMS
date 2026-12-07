@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T13:42:53.706Z",
+ "generated_at": "2026-12-07T13:50:25.015Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1784,7 +1784,7 @@
    "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.2"
+   "note": "v=4.7.3"
   },
   {
    "from": "clock.html",
@@ -1922,7 +1922,7 @@
    "from": "index.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.2"
+   "note": "v=4.7.3"
   },
   {
    "from": "index.html",
@@ -2000,7 +2000,7 @@
    "from": "index.html",
    "to": "js/mod-time.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2018,7 +2018,7 @@
    "from": "index.html",
    "to": "js/mod-approve.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2114,7 +2114,7 @@
    "from": "index.html",
    "to": "js/approve-history.js",
    "kind": "script",
-   "note": "v=4.7.4"
+   "note": "v=4.7.5"
   },
   {
    "from": "index.html",
@@ -2228,7 +2228,7 @@
    "from": "index.html",
    "to": "js/role-groups.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -2396,7 +2396,7 @@
    "from": "owner.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.2"
+   "note": "v=4.7.3"
   },
   {
    "from": "owner.html",
