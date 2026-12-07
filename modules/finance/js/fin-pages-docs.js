@@ -63,6 +63,7 @@
           <label class="fm-field"><span>ครบกำหนดชำระ</span><input type="date" name="due_date" value="${esc(d ? F.d10(d.due_date) : '')}"></label>
           <label class="fm-field"><span>${kind === 'income' ? 'ลูกค้า' : 'ผู้ขาย'}</span><span style="display:flex;gap:6px"><select name="partner_id" style="flex:1">${pOpts}</select><button type="button" class="fm-btn fm-btn-sm" id="fmAddP" title="เพิ่มคู่ค้า">＋</button></span></label>
           <label class="fm-field"><span>เลขที่อ้างอิง (บิล/ใบเสร็จของคู่ค้า)</span><input name="reference" maxlength="120" value="${esc(d ? d.reference || '' : '')}"></label>
+          <label class="fm-field"><span>สาขา (Location)</span><select name="branch_code">${finBranchOpts(d)}</select><small class="sub">ค่าเริ่มต้นคือสาขาของคุณ · เปลี่ยนได้ถ้าค่าใช้จ่ายนี้เป็นของสาขาอื่น · เอกสารที่ลงบัญชีแล้วแก้ไม่ได้</small></label>
           <div class="fm-field"><span>ภาษี</span><span style="display:flex;gap:6px;flex-wrap:wrap">
             <select name="vat_rate" title="VAT"><option value="0" ${vatRate === 0 ? 'selected' : ''}>ไม่มี VAT</option><option value="7" ${vatRate === 7 ? 'selected' : ''} ${kind === 'income' && !vatReg ? 'disabled' : ''}>VAT 7%</option></select>
             <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -146,7 +147,7 @@
       if (withholding && !(Number(form.wht_rate.value) > 0)) { F.toast('กรุณาเลือกอัตราหัก ณ ที่จ่าย', 'bad'); return; }
       const payload = {
         document_type: form.document_type.value, document_date: form.document_date.value, due_date: form.due_date.value || null, partner_id: form.partner_id.value || null,
-        reference: form.reference.value, notes: form.notes.value, vat_rate: Number(form.vat_rate.value), wht_rate: form.querySelector('[name="wht_enabled"]:checked')?.value === 'yes' ? Number(form.wht_rate.value) : 0, vat_inclusive: form.vat_inclusive.checked,
+        reference: form.reference.value, notes: form.notes.value, branch_code: form.branch_code ? form.branch_code.value : '', vat_rate: Number(form.vat_rate.value), wht_rate: form.querySelector('[name="wht_enabled"]:checked')?.value === 'yes' ? Number(form.wht_rate.value) : 0, vat_inclusive: form.vat_inclusive.checked,
         lines: [...body.querySelectorAll('tr')].map(tr => ({ description: tr.querySelector('[name=description]').value, quantity: Number(tr.querySelector('[name=quantity]').value), unit_price: Number(tr.querySelector('[name=unit_price]').value), account_code: tr.querySelector('[name=account_code]').value || null })).filter(l => l.description || l.unit_price),
       };
       const soloOwner = F.session.actor.role === 'owner' && F.session.company.allowSelfApproval;
