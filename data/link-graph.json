@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T10:19:05.491Z",
+ "generated_at": "2026-12-07T10:30:26.262Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1918,7 +1918,7 @@
    "from": "index.html",
    "to": "js/branchscope.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.6.0"
   },
   {
    "from": "index.html",
@@ -2026,7 +2026,7 @@
    "from": "index.html",
    "to": "js/mod-dash.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.6.0"
   },
   {
    "from": "index.html",
