@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T15:24:05.749Z",
+ "generated_at": "2026-12-07T16:28:05.568Z",
  "rules": [
   {
    "code": "script-missing",
@@ -81,7 +81,7 @@
   "pages": 7,
   "scripts": 124,
   "functions": 14,
-  "tables": 64,
+  "tables": 65,
   "edges": 347,
   "errors": 0,
   "warns": 1,
@@ -1277,6 +1277,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:backoffice.rows",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.rows",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:finance.accounting_periods",
    "status": "ok",
    "issues": 0,
@@ -2348,7 +2356,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.3.9"
+   "note": "v=1.4.0"
   },
   {
    "from": "index.html",

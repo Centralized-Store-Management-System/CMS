@@ -273,8 +273,20 @@ export async function listDocuments(url: URL, u: User) {
   const sql = db();
   const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.partner_id, p.display_name as partner_name,
       d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.branch_code, d.created_by, d.approved_by, d.created_at,
-      coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total
+      coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total,
+      (select r.display_name from finance.user_roles r where r.company_id = d.company_id and r.cms_actor_ref = d.created_by) as created_by_name,
+      -- สาขา (Location): ใช้ที่บันทึกไว้ก่อน ถ้าไม่มีจึงถอยไปดูสาขาของผู้สร้างเอกสาร (ชีตผู้ใช้ของ CMS)
+      -- created_by = 'owner' จะไม่เจอในชีต → ว่าง = ส่วนกลาง ซึ่งถูกต้อง (เจ้าของร้านไม่สังกัดสาขา)
+      coalesce(nullif(d.branch_code, ''), ub.code) as branch_eff,
+      case when nullif(d.branch_code, '') is not null then 'recorded' when ub.code is not null then 'creator' else 'none' end as branch_src,
+      ec.status as clearance_status, ec.actual_amount as clearance_amount, ec.reference_number as clearance_ref,
+      ec.payment_date as clearance_date
     from finance.documents d left join finance.partners p on p.id = d.partner_id
+    left join finance.expense_clearances ec on ec.document_id = d.id
+    left join lateral (
+      select nullif(trim(ur.vals->>5), '') as code from backoffice.rows ur
+      where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and 'u:' || (ur.vals->>0) = d.created_by limit 1
+    ) ub on true
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
       and (${status} = '' or d.status = ${status})
