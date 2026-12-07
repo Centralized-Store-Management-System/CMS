@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T13:23:18.071Z",
+ "generated_at": "2026-12-07T13:27:35.343Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2232,7 +2232,7 @@
    "from": "index.html",
    "to": "js/exec-exclude.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
