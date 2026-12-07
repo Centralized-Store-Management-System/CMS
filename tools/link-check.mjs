@@ -337,6 +337,53 @@ if (existsSync(join(ROOT, CONTRACT_PATH))) {
   if (missCols.length) issue({ key: 'role-drift|PERM_ROLES', code: 'role-drift', level: 'error', at: [nd], title: 'ตารางสิทธิ์ขาดคอลัมน์ของบาง Role', detail: 'Settings › Permissions ไม่มีคอลัมน์ของ: ' + missCols.join(', ') + ' · เจ้าของร้านจึงตั้งสิทธิ์ระดับนั้นไม่ได้', fix: 'เพิ่มเข้า PERM_ROLES ฝั่งหน้าเว็บ', where: 'js/mod-settings.js' });
 }
 
+/* ---------- ขั้นที่ 4จ: กลุ่มพนักงาน (ผู้บริหาร · Back Office · สาขา) ต้องตัดสินที่จุดเดียว ----------
+ * เจ้าของร้านเจอ (7 ธ.ค. 2569): แก้ทีละหน้าแล้วหลุด — Final ขึ้นหน้า Today ของ Manager, Chacha ขึ้นใน Leave
+ * เพราะหลายไฟล์ตัดสินเองด้วย inBr(สาขาของพนักงาน) ซึ่งคนไม่มีสาขาผ่านทุกสาขา · ตัวจริงอยู่ js/role-groups.js
+ *   1) ทุก Role ในสัญญา (เซิร์ฟเวอร์) ต้องมีกลุ่มใน ROLE_GROUP
+ *   2) กลุ่มฝั่งเว็บต้องตรงกับเซิร์ฟเวอร์ (70_RoleGroups.gs) · เซิร์ฟเวอร์ยังไม่มี = เตือนว่ารอขึ้นระบบ
+ *   3) ไฟล์ที่กรองพนักงาน/แถวข้อมูลด้วย inBr(...branch) เอง โดยไม่ผ่าน empInScope / empRowIn / rowInScope
+ *   4) หน้าที่ใช้กลุ่มต้องโหลด js/role-groups.js */
+{
+  const RG = 'js/role-groups.js', nd = 'contract:groups';
+  node(nd, { kind: 'fn', label: 'กลุ่มพนักงาน (ผู้บริหาร · Back Office · สาขา)', layer: 'สัญญาระหว่างสองฝั่ง' });
+  link(nd, RG, 'uses', 'ตัดสินกลุ่ม');
+  if (!existsSync(join(ROOT, RG))) issue({ key: 'group|missing', code: 'group-rule', level: 'error', at: [nd], title: 'ไม่พบ js/role-groups.js', detail: 'ไฟล์กลางตัดสินกลุ่มพนักงานหายไป', fix: 'กู้ไฟล์คืน', where: RG });
+  else {
+    const m = rd(RG).match(/const ROLE_GROUP\s*=\s*(\{[^{}]*\})/);
+    let web = {}; try { web = m ? Function('"use strict";return (' + m[1] + ')')() : {}; } catch (_) { web = {}; }
+    const C = existsSync(join(ROOT, 'data/role-contract.json')) ? JSON.parse(rd('data/role-contract.json')) : {};
+    const noGroup = Object.keys(C.roles || {}).filter(r => !web[r]);
+    if (noGroup.length) issue({ key: 'group|no-group', code: 'group-rule', level: 'error', at: [nd, RG], title: 'Role ยังไม่ได้กำหนดกลุ่ม: ' + noGroup.join(', '),
+      detail: 'Role ที่เซิร์ฟเวอร์มีแต่ ROLE_GROUP ไม่มี → ระบบเดาจากสาขา (มีสาขา = สาขา · ไม่มี = Back Office) อาจไม่ตรงที่ตั้งใจ', fix: 'เพิ่มบรรทัดใน ROLE_GROUP (js/role-groups.js) และ ROLE_GROUP_ (70_RoleGroups.gs)', where: RG });
+    if (!C.role_groups) issue({ key: 'group|server-pending', code: 'group-server', level: 'warn', at: [nd], title: 'เซิร์ฟเวอร์ยังไม่มีกติกากลุ่มพนักงาน (70_RoleGroups.gs)',
+      detail: 'หน้าเว็บซ่อนข้อมูล Back Office/ผู้บริหารจาก Manager แล้ว แต่เซิร์ฟเวอร์ยังส่งข้อมูลเต็มให้บัญชี Manager ที่เห็นทุกสาขา',
+      fix: 'merge CMS-server-src fix/role-groups → build + เข้ารหัส server/gas.enc → node tools/role-contract.mjs แล้ว commit data/role-contract.json', where: 'data/role-contract.json' });
+    else {
+      const diff = [...new Set([...Object.keys(web), ...Object.keys(C.role_groups)])].filter(r => web[r] !== C.role_groups[r]);
+      if (diff.length) issue({ key: 'group|drift', code: 'group-rule', level: 'error', at: [nd, RG], title: 'กลุ่มพนักงานสองฝั่งไม่ตรงกัน',
+        detail: diff.map(r => r + ' (เว็บ=' + (web[r] || '-') + ' เซิร์ฟเวอร์=' + (C.role_groups[r] || '-') + ')').join(' · '), fix: 'แก้ ROLE_GROUP ให้ตรงกันทั้งสองฝั่ง', where: RG });
+    }
+    // 3) ตัดสินกลุ่มเอง
+    const RAW = /inBr\(\s*\(?\s*(?:empById\([^)]*\)|e)\s*(?:\|\|\s*\{\}\s*\))?\s*\.branch\s*\)/;
+    const OK = /empInScope|empRowIn|rowInScope|empGroup|canSeeBO/;
+    for (const f of jsFiles) {
+      if (f === RG || f.startsWith('modules/')) continue;
+      const lines = rd(f).split('\n'), bad = [];
+      lines.forEach((ln, i) => { if (RAW.test(ln) && !OK.test(ln)) bad.push(i + 1); });
+      if (bad.length) issue({ key: 'group|raw|' + f, code: 'group-raw', level: 'warn', at: [f, nd], title: 'กรองพนักงานเองด้วยสาขา ไม่ผ่านกลุ่มพนักงาน',
+        detail: f + ' บรรทัด ' + bad.slice(0, 6).join(', ') + ' — คนไม่มีสาขา (Back Office/ผู้บริหาร) จะผ่านทุกสาขา', fix: 'ใช้ empInScope(e) / empRowIn(row) / rowInScope(att) จาก js/role-groups.js (ใส่ของเดิมไว้เป็นทางสำรองบรรทัดเดียวกันได้)', where: f });
+    }
+    // 4) หน้าที่ใช้กลุ่มต้องโหลดไฟล์กลาง
+    for (const h of htmlFiles) {
+      const src = rd(h), uses = [...src.matchAll(/src="(js\/[^"?]+)/g)].map(x => x[1]).filter(j => j !== RG && existsSync(join(ROOT, j)) && /empInScope|empRowIn|rowInScope|empGroup\(|canSeeBO\(|viewerGroup\(/.test(rd(j)));
+      if (uses.length && !src.includes(RG)) issue({ key: 'group|page|' + h, code: 'group-page', level: 'warn', at: [h, nd], title: h + ' ไม่ได้โหลด js/role-groups.js',
+        detail: 'ไฟล์ ' + uses.slice(0, 4).join(', ') + ' ใช้กลุ่มพนักงาน แต่หน้านี้ไม่โหลดไฟล์กลาง → ใช้ทางสำรองแบบเดิม (Back Office/ผู้บริหารหลุด)', fix: 'เพิ่ม <script src="js/role-groups.js"> หลัง core.js', where: h });
+      if (src.includes(RG)) link(h, nd, 'uses', 'กลุ่มพนักงาน');
+    }
+  }
+}
+
 /* ---------- ขั้นที่ 5: ที่อยู่ API ต้องมาจาก config ---------- */
 const CONFIG_OK = new Set(['js/config.js', 'modules/finance/js/fin-config.js', 'tools/link-check.mjs']);
 for (const f of [...jsFiles, ...htmlFiles]) {

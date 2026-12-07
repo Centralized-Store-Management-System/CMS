@@ -21,7 +21,7 @@ if (!existsSync(srcDir)) {
   process.exit(2);
 }
 const files = readdirSync(srcDir).filter(f => f.endsWith('.gs')).sort();
-const ctx = { ROLES: {}, ROLE_PREFIX: {}, DEFAULT_PERMS: {}, APP_LOCK_ROLES: {} };
+const ctx = { ROLES: {}, ROLE_PREFIX: {}, DEFAULT_PERMS: {}, APP_LOCK_ROLES: {}, ROLE_GROUP_: {} };   // ROLE_GROUP_ = กลุ่มพนักงาน (70_RoleGroups.gs)
 const NAMES = Object.keys(ctx);
 const lit = s => Function('"use strict";return (' + s + ')')();
 
@@ -45,10 +45,12 @@ const out = {
   roles: ctx.ROLES,
   role_prefix: ctx.ROLE_PREFIX,
   default_perms: Object.fromEntries(Object.entries(ctx.DEFAULT_PERMS).map(([k, v]) => [k, [...v].sort()])),
+  role_groups: Object.keys(ctx.ROLE_GROUP_).length ? ctx.ROLE_GROUP_ : undefined,   // ไม่มี = เซิร์ฟเวอร์ยังไม่มี 70_RoleGroups.gs
   app_lock_roles_note: 'เซิร์ฟเวอร์คำนวณเองจาก ROLES ทั้งหมด (67_AppLockRoles.gs) หน้าเว็บจึงไม่ต้องมีรายชื่อ — ห้ามเพิ่มรายชื่อตายตัวฝั่งหน้าเว็บอีก'
 };
 writeFileSync(join(process.cwd(), 'data/role-contract.json'), JSON.stringify(out, null, 1) + '\n');
 console.log('อ่าน ' + files.length + ' ไฟล์จาก ' + srcDir);
 console.log('ROLES: ' + Object.keys(out.roles).join(', '));
 console.log('DEFAULT_PERMS: ' + Object.entries(out.default_perms).map(([k, v]) => k + '(' + v.length + ')').join(' · '));
+console.log('กลุ่มพนักงาน: ' + (out.role_groups ? Object.entries(out.role_groups).map(([k, v]) => k + '=' + v).join(' · ') : 'ยังไม่มี (70_RoleGroups.gs)'));
 console.log('เขียน data/role-contract.json แล้ว');
