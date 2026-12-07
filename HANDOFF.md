@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แอป Owner: ลบแล้วลงใหม่ ไม่ชวนตั้งรหัสปลดล็อก ต้องใส่ Authenticator ทุกครั้ง (7 ธ.ค. 2569 · Claude Opus)
+- ฝั่งเซิร์ฟเวอร์ตั้งรหัสได้ปกติ (ทดสอบ devReg app=owner ผ่าน) · บันทึกการใช้งานจริงเห็น Owner เข้าระบบซ้ำที่ "หลังร้าน" 3 ครั้งใน 3 นาที = แอปไม่ได้อยู่ในโหมดแอป (standalone) → ไม่มีกลไกรหัสปลดล็อกเลย และ session หายเมื่อเปิดใหม่
+- สาเหตุที่น่าเป็น: iPhone/iPad เพิ่มไอคอนแบบไม่เปิดเป็นเว็บแอป (สวิตช์ "เปิดเป็นเว็บแอป" ปิด) → เปิดใน Safari
+- แก้ (`owner-pwa-lock.js` 2.1.8, `app-lock.js` 4.6.3): เปิดจากไอคอนที่มี `?src=app` (start_url ของทุก manifest) บนมือถือ = โหมดแอป · หน้า Owner บนมือถือที่เปิดผ่านเบราว์เซอร์ขึ้นแถบบอกวิธีติดตั้งที่ถูก · PC ไม่เปลี่ยน · ทดสอบ `tests/applock/owner_lock_test.py` 5/5
+
 ## Schedule › Roster: ตารางงาน Back Office รายเดือน (7 ธ.ค. 2569 · Claude Opus)
 - `js/roster-backoffice.js` (ไฟล์ใหม่ ต่อท้าย view ของ Roster ไม่แก้ `mod-schedule.js`): ตารางรายวันของคนไม่สังกัดสาขา (ใช้ `isCompanyLevel` ชุดเดียวกับทั้งระบบ) ใต้ตารางสาขา
 - กติกาเดิมคงไว้: เห็นเฉพาะคนที่ดูแลทุกสาขา (`allBranch`) · ไม่นับในกำลังคนสาขา · บันทึก `schedule.branch = ''` · Role ใน `noClockRoles` (Final Verifier) ไม่แสดง · ตัวเลือกกะ = กะกลาง (ไม่ผูกสาขา) ถ้าไม่มีใช้ทุกกะ

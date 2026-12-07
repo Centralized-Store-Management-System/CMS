@@ -12,6 +12,8 @@ const OWNER_PWA_LOCK = (() => {
   const ITER = 310000, LOCK_AFTER = 60e3, COOL = 5 * 60e3, WIPE = 10;
   try { localStorage.removeItem(OLD); localStorage.removeItem('amz.owner.pwa.fail.v1'); } catch (_) { /* กุญแจรุ่นเก่า (เก็บ token) เลิกใช้ */ }
   try { if (/[?&]app=1/.test(location.search)) sessionStorage.setItem('amz.appmode', '1'); } catch (_) { /* */ }
+  // เปิดจากไอคอนที่ติดตั้ง (start_url มี ?src=app) บนมือถือ = โหมดแอป แม้เบราว์เซอร์ไม่บอกว่าเป็น standalone (เช่น iPhone ที่เพิ่มไว้แบบไม่เปิดเป็นเว็บแอป)
+  try { if (/[?&]src=app/.test(location.search) && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) sessionStorage.setItem('amz.appmode', '1'); } catch (_) { /* */ }
   const onOwnerPage = /owner\.html$/.test(location.pathname);
   const fromOwner = () => { try { return sessionStorage.getItem('amz.fromOwner') === '1' || /[?&]from=owner/.test(location.search); } catch (_) { return false; } };
   // มือถือ/แท็บเล็ตเท่านั้น (iPadOS แจ้งตัวเป็น Mac แต่มีจอสัมผัส) · แอปที่ติดตั้งบน PC ใช้ระบบเดิม
@@ -283,5 +285,24 @@ const OWNER_PWA_LOCK = (() => {
   function logout() { if (!active()) return wipe(''); mem = null; setTok(''); }
   const needSetup = () => standalone() && cryptoOk() && !hasVault();
   const restore = () => unlockFlow('', { cancel: true });
+  /* มือถือที่เปิดผ่านเบราว์เซอร์ (ไม่ใช่แอปที่ติดตั้ง) ตั้งรหัสปลดล็อกไม่ได้ → ต้องใส่ชื่อผู้ใช้ + PIN + Authenticator ทุกครั้ง
+   * บอกให้เห็นที่หน้า Owner พร้อมวิธีติดตั้งที่ถูก (เดิมเงียบ ผู้ใช้ไม่รู้ว่าทำไมไม่มีหน้าตั้งรหัส) */
+  if (mobile && onOwnerPage && !standalone()) {
+    const banner = () => {
+      if (document.getElementById('ol-browser') || !document.body) return;
+      try { if (sessionStorage.getItem('amz.olb.x') === '1') return; } catch (_) { /* */ }
+      const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+      const el = document.createElement('div');
+      el.id = 'ol-browser'; el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9000;background:#FFF6E0;color:#5a4300;border:1px solid #E8C770;border-radius:14px;padding:12px 40px 12px 14px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.12)';
+      el.innerHTML = '<b>เปิดผ่านเบราว์เซอร์ ไม่ใช่แอปที่ติดตั้ง</b> จึงตั้งรหัสปลดล็อก 6 หลักไม่ได้ (ต้องใส่ Authenticator ทุกครั้ง)<br>'
+        + (ios ? 'iPhone/iPad: ลบไอคอนเดิม → เปิดหน้านี้ใน Safari → แชร์ → <b>เพิ่มไปยังหน้าจอโฮม</b> → เปิดสวิตช์ <b>"เปิดเป็นเว็บแอป"</b> แล้วเปิดจากไอคอนใหม่'
+          : 'Android: เปิดหน้านี้ใน Chrome → เมนู ⋮ → <b>ติดตั้งแอป</b> แล้วเปิดจากไอคอนใหม่')
+        + '<button type="button" aria-label="ปิด" style="position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;background:transparent;font-size:18px;color:inherit">✕</button>';
+      el.querySelector('button').onclick = () => { el.remove(); try { sessionStorage.setItem('amz.olb.x', '1'); } catch (_) { /* */ } };
+      document.body.appendChild(el);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else setTimeout(banner, 0);
+  }
   return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout };
 })();

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T12:24:50.603Z",
+ "generated_at": "2026-12-07T12:36:52.542Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1826,7 +1826,7 @@
    "from": "clock.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.2"
+   "note": "v=4.6.3"
   },
   {
    "from": "clock.html",
@@ -2174,7 +2174,7 @@
    "from": "index.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.2"
+   "note": "v=4.6.3"
   },
   {
    "from": "index.html",
@@ -2300,7 +2300,7 @@
    "from": "index.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.1.7"
+   "note": "v=2.1.8"
   },
   {
    "from": "modules/finance/finance-uat.html",
@@ -2390,7 +2390,7 @@
    "from": "owner.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.1.7"
+   "note": "v=2.1.8"
   },
   {
    "from": "owner.html",
