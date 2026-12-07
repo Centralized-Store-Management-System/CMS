@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T05:23:31.581Z",
+ "generated_at": "2026-12-07T05:33:14.496Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 114,
+  "scripts": 115,
   "functions": 13,
   "tables": 64,
-  "edges": 331,
+  "edges": 332,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -586,6 +586,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/live.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/menu-arrange.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/menu-arrange.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2234,6 +2242,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/menu-arrange.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
    "note": "v=2.1.7"
@@ -2362,7 +2376,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.1.1"
+   "note": "v=5.1.2"
   },
   {
    "from": "owner.html",
