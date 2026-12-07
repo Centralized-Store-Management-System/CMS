@@ -12,7 +12,7 @@
 
 ## Final Verifier ไม่ได้รับงาน + ตัวเลขรออนุมัติ + ลงเวลาคนไม่สังกัดสาขา (7 ธ.ค. 2569 · Claude Opus)
 - **ต้นเหตุงานไม่วิ่งไปผู้ตรวจสุดท้าย**: Final Verifier (E004) เป็น Role `verifier` ที่ "ไม่มีตำแหน่ง" (`js/role-no-position.js`) แต่สิทธิ์ Finance เดิมได้มาจากตำแหน่ง → ตำแหน่งว่าง = ซิงก์ปิดสิทธิ์ verifier ทิ้ง (23 พ.ย.) → ไม่มีผู้ตรวจที่ใช้งานอยู่ คำขอค้างที่ `owner_approved`
-  - แก้ `hr-position-api` (v6): Role ที่ไม่มีตำแหน่งได้บทบาท Finance ตาม Role (`ROLE_FIN = { verifier: 'verifier' }`, `granted_by = 'role:verifier'`, ให้ได้เฉพาะ Owner) · แถว `role:` ปิดได้เฉพาะเมื่อหน้าเว็บส่ง `cms_role` มา (หน้าเว็บรุ่นเก่าปิดไม่ได้) · `hr-position-perms.js` ส่ง `cms_role`
+  - แก้ `hr-position-api` (v7 deploy แล้ว ปัก `3d81309`): Role ที่ไม่มีตำแหน่งได้บทบาท Finance ตาม Role (`ROLE_FIN = { verifier: 'verifier' }`, `granted_by = 'role:verifier'`, ให้ได้เฉพาะ Owner) · แถว `role:` ปิดได้เฉพาะเมื่อหน้าเว็บส่ง `cms_role` มา (หน้าเว็บรุ่นเก่าปิดไม่ได้) · `hr-position-perms.js` ส่ง `cms_role`
   - ข้อมูลจริง: เปิดสิทธิ์ verifier ของ E004 กลับ (`granted_by='role:verifier'`)
 - **ตัวเลขรออนุมัติ**: เมนู Finance / เบิก–เคลียร์ / รออนุมัติ ขึ้นตัวเลขตั้งแต่ยังไม่เปิด Finance (ใช้ข้อมูลกระดิ่ง `WorkInbox`) · "รออนุมัติ" รวมการเคลียร์ที่รอ Owner อนุมัติ + หน้า รออนุมัติ มีส่วน "เคลียร์ค่าใช้จ่าย รออนุมัติ" (`finance-embed.js` 1.3.6, `fin-pages-main.js` 1.1.2)
 - **ลงเวลา (คนไม่สังกัดสาขา)**: หน้าเว็บปล่อยผ่านแล้ว แต่เซิร์ฟเวอร์ `locateBranch_` ยังบล็อก → `68_ClockNoBranch.gs` ใน CMS-server-src (ทดสอบ `tests/clock-no-branch.test.mjs`) · **ต้องเข้ารหัสเป็น `server/gas.enc` ก่อนถึงจะมีผล**
