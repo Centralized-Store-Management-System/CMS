@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T06:10:32.939Z",
+ "generated_at": "2026-12-07T06:19:45.446Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 115,
+  "scripts": 116,
   "functions": 13,
   "tables": 64,
-  "edges": 332,
+  "edges": 333,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -770,6 +770,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-branches.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-device-center.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-device-center.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2392,12 +2400,6 @@
   },
   {
    "from": "owner.html",
-   "to": "js/owner-devices.js",
-   "kind": "script",
-   "note": "v=4.5.4"
-  },
-  {
-   "from": "owner.html",
    "to": "js/order-link.js",
    "kind": "script",
    "note": "v=4.9.4"
@@ -2407,6 +2409,12 @@
    "to": "js/owner-branches.js",
    "kind": "script",
    "note": "v=4.7.5"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-device-center.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3458,6 +3466,11 @@
   {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-device-center.js",
+   "to": "fn:it-control-center",
    "kind": "call"
   },
   {
