@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.3.8', BASE = 'modules/finance/';
+  const V = '1.3.9', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -98,6 +98,8 @@
       onBadge(n) { ST.pending = n || 0; ST.got = true; decorate(); },
       onFlowBadge(n) { ST.flow = n || 0; decorate(); },
     };
+    // สาขา (Location) ของเอกสาร — ตัวช่วยที่ใช้ร่วมกันหลายหน้า ต้องมีก่อนหน้าย่อยถูกโหลด
+    if (!window.finBranchOpts) { const b = document.createElement('script'); b.src = BASE + 'js/fin-branch.js?v=' + V; document.head.appendChild(b); }
     ready = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'js/fin-core.js?v=' + V; s.onload = ok; s.onerror = () => { ready = null; no(new Error('โหลด Finance ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')); }; document.head.appendChild(s); });
     return ready;
   }

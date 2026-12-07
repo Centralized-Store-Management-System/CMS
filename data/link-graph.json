@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T15:18:07.283Z",
+ "generated_at": "2026-12-07T15:24:05.749Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,13 +79,13 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 123,
+  "scripts": 124,
   "functions": 14,
   "tables": 64,
   "edges": 347,
   "errors": 0,
   "warns": 1,
-  "debt": 23,
+  "debt": 22,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -117,8 +117,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1066,6 +1066,14 @@
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/cms-theme-bridge.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "modules/finance/js/fin-branch.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-branch.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2340,7 +2348,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.3.8"
+   "note": "v=1.3.9"
   },
   {
    "from": "index.html",
@@ -3837,19 +3845,6 @@
    "detail": "ฟังก์ชัน finance ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
    "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp finance",
    "where": "supabase/functions/finance/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|finance-api",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:finance-api"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ finance-api ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/finance-api/index.ts",
    "baselined": true
   },
   {
