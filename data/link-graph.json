@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T13:50:25.015Z",
+ "generated_at": "2026-12-07T13:58:40.535Z",
  "rules": [
   {
    "code": "script-missing",
@@ -80,11 +80,11 @@
  "summary": {
   "pages": 7,
   "scripts": 122,
-  "functions": 13,
+  "functions": 14,
   "tables": 64,
-  "edges": 341,
+  "edges": 347,
   "errors": 0,
-  "warns": 0,
+  "warns": 1,
   "debt": 23,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -202,6 +202,14 @@
    "issues": 0,
    "kind": "fn",
    "label": "Role / สิทธิ์เริ่มต้น (เว็บ ↔ เซิร์ฟเวอร์)",
+   "layer": "สัญญาระหว่างสองฝั่ง"
+  },
+  {
+   "id": "contract:groups",
+   "status": "warn",
+   "issues": 1,
+   "kind": "fn",
+   "label": "กลุ่มพนักงาน (ผู้บริหาร · Back Office · สาขา)",
    "layer": "สัญญาระหว่างสองฝั่ง"
   },
   {
@@ -1788,6 +1796,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/role-groups.js",
+   "kind": "script",
+   "note": "v=1.0.1"
+  },
+  {
+   "from": "clock.html",
    "to": "js/toast-ux.js",
    "kind": "script",
    "note": "v=4.5.5"
@@ -2066,7 +2080,7 @@
    "from": "index.html",
    "to": "js/mod-dash.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
@@ -2400,6 +2414,12 @@
   },
   {
    "from": "owner.html",
+   "to": "js/role-groups.js",
+   "kind": "script",
+   "note": "v=1.0.1"
+  },
+  {
+   "from": "owner.html",
    "to": "js/toast-ux.js",
    "kind": "script",
    "note": "v=4.5.5"
@@ -2546,7 +2566,7 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.3.0"
+   "note": "v=2.4.0"
   },
   {
    "from": "owner.html",
@@ -3589,9 +3609,46 @@
    "to": "pin:backoffice",
    "kind": "pin",
    "note": "ac379f7"
+  },
+  {
+   "from": "contract:groups",
+   "to": "js/role-groups.js",
+   "kind": "uses",
+   "note": "ตัดสินกลุ่ม"
+  },
+  {
+   "from": "clock.html",
+   "to": "contract:groups",
+   "kind": "uses",
+   "note": "กลุ่มพนักงาน"
+  },
+  {
+   "from": "index.html",
+   "to": "contract:groups",
+   "kind": "uses",
+   "note": "กลุ่มพนักงาน"
+  },
+  {
+   "from": "owner.html",
+   "to": "contract:groups",
+   "kind": "uses",
+   "note": "กลุ่มพนักงาน"
   }
  ],
  "issues": [
+  {
+   "key": "group|server-pending",
+   "code": "group-server",
+   "level": "warn",
+   "at": [
+    "contract:groups"
+   ],
+   "title": "เซิร์ฟเวอร์ยังไม่มีกติกากลุ่มพนักงาน (70_RoleGroups.gs)",
+   "detail": "หน้าเว็บซ่อนข้อมูล Back Office/ผู้บริหารจาก Manager แล้ว แต่เซิร์ฟเวอร์ยังส่งข้อมูลเต็มให้บัญชี Manager ที่เห็นทุกสาขา",
+   "fix": "merge CMS-server-src fix/role-groups → build + เข้ารหัส server/gas.enc → node tools/role-contract.mjs แล้ว commit data/role-contract.json",
+   "where": "data/role-contract.json",
+   "baselined": false
+  },
   {
    "key": "action-missing|lvApp",
    "code": "action-missing",

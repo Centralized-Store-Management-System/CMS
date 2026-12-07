@@ -8,7 +8,7 @@ function salesChart(m) {
 /** ตารางงานวันนี้ เทียบกับการลงเวลาจริง (ระบบตารางงาน + ลงเวลา + การลา) */
 function todayRoster() {
   const T = today(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-  const guests = S.t.employees.filter(e => !inBr(e.branch) && S.branch && planOf(e, T).branch === S.branch && !planOf(e, T).off);
+  const guests = S.t.employees.filter(e => !inBr(e.branch) && (typeof empInScope !== 'function' || empInScope(e, true)) && S.branch && planOf(e, T).branch === S.branch && !planOf(e, T).off);
   return [...activeEmps(), ...guests].filter(e => planOf(e, T).source !== 'ค่าตั้งต้น' || S.t.attendance.some(x => x.empId === e.id && x.date === T)).map(e => {
     const p = planOf(e, T), lv = leaveOn(e.id, T, ['อนุมัติ']), a = S.t.attendance.find(x => x.empId === e.id && x.date === T && x.inTime);
     let st, cls = '';

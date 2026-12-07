@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ระบบ IT รองรับกลุ่มพนักงาน (7 ธ.ค. 2569 · Claude Opus)
+- ใยแมงมุมคน (`js/link-web.js` v2.4.0): ช่อง "กลุ่ม" ทุกคน · Back Office/ผู้บริหารไม่มีสาขา = ถูกต้อง (เดิมขึ้น "ยังไม่ได้ระบุสาขา" เป็นข้อมูลขาด) · เตือน: Role ไม่มีกลุ่ม, Back Office/ผู้บริหารตั้งสาขาไว้, ผู้บริหารมีตารางงาน/เงินเดือน/ใบลา · บัญชีกลุ่มสาขาที่เห็นทุกสาขา บอกว่าไม่เห็น Back Office
+- ใยแมงมุมโค้ด (`tools/link-check.mjs` ขั้น 4จ → data/link-graph.json): Role ในสัญญาต้องมีกลุ่ม · กลุ่มเว็บ ↔ เซิร์ฟเวอร์ (`role_groups` ใน role-contract.json; ไม่มี = เตือน "เซิร์ฟเวอร์ยังไม่มี 70_RoleGroups.gs") · ไฟล์ที่กรองด้วย inBr(สาขาพนักงาน) เอง · หน้าที่ใช้กลุ่มต้องโหลด role-groups.js
+- `tools/role-contract.mjs` ดึง `ROLE_GROUP_` → `role_groups` · **หลังเซิร์ฟเวอร์ขึ้น 70 แล้วให้รันใหม่** คำเตือนจะหายเอง
+- owner.html / clock.html โหลด role-groups.js · mod-dash.js guests ผ่าน empInScope
+- เซิร์ฟเวอร์ (CMS-server-src `fix/role-groups` 13cacc9): ผลตรวจระบบ IT "พนักงานอยู่ในสาขาที่ไม่มีในระบบ" ไม่นับ Back Office/ผู้บริหาร + ปุ่มซ่อม "ใส่เป็นสาขา …" (ร้านสาขาเดียว) ไม่ใส่สาขาให้ HR/Final อีก + ข้อเตือนใหม่ 3 ข้อ · test `tests/role-groups-it.test.mjs`
+- ทดสอบ `tests/hr/it_groups_test.py` 7/7
+
 ## แก้ต่อ: ใบลา/คำขอ/ลงเวลา ของ Back Office ยังขึ้นให้ Manager (7 ธ.ค. 2569 · Claude Opus)
 - รอบ role-groups ครอบเฉพาะ "รายชื่อพนักงาน" — แถวข้อมูลที่ผูกพนักงานกรองด้วย `inBr((empById(x.empId)||{}).branch)` / `attInBr` ซึ่ง `inBr('')` ผ่านทุกสาขา → Chacha ขึ้นใน Time › Leave
 - เพิ่ม `empRowIn(r)` / `rowInScope(a)` ใน `js/role-groups.js` (v1.0.1) · `attInBr` (core.js) เรียกใช้ · เปลี่ยน mod-time.js (Leave + ลาวันนี้), mod-approve.js, approve-history.js

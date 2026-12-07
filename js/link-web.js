@@ -52,6 +52,23 @@
     return '';
   };
 
+  /* กลุ่มของพนักงาน + ข้อมูลที่ขัดกับกลุ่ม (ผู้บริหารมีตารางงาน/เงินเดือน/ใบลา · Role ที่ยังไม่กำหนดกลุ่ม) */
+  function groupSpoke(e, grp) {
+    const m = (typeof S !== 'undefined' && S.month) || new Date().toISOString().slice(0, 7);
+    const t = (typeof S !== 'undefined' && S.t) || {};
+    const known = typeof roleGroupOf === 'function' && roleGroupOf(e.role);
+    const what = { exec: 'ไม่ลงเวลา · ไม่มีตารางงาน · ไม่คิดเงินเดือน/วันลา · ไม่ขึ้นในรายชื่อทำงาน', bo: 'ลงเวลา/ตาราง Back Office/เงินเดือน/วันลา · เห็นเฉพาะผู้บริหารและ Back Office', branch: 'Roster สาขา · Manager สาขาเห็น' }[grp];
+    if (!known && e.role) return { status: 'warn', label: 'กลุ่ม', note: GROUP_TH[grp] + ' (เดาจากสาขา) — Role ' + roleName(e.role) + ' ยังไม่ได้กำหนดกลุ่ม', fix: 'เพิ่ม Role นี้ใน ROLE_GROUP (js/role-groups.js) และ 70_RoleGroups.gs' };
+    if (grp === 'exec') {
+      const sch = (t.schedule || []).filter(r => r.empId === e.id && (r.date || '').startsWith(m) && String(r.shift || '').trim()).length;
+      const pay = (t.payroll || []).filter(r => r.empId === e.id && String(r.month || '') === m).length;
+      const lv = (t.leaves || []).filter(r => r.empId === e.id && (r.dateFrom || '').startsWith(m.slice(0, 4))).length;
+      const bad = [sch ? 'ตารางงาน ' + sch + ' วัน' : '', pay ? 'เงินเดือนเดือนนี้' : '', lv ? 'ใบลา ' + lv + ' ใบ' : ''].filter(Boolean);
+      if (bad.length) return { status: 'warn', label: 'กลุ่ม', note: 'ผู้บริหารสูงสุด แต่ยังมีข้อมูล: ' + bad.join(' · '), fix: 'ผู้บริหารไม่อยู่ในการคำนวณ — ข้อมูลนี้ไม่ถูกนับ ลบออกได้ที่หน้าที่เกี่ยวข้อง' };
+    }
+    return { label: 'กลุ่ม', note: GROUP_TH[grp] + ' · ' + what };
+  }
+
   /* ---------- หัวใจ: สิ่งนี้เชื่อมกับอะไร และอะไรยังไม่เชื่อม ---------- */
   function spokes(kind, id) {
     const out = [];
@@ -60,7 +77,12 @@
       const e = empById(id); if (!e) return out;
       const u = userOf(e), p = posOf(e), d = u ? devs().filter(x => x.uid === u.id && x.status === 'active') : [];
       const perms = permsOfUser(u), seen = menus().filter(m => u && canSee(m, perms, u.role));
-      add(typeof branchBy === 'function' && branchBy(e.branch)
+      /* กลุ่มพนักงาน (js/role-groups.js): ผู้บริหาร/Back Office ไม่สังกัดสาขา = ถูกต้อง ไม่ใช่ข้อมูลขาด */
+      const grp = typeof empGroup === 'function' ? empGroup(e) : '';
+      if (grp) add(groupSpoke(e, grp));
+      if (grp && grp !== 'branch' && !String(e.branch || '').trim()) add({ label: 'สาขา', note: grp === 'exec' ? 'ไม่สังกัดสาขา (ผู้บริหารสูงสุด)' : 'ส่วนกลาง (Back Office) — ไม่สังกัดสาขา' });
+      else if (grp && grp !== 'branch') add({ status: 'warn', label: 'สาขา', note: 'กลุ่ม ' + GROUP_TH[grp] + ' แต่ตั้งสาขาประจำไว้ ' + branchName(e.branch), fix: 'Back Office/ผู้บริหารไม่ควรมีสาขาประจำ — ล้างช่องสาขาที่ HR › พนักงาน (ไปช่วยสาขาให้ใช้ตารางงาน)', href: go('#hr') });
+      else add(typeof branchBy === 'function' && branchBy(e.branch)
         ? { label: 'สาขา', note: branchName(e.branch), to: { kind: 'branch', id: e.branch } }
         : { status: 'miss', label: 'สาขา', note: e.branch ? 'รหัสสาขา ' + e.branch + ' ไม่มีในทะเบียนสาขา' : 'ยังไม่ได้ระบุสาขา', fix: 'แก้ที่ HR › พนักงาน หรือเพิ่มสาขาในแอป Owner', href: go('#hr') });
       /* ตำแหน่ง: จับคู่ด้วยชื่อได้ก็จริง แต่ถ้าไม่มี "รหัสตำแหน่ง" ระบบออเดอร์และสิทธิ์ตามตำแหน่งจะไม่เห็น
@@ -114,7 +136,7 @@
       add({ label: 'เมนูที่เข้าได้', note: seen.length + ' เมนู', status: seen.length ? 'ok' : 'miss', href: go('#set/perms') });
       add(hasPin(u) ? { label: 'รหัส PIN', note: 'ตั้งแล้ว' + (u.pinSetAt ? ' · ' + String(u.pinSetAt).slice(0, 10) : '') } : { status: 'miss', label: 'รหัส PIN', note: 'ยังไม่ได้ตั้ง', fix: 'ออกรหัสเปิดใช้งานให้เจ้าตัวไปตั้งเอง', href: go('#users'), do: 'pin', doLabel: 'ออกรหัสเปิดใช้งาน' });
       add(d.length ? { label: 'เครื่องที่ผูกไว้', note: d.length + ' เครื่อง' } : { status: 'warn', label: 'เครื่องที่ผูกไว้', note: 'ยังไม่ผูกเครื่อง', fix: 'ผูกเครื่องได้ที่แอป Owner › อุปกรณ์' });
-      add(u.branch || u.branchAccess ? { label: 'ขอบเขตสาขา', note: u.branchAccess === '*' ? 'ทุกสาขา' : branchName(u.branch) } : { status: 'warn', label: 'ขอบเขตสาขา', note: 'ยังไม่ระบุ', href: go('#users') });
+      add(u.branch || u.branchAccess ? { label: 'ขอบเขตสาขา', note: (u.branchAccess === '*' ? 'ทุกสาขา' : branchName(u.branch)) + (u.branchAccess === '*' && typeof roleGroupOf === 'function' && roleGroupOf(u.role) === 'branch' ? ' · กลุ่มสาขา: ไม่เห็น Back Office/ผู้บริหาร' : '') } : { status: 'warn', label: 'ขอบเขตสาขา', note: 'ยังไม่ระบุ', href: go('#users') });
       return out;
     }
     if (kind === 'pos') {
