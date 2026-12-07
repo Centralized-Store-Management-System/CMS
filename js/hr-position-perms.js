@@ -27,6 +27,13 @@
     return { set: !!cms && !!(role || perms.length), role, perms, scope: String((cms && cms.branch_scope) || 'assigned'), finance: (((fin && fin.permission_codes) || []).find(x => x.startsWith('role:')) || '').slice(5) };
   };
   const posOfEmp = e => e ? HR_POSITIONS.find(p => (e.positionId && p.id === e.positionId) || (e.positionCode && p.position_code === e.positionCode) || (!e.positionId && !e.positionCode && e.position && p.name_th === e.position)) : null;
+  // ระดับของตำแหน่ง — ให้ "ตำแหน่ง" เป็นตัวบอกเอง ไฟล์อื่นจะได้ไม่ต้องเดาจากชื่อตำแหน่งหรือชื่อแผนกซ้ำอีกที่
+  //   ขอบเขตสาขา 'all'      = ตำแหน่งระดับบริษัท ไม่ประจำสาขาใดสาขาหนึ่ง (HR · Finance · IT · ผู้ตรวจสอบ)
+  //   ขอบเขตสาขา 'assigned' = ตำแหน่งประจำสาขา ต้องมีสาขาประจำ (ผู้จัดการร้าน · ผู้ช่วย · บาริสต้า · แคชเชียร์ · พาร์ทไทม์)
+  // ตั้งค่าที่ HR › Positions › ขอบเขตสาขา · ยังโหลดไม่เสร็จให้ถือว่าประจำสาขาไว้ก่อน (พฤติกรรมเดิม ไม่เปลี่ยนอะไรกะทันหัน)
+  window.posLevelOf = e => { const p = posOfEmp(e); return p ? tmpl(p.id).scope : ''; };
+  window.isCompanyLevel = e => window.posLevelOf(e) === 'all';
+
   const EMP_ROLES = ['staff', 'manager', 'hr', 'verifier'];   // Role ที่ตำแหน่งตั้งให้พนักงานได้ (ไม่รวม owner/admin)
   const ROLE_TH = { admin: 'Admin', hr: 'HR', manager: 'Manager', staff: 'Staff', verifier: 'Final Verifier' };
   const FIN_TH = { approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'ผู้ตรวจสุดท้าย', accountant: 'บัญชี', viewer: 'ดูอย่างเดียว' };
