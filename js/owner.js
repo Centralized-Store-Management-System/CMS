@@ -138,11 +138,10 @@ function ocHome() {
   return `<h1>ระบบเข้าร้าน</h1><p class="muted">ทางเข้าทุกระบบของร้าน</p>
   <div class="oc-cards" style="margin-top:14px">
     <a class="oc-card" href="index.html?from=owner"><b>หลังร้าน (Back Office)</b><span>อนุมัติ ตารางงาน เวลาทำงาน เงินเดือน สต็อก บัญชี ตั้งค่า</span></a>
-    <a class="oc-card" href="clock.html"><b>ลงเวลา (Time Clock)</b><span>พนักงานลงเวลา ขอลา ขอ OT แลกกะ</span></a>
     <a class="oc-card" href="index.html?from=owner#fin"><b>Finance & Accounting</b><span>รายรับ รายจ่าย คู่ค้า การชำระเงิน ภาษี และบัญชี</span></a>
     <a class="oc-card" href="#it" data-oc="it"><b>Super Advance IT</b><span>ตรวจ ซ่อม และเร่งความเร็วทุกระบบอัตโนมัติ</span></a>
   </div>
-  ${brs.length ? `<h3 class="h3">แท็บเล็ตประจำสาขา (เปิดค้างไว้ที่ร้าน)</h3><div class="oc-cards">${brs.map(b => `<a class="oc-card" href="clock.html?branch=${encodeURIComponent(b.code)}"><b>${esc(b.name || b.code)}</b><span>clock.html?branch=${esc(b.code)}</span></a>`).join('')}</div>` : ''}`;
+  ${brs.length ? `<h3 class="h3">แท็บเล็ตประจำสาขา (เปิดค้างไว้ที่ร้าน)</h3><p class="muted" style="margin:-4px 0 8px">สำหรับเปิดค้างบนแท็บเล็ตที่ร้าน · พนักงานเข้าด้วยรหัสพนักงาน + PIN ของตัวเอง จึงต้องเข้าระบบแยกจากบัญชีเจ้าของ</p><div class="oc-cards">${brs.map(b => `<a class="oc-card" href="clock.html?branch=${encodeURIComponent(b.code)}"><b>${esc(b.name || b.code)}</b><span>clock.html?branch=${esc(b.code)}</span></a>`).join('')}</div>` : ''}`;
 }
 /* ---------- 2) Super Advance IT ---------- */
 function ocIt() {

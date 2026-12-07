@@ -9,7 +9,7 @@
     if (!from() || typeof S === 'undefined' || !S.me || S.me.role !== 'owner') return;
     const tb = document.querySelector('.topbar');
     if (!tb || tb.querySelector('.obt')) return;
-    tb.insertAdjacentHTML('beforeend', `<a class="obt" href="owner.html" aria-label="กลับหน้าหลักเจ้าของร้าน" title="หน้าหลักเจ้าของร้าน">${typeof icon === 'function' ? icon('out') : '⌂'}</a>`);
+    tb.insertAdjacentHTML('beforeend', `<a class="obt" href="owner.html" aria-label="เข้าสู่ระบบ IT" title="เข้าสู่ระบบ IT">${typeof icon === 'function' ? icon('out') : '⌂'}</a>`);
   }
   const go = () => { put(); new MutationObserver(put).observe(document.getElementById('root') || document.body, { childList: true, subtree: true }); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
