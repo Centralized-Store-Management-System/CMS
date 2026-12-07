@@ -9,7 +9,9 @@
   const KEY = 'amz.dev', ASK = 'amz.devAsk', LOCK_AFTER = 60e3, ITER = 120000;   // ระดับไหนตั้งรหัสได้ ให้เซิร์ฟเวอร์ตอบ (devReg check) ที่เดียว ไม่เก็บรายชื่อซ้ำตรงนี้
   try { if (/[?&]app=1/.test(location.search) || (/[?&]src=app/.test(location.search) && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent + (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? ' iPad' : '')))) sessionStorage.setItem('amz.appmode', '1'); } catch (e) { /* */ }   // เปิดจากไอคอนที่ติดตั้ง (?src=app) บนมือถือ = โหมดแอป
   const forced = (() => { try { return sessionStorage.getItem('amz.appmode') === '1'; } catch (e) { return false; } })();
-  const isApp = forced || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  // ผู้ใช้เปิด "เข้าใช้งานด้วยรหัส 6 หลัก" เองที่ My Account (applock-menu.js) → ใช้ได้แม้มือถือเปิดแบบเบราว์เซอร์
+  const optIn = (() => { try { return localStorage.getItem('amz.applock.on') === '1'; } catch (e) { return false; } })();
+  const isApp = forced || optIn || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const fromOwner = (() => { try { return sessionStorage.getItem('amz.fromOwner') === '1' || /[?&]from=owner/.test(location.search); } catch (e) { return false; } })();
   if (!isApp || fromOwner || /[?&](lt|liff)=/.test(location.search)) return;   // เปิดจากแอป Owner: ไม่ใช้รหัสปลดล็อก
   window.AMZ_APP = true;   // ให้หน้าลงเวลารู้ว่าเปิดในแอป (clock-ux.js)
@@ -214,7 +216,9 @@
   let asked = false;
   const later = () => { try { return Date.now() - Number(localStorage.getItem(ASK) || 0) < 3 * 864e5; } catch (e) { return false; } };
   setInterval(async () => {
-    if (asked || dev() || !S.token || document.getElementById('applock') || document.querySelector('.sheet') || later()) return;
+    const now = (() => { try { return sessionStorage.getItem('amz.applock.now') === '1'; } catch (e) { return false; } })();   // กดจากเมนู = ถามทันที ไม่สนว่าเคยกด "ไว้ทีหลัง"
+    if (asked || dev() || !S.token || document.getElementById('applock') || document.querySelector('.sheet') || (later() && !now)) return;
+    try { sessionStorage.removeItem('amz.applock.now'); } catch (e) { /* */ }
     if (clockPage) { if (C.step !== 'me' || C.via === 'line' || C.liff) return; }
     else if (!S.me || !S.me.uid) return;
     asked = true;
@@ -222,6 +226,7 @@
     catch (e) { if (typeof toast === 'function') toast(/ไม่รู้จักคำสั่ง/.test(e.message || '') ? 'ตั้งรหัสปลดล็อกแอปไม่ได้: ระบบหลังบ้านยังไม่อัปเดต (Deploy เป็น New version)' : 'ตั้งรหัสปลดล็อกแอปไม่ได้: ' + (e.message || '')); return; }
     setup();
   }, 1500);
+  window.AMZ_APPLOCK = { setup: () => setup(), has: () => !!dev() };
   function setup() {
     const sh = openSheet(`<h2 style="margin:0 0 6px">🔒 ตั้งรหัสปลดล็อกแอป</h2>
       <p class="muted" style="margin:0 0 12px">ครั้งต่อไปเปิดแอปแล้วใส่รหัส 6 หลักนี้ เข้าได้ทันทีเหมือนแอปธนาคาร ไม่ต้องพิมพ์ชื่อผู้ใช้ และไม่หมดเวลา · ใช้กับเครื่องนี้เท่านั้น</p>

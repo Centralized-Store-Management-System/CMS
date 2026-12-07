@@ -5,10 +5,14 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         u=urllib.parse.urlparse(self.path); q=dict(urllib.parse.parse_qsl(u.query)); a=q.get('action'); cb=q.get('callback','cb')
         if u.path=='/log': self.send_response(200); self.end_headers(); self.wfile.write(json.dumps(LOG).encode()); return
-        LOG.append({k:v for k,v in q.items() if k in('action','check','app','step')})
+        LOG.append({k:v for k,v in q.items() if k in('action','check','app','step','op')})
         me={'role':'owner','uid':'owner','code':'owner','name':'Owner','perms':['admin'],'scope':'*'}
         if a=='login': d={'auth':'totp','pt':'PT1','name':'Owner'}
         elif a=='auth2': d={**me,'token':'tok_owner'}
+        elif a=='it' and q.get('op')=='authList': d={'methods':{'pin':'PIN','totp':'Authenticator'},'rows':[]}
+        elif a=='it': d={}
+        elif a=='authList': d={'methods':{'pin':'PIN','totp':'Authenticator'},'rows':[]}
+        elif a=='devUnlock': d={**me,'token':'tok_owner'}
         elif a=='devReg': d={'allowed':True} if q.get('check') else {'id':'o_1','secret':'s'*64,'name':'Owner','username':'owner'}
         else:
             import urllib.request as R
