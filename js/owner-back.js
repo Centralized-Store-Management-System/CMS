@@ -6,7 +6,8 @@
   const from = () => { try { return sessionStorage.getItem(K) === '1'; } catch (e) { return false; } };
   const isOwner = () => typeof S !== 'undefined' && S.me && S.me.role === 'owner';
   const ic = (typeof icon === 'function') ? icon('dash') : '';
-  const link = cls => `<a class="${cls}" href="owner.html" data-ob><span class="ob-ic">${ic}</span><span class="ob-tx"><b>หน้าหลักเจ้าของร้าน</b><small>จัดการร้าน · ระบบ IT</small></span><span class="ob-go" aria-hidden="true">›</span></a>`;
+  // ชื่อเดิม "หน้าหลักเจ้าของร้าน" ยาวจนถูกตัดบนเมนูซ้าย (เห็นเป็น "หน้าหลักเจ้าข…")
+  const link = cls => `<a class="${cls}" href="owner.html" data-ob><span class="ob-ic">${ic}</span><span class="ob-tx"><b>เข้าสู่ระบบ IT</b><small>จัดการร้าน · ระบบ IT</small></span><span class="ob-go" aria-hidden="true">›</span></a>`;
   let blocking = false;
   function put() {
     // แอป Owner: บัญชีพนักงานเข้า "จัดการร้าน" จากทางนี้ไม่ได้ (ใช้แอปพนักงาน)
