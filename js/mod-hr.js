@@ -155,7 +155,8 @@ function openEmp(id, draft) {
       /* ── ตรวจ org. ทุกครั้งที่บันทึก: Role/ตำแหน่งนี้อยู่ใต้สาขา หรือ ระดับบริษัท ──
        * เดิมเติมสาขาที่กำลังเปิดอยู่ให้เสมอ → HR/Owner ที่ไม่ควรสังกัดสาขา เลยไปโผล่ใต้สาขานั้น */
       const coLevel = typeof isCompanyLevel === 'function' && isCompanyLevel(v, v.role);
-      if (coLevel) { v.branch = ''; }                                  // ระดับบริษัท — ไม่สังกัดสาขา
+      // ระดับบริษัท — ไม่สังกัดสาขา และดูแลทุกสาขา (ยังตั้งเฉพาะบางสาขาเองได้ ของที่เลือกไว้แล้วไม่ถูกทับ)
+      if (coLevel) { v.branch = ''; if (!String(v.branchAccess || '').trim()) v.branchAccess = '*'; }
       else if (!v.branch) v.branch = oneBranch();                      // อยู่ใต้สาขา — เติมสาขาที่กำลังดูอยู่
       if (!coLevel && !v.branch) throw new Error('Role นี้อยู่ใต้สาขา กรุณาเลือกสาขาประจำ');
       const noPos=typeof needsPosition==='function'&&!needsPosition(v.role)&&!String(v.position||'').trim();   // ระดับที่เป็นสิทธิ์อนุมัติล้วน ไม่ต้องมีตำแหน่ง (js/role-no-position.js)

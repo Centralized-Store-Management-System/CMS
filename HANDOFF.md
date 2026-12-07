@@ -10,6 +10,38 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้ข้อมูล org. ให้ตรงทุกชั้น (7 ธ.ค. 2569 · Claude) — PR #89
+
+ต่อจาก #88 (โค้ด) รอบนี้แก้ **ข้อมูลที่ค้างอยู่** ครบทุกชั้น เจ้าของร้านสั่งให้แก้ให้วิ่งตาม org. flow
+
+### แก้แล้ว — ข้อมูล (bump `sheets.ver` ทั้ง 2 ชีตแล้ว)
+| ชีต / ตาราง | แถว | เดิม | ใหม่ |
+|---|---|---|---|
+| `พนักงาน` | r6 `verifier` | `branch=B0001`, `branchAccess=''` | `branch=''`, `branchAccess='*'` |
+| `พนักงาน` | r7 `hr` | `branch=B0001`, `branchAccess=''` | `branch=''`, `branchAccess='*'` |
+| `ผู้ใช้ระบบ (Users)` | r6 `fv_finalve` | `branch=B0001`, `branchAccess=''` | `branch=''`, `branchAccess='*'` |
+| `it_position_permissions` | HR · FINAL_VERIFIER (app `finance`) | `branch_scope='assigned'` | `'all'` (ให้ตรงกับ app `cms`) |
+
+ตรวจหลังแก้: ทั้ง 9 แถว (พนักงาน + ผู้ใช้ระบบ) ผ่านกฎ staff/manager ต้องมีสาขา · นอกนั้นต้องว่าง+`*`
+`scopes_match` ทุกตำแหน่งเป็น true · `public.staff` ฝั่ง Line-Order ไม่กระทบ (owner + 2 staff + 1 manager เดิม)
+
+### แก้แล้ว — โค้ด
+- `mod-hr.js` / `mod-users.js`: ระดับบริษัทที่ยังไม่ได้เลือก "ดูแลสาขา" → ตั้ง `branchAccess='*'` ให้เอง
+  **ถ้าเลือกเฉพาะบางสาขาไว้แล้วจะไม่ถูกทับ** (ตรงกับ help เดิม "HR ที่ดูแลเฉพาะบางสาขา")
+- `mod-users.js` ป้ายในการ์ด: เงื่อนไข "ทุกสาขา" เลิกเช็ก `role==='hr'` ตายตัว → ใช้ `roleIsCompany()` ชุดเดียว
+  Final Verifier และ Role ระดับบริษัทที่เพิ่มในอนาคตจึงแสดงถูกเองโดยไม่ต้องตามแก้
+
+### ค้างอยู่ — ต้องให้เจ้าของร้านตัดสิน (ไม่เดาแทน)
+1. **แผนก IT Advance ไม่มีตำแหน่งเลย** (`hr_positions` มีแต่ Finance 2 · HR 1 · MGR Shop 5)
+   → Role `admin` ไม่มีตำแหน่งให้ผูก ถ้าจะเพิ่มต้องตั้งชื่อตำแหน่งกับชุดสิทธิ์เอง
+2. **`ACCOUNTING` (Finance) สถานะ `inactive`** → ผูกคนเข้าตำแหน่งนี้ไม่ได้ (`mod-hr.js` onSave ฟ้อง "กรุณาเลือกตำแหน่งที่ Active")
+   ตั้งใจปิดไว้หรือตกค้าง ยังไม่ทราบ
+3. `FINAL_VERIFIER` `inactive` — **อันนี้ถูกแล้ว** ตั้งใจ ไม่ใช่ตำแหน่งงาน (ดู `js/role-no-position.js`)
+
+### หนี้เก่าที่เจอระหว่างทาง (ยังไม่แก้)
+`js/mod-settings.js` มีข้อความ UI อ้าง Google อยู่ ("ตรวจสิทธิ์ที่ฝั่ง Google ทุกครั้ง", "ไฟล์ Google Sheet แยกตามระบบ",
+"URL ของ Apps Script Web App") — ขัดกับกติกาใน AGENTS.md แต่เป็นข้อความเดิม ไม่ใช่ของใหม่
+
 ## Role ไหนอยู่ใต้สาขา Role ไหนไม่อยู่ (7 ธ.ค. 2569 · Claude) — PR #87
 
 เจ้าของร้านสร้าง HR 1 คน แล้วระบบจับไปอยู่ใต้ "สาขาตลาดทวีสมาน" เอง สั่งให้ตรวจ Role ทุกครั้งที่บันทึก

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T09:19:20.958Z",
+ "generated_at": "2026-12-07T09:42:06.387Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1976,7 +1976,7 @@
    "from": "index.html",
    "to": "js/mod-hr.js",
    "kind": "script",
-   "note": "v=5.2.0"
+   "note": "v=5.2.1"
   },
   {
    "from": "index.html",
@@ -2030,7 +2030,7 @@
    "from": "index.html",
    "to": "js/mod-users.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
