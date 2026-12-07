@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T13:09:38.527Z",
+ "generated_at": "2026-12-07T13:19:29.165Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1842,7 +1842,7 @@
    "from": "clock.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.4"
+   "note": "v=4.6.5"
   },
   {
    "from": "clock.html",
@@ -2190,7 +2190,7 @@
    "from": "index.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.4"
+   "note": "v=4.6.5"
   },
   {
    "from": "index.html",

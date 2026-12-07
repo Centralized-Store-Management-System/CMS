@@ -19,6 +19,8 @@ with sync_playwright() as p:
     ok('กดแล้วโหลดใหม่ → ขึ้นหน้าตั้งรหัสปลดล็อกทันที', pg.locator('#al-c1').count()==1, pg.inner_text('body')[:200])
     pg.fill('#al-c1','583910'); pg.fill('#al-c2','583910'); pg.click('[data-al-save]'); pg.wait_for_timeout(2500)
     ok('ตั้งรหัสแล้วเก็บกุญแจเครื่อง', pg.evaluate("!!localStorage.getItem('amz.dev')"))
+    n0 = len(ERR); pg.evaluate("ACT.myAccount()"); pg.wait_for_timeout(1200); pg.click('.sheet [data-a="logout"]'); pg.wait_for_timeout(2500)
+    ok('Sign out (เครื่องที่ตั้งรหัสแล้ว) ไม่ error · กลับหน้าใส่รหัส 6 หลัก', len(ERR) == n0 and pg.locator('#applock').count() == 1, ERR[n0:])
     c.close()
     c,pg=ctx(p,b); login(pg,'tok_mgrhr'); pg.evaluate("ACT.myAccount()"); pg.wait_for_timeout(1500)
     ok('PC: บอกว่าใช้ได้บนมือถือ ไม่มีปุ่ม', pg.locator('.sheet [data-a="appLockOn"]').count()==0 and 'ใช้ได้บนมือถือ' in pg.inner_text('.sheet'))
