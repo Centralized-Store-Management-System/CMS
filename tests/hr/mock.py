@@ -11,9 +11,10 @@ U = {
 SEED = {
  'branches':[{'id':'b1','code':'B0001','name':'สาขาตลาด','active':True}],
  'employees':[
-  {'id':'E1','code':'E001','firstName':'สมชาย','lastName':'ใจดี','nickname':'ชาย','role':'manager','branch':'B0001','status':'ประจำ','position':'ผู้จัดการร้าน','positionCode':'MANAGER','payType':'monthly','rate':20000},
+  {'id':'E1','code':'E001','firstName':'สมชาย','lastName':'ใจดี','nickname':'ชาย','role':'manager','branch':'B0001','status':'ประจำ','position':'ผู้จัดการร้าน','positionCode':'MANAGER','payType':'monthly','rate':20000,'startDate':'2026-11-15'},
   {'id':'E2','code':'E002','firstName':'สมหญิง','lastName':'รักงาน','nickname':'หญิง','role':'staff','branch':'B0001','status':'ประจำ','position':'บาริสต้า','positionCode':'BARISTA','payType':'daily','rate':400},
   {'id':'E9','code':'H009','firstName':'ชาชา','lastName':'บุคคล','nickname':'Chacha','role':'hr','branch':'','branchAccess':'*','status':'ประจำ','position':'Human Resources','payType':'monthly','rate':25000},
+  {'id':'E8','code':'F008','firstName':'ไฟนอล','lastName':'ผู้ตรวจ','nickname':'FVX','role':'verifier','branch':'','branchAccess':'*','status':'ประจำ','position':'','payType':'monthly','rate':0},
   {'id':'E3','code':'E003','firstName':'มานะ','lastName':'ขยัน','nickname':'นะ','role':'staff','branch':'B0001','status':'ทดลองงาน','position':'บาริสต้า','payType':'daily','rate':400}],
  'shifts':[{'id':'s1','code':'M','name':'เช้า','start':'07:00','end':'16:00','branch':'B0001','color':'#2a7'},{'id':'s2','code':'BO','name':'Back Office','start':'08:30','end':'17:30','branch':''}],
  'schedule':[], 'staffing':[], 'attendance':[], 'leaves':[], 'patterns':[],
