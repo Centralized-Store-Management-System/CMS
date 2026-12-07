@@ -31,6 +31,24 @@
     };
   }
 
+  /* ---------- วันนี้ของสาขา (หน้า Today ของ Manager) + ตารางงานวันนี้ (ภาพรวม Owner) ----------
+   * todayRoster() เดิมรวมทุกคนที่ inBr() ผ่าน — คนที่ไม่มีสาขา (Back Office / ผู้บริหาร) ผ่านทุกสาขา
+   * → Manager สาขาเห็น Final Verifier + HR ขึ้น "ยังไม่ลงเวลา" (เจ้าของร้านเจอ 7 ธ.ค. 2569)
+   * กติกา: ผู้บริหารไม่ขึ้นเลย · Back Office (ไม่มีสาขา) ขึ้นเฉพาะเมื่อวันนี้ไปทำงานที่สาขาจริง
+   *        หรือคนดูเป็น Owner / เป็นคน Back Office เอง (ดูทีมส่วนกลางของตัวเอง) */
+  if (typeof todayRoster === 'function' && !todayRoster.__exec) {
+    const tr0 = todayRoster;
+    todayRoster = function () {
+      const R = tr0.apply(this, arguments);
+      try {
+        const me = S.me || {}, myE = me.empId && S.t.employees.find(e => e.id === me.empId);
+        const seeBO = me.role === 'owner' || (myE && !myE.branch);
+        return R.filter(r => !isExecEmp(r.e) && (r.e.branch || seeBO || (r.p && r.p.branch)));
+      } catch (_) { return R; }
+    };
+    todayRoster.__exec = 1;
+  }
+
   if (typeof modBy !== 'function') return;
 
   /* ---------- สิทธิ์ลา (Time › Leave) ---------- */

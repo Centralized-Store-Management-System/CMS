@@ -10,6 +10,10 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: Today › วันนี้ของสาขา ยังเห็น Final Verifier / Back Office (7 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: `todayRoster()` (mod-dash.js) ใช้ `inBr()` ซึ่งให้คนที่ไม่มีสาขาผ่านทุกสาขา → Manager สาขาเห็น Final + HR ขึ้น "ยังไม่ลงเวลา"
+- แก้ใน `js/exec-exclude.js` (v1.0.1, wrap todayRoster): ผู้บริหารไม่ขึ้นเลย · Back Office ขึ้นเฉพาะเมื่อวันนี้ไปทำงานที่สาขา หรือคนดูเป็น Owner / คน Back Office เอง · ทดสอบ `tests/hr/today_exec_test.py`
+
 ## แก้: หน้าจอ/รูปโปรไฟล์กระพริบตลอด (บัญชีที่ไม่มีสิทธิ์ HR) (7 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: `positions-sync.js` โหลดทะเบียนตำแหน่งทุก 0.7 วิ จนกว่าจะสำเร็จ — บัญชีที่ไม่มีสิทธิ์ HR (เช่น Manager) ได้ 403 ตลอด → ยิง API + วาดหน้าใหม่ทั้งหน้า ~10 ครั้งใน 7 วิ → รูปโปรไฟล์ถูกใส่ใหม่ทุกรอบ (กระพริบ) และเปลืองแบต/เน็ต
 - แก้ (v1.1.1): จำว่า token นี้โหลดไม่สำเร็จ ลองใหม่ทุก 5 นาที (เปิดหน้า HR ยังสั่งโหลดใหม่ได้ด้วย `posEnsure(true)`) · ทดสอบ `tests/hr/flicker_test.py` (โค้ดเดิม 10 ครั้ง → ใหม่ ≤1)
