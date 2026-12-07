@@ -136,7 +136,7 @@
     if (!n.near) return ['ok', 'ตำแหน่งพร้อม', 'พร้อมลงเวลา'];
     if (n.hit) return ['ok', `อยู่ในร้าน · ห่าง ${fmt(Math.round(n.near.d))} ม.`, 'พร้อมลงเวลา'];
     // ไม่สังกัดสาขา = ไม่บังคับรัศมี จึงไม่ขึ้นแดงว่าอยู่นอกร้าน (ตรงกับที่ clock.js ปล่อยผ่าน)
-    if (!String(m.homeBranch || '').trim()) return ['ok', `ห่าง ${fmt(Math.round(n.near.d))} ม.`, 'ไม่สังกัดสาขา ลงเวลาได้'];
+    if (m.noGeo || !String(m.homeBranch || '').trim()) return ['ok', `ห่าง ${fmt(Math.round(n.near.d))} ม.`, 'ไม่สังกัดสาขา ลงเวลาได้'];
     return ['bad', `อยู่นอกร้าน · ห่าง ${fmt(Math.round(n.near.d))} ม.`, `รัศมี ${n.near.b.radius || tb.radius || 80} ม.`];
   }
   function gpsHtml() { const [c, a, b] = gpsState(); return `<div class="cux-gps ${c}" id="cux-gps"><i></i><span>${esc(a)}</span><b>${esc(b)}</b></div>`; }
