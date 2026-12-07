@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-07T15:21:51.512432Z",
+  "generated_at": "2026-12-07T17:11:50.790820Z",
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
       "sha256": "dfd146e5dd99cf55c4e9fea01fb90c818f7bb4a7edadd42c18a2a7b0a3fbcbd9",
-      "version": 13,
-      "deployed_at": "2026-12-07",
+      "version": 14,
+      "deployed_at": "2026-12-08",
       "verified": true,
-      "pinned_sha": "6a6821e0db49ea304c74fcf2391bc65d9fb06390",
-      "note": "deploy v13 ชี้ main 6a6821e (เพิ่ม branch_code ในเอกสารการเงิน) · อ่านกลับจาก Supabase ยืนยันแล้ว"
+      "pinned_sha": "7239b6a72d2445dc50c01e33ad8fe303db1405e2",
+      "note": "deploy v14 ชี้ main 7239b6a (Export: ชื่อสาขา ผู้สร้าง ใบเคลียร์)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
