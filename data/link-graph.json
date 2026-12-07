@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T10:30:26.262Z",
+ "generated_at": "2026-12-07T10:35:48.156Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1996,7 +1996,7 @@
    "from": "index.html",
    "to": "js/mod-payroll.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
