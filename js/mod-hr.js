@@ -91,7 +91,9 @@ const F_EMP = e => [
   { k: 'photo', label: 'รูปถ่าย', type: 'photo' },
   { k: 'code', label: 'รหัสพนักงาน (ใช้เข้าสู่ระบบ)', half: 1, req: 1 }, { k: 'role', label: 'Role', half: 1, type: 'select', options: ROLE_OPTS() },
   ...(S.t.branches.length > 1 || myBranches().length > 1 ? [
-    { k: 'branch', label: 'สาขาประจำ', half: 1, type: 'select', options: branchOpts(myBranches()), req: 1 },
+    // ตำแหน่งระดับบริษัท (HR · Finance · IT · ผู้ตรวจสอบ) ไม่ประจำสาขา จึงบังคับเลือกสาขาไม่ได้
+    // ระดับของตำแหน่งมาจากช่อง "ขอบเขตสาขา" ที่ HR › Positions ไม่ได้เดาจากชื่อตำแหน่ง
+    { k: 'branch', label: 'สาขาประจำ', half: 1, type: 'select', options: [['', 'ทั้งบริษัท (ไม่ประจำสาขา)'], ...branchOpts(myBranches())], req: typeof isCompanyLevel === 'function' && isCompanyLevel(e) ? 0 : 1, help: typeof isCompanyLevel === 'function' && isCompanyLevel(e) ? 'ตำแหน่งนี้เป็นระดับบริษัท ไม่ต้องเลือกสาขา' : 'ตำแหน่งประจำสาขาต้องเลือกสาขา · ตำแหน่งระดับบริษัทเลือก "ทั้งบริษัท"' },
     { k: 'branchAccess', label: 'ดูแลสาขาเพิ่ม', type: 'multi', options: [...(allBranch() ? [['*', 'ทุกสาขา']] : []), ...myBranches().map(b => [b.code, b.name])], help: 'สำหรับ Manager ที่ดูแลหลายสาขา หรือ HR ที่ดูแลเฉพาะบางสาขา (HR ที่ไม่เลือก = ดูแลทุกสาขา)' }
   ] : []),
   ...(e.account ? [] : [{ k: 'pin', label: e.hasPin || e.pinSet ? 'ตั้ง PIN ใหม่ (เว้นว่าง = ใช้ PIN เดิม)' : 'PIN 4–6 หลัก (เว้นว่างได้)', half: 1, type: 'pin', help: 'เว้นว่างได้ ถ้าจะสร้างชื่อผู้ใช้ให้ที่หน้า Users (เจ้าตัวตั้ง PIN 6 หลักเอง แนะนำ)' }]),
