@@ -51,6 +51,8 @@
     title: 'รออนุมัติ', need: 'approve',
     async render(el) {
       const q = await api.get('approvals');
+      // การเคลียร์ค่าใช้จ่ายที่รอผู้อนุมัติ — อยู่ในหน้าเบิก–เคลียร์ แต่ต้องเห็นที่ "รออนุมัติ" ด้วย (ไม่ให้งานตกหล่น)
+      const clr = await api.get('expense-flow', { tab: 'todo' }).then(f => (f.items || []).filter(x => x.stage === 'clear_review' && x.my_action)).catch(() => []);
       const me = F.session.actor.ref, self = F.session.company.allowSelfApproval && F.session.actor.role === 'owner';
       const mine = r => r.created_by === me && !self;
       const btn = (act, id, label, cls, r) => mine(r) ? '<small class="fm-muted" title="Maker–Checker: อนุมัติรายการที่ตัวเองสร้างไม่ได้">รายการของคุณ</small>' : `<button class="fm-btn fm-btn-sm ${cls || ''}" data-act="${act}" data-id="${id}">${label}</button>`;
@@ -58,6 +60,8 @@
       el.innerHTML = F.head('APPROVALS', 'รออนุมัติ', 'ผู้อนุมัติต้องไม่ใช่คนเดียวกับผู้บันทึก (Maker–Checker)' + (self ? ' · <b>เปิดให้ Owner อนุมัติรายการของตนเองได้</b>' : '')) +
         sect('เอกสาร', table([{ h: 'วันที่', f: r => thDate(r.document_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#document/${r.id}">${esc(r.document_number)}</a><span class="sub">${esc(L.docType[r.document_type])}</span>` }, { h: 'คู่ค้า', f: r => esc(r.partner_name || '–') }, { h: 'ยอดรวม', num: 1, f: r => money(r.grand_total) },
           { h: '', cls: 'acts', f: r => btn('doc-return', r.id, 'ตีกลับ', '', r) + ' ' + btn('doc-approve', r.id, ['expense', 'bill', 'payment_voucher'].includes(r.document_type) ? 'อนุมัติคำขอเบิก' : 'อนุมัติ + ลงบัญชี', 'fm-btn-primary', r) }], q.documents, { empty: 'ไม่มีเอกสารรออนุมัติ' }), q.documents.length) +
+        (clr.length ? sect('เคลียร์ค่าใช้จ่าย รออนุมัติ', table([{ h: 'เลขที่', f: r => `<a class="fm-link" href="#expflow/${esc(r.id)}">${esc(r.number || r.document_number || '')}</a><span class="sub">${esc(r.title || r.description || '')}</span>` }, { h: 'ผู้เบิก', f: r => esc(r.created_by_name || '') }, { h: 'ยอดขอเบิก', cls: 'num', f: r => money(r.amount) },
+          { h: '', cls: 'acts', f: r => `<button class="fm-btn fm-btn-sm fm-btn-primary" data-go="#expflow/${esc(r.id)}">ตรวจและอนุมัติ</button>` }], clr), clr.length) : '') +
         sect('รับ/จ่ายเงิน รออนุมัติ', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') }, { h: 'ช่องทาง', f: r => esc(L.method[r.method]) }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },
           { h: '', cls: 'acts', f: r => btn('pay-reject', r.id, 'ปฏิเสธ', '', r) + ' ' + btn('pay-approve', r.id, 'อนุมัติ', 'fm-btn-primary', r) }], q.payments, { empty: 'ไม่มีรายการรออนุมัติ' }), q.payments.length) +
         sect('อนุมัติแล้ว — รอบันทึกว่ารับ/จ่ายจริง', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },

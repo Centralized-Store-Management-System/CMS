@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.3.5', BASE = 'modules/finance/';
+  const V = '1.3.6', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -37,13 +37,22 @@
   };
   const localHash = () => { const h = location.hash; return h.startsWith('#fin/') ? '#' + h.slice(5) : '#'; };
   const pageOf = () => (localHash().slice(1).split('/')[0] || 'dashboard');
+  /* ตัวเลขบนเมนู ต้องขึ้นตั้งแต่ยังไม่เปิด Finance (เดิมนับเฉพาะหลังเปิดหน้า Finance ครั้งแรก → ผู้อนุมัติไม่เห็นว่ามีงานรอ)
+   * ใช้งานเบิก–เคลียร์ที่กระดิ่ง (js/work-inbox.js) ถามไว้แล้ว · "รออนุมัติ" รวมการเคลียร์ค่าใช้จ่ายที่รอ Owner อนุมัติด้วย */
+  const inbox = () => { try { return window.WorkInbox && WorkInbox.finItems ? WorkInbox.finItems() : []; } catch (_) { return []; } };
+  function cnt(k) {
+    const it = inbox();
+    if (k === 'approvals') return (ST.got ? ST.pending : it.filter(x => x.stage === 'request_review').length) + it.filter(x => x.stage === 'clear_review').length;
+    if (k === 'expflow') return Math.max(ST.flow, it.length);
+    return 0;
+  }
   function subLinks(cls) {
     const cur = ST.page;
     return MENU.map(([g, items]) => {
       const vis = items.filter(i => canSee(i[2]) && canSeePage(i[0]));
       if (!vis.length) return '';
       const links = vis.map(([k, label]) => {
-        const c = k === 'approvals' ? ST.pending : k === 'expflow' ? ST.flow : 0;
+        const c = cnt(k);
         const n = c ? `<b class="${cls}-n">${c > 99 ? '99+' : c}</b>` : '';
         return `<a href="#fin/${k}" data-fin-page="${k}"${k === cur ? ' aria-current="page"' : ''}>${esc(label)}${n}</a>`;
       }).join('');
@@ -84,7 +93,7 @@
         const m = document.querySelector('.fin-mnav>summary span'); if (m) m.textContent = ST.title;
         document.querySelectorAll('.fin-mnav a[data-fin-page]').forEach(x => { if (x.dataset.finPage === ST.page) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
       },
-      onBadge(n) { ST.pending = n || 0; decorate(); },
+      onBadge(n) { ST.pending = n || 0; ST.got = true; decorate(); },
       onFlowBadge(n) { ST.flow = n || 0; decorate(); },
     };
     ready = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'js/fin-core.js?v=' + V; s.onload = ok; s.onerror = () => { ready = null; no(new Error('โหลด Finance ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')); }; document.head.appendChild(s); });
@@ -121,7 +130,7 @@
   defMod({
     key: 'fin', mod: 'acct', label: 'Finance & Accounting', icon: 'fin', perm: [PERM], noBranch: true,
     get desc() { return desc(); },
-    view, badge: () => Math.max(ST.pending, ST.flow),
+    view, badge: () => Math.max(canSee('approve') ? cnt('approvals') : 0, cnt('expflow')),
     summary: () => 'รายรับ รายจ่าย ภาษี บัญชี รายงาน',
   });
   const at = Math.max(GROUPS.findIndex(g => g[0] === 'Order System'), GROUPS.findIndex(g => g[0] === 'Operations'));

@@ -122,7 +122,7 @@
   // ---------- ซิงก์เบื้องหลัง: พนักงาน / บัญชีผู้ใช้ / Finance ----------
   let timer = 0, running = false, finSig = '', lastErr = '';
   function schedule() { clearTimeout(timer); timer = setTimeout(run, 900); }
-  const finItems = () => (S.t.users || []).filter(u => u.empId && !u.master && u.role !== 'owner').map(u => { const p = posOfEmp(empById(u.empId)); return { uid: u.id, position_id: p && UUIDRE.test(p.id) ? p.id : null, name: u.name || '' }; });
+  const finItems = () => (S.t.users || []).filter(u => u.empId && !u.master && u.role !== 'owner').map(u => { const p = posOfEmp(empById(u.empId)); return { uid: u.id, position_id: p && UUIDRE.test(p.id) ? p.id : null, name: u.name || '', cms_role: u.role || '' }; });   // cms_role: Role ที่ไม่มีตำแหน่ง (Final Verifier) ได้บทบาท Finance ตาม Role
   async function run() {
     if (running || !S.me || S.demo || !ready()) return;
     running = true;
