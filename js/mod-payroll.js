@@ -22,7 +22,7 @@ function calcPayroll(month, f = 1, all = false) {
   // สูตรอยู่ใน shared/calc.js (Calc.payroll) ใช้ตัวเดียวกับ Apps Script ตอนปิดงวด ตัวเลขตรงกันทุกสตางค์
   const st = S.settings, year = month.slice(0, 4);
   const saved = {}; S.t.payroll.filter(p => p.period === month).forEach(p => { saved[p.empId] = p; });
-  const emps = Calc.payrollEmps(S.t.employees.filter(e => (all || (myEmp(e) && inBr(e.branch))) && e.payType !== undefined), month, saved);
+  const emps = Calc.payrollEmps(S.t.employees.filter(e => (all || (typeof empInScope === 'function' ? empInScope(e) : myEmp(e) && inBr(e.branch))) && e.payType !== undefined), month, saved);
   const att = S.t.attendance.filter(a => (a.date || '').startsWith(month));
   const leaves = S.t.leaves.filter(l => l.status === 'อนุมัติ' && ((l.dateFrom || '').startsWith(year) || (l.dateTo || '').startsWith(year)));
   const otreq = (S.t.otreq || []).filter(r => r.status === 'อนุมัติ' && (r.date || '').startsWith(month));
@@ -36,7 +36,7 @@ function calcPayroll(month, f = 1, all = false) {
   });
 }
 function pendingFor(m) {
-  const mine = id => { const e = empById(id); return !!e && myEmp(e) && inBr(e.branch); };
+  const mine = id => { const e = empById(id); return !!e && (typeof empInScope === 'function' ? empInScope(e) : myEmp(e) && inBr(e.branch)); };
   const a = S.t.attendance.filter(x => (x.date || '').startsWith(m) && mine(x.empId));
   return {
     ot: a.filter(x => x.otStatus === 'รออนุมัติ').length,

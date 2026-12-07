@@ -21,12 +21,13 @@ const attIndex = () => { const o = {}; S.t.attendance.forEach(a => { if (a.inTim
 /** พนักงานประจำสาขา b ที่อยู่ในตาราง (HR/Owner ที่ไม่มีรูปแบบกะและไม่มีกะในเดือนนี้ ไม่แสดง) */
 function homeEmps(b, m) {
   const first = m + '-01', last = m + '-' + pad(daysIn(m));
-  return S.t.employees.filter(e => e.branch === b && workingIn(e, first, last) && (['manager', 'staff'].includes(e.role) || hasPattern(e) || S.t.schedule.some(r => r.empId === e.id && (r.date || '').startsWith(m) && String(r.shift || '').trim() && !Calc.isOffCode(r.shift)))).sort(byRole);
+  const G = typeof empGroup === 'function' ? empGroup : null;   // กลุ่ม: js/role-groups.js (ผู้บริหารไม่เข้าตาราง · Role สาขาในอนาคตเข้าเอง)
+  return S.t.employees.filter(e => e.branch === b && !(G && G(e) === 'exec') && workingIn(e, first, last) && ((G ? G(e) === 'branch' : ['manager', 'staff'].includes(e.role)) || hasPattern(e) || S.t.schedule.some(r => r.empId === e.id && (r.date || '').startsWith(m) && String(r.shift || '').trim() && !Calc.isOffCode(r.shift)))).sort(byRole);
 }
 /** คนจากสาขาอื่นที่ถูกส่งมาช่วยสาขา b ในเดือนนี้ */
 function guestEmps(b, m) {
   const ids = new Set(S.t.schedule.filter(r => r.branch === b && (r.date || '').startsWith(m) && !Calc.isOffCode(r.shift)).map(r => r.empId));
-  return S.t.employees.filter(e => ids.has(e.id) && e.branch !== b).sort(byRole);
+  return S.t.employees.filter(e => ids.has(e.id) && e.branch !== b && !(typeof isExecEmp === 'function' && isExecEmp(e))).sort(byRole);
 }
 function needRow(b, code) { return S.t.staffing.find(x => x.branch === b && Calc.upper(x.shift) === Calc.upper(code)); }
 const needOn = (b, code, d) => { const r = needRow(b, code); return r ? num(r['d' + Calc.weekday(d)]) : 0; };

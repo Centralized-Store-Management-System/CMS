@@ -4,7 +4,7 @@
 function dueItemsWeb() {
   const T = today(), out = [];
   const diff = d => Math.round((new Date(d + 'T00:00:00Z') - new Date(T + 'T00:00:00Z')) / 864e5);
-  S.t.employees.filter(e => e.status !== 'ลาออก' && inBr(e.branch)).forEach(e => {
+  S.t.employees.filter(e => e.status !== 'ลาออก' && (typeof empInScope === 'function' ? empInScope(e, false, { exec: true }) : inBr(e.branch))).forEach(e => {
     const add = (kind, date, label) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return; const days = diff(date); if (days <= 30 && days >= -60) out.push({ e, kind, date, days, label }); };
     if (e.status === 'ทดลองงาน' && e.probationEnd) add('probation', e.probationEnd, 'ครบทดลองงาน');   // ไม่ได้ตั้งวันเอง: หน้า Today เดิมแสดงอยู่แล้ว (วันเริ่มงาน + 119 วัน)
     if (e.contractEnd) add('contract', e.contractEnd, 'สัญญาจ้างสิ้นสุด');

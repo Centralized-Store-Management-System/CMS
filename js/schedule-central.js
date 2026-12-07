@@ -26,7 +26,7 @@
 
   const PERM = '__bosched';
   /** ไม่สังกัดสาขา = เห็นแท็บนี้ · เพิ่มเงื่อนไขให้สิทธิ์คนอื่นได้ที่บรรทัดนี้จุดเดียว */
-  const maySee = () => typeof allBranch === 'function' && allBranch();
+  const maySee = () => typeof canSeeBO === 'function' ? canSeeBO() : typeof allBranch === 'function' && allBranch();   // กลุ่ม: js/role-groups.js
   function grant() {
     if (!S.me) return;
     const has = (S.me.perms || []).indexOf(PERM) >= 0;
@@ -42,7 +42,7 @@
   function centralEmps() {
     const co = typeof isCompanyLevel === 'function' ? isCompanyLevel : null;
     return (S.t.employees || [])
-      .filter(e => e.status !== 'ลาออก' && (co ? co(e, e.role) : !String(e.branch || '').trim()))
+      .filter(e => e.status !== 'ลาออก' && (typeof empGroup === 'function' ? empGroup(e) === 'bo' : co ? co(e, e.role) : !String(e.branch || '').trim()))
       .sort(typeof byRole === 'function' ? byRole : undefined);
   }
 

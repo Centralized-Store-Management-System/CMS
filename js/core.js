@@ -336,7 +336,7 @@ const empById = id => S.t.employees.find(e => e.id === id);
 const itemById = id => S.t.items.find(i => i.id === id);
 /** พนักงานที่ยังทำงานอยู่ ในสาขาที่กำลังดู (ไม่รวมคนสาขาอื่นที่ระบบส่งมาให้เห็นแค่ชื่อ) */
 const myEmp = e => allBranch() || (S.me.scope || []).includes(e.branch);
-const activeEmps = (all) => S.t.employees.filter(e => e.status !== 'ลาออก' && myEmp(e) && (all || inBr(e.branch)));
+const activeEmps = (all) => S.t.employees.filter(e => e.status !== 'ลาออก' && (typeof empInScope === 'function' ? empInScope(e, all) : myEmp(e) && (all || inBr(e.branch))));   // กลุ่ม/ใครเห็นใคร: js/role-groups.js
 const empOpts = (all) => activeEmps(all).map(e => [e.id, `${shortName(e)}${e.code ? ' (' + e.code + ')' : ''}${multiBranch() && !S.branch ? ' ' + e.branch : ''}`]);
 const initials = t => { try { return [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(t)].slice(0, 3).map(x => x.segment).join(''); } catch (e) { return String(t).slice(0, 3); } };
 const avatar = e => e && e.photo ? `<img class="avatar" src="${esc(e.photo)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(initials(shortName(e || {})))}</span>`;

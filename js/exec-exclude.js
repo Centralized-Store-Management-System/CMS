@@ -10,7 +10,7 @@
 'use strict';
 (function () {
   const noClock = () => (typeof noClockRoles === 'function' ? noClockRoles() : new Set(['verifier']));
-  window.isExecEmp = e => !!e && (e.role === 'owner' || noClock().has(e.role));
+  if (typeof window.isExecEmp !== 'function') window.isExecEmp = e => !!e && (e.role === 'owner' || noClock().has(e.role));   // ตัวจริงอยู่ js/role-groups.js
 
   /* ---------- เงินเดือน ---------- */
   if (typeof Calc === 'object' && Calc && !Calc.__exec) {
@@ -42,8 +42,9 @@
       const R = tr0.apply(this, arguments);
       try {
         const me = S.me || {}, myE = me.empId && S.t.employees.find(e => e.id === me.empId);
-        const seeBO = me.role === 'owner' || (myE && !myE.branch);
-        return R.filter(r => !isExecEmp(r.e) && (r.e.branch || seeBO || (r.p && r.p.branch)));
+        const seeBO = typeof canSeeBO === 'function' ? canSeeBO() : me.role === 'owner' || (myE && !myE.branch);
+        const isBO = e => typeof empGroup === 'function' ? empGroup(e) === 'bo' : !e.branch;
+        return R.filter(r => !isExecEmp(r.e) && (!isBO(r.e) || seeBO || (r.p && r.p.branch)));
       } catch (_) { return R; }
     };
     todayRoster.__exec = 1;

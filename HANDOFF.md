@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## กลุ่มพนักงานจุดเดียว: ผู้บริหาร · Back Office · สาขา (7 ธ.ค. 2569 · Claude Opus)
+- เจ้าของร้านเจอ: แก้ทีละหน้าแล้วหลุด (Final ขึ้นหน้า Today ของ Manager) เพราะ 21 จุดตัดสินกลุ่มเอง คนละเกณฑ์ (บางที่ดู Role บางที่ดู "ไม่มีสาขา" ซึ่ง `inBr('')` ผ่านทุกสาขา)
+- ใหม่: `js/role-groups.js` — `empGroup` / `viewerGroup` / `canSeeBO` / `empInScope` / `isExecEmp` · `activeEmps` (core.js) เรียกใช้ → ทุกหน้าที่ใช้ activeEmps ได้กติกาเดียวกัน
+- เปลี่ยนให้ใช้: core.js · mod-hr.js · mod-payroll.js · mod-schedule.js (homeEmps ใช้กลุ่ม แทน ['manager','staff']) · duealerts.js · hr-documents.js · mod-today.js · schedule-central.js / roster-backoffice.js (แท็บ Back Office = canSeeBO แทน scope '*') · exec-exclude.js
+- เซิร์ฟเวอร์: CMS-server-src branch `fix/role-groups` (ต่อจาก `fix/exec-exclude`) `gas/70_RoleGroups.gs` — คนดูกลุ่มสาขาที่ scope '*' ไม่ได้ข้อมูลเต็มของ Back Office/ผู้บริหาร (inScope_ / scopeRows_) · **ต้องให้อีก Account build + เข้ารหัส gas.enc** (รวม 68, 69, 70)
+- ไม่กระทบ: Line-Order (ORDER_ROLE ครบ 6 Role · Role ใหม่ = staff), Finance (user_roles แยกชั้น), App Lock, LINE
+- ทดสอบ `tests/hr/role_groups_test.py` 14/14 (7 มุมมอง × รายชื่อทำงาน/HR/เงินเดือน/Roster/แท็บ BO + หน้าจริง) · ชุดเดิมผ่าน (ui_test ข้อ "ตำแหน่งที่ยังไม่ตั้ง Role" ไม่ผ่านทั้งบน main เพราะข้อมูลทดสอบค้าง)
+
 ## แก้: Today › วันนี้ของสาขา ยังเห็น Final Verifier / Back Office (7 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: `todayRoster()` (mod-dash.js) ใช้ `inBr()` ซึ่งให้คนที่ไม่มีสาขาผ่านทุกสาขา → Manager สาขาเห็น Final + HR ขึ้น "ยังไม่ลงเวลา"
 - แก้ใน `js/exec-exclude.js` (v1.0.1, wrap todayRoster): ผู้บริหารไม่ขึ้นเลย · Back Office ขึ้นเฉพาะเมื่อวันนี้ไปทำงานที่สาขา หรือคนดูเป็น Owner / คน Back Office เอง · ทดสอบ `tests/hr/today_exec_test.py`
