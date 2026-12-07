@@ -14,12 +14,12 @@
   if (!sub || sub.__bo) return;
   sub.__bo = 1;
 
-  const maySee = () => typeof allBranch === 'function' && allBranch();
+  const maySee = () => typeof canSeeBO === 'function' ? canSeeBO() : typeof allBranch === 'function' && allBranch();   // กลุ่ม: js/role-groups.js
   const noClock = () => (typeof noClockRoles === 'function' ? noClockRoles() : new Set(['verifier']));
   function emps(m) {
     const first = m + '-01', last = m + '-' + pad(daysIn(m)), co = typeof isCompanyLevel === 'function' ? isCompanyLevel : null, nc = noClock();
-    return (S.t.employees || []).filter(e => (co ? co(e, e.role) : !String(e.branch || '').trim())
-      && !nc.has(e.role) && workingIn(e, first, last)).sort(byRole);
+    return (S.t.employees || []).filter(e => (typeof empGroup === 'function' ? empGroup(e) === 'bo' : (co ? co(e, e.role) : !String(e.branch || '').trim()) && !nc.has(e.role))
+      && workingIn(e, first, last)).sort(byRole);
   }
   // กะที่ใช้ได้: กะกลาง (ไม่ผูกสาขา) ก่อน ถ้ายังไม่มีก็ใช้ทุกกะ
   const boShifts = () => { const c = (S.t.shifts || []).filter(s => !s.branch); return c.length ? c : (S.t.shifts || []); };

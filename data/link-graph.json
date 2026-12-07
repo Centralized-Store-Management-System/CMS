@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T13:27:35.343Z",
+ "generated_at": "2026-12-07T13:42:53.706Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 121,
+  "scripts": 122,
   "functions": 13,
   "tables": 64,
-  "edges": 340,
+  "edges": 341,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -890,6 +890,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/pwa.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/role-groups.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/role-groups.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1776,7 +1784,7 @@
    "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.1"
+   "note": "v=4.7.2"
   },
   {
    "from": "clock.html",
@@ -1914,7 +1922,7 @@
    "from": "index.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.1"
+   "note": "v=4.7.2"
   },
   {
    "from": "index.html",
@@ -1980,7 +1988,7 @@
    "from": "index.html",
    "to": "js/mod-schedule.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2016,19 +2024,19 @@
    "from": "index.html",
    "to": "js/mod-hr.js",
    "kind": "script",
-   "note": "v=5.3.0"
+   "note": "v=5.3.1"
   },
   {
    "from": "index.html",
    "to": "js/hr-documents.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "index.html",
    "to": "js/mod-payroll.js",
    "kind": "script",
-   "note": "v=4.6.1"
+   "note": "v=4.6.2"
   },
   {
    "from": "index.html",
@@ -2046,7 +2054,7 @@
    "from": "index.html",
    "to": "js/mod-today.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.5.6"
   },
   {
    "from": "index.html",
@@ -2160,7 +2168,7 @@
    "from": "index.html",
    "to": "js/duealerts.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2218,21 +2226,27 @@
   },
   {
    "from": "index.html",
-   "to": "js/schedule-central.js",
-   "kind": "script",
-   "note": "v=1.1.0"
-  },
-  {
-   "from": "index.html",
-   "to": "js/roster-backoffice.js",
+   "to": "js/role-groups.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
   {
    "from": "index.html",
-   "to": "js/exec-exclude.js",
+   "to": "js/schedule-central.js",
+   "kind": "script",
+   "note": "v=1.1.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/roster-backoffice.js",
    "kind": "script",
    "note": "v=1.0.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/exec-exclude.js",
+   "kind": "script",
+   "note": "v=1.0.2"
   },
   {
    "from": "index.html",
@@ -2382,7 +2396,7 @@
    "from": "owner.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.1"
+   "note": "v=4.7.2"
   },
   {
    "from": "owner.html",

@@ -13,7 +13,7 @@ function myTasks() {
   if (can('stock')) { const l = lowStock(); if (l.length) out.push(taskRow('#stock/onhand', 'stock', 'วัตถุดิบถึงจุดสั่งซื้อ', l.slice(0, 4).map(x => esc(x.i.name)).join(', '), l.length)); }
   if (can('hr')) {
     const prob = probationSoon(); if (prob.length) out.push(taskRow('#hr/emp', 'hr', 'ครบทดลองงานใน 30 วัน', prob.slice(0, 4).map(x => `${esc(shortName(x.e))} ${thDate(x.d)}`).join(', '), prob.length));
-    const noAcct = S.t.employees.filter(e => e.status !== 'ลาออก' && !e.account && e.hasPin === false && inBr(e.branch)); if (noAcct.length && can('users')) out.push(taskRow('#users', 'users', 'พนักงานยังไม่มีชื่อผู้ใช้', noAcct.slice(0, 4).map(e => esc(shortName(e))).join(', '), noAcct.length));
+    const noAcct = S.t.employees.filter(e => e.status !== 'ลาออก' && !e.account && e.hasPin === false && (typeof empInScope === 'function' ? empInScope(e, false, { exec: true }) : inBr(e.branch))); if (noAcct.length && can('users')) out.push(taskRow('#users', 'users', 'พนักงานยังไม่มีชื่อผู้ใช้', noAcct.slice(0, 4).map(e => esc(shortName(e))).join(', '), noAcct.length));
   }
   if (can('payroll')) { const prev = addMonths(T.slice(0, 7), -1), d = Number(T.slice(8)); if (d > 3 && activeEmps().length && !S.t.payroll.some(p => p.period === prev && p.status === 'ปิดงวดแล้ว')) out.push(taskRow('#pay', 'pay', `ยังไม่ปิดงวดเงินเดือน ${thMonth(prev)}`, 'ตรวจ → ปิดงวด แล้วส่งสลิปให้พนักงาน', undefined, 'warn')); }
   return out;

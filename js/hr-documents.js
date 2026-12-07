@@ -137,7 +137,7 @@
   const directory = { employeeId: '', documents: [], loading: false, error: '' };
   function renderDirectory() {
     const employees = (S.t.employees || [])
-      .filter(e => myEmp(e) && inBr(e.branch))
+      .filter(e => typeof empInScope === 'function' ? empInScope(e, false, { exec: true }) : myEmp(e) && inBr(e.branch))
       .sort((a, b) => String(a.firstName || '').localeCompare(String(b.firstName || ''), 'th') || String(a.lastName || '').localeCompare(String(b.lastName || ''), 'th'));
     const emp = employees.find(e => String(e.id) === String(directory.employeeId));
     if (!emp) {
