@@ -148,7 +148,7 @@
         }
       }
       lastErr = '';
-      if (n) { toast(`ปรับสิทธิ์ตามตำแหน่งแล้ว ${n} รายการ`); if (typeof App === 'object') App.render(); }
+      if (n) { toast(`ปรับสิทธิ์ตามตำแหน่งแล้ว ${n} รายการ`); if (typeof bgRender === 'function') bgRender(); else if (typeof App === 'object') App.render(); }
     } catch (e) {
       lastErr = e.message || 'ซิงก์สิทธิ์ตามตำแหน่งไม่สำเร็จ';
       console.warn('hr-position-perms', lastErr);
@@ -160,11 +160,11 @@
     if (!S.me || S.demo || !(can('hr') || can('users'))) return;
     if (!HR_POSITION_LOADED && !HR_POSITION_LOADING) {
       HR_POSITION_LOADING = true; permTried = true;
-      hrLoadPositions().catch(() => {}).finally(() => { HR_POSITION_LOADED = true; HR_POSITION_LOADING = false; App.render(); });
+      hrLoadPositions().catch(() => {}).finally(() => { HR_POSITION_LOADED = true; HR_POSITION_LOADING = false; (typeof bgRender === 'function' ? bgRender : App.render)(); });
     } else if (HR_POSITION_LOADED && !HR_POSITION_LOADING && !permTried) {
       // ตำแหน่งถูกโหลดโดยไฟล์อื่น (positions-sync.js) ซึ่งไม่ได้ส่งแม่แบบสิทธิ์มาด้วย → โหลดแม่แบบเอง 1 ครั้ง
       permTried = true;
-      hrLoadPositions().then(() => App.render()).catch(() => {});
+      hrLoadPositions().then(() => (typeof bgRender === 'function' ? bgRender : App.render)()).catch(() => {});
     } else schedule();
   }
   if (typeof App === 'object' && typeof App.render === 'function') {
