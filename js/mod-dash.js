@@ -15,7 +15,8 @@ function todayRoster() {
     if (a) { st = `เข้า ${a.inTime}${a.outTime ? ' ออก ' + a.outTime : ''}`; cls = num(a.lateMin) ? 'warn' : 'ok'; if (num(a.lateMin)) st += `, สาย ${a.lateMin} นาที`; if (p.off) { st += ', วันหยุดของตัวเอง'; cls = 'warn'; } }
     else if (lv) { st = lv.type; cls = ''; }
     else if (p.off) { st = 'หยุด'; cls = ''; }
-    else if (S.branch && p.branch !== S.branch) { st = 'ไปช่วย' + branchName(p.branch); cls = ''; }
+    // สาขาว่าง = ส่วนกลาง ไม่ได้ "ไปช่วย" สาขาไหน เป็นตำแหน่งระดับบริษัทที่ไม่สังกัดสาขาอยู่แล้ว
+    else if (S.branch && p.branch !== S.branch) { st = p.branch ? 'ไปช่วย' + branchName(p.branch) : 'ส่วนกลาง'; cls = ''; }
     else if (nowMin > toMin(p.start) + num(S.settings.lateGrace)) { st = 'ยังไม่ลงเวลา'; cls = 'bad'; }
     else { st = 'ยังไม่ถึงเวลา'; }
     return { e, p, st, cls, sort: p.off && !a ? 9999 : toMin(p.start) || 0 };
