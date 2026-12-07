@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.3.6', BASE = 'modules/finance/';
+  const V = '1.3.7', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -64,7 +64,9 @@
 
   // ---------- สิทธิ์ ----------
   const tag = () => String(S.token || '').slice(-12);
-  const read = () => { try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return v && v.t === tag() ? v.ok : null; } catch (_) { return null; } };
+  /* คำตอบ "ไม่มีสิทธิ์" จำไว้แค่ 2 นาที (เดิมจำทั้ง session) — Owner เพิ่งให้สิทธิ์ Finance (เช่น Final Verifier)
+   * จะได้เห็นเมนูโดยไม่ต้องออกจากระบบ (กดลิงก์เข้า Finance อยู่ = ถามใหม่ทุก 15 วิ) · คำตอบ "มีสิทธิ์" จำทั้ง session เหมือนเดิม */
+  const read = () => { try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (!v || v.t !== tag()) return null; if (!v.ok && !(Date.now() - (v.at || 0) < ((location.hash || '').startsWith('#fin') ? 15e3 : 120e3))) return null; return v.ok; } catch (_) { return null; } };
   const grant = () => { if (S.me && read() === true && !(S.me.perms || []).includes(PERM)) S.me.perms = (S.me.perms || []).concat(PERM); };
   let busy = false;
   async function check() {
@@ -74,7 +76,7 @@
       const r = await fetch(API + '?action=session', { headers: { 'x-cms-session': S.token }, cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
       if (r.status === 200 || r.status === 403) {   // 401/5xx = ยังไม่แน่ใจ ไว้ถามใหม่รอบหน้า
-        sessionStorage.setItem(KEY, JSON.stringify({ t: tag(), ok: r.ok && !!j.ok }));
+        sessionStorage.setItem(KEY, JSON.stringify({ t: tag(), ok: r.ok && !!j.ok, at: Date.now() }));
         if (r.ok && j.ok && S.me && S.me.role !== 'owner') { grant(); App.render(); }
       }
     } catch (_) { /* ออฟไลน์: ลองใหม่ครั้งหน้า */ } finally { busy = false; }
