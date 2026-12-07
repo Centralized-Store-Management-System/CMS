@@ -23,7 +23,8 @@
     const c = (cms && cms.permission_codes) || [];
     const role = (c.find(x => x.startsWith('role:')) || '').slice(5), perms = c.filter(x => !x.startsWith('role:'));
     // ตั้งสิทธิ์จริงเมื่อมี Role หรือสิทธิ์เมนู (ตำแหน่งที่ยังว่างไม่ไปล้างสิทธิ์เฉพาะคนของใคร)
-    return { set: !!cms && !!(role || perms.length), role, perms, finance: (((fin && fin.permission_codes) || []).find(x => x.startsWith('role:')) || '').slice(5) };
+    // scope = ขอบเขตสาขาของตำแหน่ง ('all' = เห็นทุกสาขา · 'assigned' = เฉพาะสาขาที่สังกัด)
+    return { set: !!cms && !!(role || perms.length), role, perms, scope: String((cms && cms.branch_scope) || 'assigned'), finance: (((fin && fin.permission_codes) || []).find(x => x.startsWith('role:')) || '').slice(5) };
   };
   const posOfEmp = e => e ? HR_POSITIONS.find(p => (e.positionId && p.id === e.positionId) || (e.positionCode && p.position_code === e.positionCode) || (!e.positionId && !e.positionCode && e.position && p.name_th === e.position)) : null;
   const EMP_ROLES = ['staff', 'manager', 'hr', 'verifier'];   // Role ที่ตำแหน่งตั้งให้พนักงานได้ (ไม่รวม owner/admin)
@@ -44,7 +45,19 @@
     const p = posOfEmp(empById(u.empId)), t = p && tmpl(p.id);
     if (!t || !t.set) return null;
     const role = t.role || u.role, perms = t.perms.join(',');
-    return u.role !== role || sortJoin(String(u.perms || '').split(',').filter(Boolean)) !== sortJoin(t.perms) ? { role, perms, pos: p } : null;
+    // ขอบเขตสาขาตามตำแหน่ง: 'all' → ตั้ง "ดูแลสาขา" เป็น * (ตรงกับ allBranch() ใน core.js)
+    // 'assigned' ไม่แตะค่าเดิม เพราะเป็นการ "ไม่ให้สิทธิ์ทุกสาขา" ไม่ใช่ "เพิกถอนสาขาที่เจ้าของมอบไว้"
+    // ถ้าเพิกถอนเองจะลบสาขาที่ตั้งไว้รายคนทิ้งโดยไม่มีใครสั่ง
+    const wantAll = t.scope === 'all';
+    const hasAll = String(u.branchAccess || '').split(',').map(x => x.trim()).includes('*');
+    const needScope = wantAll && !hasAll;
+    const changed = u.role !== role
+      || sortJoin(String(u.perms || '').split(',').filter(Boolean)) !== sortJoin(t.perms)
+      || needScope;
+    if (!changed) return null;
+    const out = { role, perms, pos: p };
+    if (wantAll) out.branchAccess = '*';
+    return out;
   }
   function diffs() {
     return {
@@ -89,7 +102,7 @@
         n += rows.length;
       }
       if (d.users.length && can('users')) {
-        const rows = d.users.map(u => { const w = wantUser(u), v = { ...u, role: w.role, perms: w.perms }; ['pin', 'hasPin', 'lastLogin', 'pending', 'setupCode', 'setupExpires', 'pinSetAt'].forEach(k => delete v[k]); return v; });
+        const rows = d.users.map(u => { const w = wantUser(u), v = { ...u, role: w.role, perms: w.perms }; if (w.branchAccess) v.branchAccess = w.branchAccess; ['pin', 'hasPin', 'lastLogin', 'pending', 'setupCode', 'setupExpires', 'pinSetAt'].forEach(k => delete v[k]); return v; });
         for (let i = 0; i < rows.length; i += 10) await um0.call(DB, 'users', rows.slice(i, i + 10));
         n += rows.length;
       }
@@ -175,6 +188,9 @@
     const roleOpts = [['', 'ไม่กำหนด (คง Role เดิมของแต่ละคน)'], ['staff', 'Staff — พนักงาน'], ['manager', 'Manager — บริหารสาขา'], ['hr', 'HR — บุคคล เงินเดือน'], ['verifier', 'Final Verifier — ผู้ตรวจสอบขั้นสุดท้าย (เห็นทุกสาขา)'], ...(own || adm || t.role === 'admin' ? [['admin', 'Admin — ดูแลระบบ ผู้ใช้']] : [])];
     const high = ['approver', 'verifier', 'accountant'];
     const finOpts = [['', 'ไม่ใช้ Finance'], ['staff', 'Staff — สร้างคำขอเบิก'], ['manager', 'Manager — สาขาที่ดูแล'], ['viewer', 'ดูอย่างเดียว'], ...high.filter(r => own || t.finance === r).map(r => [r, FIN_TH[r] + (own ? '' : ' (Owner ตั้งไว้)')])];
+    // ตั้งขอบเขต "ทุกสาขา" ได้เฉพาะคนที่ตัวเองดูแลทุกสาขา (เทียบกับช่อง "ดูแลสาขา" ในฟอร์มผู้ใช้)
+    // หรือคนที่ตำแหน่งนี้ถูกตั้งเป็นทุกสาขาไว้แล้ว เพื่อให้เปิดฟอร์มมาแก้เรื่องอื่นได้โดยค่าเดิมไม่หาย
+    const scopeAll = (typeof allBranch === 'function' && allBranch()) || t.scope === 'all';
     const ms = id ? members(p) : [];
     openForm({
       title: id ? 'แก้ไขตำแหน่ง ' + p.name_th : 'เพิ่มตำแหน่ง',
@@ -188,14 +204,24 @@
         { k: 'description', label: 'หน้าที่ของตำแหน่ง', type: 'textarea', rows: 2 },
         { k: 't_role', label: 'Role ของบัญชีผู้ใช้ในตำแหน่งนี้', half: 1, type: 'select', options: roleOpts },
         { k: 't_fin', label: 'บทบาทใน Finance', half: 1, type: 'select', options: finOpts, help: own ? '' : 'ผู้อนุมัติ / ผู้ตรวจสุดท้าย / บัญชี ให้ Owner เป็นผู้กำหนด' },
-        { k: 't_perms', label: 'สิทธิ์เมนู (ไม่เลือก = ตามค่าเริ่มต้นของ Role ที่ Settings › Permissions)', type: 'multi', options: permOpts }
+        { k: 't_perms', label: 'สิทธิ์เมนู (ไม่เลือก = ตามค่าเริ่มต้นของ Role ที่ Settings › Permissions)', type: 'multi', options: permOpts },
+        // ขอบเขตสาขา = แกนที่ 2 ของสิทธิ์ (สิทธิ์เมนูบอกว่าเห็นอะไร ขอบเขตบอกว่าเห็นข้อมูลสาขาไหน)
+        // ตั้ง "ทุกสาขา" ได้เฉพาะคนที่ตัวเองดูแลทุกสาขา — หลักเดียวกับช่อง "ดูแลสาขา" ในฟอร์มผู้ใช้
+        // และเซิร์ฟเวอร์ (hr-position-api) ตรวจซ้ำอีกชั้น ไม่ได้เชื่อหน้าเว็บอย่างเดียว
+        {
+          k: 't_scope', label: 'ขอบเขตสาขา', half: 1, type: 'select',
+          options: [['assigned', 'ตามสังกัด — เห็นเฉพาะสาขาของตัวเอง'], ...(scopeAll ? [['all', 'ทุกสาขา — ไม่ยึดสาขา']] : [])],
+          help: scopeAll
+            ? 'ตำแหน่งที่ไม่ยึดสาขา เช่น Owner · Finance · HR · ผู้ตรวจสอบ ให้เลือก "ทุกสาขา" · คนในตำแหน่งนี้จะได้ "ดูแลสาขา = ทุกสาขา" ตอนซิงก์'
+            : 'คุณดูแลเฉพาะบางสาขา จึงตั้งได้แค่ "ตามสังกัด" — ให้ผู้ที่ดูแลทุกสาขาตั้งให้'
+        }
       ],
-      data: { ...p, t_role: t.role, t_fin: t.finance, t_perms: t.perms.join(',') },
+      data: { ...p, t_role: t.role, t_fin: t.finance, t_perms: t.perms.join(','), t_scope: t.scope },
       extraHTML: `${own || adm ? '' : '<p class="note">ให้สิทธิ์ได้เฉพาะสิทธิ์ที่คุณมีอยู่</p>'}<p class="note">บันทึกแล้ว Role / สิทธิ์ / บทบาท Finance ของทุกคนในตำแหน่งนี้ปรับตามอัตโนมัติ (บัญชี Owner และชื่อผู้ใช้เดิมไม่เปลี่ยน)</p>
         ${id ? `<h3 class="h3">พนักงานในตำแหน่งนี้ (${ms.length})</h3><div class="group">${ms.map(e => `<div class="row static">${typeof avatar === 'function' ? avatar(e) : ''}<span class="main"><span class="t">${esc(fullName(e))}</span><span class="s">${esc(e.code || '')} · ${esc(ROLE_NAME[e.role] || 'Staff')}${multiBranch() ? ' · ' + esc(branchName(e.branch)) : ''}</span></span></div>`).join('') || empty('ยังไม่มีพนักงานในตำแหน่งนี้')}</div>` : ''}`,
       onSave: async v => {
-        const tm = { cms_role: v.t_role || '', cms_perms: String(v.t_perms || '').split(',').filter(Boolean), finance_role: v.t_fin || '' };
-        ['t_role', 't_fin', 't_perms'].forEach(k => delete v[k]);
+        const tm = { cms_role: v.t_role || '', cms_perms: String(v.t_perms || '').split(',').filter(Boolean), finance_role: v.t_fin || '', branch_scope: v.t_scope === 'all' ? 'all' : 'assigned' };
+        ['t_role', 't_fin', 't_perms', 't_scope'].forEach(k => delete v[k]);
         const dept = HR_DEPARTMENTS.find(x => x.id === v.department_id);
         v.department = dept ? dept.name : (v.department_id ? p.department || '' : '');
         const x = await hrPositionRequest('POST', { action: 'save-position', ...v, id: id || undefined });

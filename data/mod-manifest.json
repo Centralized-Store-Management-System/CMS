@@ -1,6 +1,6 @@
 {
  "note": "เมนูของเว็บหลังร้าน (index.html) สำหรับให้แอป Owner ใช้ · สร้างด้วย tools/mod-manifest.mjs · แก้ไฟล์ mod-*.js แล้วต้องสร้างใหม่",
- "generated_at": "2026-11-23T05:16:57.310Z",
+ "generated_at": "2026-12-07T05:33:14.281Z",
  "nav": [
   [
    "",
@@ -20,15 +20,9 @@
    ]
   ],
   [
-   "Operations",
+   "ร้าน",
    [
     "stock",
-    "acct"
-   ]
-  ],
-  [
-   "Order System",
-   [
     "orders",
     "catalog"
    ]
@@ -36,16 +30,17 @@
   [
    "Finance",
    [
-    "fin"
+    "fin",
+    "acct",
+    "fz"
    ]
   ],
   [
    "System",
    [
     "users",
-    "admin",
     "notify",
-    "design",
+    "admin",
     "set"
    ]
   ]
@@ -94,11 +89,6 @@
    "desc": "ตรวจสุขภาพทุกระบบ แก้ไขปัญหา Audit log",
    "subs": [
     {
-     "key": "health",
-     "label": "Health Check",
-     "perm": []
-    },
-    {
      "key": "tools",
      "label": "Tools",
      "perm": []
@@ -106,16 +96,6 @@
     {
      "key": "log",
      "label": "Audit Log",
-     "perm": []
-    },
-    {
-     "key": "freeze",
-     "label": "Freeze",
-     "perm": []
-    },
-    {
-     "key": "info",
-     "label": "System Info",
      "perm": []
     }
    ]
@@ -169,6 +149,16 @@
     "__fin"
    ],
    "desc": "ภาพรวม · การเงิน บัญชี และภาษี",
+   "subs": []
+  },
+  {
+   "key": "fz",
+   "label": "ปิดเดือน",
+   "group": "",
+   "perm": [
+    "pnl"
+   ],
+   "desc": "ปิดเดือนที่จบแล้ว ย้ายไปคลังข้อมูลรายปี",
    "subs": []
   },
   {
@@ -317,11 +307,6 @@
    ],
    "desc": "สาขา พิกัด กฎเวลาและค่าจ้าง วันหยุด แฟรนไชส์ สิทธิ์ ไฟล์",
    "subs": [
-    {
-     "key": "shop",
-     "label": "Branches",
-     "perm": []
-    },
     {
      "key": "rules",
      "label": "Work Rules",

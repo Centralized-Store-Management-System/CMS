@@ -21,8 +21,15 @@
   }
   new MutationObserver(() => {
     if (typeof OC === 'undefined' || !OC.me) return;
-    const side = document.querySelector('.oc-side'), home = side && side.querySelector('a[data-oc="home"]');
-    if (home && !side.querySelector('a[data-oc="branches"]')) home.insertAdjacentHTML('afterend', `<a href="#branches" data-oc="branches"${OC.view === 'branches' ? ' aria-current="page"' : ''}>${icon('branch')}<span class="l">สาขา</span><span class="sh">สาขา</span></a>`);
+    const side = document.querySelector('.oc-side');
+    // เดิมยึดกับ a[data-oc="home"] ซึ่งไม่มีอยู่จริงใน nav ของ owner.js → ลิงก์สาขาไม่เคยถูกแทรกเลย
+    // เปลี่ยนมาวางต่อจาก IT Control Center (กลุ่มตั้งค่าระบบ) ถ้าไม่เจอก็ต่อท้ายแถบเมนู ไม่ผูกกับเมนูใดเมนูเดียว
+    if (side && !side.querySelector('a[data-oc="branches"]')) {
+      const link = `<a href="#branches" data-oc="branches"${OC.view === 'branches' ? ' aria-current="page"' : ''}>${icon('branch')}<span class="l">สาขา</span><span class="sh">สาขา</span></a>`;
+      const after = side.querySelector('a[data-oc="control"]');
+      if (after) after.insertAdjacentHTML('afterend', link); else side.insertAdjacentHTML('beforeend', link);
+      fitNav();
+    }
     if (OC.view !== 'branches') return;
     const t = document.querySelector('.oc-top .t b'); if (t && t.textContent !== 'สาขา') t.textContent = 'สาขา';
     const m = document.getElementById('oc-main');
@@ -40,7 +47,15 @@
       catch (x) { toast(x.message); }
     }
   });
-  // มือถือ: แถบเมนูล่างมี 7 ปุ่ม
-  const st = document.createElement('style'); st.textContent = '@media (max-width:860px){.oc-side{grid-template-columns:repeat(7,1fr)!important}}'; document.head.appendChild(st);
+  // มือถือ: แถบเมนูล่างแบ่งช่องตามจำนวนปุ่มจริง (เดิมตรึงไว้ 7 ช่อง พอเมนูเกิน 7 แล้วบีบจนกดไม่ได้)
+  // ถ้าปุ่มมากกว่าที่จอรับได้ ให้เลื่อนข้างในแถบ ไม่บีบปุ่มให้เล็กลงเรื่อยๆ
+  const st = document.createElement('style');
+  st.textContent = '@media (max-width:860px){.oc-side{grid-template-columns:repeat(var(--oc-nav-n,7),minmax(64px,1fr))!important;overflow-x:auto;scrollbar-width:none}.oc-side::-webkit-scrollbar{display:none}}';
+  document.head.appendChild(st);
+  function fitNav() {
+    const side = document.querySelector('.oc-side'); if (!side) return;
+    const n = side.querySelectorAll('a[data-oc]').length;
+    if (n) side.style.setProperty('--oc-nav-n', String(n));
+  }
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'br-name') { const s = document.querySelector('[data-brx="save"]'); if (s) s.click(); } });
 })();

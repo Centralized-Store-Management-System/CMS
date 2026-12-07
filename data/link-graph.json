@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-23T07:14:48.536Z",
+ "generated_at": "2026-12-07T05:40:03.683Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 114,
+  "scripts": 115,
   "functions": 13,
   "tables": 64,
-  "edges": 331,
+  "edges": 332,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -586,6 +586,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/live.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/menu-arrange.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/menu-arrange.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1822,7 +1830,7 @@
    "from": "clock.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.3"
+   "note": "v=4.9.4"
   },
   {
    "from": "index.html",
@@ -2146,13 +2154,13 @@
    "from": "index.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.3"
+   "note": "v=4.9.4"
   },
   {
    "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.0.4"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -2231,6 +2239,12 @@
    "to": "js/supa-ui.js",
    "kind": "script",
    "note": "v=4.7.6"
+  },
+  {
+   "from": "index.html",
+   "to": "js/menu-arrange.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2362,7 +2376,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.1.0"
+   "note": "v=5.1.2"
   },
   {
    "from": "owner.html",
@@ -2386,13 +2400,13 @@
    "from": "owner.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.3"
+   "note": "v=4.9.4"
   },
   {
    "from": "owner.html",
    "to": "js/owner-branches.js",
    "kind": "script",
-   "note": "v=4.7.4"
+   "note": "v=4.7.5"
   },
   {
    "from": "owner.html",
