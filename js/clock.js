@@ -286,8 +286,11 @@ async function doClock(type, btn) {
       const n = nearest(lat, lng);
       /* คนที่ไม่สังกัดสาขา (Back office: HR · Finance · IT Advance · Final Verifier) ไม่บังคับรัศมี
          เจ้าของร้านกำหนดไว้: บังคับเฉพาะพนักงานสาขา · ยังบันทึกพิกัดไว้ตามเดิมทุกครั้ง */
+      /* เซิร์ฟเวอร์เป็นคนบอกว่าต้องตรวจรัศมีไหม (68_ClockNoBranch.gs → my.noGeo)
+         เดาเองจาก homeBranch ไม่ได้ เพราะช่อง "สาขาประจำ" ถูกเขียนกลับเป็นสาขาได้ และหน้านี้ไม่รู้ Role */
+      const noGeo = !!(C.my && C.my.noGeo) || !String((C.my && C.my.homeBranch) || '').trim();
       const home = String((C.my && C.my.homeBranch) || '').trim();
-      if (home && n.near && !n.hit) {
+      if (!noGeo && n.near && !n.hit) {
         const ref = tb.hasGeo ? { b: tb, d: haversine(tb.lat, tb.lng, lat, lng) } : n.near;
         // บอกสาขาที่สังกัดไว้ด้วย: ถ้าถูกบล็อกทั้งที่ควรเป็นคนไม่สังกัดสาขา จะได้รู้ทันทีว่าเซิร์ฟเวอร์ยังส่งสาขามาให้
         throw new Error(`อยู่นอกพื้นที่ร้าน ห่าง${ref.b.name} ${fmt(ref.d)} ม. (ลงเวลาได้ในรัศมี ${ref.b.radius} ม.) · คุณสังกัด${brName(home)}`);
