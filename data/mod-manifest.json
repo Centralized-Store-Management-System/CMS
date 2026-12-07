@@ -1,6 +1,6 @@
 {
  "note": "เมนูของเว็บหลังร้าน (index.html) สำหรับให้แอป Owner ใช้ · สร้างด้วย tools/mod-manifest.mjs · แก้ไฟล์ mod-*.js แล้วต้องสร้างใหม่",
- "generated_at": "2026-12-07T10:48:04.004Z",
+ "generated_at": "2026-12-07T14:09:57.148Z",
  "nav": [
   [
    "",
@@ -314,6 +314,11 @@
    ],
    "desc": "สาขา พิกัด กฎเวลาและค่าจ้าง วันหยุด แฟรนไชส์ สิทธิ์ ไฟล์",
    "subs": [
+    {
+     "key": "shop",
+     "label": "Branches",
+     "perm": []
+    },
     {
      "key": "rules",
      "label": "Work Rules",
