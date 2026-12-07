@@ -52,7 +52,11 @@ function ocLogin(msg) {
 function ocShell(main) {
   // 'home' = หน้า "ระบบเข้าร้าน" (ocHome) ซึ่งมีโค้ดครบแต่ไม่เคยมีเมนูพาไป — ลิงก์แท็บเล็ตประจำสาขาอยู่ในนี้
   // ห้ามเอาขึ้นหน้าแรกของแอป เพราะกติกาใน AGENTS.md กำหนดให้หน้าแรกมีแค่ 2 ปุ่ม จึงให้เข้าทางเมนูนี้
-  const nav = [['home', 'ทางเข้าระบบ', 'branch', 'ทางเข้า'], ['dash', 'แดชบอร์ดปัญหารายวัน', 'acct', 'แดชบอร์ด'], ['it', 'ตรวจ & ซ่อมอัตโนมัติ', 'admin', 'ตรวจ/ซ่อม'], ['ai', 'AI Monitoring · Advanced', 'admin', 'AI Monitor'], ['perf', 'ความเร็ว', 'time', 'ความเร็ว'], ['events', 'เหตุการณ์', 'notify', 'เหตุการณ์'], ['auth', 'วิธีเข้าระบบ', 'users', 'เข้าระบบ'], ['control', 'IT Control Center', 'admin', 'IT Control'], ['network', 'AI Intelligence Network', 'admin', 'AI Network'], ['people', 'ใยแมงมุมคน · สิทธิ์และการเชื่อมต่อ', 'users', 'ใยแมงมุมคน'], ['links', 'ใยแมงมุมโค้ด · ตรวจก่อนขึ้นระบบ', 'admin', 'ใยแมงมุมโค้ด']];
+  // เรียงตามกลุ่มงาน ไม่ใช่ตามลำดับที่เขียนโค้ด: ทางเข้า → เฝ้าระบบ → ตั้งค่าระบบ → ใยแมงมุม
+  // 'branches' ถูกแทรกต่อจาก 'control' โดย owner-branches.js จึงอยู่ในกลุ่มตั้งค่าระบบพอดี
+  // 'events' ถอดออกจากเมนู (โค้ดยังอยู่ เข้าได้ทาง #events) เพราะเป็นหน้าต่าง 6 ชม.
+  // ของข้อมูลชุดเดียวกับ Audit Log ในเว็บหลังร้าน ซึ่งเก็บถาวรและย้อนหลังได้มากกว่า
+  const nav = [['home', 'ทางเข้าระบบ', 'branch', 'ทางเข้า'], ['dash', 'แดชบอร์ดปัญหารายวัน', 'acct', 'แดชบอร์ด'], ['it', 'ตรวจ & ซ่อมอัตโนมัติ', 'admin', 'ตรวจ/ซ่อม'], ['ai', 'AI Monitoring · Advanced', 'admin', 'AI Monitor'], ['perf', 'ความเร็ว', 'time', 'ความเร็ว'], ['control', 'IT Control Center', 'admin', 'IT Control'], ['auth', 'วิธีเข้าระบบ', 'users', 'เข้าระบบ'], ['people', 'ใยแมงมุมคน · สิทธิ์และการเชื่อมต่อ', 'users', 'ใยแมงมุมคน'], ['links', 'ใยแมงมุมโค้ด · ตรวจก่อนขึ้นระบบ', 'admin', 'ใยแมงมุมโค้ด'], ['network', 'AI Intelligence Network', 'admin', 'AI Network']];
   const cur = nav.find(n => n[0] === OC.view) || nav[0];
   $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>Owner Console</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>Owner Console</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
