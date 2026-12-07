@@ -93,7 +93,7 @@ const F_EMP = e => [
   ...(S.t.branches.length > 1 || myBranches().length > 1 ? [
     // ตำแหน่งระดับบริษัท (HR · Finance · IT · ผู้ตรวจสอบ) ไม่ประจำสาขา จึงบังคับเลือกสาขาไม่ได้
     // ระดับของตำแหน่งมาจากช่อง "ขอบเขตสาขา" ที่ HR › Positions ไม่ได้เดาจากชื่อตำแหน่ง
-    { k: 'branch', label: 'สาขาประจำ', half: 1, type: 'select', options: [['', 'ทั้งบริษัท (ไม่ประจำสาขา)'], ...branchOpts(myBranches())], req: typeof isCompanyLevel === 'function' && isCompanyLevel(e) ? 0 : 1, help: typeof isCompanyLevel === 'function' && isCompanyLevel(e) ? 'ตำแหน่งนี้เป็นระดับบริษัท ไม่ต้องเลือกสาขา' : 'ตำแหน่งประจำสาขาต้องเลือกสาขา · ตำแหน่งระดับบริษัทเลือก "ทั้งบริษัท"' },
+    { k: 'branch', label: 'สาขาประจำ', half: 1, type: 'select', options: [['', 'ทั้งบริษัท (ไม่ประจำสาขา)'], ...branchOpts(myBranches())], help: 'Role Staff / Manager อยู่ใต้สาขา ต้องเลือกสาขา · Owner / HR / Admin / Final Verifier เป็นระดับบริษัท ระบบจะตั้งเป็น "ทั้งบริษัท" ให้เอง' },
     { k: 'branchAccess', label: 'ดูแลสาขาเพิ่ม', type: 'multi', options: [...(allBranch() ? [['*', 'ทุกสาขา']] : []), ...myBranches().map(b => [b.code, b.name])], help: 'สำหรับ Manager ที่ดูแลหลายสาขา หรือ HR ที่ดูแลเฉพาะบางสาขา (HR ที่ไม่เลือก = ดูแลทุกสาขา)' }
   ] : []),
   ...(e.account ? [] : [{ k: 'pin', label: e.hasPin || e.pinSet ? 'ตั้ง PIN ใหม่ (เว้นว่าง = ใช้ PIN เดิม)' : 'PIN 4–6 หลัก (เว้นว่างได้)', half: 1, type: 'pin', help: 'เว้นว่างได้ ถ้าจะสร้างชื่อผู้ใช้ให้ที่หน้า Users (เจ้าตัวตั้ง PIN 6 หลักเอง แนะนำ)' }]),
@@ -152,7 +152,12 @@ function openEmp(id, draft) {
       if (String(v.code).toLowerCase() === 'owner') throw new Error('รหัส owner สงวนไว้สำหรับ Owner');
       if (!pin) delete v.pin;
       delete v.hasPin; delete v.account;
-      if (!v.branch) v.branch = oneBranch();
+      /* ── ตรวจ org. ทุกครั้งที่บันทึก: Role/ตำแหน่งนี้อยู่ใต้สาขา หรือ ระดับบริษัท ──
+       * เดิมเติมสาขาที่กำลังเปิดอยู่ให้เสมอ → HR/Owner ที่ไม่ควรสังกัดสาขา เลยไปโผล่ใต้สาขานั้น */
+      const coLevel = typeof isCompanyLevel === 'function' && isCompanyLevel(v, v.role);
+      if (coLevel) { v.branch = ''; }                                  // ระดับบริษัท — ไม่สังกัดสาขา
+      else if (!v.branch) v.branch = oneBranch();                      // อยู่ใต้สาขา — เติมสาขาที่กำลังดูอยู่
+      if (!coLevel && !v.branch) throw new Error('Role นี้อยู่ใต้สาขา กรุณาเลือกสาขาประจำ');
       const noPos=typeof needsPosition==='function'&&!needsPosition(v.role)&&!String(v.position||'').trim();   // ระดับที่เป็นสิทธิ์อนุมัติล้วน ไม่ต้องมีตำแหน่ง (js/role-no-position.js)
       const matchedPosition=noPos?null:HR_POSITIONS.find(p=>p.name_th===v.position)||HR_POSITIONS.find(p=>p.position_code===v.position)||HR_POSITIONS.find(p=>p.id===v.positionId);   // ยึดตำแหน่งที่เลือกในฟอร์มก่อน (เดิมเจอรหัสตำแหน่งเก่าก่อน → เปลี่ยนตำแหน่งแล้วเด้งกลับ)
       if(noPos){ v.position=''; v.positionId=''; v.positionCode=''; }
@@ -163,6 +168,8 @@ function openEmp(id, draft) {
         v.position=matchedPosition.name_th;
       }
       await DB.upsert('employees', v);
+      const orgWarn = typeof orgMismatch === 'function' ? orgMismatch(v, v.role) : '';
+      if (orgWarn) setTimeout(() => toast('⚠ ' + orgWarn + ' — ตรวจที่ Settings › สิทธิ์ตามตำแหน่ง'), 1500);
       if (!id) setTimeout(() => toast(can('users') && !pin ? 'เพิ่มแล้ว ต่อไปสร้างชื่อผู้ใช้ให้ที่หน้า Users และตั้งกะที่ ตารางงาน > รูปแบบกะ' : 'เพิ่มแล้ว ตั้งกะและวันหยุดของพนักงานคนนี้ที่ ตารางงาน > รูปแบบกะ'), 300);
       if (belowMin(v)) setTimeout(() => toast('อัตราค่าจ้างนี้ต่ำกว่าค่าแรงขั้นต่ำที่ตั้งไว้ ตรวจอีกครั้ง'), 600);
     },

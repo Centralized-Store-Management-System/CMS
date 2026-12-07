@@ -82,6 +82,8 @@ function openUser(id, empId) {
       if (!nm) throw new Error('ใส่ชื่อต่อท้าย ' + pre);
       v.username = id && nm === String(u.uname).toLowerCase() && v.role === u.role ? un0.toLowerCase() : (nm.startsWith(pre) ? nm : pre + nm);
       delete v.uname;
+      // ตรวจ org. เหมือนฝั่ง HR — Role/ตำแหน่งระดับบริษัท (Owner · HR · Admin · Final Verifier) ไม่สังกัดสาขา
+      if (typeof isCompanyLevel === 'function' && isCompanyLevel(v.empId ? empById(v.empId) : null, v.role)) v.branch = '';
       const r = await DB.upsert('users', v);
       if (r && r.setupCode) {
         const code = r.setupCode, row = userRows().find(x => x.id === r.id);

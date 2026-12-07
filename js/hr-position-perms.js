@@ -32,7 +32,33 @@
   //   ขอบเขตสาขา 'assigned' = ตำแหน่งประจำสาขา ต้องมีสาขาประจำ (ผู้จัดการร้าน · ผู้ช่วย · บาริสต้า · แคชเชียร์ · พาร์ทไทม์)
   // ตั้งค่าที่ HR › Positions › ขอบเขตสาขา · ยังโหลดไม่เสร็จให้ถือว่าประจำสาขาไว้ก่อน (พฤติกรรมเดิม ไม่เปลี่ยนอะไรกะทันหัน)
   window.posLevelOf = e => { const p = posOfEmp(e); return p ? tmpl(p.id).scope : ''; };
-  window.isCompanyLevel = e => window.posLevelOf(e) === 'all';
+
+  /* ── Role ไหนอยู่ใต้สาขา Role ไหนไม่อยู่ ──────────────────────────────────
+   * อยู่ใต้สาขา (ต้องมีสาขาประจำ)   : staff (หน้าร้าน) · manager (Manager สาขา)
+   * ไม่อยู่ใต้สาขา (ระดับบริษัท)     : owner · admin (IT) · hr (บุคคล/เงินเดือน) · verifier (ผู้อนุมัติลำดับสุดท้าย)
+   * ระดับบริษัทไม่สังกัดสาขา เห็นทุกสาขา → ช่อง "สาขาประจำ" ต้องว่าง = ทั้งบริษัท
+   * เพิ่ม Role ใหม่ในอนาคต: ถ้าอยู่ใต้สาขาให้ใส่ใน BRANCH_ROLES นอกนั้นถือเป็นระดับบริษัทเอง
+   */
+  const BRANCH_ROLES = ['staff', 'manager'];
+  window.BRANCH_ROLES = BRANCH_ROLES;
+  window.roleIsCompany = r => { const s = String(r || '').trim(); return !!s && BRANCH_ROLES.indexOf(s) < 0; };
+
+  /* ระดับของพนักงาน 1 คน — ตำแหน่งที่ตั้ง "ขอบเขตสาขา = ทุกสาขา" ชนะก่อน ถ้าไม่เข้าเงื่อนไขก็ตัดสินจาก Role
+   * ส่ง role เข้ามาด้วยได้ เวลาตรวจค่าที่กำลังกรอกในฟอร์ม (ยังไม่ได้บันทึก) */
+  window.isCompanyLevel = (e, role) => window.posLevelOf(e) === 'all'
+    || window.roleIsCompany(role === undefined ? (e && e.role) : role);
+
+  /* Role กับตำแหน่งขัดกันไหม — คืนข้อความเตือน ('' = ไม่ขัด) ใช้เตือน ไม่บล็อก เพราะขอบเขตตำแหน่งเป็นค่าที่ตั้งใจตั้ง */
+  window.orgMismatch = (e, role) => {
+    const p = posOfEmp(e); if (!p) return '';
+    const r = String((role === undefined ? (e && e.role) : role) || '').trim(); if (!r) return '';
+    const posAll = tmpl(p.id).scope === 'all', roleAll = window.roleIsCompany(r);
+    if (posAll === roleAll) return '';
+    const nm = p.name_th || p.position_code || 'ตำแหน่งนี้', rn = ROLE_TH[r] || r;
+    return posAll
+      ? 'ตำแหน่ง ' + nm + ' ตั้งขอบเขตเป็น "ทุกสาขา" แต่ Role ' + rn + ' อยู่ใต้สาขา'
+      : 'Role ' + rn + ' เป็นระดับบริษัท แต่ตำแหน่ง ' + nm + ' ตั้งขอบเขตเป็น "ตามสังกัด"';
+  };
 
   const EMP_ROLES = ['staff', 'manager', 'hr', 'verifier'];   // Role ที่ตำแหน่งตั้งให้พนักงานได้ (ไม่รวม owner/admin)
   const ROLE_TH = { admin: 'Admin', hr: 'HR', manager: 'Manager', staff: 'Staff', verifier: 'Final Verifier' };
