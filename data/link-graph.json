@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T12:11:19.752Z",
+ "generated_at": "2026-12-07T12:24:50.603Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 118,
+  "scripts": 119,
   "functions": 13,
   "tables": 64,
-  "edges": 336,
+  "edges": 337,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -890,6 +890,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/role-verifier.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/roster-backoffice.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/roster-backoffice.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2197,6 +2205,12 @@
    "to": "js/schedule-central.js",
    "kind": "script",
    "note": "v=1.1.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/roster-backoffice.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
