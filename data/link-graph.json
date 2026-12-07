@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T12:53:05.027Z",
+ "generated_at": "2026-12-07T13:09:38.527Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 120,
+  "scripts": 121,
   "functions": 13,
   "tables": 64,
-  "edges": 339,
+  "edges": 340,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -418,6 +418,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/duealerts.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/exec-exclude.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/exec-exclude.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2217,6 +2225,12 @@
   {
    "from": "index.html",
    "to": "js/roster-backoffice.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/exec-exclude.js",
    "kind": "script",
    "note": "v=1.0.0"
   },

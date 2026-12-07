@@ -10,6 +10,12 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ผู้บริหารสูงสุด (Owner · Final Verifier) ไม่อยู่ในการคำนวณ + ตรวจสิทธิ์ลา (7 ธ.ค. 2569 · Claude Opus)
+- เจ้าของร้านกำหนด: Owner และ Final Verifier ไม่คิดเงินเดือน ไม่จัดตาราง ไม่นับวันลา (ยังอยู่ใน HR และอนุมัติได้) · ผู้บริหาร = Role `owner` + `noClockRoles` (ค่าเริ่มต้น verifier) → `isExecEmp()` จุดเดียว
+- หน้าเว็บ `js/exec-exclude.js` (ไฟล์ใหม่ wrap): `Calc.payrollEmps` (Payroll) · Time › Leave "สิทธิ์ลาที่ใช้ไป" · Schedule › Back Office · (Roster Back Office ตัด noClockRoles อยู่แล้ว)
+- ตรวจสิทธิ์ลา: โควตาเดียวทั้งร้าน (ตั้งค่า: ป่วย 30 · กิจ 3 · พักร้อน 6) คำนวณให้ทุกคน · **เจอไม่ตรงกัน**: หน้าอนุมัติ/สรุปตารางถือว่าพักร้อนเกิดเมื่อครบ 1 ปี แต่ `Calc.payroll` ให้เต็มตั้งแต่วันแรก → แก้ให้ payroll ใช้กติกา 1 ปี (ทั้งหน้าเว็บ และ `69_ExecExclude.gs`)
+- เซิร์ฟเวอร์: `CMS-server-src` branch `fix/exec-exclude` (`69_ExecExclude.gs` + test) — **รอเข้ารหัส gas.enc** (พร้อม `fix/clock-no-branch`) · ทดสอบหน้าเว็บ `tests/hr/exec_exclude_test.py` 7/7
+
 ## เมนูตั้งค่า "เข้าใช้งานด้วยรหัส 6 หลัก" — กดเปิดเองได้ (7 ธ.ค. 2569 · Claude Opus)
 - `js/applock-menu.js` (ไฟล์ใหม่): แอป Owner › ระบบ IT › วิธีเข้าระบบ → การ์ด "เข้าใช้งานด้วยรหัส 6 หลัก (เครื่องนี้)" (ตั้ง/ยกเลิก) · หลังร้าน › My Account → "ตั้งรหัส 6 หลัก" (บัญชีที่มีชื่อผู้ใช้) · มือถือ/แท็บเล็ตเท่านั้น · ไม่เพิ่มปุ่มหน้าแรก Owner
 - ใช้ได้แม้มือถือเปิดแบบเบราว์เซอร์: `owner-pwa-lock.js` 2.1.9 (`localStorage amz.owner.applock.on` → นับเป็นโหมดแอป, `optIn()`) · `app-lock.js` 4.6.4 (`amz.applock.on`, `window.AMZ_APPLOCK.setup()`, กดจากเมนู = ถามทันทีแม้เคยกด "ไว้ทีหลัง")
