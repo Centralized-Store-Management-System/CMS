@@ -227,14 +227,11 @@
   /* ---------- แอป Owner (PWA: PC / Mobile) ---------- */
   if (typeof ocLanding === 'function' && typeof OC === 'object') {
     const l0 = ocLanding;
-    const addOwnerOrderButtons = () => {
-      const menu = document.querySelector('.oc-land-menu');
-      if (!menu || menu.querySelector('[data-owner-order]')) return;
-      menu.insertAdjacentHTML('beforeend',
-        '<button class="oc-big" type="button" data-owner-order="orders"><span class="ic">' + icon('orders') + '</span><b>Live Orders</b><small>รับและจัดการออเดอร์แบบ Real-time</small></button>' +
-        '<button class="oc-big" type="button" data-owner-order="catalog"><span class="ic">' + icon('catalog') + '</span><b>Web Admin Portal</b><small>จัดการสินค้า หมวดหมู่ ตัวเลือก และราคา</small></button>'
-      );
-    };
+    // หน้าแรกแอป Owner ต้องมีแค่ 2 ปุ่ม (จัดการร้าน / ระบบ IT) ตามกติกาใน AGENTS.md
+    // เดิมไฟล์นี้เติม 2 ปุ่มออเดอร์เข้าหน้าแรก แล้ว owner-landing.js ลบออกด้วย MutationObserver
+    // ทุกครั้งที่วาดหน้า → เลิกเติมตั้งแต่ต้น แก้ที่ต้นเหตุแทนการลบทีหลัง
+    // ระบบออเดอร์เข้าทางเมนู Order System ในจัดการร้านอยู่แล้ว
+    const addOwnerOrderButtons = () => {};
     window.ocLanding = ocLanding = function () {
       document.body.classList.remove('cms-owner-live-orders');
       l0.apply(this, arguments);
