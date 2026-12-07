@@ -18,7 +18,8 @@ const OWNER_PWA_LOCK = (() => {
   const fromOwner = () => { try { return sessionStorage.getItem('amz.fromOwner') === '1' || /[?&]from=owner/.test(location.search); } catch (_) { return false; } };
   // มือถือ/แท็บเล็ตเท่านั้น (iPadOS แจ้งตัวเป็น Mac แต่มีจอสัมผัส) · แอปที่ติดตั้งบน PC ใช้ระบบเดิม
   const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const standalone = () => { try { if (sessionStorage.getItem('amz.appmode') === '1') return true; } catch (_) { /* */ }
+  const OPT = 'amz.owner.applock.on';   // เจ้าของเปิด "เข้าใช้งานด้วยรหัส 6 หลัก" เองที่ ระบบ IT › วิธีเข้าระบบ (ใช้ได้แม้มือถือเปิดแบบเบราว์เซอร์)
+  const standalone = () => { try { if (sessionStorage.getItem('amz.appmode') === '1') return true; if (mobile && localStorage.getItem(OPT) === '1') return true; } catch (_) { /* */ }
     return mobile && ((typeof PWA !== 'undefined' && !!PWA.standalone) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true); };
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
   const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -64,7 +65,7 @@ const OWNER_PWA_LOCK = (() => {
   function wipe(msg) {   // ลบกุญแจในเครื่อง (+ ยกเลิกที่เซิร์ฟเวอร์ถ้ารู้กุญแจ)
     if (mem) call0('devForget', { id: mem.id, secret: mem.secret }).catch(() => {});
     mem = null;
-    try { localStorage.removeItem(KEY); localStorage.removeItem(FAIL); } catch (_) { /* */ }
+    try { localStorage.removeItem(KEY); localStorage.removeItem(FAIL); localStorage.removeItem(OPT); } catch (_) { /* */ }
     SS.set(UNL, '');
     if (msg && typeof toast === 'function') toast(msg);
   }
@@ -298,11 +299,21 @@ const OWNER_PWA_LOCK = (() => {
       el.innerHTML = '<b>เปิดผ่านเบราว์เซอร์ ไม่ใช่แอปที่ติดตั้ง</b> จึงตั้งรหัสปลดล็อก 6 หลักไม่ได้ (ต้องใส่ Authenticator ทุกครั้ง)<br>'
         + (ios ? 'iPhone/iPad: ลบไอคอนเดิม → เปิดหน้านี้ใน Safari → แชร์ → <b>เพิ่มไปยังหน้าจอโฮม</b> → เปิดสวิตช์ <b>"เปิดเป็นเว็บแอป"</b> แล้วเปิดจากไอคอนใหม่'
           : 'Android: เปิดหน้านี้ใน Chrome → เมนู ⋮ → <b>ติดตั้งแอป</b> แล้วเปิดจากไอคอนใหม่')
+        + '<br>หรือเปิดเองที่ <b>ระบบ IT › วิธีเข้าระบบ › ตั้งรหัส 6 หลัก</b>'
         + '<button type="button" aria-label="ปิด" style="position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;background:transparent;font-size:18px;color:inherit">✕</button>';
       el.querySelector('button').onclick = () => { el.remove(); try { sessionStorage.setItem('amz.olb.x', '1'); } catch (_) { /* */ } };
       document.body.appendChild(el);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else setTimeout(banner, 0);
   }
-  return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout };
+  /** เมนูตั้งค่า: เปิดเข้าใช้งานด้วยรหัส 6 หลักบนเครื่องนี้ (มือถือ/แท็บเล็ต) แล้วตั้งรหัสทันที */
+  async function optIn(token) {
+    if (!mobile) { if (typeof toast === 'function') toast('ใช้ได้บนมือถือ / แท็บเล็ตเท่านั้น'); return false; }
+    if (!cryptoOk()) { if (typeof toast === 'function') toast('เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส ใช้ Safari / Chrome รุ่นล่าสุด'); return false; }
+    try { localStorage.setItem(OPT, '1'); } catch (_) { /* */ }
+    const ok = await enroll(token);
+    if (!ok && !hasVault()) { try { localStorage.removeItem(OPT); } catch (_) { /* */ } }
+    return ok;
+  }
+  return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout, optIn, mobile };
 })();

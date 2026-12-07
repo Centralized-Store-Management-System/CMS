@@ -51,6 +51,9 @@ class H(http.server.BaseHTTPRequestHandler):
             else:
                 tb={k:v for k,v in DB.items() if k!='users' or 'users' in me['perms'] or me['role']=='owner'}
                 res={'ok':True,'data':{'me':me,'permList':PERMLIST,'settings':{'shopName':'Café Amazon'},'tables':copy.deepcopy(tb)}}
+        elif a=='devReg':   # รหัสปลดล็อกแอป (48_AppLock): บัญชีที่มี uid ตั้งได้
+            ok=bool(me.get('uid')) and me['role']!='owner'
+            res={'ok':True,'data':{'allowed':ok}} if q.get('check') else {'ok':True,'data':{'id':'d_1','secret':'s'*64,'name':me['name'],'username':me['code']}}
         elif a=='write':
             p=json.loads(q.get('p','{}')); WRITES.append({'by':me['code'],**p})
             if p.get('op')=='upsertMany':

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T12:36:52.542Z",
+ "generated_at": "2026-12-07T12:53:05.027Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 119,
+  "scripts": 120,
   "functions": 13,
   "tables": 64,
-  "edges": 337,
+  "edges": 339,
   "errors": 0,
   "warns": 0,
   "debt": 23,
@@ -306,6 +306,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/app.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/applock-menu.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/applock-menu.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1826,7 +1834,7 @@
    "from": "clock.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.3"
+   "note": "v=4.6.4"
   },
   {
    "from": "clock.html",
@@ -2174,7 +2182,7 @@
    "from": "index.html",
    "to": "js/app-lock.js",
    "kind": "script",
-   "note": "v=4.6.3"
+   "note": "v=4.6.4"
   },
   {
    "from": "index.html",
@@ -2300,7 +2308,13 @@
    "from": "index.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.1.8"
+   "note": "v=2.1.9"
+  },
+  {
+   "from": "index.html",
+   "to": "js/applock-menu.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "modules/finance/finance-uat.html",
@@ -2390,7 +2404,7 @@
    "from": "owner.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.1.8"
+   "note": "v=2.1.9"
   },
   {
    "from": "owner.html",
@@ -2427,6 +2441,12 @@
    "to": "js/owner.js",
    "kind": "script",
    "note": "v=5.1.3"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/applock-menu.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
