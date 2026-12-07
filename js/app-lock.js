@@ -7,7 +7,7 @@
 'use strict';
 (function () {
   const KEY = 'amz.dev', ASK = 'amz.devAsk', LOCK_AFTER = 60e3, ITER = 120000;   // ระดับไหนตั้งรหัสได้ ให้เซิร์ฟเวอร์ตอบ (devReg check) ที่เดียว ไม่เก็บรายชื่อซ้ำตรงนี้
-  try { if (/[?&]app=1/.test(location.search)) sessionStorage.setItem('amz.appmode', '1'); } catch (e) { /* */ }
+  try { if (/[?&]app=1/.test(location.search) || (/[?&]src=app/.test(location.search) && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent + (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) ? ' iPad' : '')))) sessionStorage.setItem('amz.appmode', '1'); } catch (e) { /* */ }   // เปิดจากไอคอนที่ติดตั้ง (?src=app) บนมือถือ = โหมดแอป
   const forced = (() => { try { return sessionStorage.getItem('amz.appmode') === '1'; } catch (e) { return false; } })();
   const isApp = forced || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const fromOwner = (() => { try { return sessionStorage.getItem('amz.fromOwner') === '1' || /[?&]from=owner/.test(location.search); } catch (e) { return false; } })();
