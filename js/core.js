@@ -51,7 +51,10 @@ const branchBy = c => S.t.branches.find(b => b.code === c);
 const branchName = c => c ? ((branchBy(c) || {}).name || c) : 'ส่วนกลาง';
 const multiBranch = () => myBranches().length > 1;
 /** แถวนี้อยู่ในสาขาที่กำลังดูไหม */
-const inBr = c => !S.branch || c === S.branch;
+/* สาขาว่าง = ส่วนกลาง (ไม่สังกัดสาขา) → เห็นได้จากทุกสาขา ตรงกับ branchName('') = 'ส่วนกลาง'
+   และ shiftsFor() ที่ถือว่ากะไม่ระบุสาขา = ใช้ได้ทุกสาขา · ถ้าไม่มีบรรทัด !c นี้
+   คนระดับบริษัท (HR, Final Verifier) จะถูกกรองหายจาก HR, Payroll และหน้าอื่นเมื่อเลือกสาขาอยู่ */
+const inBr = c => !S.branch || !c || c === S.branch;
 /** สาขาเดียวสำหรับหน้าที่ต้องเลือกสาขา (ตารางงาน ตรวจนับสต็อก ปิดยอด) */
 const oneBranch = () => S.branch || (openBranches()[0] || myBranches()[0] || {}).code || '';
 const branchOpts = (list = openBranches()) => list.map(b => [b.code, `${b.name} (${b.code})`]);

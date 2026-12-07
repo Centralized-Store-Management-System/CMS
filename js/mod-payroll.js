@@ -53,7 +53,9 @@ function pPay() {
   const P = pendingFor(m), pendN = P.ot + P.off + P.lv + P.fix + P.miss;
   let h = `<div class="sumbox"><p class="big">${baht(sum(rows, 'net'))}</p><p>ยอดโอนสุทธิ${thMonth(m)} ${rows.length} คน <span class="chip ${closed ? 'ok' : 'warn'}">${closed ? 'ปิดงวดแล้ว' : 'ยังไม่ปิดงวด'}</span></p><p class="muted">ต้นทุนนายจ้างรวม ${baht(sum(rows, 'gross') + sum(rows, 'employerSso'))} (ค่าจ้าง ${fmt(sum(rows, 'gross'))} + ประกันสังคมส่วนนายจ้าง ${fmt(sum(rows, 'employerSso'))})</p></div>`;
   if (!closed && (pendN || P.open)) h += `<div class="group pad" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="main note warn" style="margin:0">ก่อนปิดงวด: ${[P.lv && `ใบลา ${P.lv}`, P.ot && `OT ${P.ot}`, P.off && `ทำงานวันหยุด ${P.off}`, P.fix && `คำขอแก้เวลา ${P.fix}`, P.miss && `ไม่พบการลงเวลา ${P.miss}`, P.open && `ลืมลงเวลาออก ${P.open}`].filter(Boolean).join(', ')} รายการ ส่วนที่ยังไม่อนุมัติจะไม่ถูกนำมาคิดเงิน</span><a class="btn sm" href="#approve" style="--mc:var(--m-approve)">ไปหน้าอนุมัติ</a></div>`;
-  const groups = !S.branch && multiBranch() ? myBranches().map(b => [b, rows.filter(r => r.emp.branch === b.code)]).filter(g => g[1].length) : [[null, rows]];
+  // แยกกลุ่มตามสาขา + กลุ่ม "ส่วนกลาง" สำหรับตำแหน่งระดับบริษัทที่ไม่สังกัดสาขา (ไม่งั้นตกจากการคิดเงินเดือนตอนมีหลายสาขา)
+  const groups = !S.branch && multiBranch() ? [...myBranches().map(b => [b, rows.filter(r => r.emp.branch === b.code)]),
+    [{ name: 'ส่วนกลาง (ไม่สังกัดสาขา)' }, rows.filter(r => !String(r.emp.branch || '').trim())]].filter(g => g[1].length) : [[null, rows]];
   h += groups.map(([b, list]) => `${b ? `<h3 class="h3">${esc(b.name)} <span class="muted">สุทธิ ${baht(sum(list, 'net'))}</span></h3>` : ''}<div class="group">${list.map(r => {
     const bits = [`ฐาน ${fmt(r.base)}`];
     if (num(r.otPay) + num(r.holPay)) bits.push(`OT/วันหยุด ${fmt(num(r.otPay) + num(r.holPay))}`);
