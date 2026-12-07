@@ -62,7 +62,11 @@ const branchChip = c => multiBranch() && c ? `<span class="chip br">${esc(branch
 function setBranch(c) { S.branch = c; LS.set('amz.branch.' + (S.me && (S.me.empId || S.me.role)), c); S.f.pending = {}; S.f.patPend = {}; S.rev++; }
 function restoreBranch() {
   const c = LS.get('amz.branch.' + (S.me && (S.me.empId || S.me.role)), null);
-  S.branch = c !== null && (c === '' ? multiBranch() : myBranches().some(b => b.code === c)) ? c : (multiBranch() ? '' : oneBranch());
+  /* ค่าเริ่มต้น '' = ทุกสาขา ใช้ได้เมื่อ "ไม่ประจำสาขา" (Owner · Admin · HR · Final Verifier → scope '*')
+     หรือดูแลหลายสาขา · เดิมดูแค่ว่าร้านมีกี่สาขา ร้านสาขาเดียวจึงปักสาขาให้คนระดับบริษัทด้วย
+     ซึ่งขัดกับกติกาที่ว่าตำแหน่งระดับบริษัทไม่สังกัดสาขา · คนประจำสาขายังถูกปักสาขาตัวเองเหมือนเดิม */
+  const anyAll = allBranch() || multiBranch();
+  S.branch = c !== null && (c === '' ? anyAll : myBranches().some(b => b.code === c)) ? c : (anyAll ? '' : oneBranch());
 }
 
 /* ===== เชื่อมต่อ Apps Script (JSONP + POST) หรือโหมดทดลอง ===== */

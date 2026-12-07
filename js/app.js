@@ -40,7 +40,8 @@ const App = {
     $('#view').innerHTML = h;
   }
 };
-const shopLabel = () => (S.settings.shopName || 'Café Amazon') + (S.branch ? ' · ' + branchName(S.branch) : multiBranch() ? ' · All branches' : '') + (S.demo ? ' (Demo)' : '');
+// ไม่เลือกสาขา = ทุกสาขา · คนที่ไม่ประจำสาขา (allBranch) เห็นคำนี้แม้ร้านมีสาขาเดียว จะได้ไม่เข้าใจผิดว่าสังกัดสาขานั้น
+const shopLabel = () => (S.settings.shopName || 'Café Amazon') + (S.branch ? ' · ' + branchName(S.branch) : (multiBranch() || allBranch()) ? ' · ทุกสาขา' : '') + (S.demo ? ' (Demo)' : '');
 const brandTitle = () => parseTheme(S.settings.theme).title || 'Café Amazon';
 
 function ensureShell() {
