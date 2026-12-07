@@ -58,6 +58,10 @@ function pPay() {
     [{ name: 'ส่วนกลาง (ไม่สังกัดสาขา)' }, rows.filter(r => !String(r.emp.branch || '').trim())]].filter(g => g[1].length) : [[null, rows]];
   h += groups.map(([b, list]) => `${b ? `<h3 class="h3">${esc(b.name)} <span class="muted">สุทธิ ${baht(sum(list, 'net'))}</span></h3>` : ''}<div class="group">${list.map(r => {
     const bits = [`ฐาน ${fmt(r.base)}`];
+    // เข้า/ออกกลางเดือน → ฐานคิดตามสัดส่วน ไม่เท่าอัตราในหน้า HR · บอกไว้ให้ชัดจะได้ไม่เข้าใจว่าคำนวณผิด
+    const mFirst = m + '-01', mLast = m + '-' + pad(daysIn(m));
+    if (r.emp.startDate && r.emp.startDate > mFirst) bits.push(`เข้างาน ${thDate(r.emp.startDate)} คิดตามสัดส่วน`);
+    else if (r.emp.endDate && r.emp.endDate < mLast && r.emp.status === 'ลาออก') bits.push(`ออก ${thDate(r.emp.endDate)} คิดตามสัดส่วน`);
     if (num(r.otPay) + num(r.holPay)) bits.push(`OT/วันหยุด ${fmt(num(r.otPay) + num(r.holPay))}`);
     if (num(r.absentDed) + num(r.lateDed)) bits.push(`หักขาด/สาย ${fmt(num(r.absentDed) + num(r.lateDed))}`);
     if (num(r.sso)) bits.push(`ประกันสังคม ${fmt(r.sso)}`);
