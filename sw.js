@@ -1,6 +1,6 @@
 /* แอปติดตั้งจากเว็บ (PWA): เปิดเร็วจากไฟล์ที่จำไว้ในเครื่อง และได้เวอร์ชันใหม่ทันทีหลัง deploy
  * - ข้อมูลจากเซิร์ฟเวอร์ (Supabase), LINE, ฟอนต์: ไม่แตะ ไม่เก็บ (ข้อมูลสดเสมอ) */
-const CACHE = 'amz-app-v4';
+const CACHE = 'amz-app-v5';   // v5: html ใช้ที่จำไว้ก่อน (เดิมรอเน็ตทุกครั้ง ทำให้แอปติดตั้งช้ากว่าเว็บ)
 /* v4 (21 พ.ย. 2569 · Claude): แอปได้เวอร์ชันใหม่ทันทีหลัง deploy
  * - GitHub Pages ให้เบราว์เซอร์จำไฟล์ 10 นาที (max-age=600) → เดิมแอปเห็นหน้าเก่าได้นานสุด ~10 นาที
  * - หน้า html: ถามเซิร์ฟเวอร์ทุกครั้ง (cache:'no-cache' = เช็ค ETag ถ้าไม่เปลี่ยนได้ 304 เบามาก)
@@ -19,8 +19,19 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(res => { const c = res.clone(); if (res.ok) caches.open(CACHE).then(ca => ca.put(url.pathname, c)); return res; })
-      .catch(() => caches.match(url.pathname).then(r => r || caches.match(url.pathname.replace(/[^/]*$/, 'index.html')))));
+    // เดิม: ขอ html จากเน็ตก่อนทุกครั้ง (no-cache) แล้วใช้ที่จำไว้เฉพาะตอนเน็ตล่ม
+    // → เปิดแอปที่ติดตั้งต้องรอเน็ตตอบ html ให้จบก่อนทุกครั้ง จึงช้ากว่าเปิดเป็นเว็บ
+    //   ที่เบราว์เซอร์ใช้แคชของตัวเองได้ และยังช้าซ้ำเพราะ service worker ต้องบูตก่อนตอบ
+    // ใหม่: ใช้ html ที่จำไว้ทันที แล้วโหลดรุ่นใหม่เบื้องหลัง (แบบเดียวกับไฟล์ที่มี ?v= ด้านล่าง)
+    // ปลอดภัยเพราะไฟล์ js/css ผูกเลข ?v= อยู่แล้ว และ js/app-update.js คอยเทียบ ?v= กับ html ล่าสุด
+    // แล้วขึ้นแถบ "มีเวอร์ชันใหม่ · แตะเพื่ออัปเดต" ให้เอง (ตรวจตอนกลับมาที่แอป และทุก 10 นาที)
+    const key = url.pathname;
+    e.respondWith(caches.open(CACHE).then(ca => ca.match(key).then(hit => {
+      const net = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
+        .then(res => { if (res.ok) ca.put(key, res.clone()); return res; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => ca.match(key.replace(/[^/]*$/, 'index.html')));
+    })));
     return;
   }
   if (!/\.(js|css|png|svg|webmanifest|woff2?)$/.test(url.pathname) || url.pathname.endsWith('/sw.js')) return;
