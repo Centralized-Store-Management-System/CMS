@@ -18,7 +18,7 @@ const reply = (x: unknown, s = 200, o = "") => new Response(JSON.stringify(x), {
 function parse(t: string) { try { return JSON.parse(t); } catch { const a = t.indexOf("("), b = t.lastIndexOf(")"); if (a < 0 || b <= a) throw new HttpError(401, "Session ไม่ถูกต้อง"); return JSON.parse(t.slice(a + 1, b)); } }
 const UUID = /^[0-9a-f-]{36}$/i;
 
-type Who = { name: string; role: string; perms: string[]; ref: string };
+type Who = { name: string; role: string; perms: string[]; ref: string; allBranch: boolean };
 async function actor(token: string): Promise<Who> {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   const u = new URL(API); u.searchParams.set("action", "bootstrap"); u.searchParams.set("t", token); u.searchParams.set("callback", "_hr_position_auth");
@@ -31,14 +31,17 @@ async function actor(token: string): Promise<Who> {
   // ผู้ที่ใช้เมนู HR ได้ (Role hr หรือ Manager ที่ได้สิทธิ์ 'hr') ต้องใช้หน้าตำแหน่งได้ด้วย — เดิมเช็กแค่ Role ทำให้ Manager+HR โดน 403
   if (!["owner", "admin", "hr"].includes(role) && !perms.includes("hr")) throw new HttpError(403, "ไม่มีสิทธิ์ HR");
   const ref = role === "owner" ? "owner" : me.uid ? "u:" + String(me.uid) : "c:" + String(me.code || "");
-  return { name: String(me.name || me.code || role), role, perms, ref };
+  // ดูแลทุกสาขาหรือไม่ — มาจากคอลัมน์ "ดูแลสาขา" ของชีตผู้ใช้ ('*' = ทุกสาขา) ตรงกับ allBranch() ใน core.js
+  // ใช้เป็นการ์ด: ตั้งขอบเขต "ทุกสาขา" ให้ตำแหน่งได้เฉพาะคนที่ตัวเองดูแลทุกสาขาอยู่แล้ว
+  const allBranch = role === "owner" || me.scope === "*" || String(me.scope || "").trim() === "*";
+  return { name: String(me.name || me.code || role), role, perms, ref, allBranch };
 }
 
 // ---------- แม่แบบสิทธิ์ ----------
 const CMS_ROLES = ["admin", "hr", "manager", "staff"];
 const FIN_ROLES = ["approver", "manager", "staff", "verifier", "accountant", "viewer"];
 const FIN_BASIC = ["manager", "staff", "viewer"];   // Admin/HR ให้ได้เฉพาะบทบาทพื้นฐาน · ผู้อนุมัติ/ผู้ตรวจ/บัญชี = Owner เท่านั้น (แยกหน้าที่)
-function tmplOf(rows: Array<{ application_key: string; permission_codes: string[]; status: string }>) {
+function tmplOf(rows: Array<{ application_key: string; permission_codes: string[]; status: string; branch_scope?: string }>) {
   const cms = rows.find(r => r.application_key === "cms" && r.status === "active");
   const fin = rows.find(r => r.application_key === "finance" && r.status === "active");
   const codes = cms ? cms.permission_codes || [] : [];
@@ -46,9 +49,20 @@ function tmplOf(rows: Array<{ application_key: string; permission_codes: string[
     role: (codes.find(c => c.startsWith("role:")) || "").slice(5),
     perms: codes.filter(c => !c.startsWith("role:")),
     finance: ((fin && fin.permission_codes || []).find(c => c.startsWith("role:")) || "").slice(5),
+    // ขอบเขตสาขาของตำแหน่ง: 'all' = เห็นทุกสาขา (Owner/Finance/HR/ผู้ตรวจ) · 'assigned' = เฉพาะสาขาที่สังกัด
+    scope: String((cms && cms.branch_scope) || "assigned"),
+    scopeFin: String((rows.find(r => r.application_key === "finance") || {}).branch_scope || "assigned"),
   };
 }
-function checkTemplate(who: Who, old: ReturnType<typeof tmplOf>, next: ReturnType<typeof tmplOf>) {
+// ตั้ง "ทุกสาขา" ได้เฉพาะคนที่ตัวเองดูแลทุกสาขา — หลักเดียวกับการ์ดสิทธิ์เมนู (ให้ได้ไม่เกินที่ตัวเองมี)
+// ลดจาก 'all' กลับเป็น 'assigned' ทำได้เสมอ เพราะเป็นการลดสิทธิ์
+function checkScope(who: Who, oldScope: string, nextScope: string) {
+  if (!["all", "assigned"].includes(nextScope)) throw new HttpError(400, "ขอบเขตสาขาไม่ถูกต้อง");
+  if (nextScope === oldScope || nextScope !== "all") return;
+  if (!who.allBranch) throw new HttpError(403, 'ตั้งขอบเขต "ทุกสาขา" ได้เฉพาะผู้ที่ดูแลทุกสาขาอยู่แล้ว');
+}
+type TmplCore = { role: string; perms: string[]; finance: string };
+function checkTemplate(who: Who, old: TmplCore, next: TmplCore) {
   if (next.role && !CMS_ROLES.includes(next.role)) throw new HttpError(400, "Role ไม่ถูกต้อง");
   if (next.finance && !FIN_ROLES.includes(next.finance)) throw new HttpError(400, "บทบาท Finance ไม่ถูกต้อง");
   if (who.role === "owner") return;
@@ -143,20 +157,25 @@ Deno.serve(async (req) => {
         role: String(b.cms_role || "").trim(),
         perms: [...new Set((Array.isArray(b.cms_perms) ? b.cms_perms : String(b.cms_perms || "").split(",")).map((x: unknown) => String(x).trim()).filter((x: string) => /^[a-z0-9_]{2,40}$/.test(x)))] as string[],
         finance: String(b.finance_role || "").trim(),
+        scope: b.branch_scope === undefined ? "" : (String(b.branch_scope) === "all" ? "all" : "assigned"),
       };
       const rows = await sql.begin(async tx => {
         const [pos] = await tx`select id,position_code from public.hr_positions where id=${positionId}::uuid for update`;
         if (!pos) throw new HttpError(404, "ไม่พบตำแหน่ง");
-        const cur = await tx`select application_key,permission_codes,status from public.it_position_permissions where position_id=${positionId}::uuid`;
+        const cur = await tx`select application_key,permission_codes,status,branch_scope from public.it_position_permissions where position_id=${positionId}::uuid`;
         const old = tmplOf(cur as never);
         checkTemplate(who, old, next);
+        // ไม่ส่ง branch_scope มา = ไม่แตะค่าเดิม (หน้าเว็บรุ่นเก่ายังบันทึกได้ ขอบเขตไม่ถูกรีเซ็ตเงียบๆ)
+        const nextScope = next.scope || old.scope;
+        checkScope(who, old.scope, nextScope);
         const cmsCodes = [...(next.role ? ["role:" + next.role] : []), ...next.perms];
         const finCodes = next.finance ? ["role:" + next.finance] : [];
         const out = [];
-        for (const [app, codes] of [["cms", cmsCodes], ["finance", finCodes]] as const) {
+        const apps: Array<[string, string[], string]> = [["cms", cmsCodes, nextScope], ["finance", finCodes, old.scopeFin]];
+        for (const [app, codes, scope] of apps) {
           const [row] = await tx`insert into public.it_position_permissions(position_id,application_key,permission_codes,branch_scope,status,updated_by)
-            values(${positionId}::uuid,${app},${codes as string[]},'assigned','active',${who.name})
-            on conflict(position_id,application_key) do update set permission_codes=excluded.permission_codes,status='active',version=it_position_permissions.version+1,updated_by=excluded.updated_by,updated_at=now() returning *`;
+            values(${positionId}::uuid,${app},${codes},${scope},'active',${who.name})
+            on conflict(position_id,application_key) do update set permission_codes=excluded.permission_codes,branch_scope=excluded.branch_scope,status='active',version=it_position_permissions.version+1,updated_by=excluded.updated_by,updated_at=now() returning *`;
           out.push(row);
         }
         await tx`insert into public.hr_position_audit(position_id,action,before_state,after_state,actor) values(${positionId}::uuid,'permission_template_update',${sql.json(old)},${sql.json(next)},${who.name})`;
