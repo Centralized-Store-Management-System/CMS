@@ -202,7 +202,10 @@
     };
     if (prev) { content.querySelectorAll(':scope > .fm-host[hidden]').forEach(n => n.remove()); host.hidden = true; content.appendChild(host); content.classList.add('fm-busy'); }
     else { content.innerHTML = ''; content.appendChild(host); show(); }
-    const timer = setTimeout(show, 700);
+    // มีหน้าเดิมอยู่: คงหน้าเดิม (จางลง + แถบโหลดด้านบน) จนหน้าใหม่พร้อม แล้วสลับทีเดียว
+    // เดิมสลับเป็น "กำลังโหลด…" ที่ 0.7 วิ — ของจริงเซิร์ฟเวอร์ตอบ 1–2 วิ จอจึงโล่งแล้วเด้งขึ้นบนทุกครั้ง ดูเหมือนรีเฟรช (เจ้าของร้านแจ้ง 8 ธ.ค. 2569)
+    // ช้าเกิน 8 วิ ค่อยสลับให้เห็นสถานะโหลด (กันค้างหน้าเก่านานจนนึกว่ากดไม่ติด)
+    const timer = setTimeout(show, prev ? 8000 : 700);
     try { await p.render(host, arg ? decodeURIComponent(arg) : ''); }
     catch (e) { if (e.status !== 401) host.innerHTML = head('FINANCE', p.title) + errorBox(e.message); }
     finally { clearTimeout(timer); if (my === navSeq) show(); else if (!shown) host.remove(); }
