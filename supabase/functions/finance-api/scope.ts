@@ -1,0 +1,113 @@
+/* ขอบเขตการเห็นเอกสารการเงิน — ใครเห็นเอกสารของใคร
+ *
+ * กติกาที่เจ้าของร้านกำหนด (8 ธ.ค. 2569 — อย่าเปลี่ยนโดยไม่ถาม):
+ *   Owner                    → เห็นทุกแผนกทุกสาขา
+ *   ตำแหน่ง Accounting       → เห็นทุกแผนกทุกสาขา (ตำแหน่งใน CMS ไม่ใช่ role ของ Finance)
+ *   Final Verifier           → เห็นเฉพาะรายการที่ "รอเขาอนุมัติ" เท่านั้น
+ *   พนักงานสาขา              → เห็นเฉพาะสาขาตัวเอง (Manager ตลาดทวีสมาน ไม่เห็นของ Lotus Krabi)
+ *   Back office (ไม่ประจำสาขา) → เห็นเฉพาะแผนกตัวเอง (HR เห็นของ HR)
+ *   หาข้อมูลไม่ได้            → เห็นเฉพาะเอกสารของตัวเอง (แคบไว้ก่อน)
+ *
+ * ทำไมอ่านจาก backoffice.rows ไม่ใช่ public.staff:
+ *   public.staff มีเฉพาะคนที่มีสิทธิ์ orders/catalog — คน Back office อย่าง HR ไม่อยู่ในนั้น
+ *   แหล่งความจริงของ "ตำแหน่ง → แผนก" และ "สาขาประจำ" คือชีตของ CMS + public.hr_positions
+ *
+ * ขอบเขตนี้ใช้ "คู่กับ" เงื่อนไขเดิม (role staff เห็นเฉพาะของตัวเอง) แบบ AND เสมอ
+ * คือทำให้แคบลงได้อย่างเดียว ไม่ทำให้ใครเห็นมากกว่าเดิม
+ */
+import { db, Tx } from "./util.ts";
+import { User } from "./auth.ts";
+
+export type DocScope =
+  | { kind: "all" }
+  | { kind: "verify" }
+  | { kind: "branch"; code: string }
+  | { kind: "dept"; dept: string }
+  | { kind: "self" };
+
+/** ตำแหน่งที่ดูได้ทุกแผนก (รหัสตำแหน่งใน public.hr_positions) */
+const SEE_ALL_POSITIONS = ["ACCOUNTING"];
+
+const TTL = 60_000;
+const cache = new Map<string, { at: number; v: DocScope }>();
+
+/** ตำแหน่งและสาขาของผู้ใช้คนนี้ใน CMS — ชีตผู้ใช้ → ชีตพนักงาน → hr_positions */
+async function cmsProfile(sql: Tx, actorRef: string) {
+  const [row] = await sql`
+    select nullif(trim(coalesce(usr.vals->>5, '')), '')  as user_branch,
+           nullif(trim(coalesce(emp.vals->>3, '')), '')  as emp_branch,
+           nullif(trim(coalesce(emp.vals->>39, '')), '') as position_code,
+           nullif(trim(coalesce(pos.department, '')), '') as department
+    from backoffice.rows usr
+    left join backoffice.rows emp
+      on emp.sheet = 'พนักงาน' and emp.r > 2
+     and (emp.vals->>0) = nullif(trim(coalesce(usr.vals->>4, '')), '')
+    left join public.hr_positions pos
+      on pos.position_code = nullif(trim(coalesce(emp.vals->>39, '')), '')
+    where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2
+      and 'u:' || (usr.vals->>0) = ${actorRef}
+    limit 1`;
+  return row || null;
+}
+
+export async function docScope(sql: Tx, u: User): Promise<DocScope> {
+  if (u.actorRef === "owner") return { kind: "all" };
+  const hit = cache.get(u.actorRef);
+  if (hit && Date.now() - hit.at < TTL) return hit.v;
+
+  let v: DocScope = { kind: "self" };
+  try {
+    const p = await cmsProfile(sql, u.actorRef);
+    const branch = (p?.user_branch || p?.emp_branch || "") as string;
+    const dept = (p?.department || "") as string;
+    if (p && SEE_ALL_POSITIONS.includes(String(p.position_code || ""))) v = { kind: "all" };
+    else if (u.role === "verifier") v = { kind: "verify" };
+    else if (branch) v = { kind: "branch", code: branch };
+    else if (dept) v = { kind: "dept", dept };
+  } catch (_) {
+    // อ่านโปรไฟล์ไม่ได้ → คงไว้ที่ self (แคบที่สุด) ดีกว่าเปิดให้เห็นเกิน
+  }
+  cache.set(u.actorRef, { at: Date.now(), v });
+  return v;
+}
+
+/** เงื่อนไข where สำหรับตารางเอกสาร — ต้องใช้ชื่อย่อ d */
+export function scopeWhere(sql: Tx, u: User, s: DocScope) {
+  if (s.kind === "all") return sql`true`;
+  if (s.kind === "self") return sql`d.created_by = ${u.actorRef}`;
+  // รอผู้ตรวจสุดท้าย = เอกสารอนุมัติแล้ว และการเคลียร์ผ่าน Owner แล้ว (ตรงกับ stageOf() ใน expense-flow.ts)
+  if (s.kind === "verify") {
+    return sql`(d.created_by = ${u.actorRef} or (d.status = 'approved' and exists (
+      select 1 from finance.expense_clearances ec
+      where ec.document_id = d.id and ec.status = 'owner_approved')))`;
+  }
+  if (s.kind === "branch") {
+    // สาขาของเอกสาร: ที่บันทึกไว้ก่อน ถ้าไม่มีจึงถอยไปดูสาขาของผู้สร้าง (ชุดเดียวกับที่หน้า Export ใช้)
+    return sql`(d.created_by = ${u.actorRef} or coalesce(nullif(d.branch_code, ''), (
+      select nullif(trim(ur.vals->>5), '') from backoffice.rows ur
+      where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and 'u:' || (ur.vals->>0) = d.created_by
+      limit 1)) = ${s.code})`;
+  }
+  return sql`(d.created_by = ${u.actorRef} or exists (
+    select 1 from backoffice.rows ur
+    left join backoffice.rows ue
+      on ue.sheet = 'พนักงาน' and ue.r > 2
+     and (ue.vals->>0) = nullif(trim(coalesce(ur.vals->>4, '')), '')
+    left join public.hr_positions pp
+      on pp.position_code = nullif(trim(coalesce(ue.vals->>39, '')), '')
+    where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2
+      and 'u:' || (ur.vals->>0) = d.created_by
+      and pp.department = ${s.dept}))`;
+}
+
+/** คำอธิบายขอบเขตสำหรับแสดงในหน้าเว็บ (หน้า Export บอกผู้ใช้ว่ากำลังดูของใครอยู่) */
+export function scopeLabel(s: DocScope) {
+  if (s.kind === "all") return "ทุกแผนกทุกสาขา";
+  if (s.kind === "verify") return "เฉพาะรายการที่รอคุณตรวจอนุมัติ";
+  if (s.kind === "branch") return "เฉพาะสาขา " + s.code;
+  if (s.kind === "dept") return "เฉพาะแผนก " + s.dept;
+  return "เฉพาะเอกสารที่คุณสร้าง";
+}
+
+export function clearScopeCache() { cache.clear(); }
+export const _db = db;
