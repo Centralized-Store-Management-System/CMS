@@ -175,14 +175,15 @@
   };
 
   const routeKey = () => S.route ? S.route.mod + '/' + (S.route.sub || '') : '';
+  // rep.docNo / period / branch / lock แทนค่าตั้งต้นได้ (Finance statement · สลิปเงินเดือน ใช้ช่วงวันที่ของตัวเอง)
   const meta = (rep, m) => ({
     shop: (S.settings && S.settings.shopName) || 'Café Amazon',
-    docNo: `RPT-${rep.key}-${m.replace('-', '')}-${brCode()}`,
-    period: 'ประจำเดือน' + thMonth(m),
-    branch: brLabel(),
+    docNo: rep.docNo || `RPT-${rep.key}-${m.replace('-', '')}-${brCode()}`,
+    period: rep.period || 'ประจำเดือน' + thMonth(m),
+    branch: rep.branch || brLabel(),
     printed: new Date().toLocaleString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
     by: (S.me && S.me.name) || '',
-    lock: locked(m) ? 'ข้อมูลเดือนนี้ล็อกแล้ว (Data Lock) แก้ไขไม่ได้' : 'ข้อมูลเดือนนี้ยังแก้ไขได้ (ยังไม่ล็อก)'
+    lock: rep.lock !== undefined ? rep.lock : (locked(m) ? 'ข้อมูลเดือนนี้ล็อกแล้ว (Data Lock) แก้ไขไม่ได้' : 'ข้อมูลเดือนนี้ยังแก้ไขได้ (ยังไม่ล็อก)')
   });
 
   /* ---------- Excel ---------- */
@@ -246,7 +247,7 @@
     });
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a'); a.href = url; a.download = fname(`${rep.title} ${m} ${brCode()}`) + '.xlsx';
+    const a = document.createElement('a'); a.href = url; a.download = fname(rep.fileName || `${rep.title} ${m} ${brCode()}`) + '.xlsx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
@@ -262,21 +263,25 @@
       <tbody>${sh.rows.map(r => `<tr>${r.map((v, i) => cell(v, sh.cols[i].t)).join('')}</tr>`).join('') || `<tr><td colspan="${sh.cols.length}" class="empty">ไม่มีข้อมูลในเดือนนี้</td></tr>`}</tbody>
       ${sh.total && sh.rows.length ? `<tfoot><tr>${sh.total.map((v, i) => cell(v, sh.cols[i].t)).join('')}</tr></tfoot>` : ''}</table>`;
   }
-  function toPdf(rep, m) {
-    const M = meta(rep, m), w = window.open('', '_blank');
-    if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาต Pop-up แล้วกดอีกครั้ง'); return; }
-    const css = `@page{size:A4 ${rep.landscape ? 'landscape' : 'portrait'};margin:14mm 12mm 16mm;@bottom-left{content:"${M.docNo}";font:8pt "IBM Plex Sans Thai",Tahoma,sans-serif;color:#777}@bottom-right{content:"หน้า " counter(page) " / " counter(pages);font:8pt "IBM Plex Sans Thai",Tahoma,sans-serif;color:#777}}
+  /* หน้าต่างเอกสาร A4 ใช้ร่วมกัน: แถบบน (ชื่อ · พิมพ์ / บันทึก PDF · ปิด) + CSS เอกสารทางการ
+   * ปุ่ม "ปิด" จำเป็นบน iPad / แอปที่ติดตั้งบนหน้าจอโฮม — หน้าต่างใหม่ไม่มีแถบเบราว์เซอร์ให้กดปิด (เจ้าของร้านแจ้ง 8 ธ.ค. 2569)
+   * o = { title, sub, landscape, docNo, body, css } · ไฟล์อื่นเรียกผ่าน ReportExport.openDoc() */
+  function openDoc(o) {
+    const w = window.open('', '_blank');
+    if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาต Pop-up แล้วกดอีกครั้ง'); return null; }
+    const css = `@page{size:A4 ${o.landscape ? 'landscape' : 'portrait'};margin:14mm 12mm 16mm;@bottom-left{content:"${o.docNo || ''}";font:8pt "IBM Plex Sans Thai",Tahoma,sans-serif;color:#777}@bottom-right{content:"หน้า " counter(page) " / " counter(pages);font:8pt "IBM Plex Sans Thai",Tahoma,sans-serif;color:#777}}
       *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       body{margin:0;font-family:"IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:#1d2622;font-size:10pt;line-height:1.45;background:#eef1ef}
       .bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #d5ddd8;font-size:14px}
-      .bar button{font:inherit;font-weight:600;padding:8px 18px;border-radius:9px;border:0;background:#${GREEN};color:#fff;cursor:pointer}.bar .sp{flex:1}
-      .doc{max-width:${rep.landscape ? '281mm' : '190mm'};margin:16px auto;background:#fff;padding:14mm 12mm;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+      .bar button{font:inherit;font-weight:600;padding:9px 18px;border-radius:9px;border:0;background:#${GREEN};color:#fff;cursor:pointer;min-height:44px}.bar button.x{background:#fff;color:#1d2622;border:1px solid #c9d3cd}.bar .sp{flex:1}.bar .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      @media(max-width:640px){.bar{flex-wrap:wrap}.bar .sub{display:none}.doc{margin:8px;padding:8mm 5mm}.head{flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)!important}.t-wrap{overflow-x:auto}}
+      .doc{max-width:${o.landscape ? '281mm' : '190mm'};margin:16px auto;background:#fff;padding:14mm 12mm;box-shadow:0 4px 24px rgba(0,0,0,.08)}
       .head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:10px;border-bottom:2.5pt solid #${GREEN}}
       .org b{display:block;font-size:15pt;color:#${GREEN}}.org span{color:#5b6761;font-size:9.5pt}
       .meta{border-collapse:collapse;font-size:8.8pt}.meta th{text-align:left;color:#5b6761;font-weight:500;padding:1px 10px 1px 0;white-space:nowrap}.meta td{font-weight:600;padding:1px 0}
       h1{margin:16px 0 0;text-align:center;font-size:17pt;letter-spacing:.3px}.period{text-align:center;color:#3d4a44;margin-top:2px}
       .lock{display:block;width:max-content;margin:8px auto 0;padding:2px 12px;border-radius:999px;font-size:8.5pt;border:1px solid #c8d6cd;color:#2f5a45;background:#f1f6f3}
-      .kpis{display:grid;grid-template-columns:repeat(${Math.min(rep.kpis.length, 5)},1fr);gap:8px;margin:16px 0 4px}
+      .kpis{display:grid;grid-template-columns:repeat(var(--kc,4),1fr);gap:8px;margin:16px 0 4px}
       .kpi{border:1px solid #d5ddd8;border-radius:6px;padding:7px 10px}.kpi span{display:block;color:#5b6761;font-size:8.5pt}.kpi b{font-size:12pt}
       h2{font-size:11.5pt;margin:18px 0 6px;color:#${GREEN};break-after:avoid}
       .t{width:100%;border-collapse:collapse;font-size:8.8pt;page-break-inside:auto}.t.dense{font-size:7.8pt}.t.narrow{width:auto;min-width:60%}
@@ -289,25 +294,35 @@
       .sign div{text-align:center;font-size:9.5pt}.sign .ln{border-bottom:.8pt dotted #555;height:34px;margin-bottom:6px}.sign small{display:block;color:#5b6761;margin-top:4px}
       .sign .nm{display:flex;align-items:flex-end;gap:2px;margin-bottom:4px}.sign .nm i{flex:1;border-bottom:.8pt dotted #555;height:1.1em}.sign b{display:block}
       .foot{margin-top:18px;padding-top:6px;border-top:.5pt solid #d5ddd8;font-size:7.8pt;color:#7a857f;display:flex;justify-content:space-between}
-      @media print{body{background:#fff}.bar{display:none}.doc{max-width:none;margin:0;padding:0;box-shadow:none}}`;
-    const meta1 = [['เลขที่', M.docNo], ['สาขา', M.branch], ...(rep.filter ? [['ตัวกรอง', rep.filter]] : []), ['พิมพ์เมื่อ', M.printed], ['ผู้พิมพ์', M.by]];
-    const body = `<div class="doc">
-      <div class="head"><div class="org"><b>${esc(M.shop)}</b><span>ระบบบริหารร้าน · ${esc(M.branch)}</span></div>
-        <table class="meta">${meta1.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>
-      <h1>${esc(rep.title)}</h1><div class="period">${esc(M.period)}</div><span class="lock">${esc(M.lock)}</span>
-      <div class="kpis">${rep.kpis.map(([k, v]) => `<div class="kpi"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-      ${rep.sheets.map((s, i) => `<h2>${i + 1}. ${esc(s.heading)}</h2>${table(s)}`).join('')}
-      ${rep.note ? `<p class="note">หมายเหตุ: ${esc(rep.note)}</p>` : ''}
-      <div class="sign">${['ผู้จัดทำ', 'ผู้ตรวจสอบ', 'ผู้อนุมัติ'].map(r => `<div><div class="ln"></div><span class="nm">(<i></i>)</span><b>${r}</b><small>วันที่ ......../......../..........</small></div>`).join('')}</div>
-      <div class="foot"><span>เอกสารนี้ออกจากระบบหลังร้าน ข้อมูล ณ ${esc(M.printed)}</span><span>${esc(M.docNo)}</span></div></div>`;
+      @media print{body{background:#fff}.bar{display:none}.doc{max-width:none;margin:0;padding:0;box-shadow:none}}` + (o.css || '');
+    const close = "try{window.close()}catch(e){}setTimeout(function(){if(!window.closed){if(history.length>1)history.back();else document.body.innerHTML='<p style=\\'padding:48px 20px;text-align:center;font:16px sans-serif\\'>ปิดหน้านี้ได้เลย</p>'}},300)";
     w.document.open();
-    w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(rep.title + ' ' + thMonth(m) + ' ' + brCode())}</title>
+    w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><style>${css}</style></head>
-      <body><div class="bar"><b>${esc(rep.title)}</b><span>${esc(M.period)} · A4 ${rep.landscape ? 'แนวนอน' : 'แนวตั้ง'}</span><span class="sp"></span><button onclick="print()">พิมพ์ / บันทึกเป็น PDF</button></div>${body}</body></html>`);
+      <body><div class="bar"><b class="t">${esc(o.title)}</b><span class="sub">${esc(o.sub || '')}</span><span class="sp"></span><button type="button" onclick="print()">พิมพ์ / บันทึกเป็น PDF</button><button type="button" class="x" onclick="${close}" aria-label="ปิดหน้านี้">✕ ปิด</button></div>${o.body}</body></html>`);
     w.document.close();
     // รอฟอนต์ไทยโหลดก่อนเปิดหน้าพิมพ์ ไม่งั้นตัวอักษรเพี้ยนในไฟล์ PDF
     const go = () => { try { w.focus(); w.print(); } catch (e) { /* ผู้ใช้กดปุ่มพิมพ์เองได้ */ } };
-    try { (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 300)); } catch (e) { setTimeout(go, 1200); }
+    if (o.autoPrint !== false) { try { (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 300)); } catch (e) { setTimeout(go, 1200); } }
+    return w;
+  }
+  const signBlock = (roles = ['ผู้จัดทำ', 'ผู้ตรวจสอบ', 'ผู้อนุมัติ']) => `<div class="sign" style="grid-template-columns:repeat(${roles.length},1fr)">${roles.map(r => `<div><div class="ln"></div><span class="nm">(<i></i>)</span><b>${r}</b><small>วันที่ ......../......../..........</small></div>`).join('')}</div>`;
+  function docHead(M, extra) {
+    const rows = [['เลขที่', M.docNo], ['สาขา', M.branch], ...(extra || []), ['พิมพ์เมื่อ', M.printed], ['ผู้พิมพ์', M.by]];
+    return `<div class="head"><div class="org"><b>${esc(M.shop)}</b><span>ระบบบริหารร้าน · ${esc(M.branch)}</span></div>
+      <table class="meta">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
+  }
+  function toPdf(rep, m) {
+    const M = meta(rep, m);
+    const body = `<div class="doc" style="--kc:${Math.min(rep.kpis.length, 5)}">
+      ${docHead(M, rep.filter ? [['ตัวกรอง', rep.filter]] : [])}
+      <h1>${esc(rep.title)}</h1><div class="period">${esc(M.period)}</div>${M.lock ? `<span class="lock">${esc(M.lock)}</span>` : ''}
+      <div class="kpis">${rep.kpis.map(([k, v]) => `<div class="kpi"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      ${rep.sheets.map((s, i) => `<h2>${i + 1}. ${esc(s.heading)}</h2><div class="t-wrap">${table(s)}</div>`).join('')}
+      ${rep.note ? `<p class="note">หมายเหตุ: ${esc(rep.note)}</p>` : ''}
+      ${signBlock(rep.signers)}
+      <div class="foot"><span>เอกสารนี้ออกจากระบบหลังร้าน ข้อมูล ณ ${esc(M.printed)}</span><span>${esc(M.docNo)}</span></div></div>`;
+    return openDoc({ title: rep.fileName || (rep.title + ' ' + thMonth(m) + ' ' + brCode()), sub: M.period + ' · A4 ' + (rep.landscape ? 'แนวนอน' : 'แนวตั้ง'), landscape: rep.landscape, docNo: M.docNo, body });
   }
 
   /* ---------- ปุ่มบนหน้า ---------- */
@@ -332,5 +347,5 @@
   });
   const r0 = App.render.bind(App);
   App.render = function () { const out = r0.apply(this, arguments); try { inject(); } catch (e) { /* ไม่ให้กระทบหน้าอื่น */ } return out; };
-  window.ReportExport = { R, toExcel, toPdf };   // ให้เทสต์ / หน้าอื่นเรียกใช้ได้
+  window.ReportExport = { R, toExcel, toPdf, openDoc, docHead, signBlock, meta, money, intf };   // ให้เทสต์ / หน้าอื่นเรียกใช้ได้
 })();

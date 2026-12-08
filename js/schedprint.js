@@ -1,4 +1,4 @@
-/* พิมพ์ / Export ตารางทำงานรายเดือน (แบบฟอร์มพร้อมพิมพ์ แยกแต่ละสาขา)
+/* พิมพ์ / Export ตารางทำงานรายเดือน (มีปุ่มปิดหน้าต่างพิมพ์ — iPad/แอปบนหน้าจอโฮมไม่มีแถบเบราว์เซอร์ให้ปิด) (แบบฟอร์มพร้อมพิมพ์ แยกแต่ละสาขา)
  * - อ่านจากข้อมูลในระบบตอนกด (ตารางงาน รูปแบบกะ วันลา วันหยุดนักขัตฤกษ์) จึงเป็นข้อมูลล่าสุดเสมอ
  * - ดูสาขาเดียว = สาขานั้น / ดู "ทุกสาขา" = ทุกสาขาที่ดูแล หน้าละสาขา (สาขาที่เพิ่มในอนาคตมาเอง)
  * - อ่านอย่างเดียว ไม่บันทึกอะไร ไม่กระทบระบบอื่น */
@@ -80,7 +80,7 @@ function spPrint(list) {
   const C = SP.col, w = window.open('', '_blank');
   if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาต Pop-up แล้วกดอีกครั้ง'); return; }
   const css = `@page{size:A4 landscape;margin:7mm}*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:14px}.bar button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #1F4E3D;background:#1F4E3D;color:#fff;cursor:pointer}
+  .bar{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:14px}.bar button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #1F4E3D;background:#1F4E3D;color:#fff;cursor:pointer}.bar button.x{background:#fff;color:#111;border-color:#bbb}
   .page{padding:6px 4px;page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}
   .t1{background:#${C.title};text-align:center;font-size:11px;padding:3px;border:1px solid #999;border-bottom:0}.t2{background:#${C.head};color:#fff;text-align:center;font-size:15px;font-weight:600;padding:4px;border:1px solid #999}
   table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5px}th,td{border:1px solid #9a9a9a;padding:2px 1px;overflow:hidden;white-space:nowrap;text-overflow:clip}
@@ -95,7 +95,7 @@ function spPrint(list) {
   w.document.open();
   w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ตารางทำงาน ${esc(thMonth(list[0].m))}</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap"><style>${css}</style></head>
-  <body><div class="bar"><b>ตารางทำงาน ${esc(thMonth(list[0].m))}</b><span>${list.length} สาขา · กระดาษ A4 แนวนอน</span><span style="flex:1"></span><button onclick="print()">พิมพ์ / บันทึก PDF</button></div>${pages}</body></html>`);
+  <body><div class="bar"><b>ตารางทำงาน ${esc(thMonth(list[0].m))}</b><span>${list.length} สาขา · กระดาษ A4 แนวนอน</span><span style="flex:1"></span><button onclick="print()">พิมพ์ / บันทึก PDF</button><button class="x" onclick="try{window.close()}catch(e){}setTimeout(function(){if(!window.closed)history.length>1?history.back():document.body.innerHTML='<p style=padding:48px;text-align:center>ปิดหน้านี้ได้เลย</p>'},300)" aria-label="ปิดหน้านี้">✕ ปิด</button></div>${pages}</body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* ผู้ใช้กดปุ่มพิมพ์เองได้ */ } }, 900);
 }
