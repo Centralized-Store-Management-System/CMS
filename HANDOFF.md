@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ระดับของตำแหน่ง (Staff / Supervisory / Management) ติ๊กสิทธิ์เมนูให้ (8 ธ.ค. 2569 · Claude Opus)
+- ปัญหา: ตำแหน่ง HR แยก HR Staff / HR Manager ไม่ได้ — Role มี HR ตัวเดียว (Role = กลุ่ม ใครเห็นใคร) ส่วนช่อง "ระดับ" เป็นข้อความเปล่า ไม่มีผล
+- ใหม่ `js/position-level.js` (wrap `openPosition` ของ hr-position-perms.js): ช่องระดับเป็นตัวเลือก · ค่าเดิมที่พิมพ์ไว้ (Financial Control) ยังอยู่
+  เลือกระดับ/เปลี่ยน Role → ติ๊กสิทธิ์เมนูตาม `POS_LEVEL_PRESET` (HR: Staff = hr,time,schedule_view · Supervisory = + approve_time,schedule_edit · Management = ค่าเริ่มต้น HR ทั้งชุด)
+  ให้ได้เฉพาะสิทธิ์ที่ผู้แก้มี · บันทึกใช้ทางเดิม (save-template → ซิงก์บัญชีผู้ใช้ + Line-Order ใน 1 นาที) · ไม่แตะ Finance role / กลุ่มพนักงาน
+- `link-web.js` v2.5.1: "ระดับ ยังไม่ระบุ" บอกว่าไปตั้งที่ HR › Positions
+- แยกจริงต้องสร้าง 2 ตำแหน่ง (เช่น HR Officer / HR Manager) ระดับต่างกัน — ระดับเป็นคุณสมบัติของตำแหน่ง ไม่ใช่ของคน
+
 ## ระบบ IT รองรับกลุ่มพนักงาน (7 ธ.ค. 2569 · Claude Opus)
 - ใยแมงมุมคน (`js/link-web.js` v2.4.0): ช่อง "กลุ่ม" ทุกคน · Back Office/ผู้บริหารไม่มีสาขา = ถูกต้อง (เดิมขึ้น "ยังไม่ได้ระบุสาขา" เป็นข้อมูลขาด) · เตือน: Role ไม่มีกลุ่ม, Back Office/ผู้บริหารตั้งสาขาไว้, ผู้บริหารมีตารางงาน/เงินเดือน/ใบลา · บัญชีกลุ่มสาขาที่เห็นทุกสาขา บอกว่าไม่เห็น Back Office
 - ใยแมงมุมโค้ด (`tools/link-check.mjs` ขั้น 4จ → data/link-graph.json): Role ในสัญญาต้องมีกลุ่ม · กลุ่มเว็บ ↔ เซิร์ฟเวอร์ (`role_groups` ใน role-contract.json; ไม่มี = เตือน "เซิร์ฟเวอร์ยังไม่มี 70_RoleGroups.gs") · ไฟล์ที่กรองด้วย inBr(สาขาพนักงาน) เอง · หน้าที่ใช้กลุ่มต้องโหลด role-groups.js
