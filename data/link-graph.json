@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T05:49:34.248Z",
+ "generated_at": "2026-12-08T06:02:23.220Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2118,7 +2118,7 @@
    "from": "index.html",
    "to": "js/mod-settings.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.6.0"
   },
   {
    "from": "index.html",

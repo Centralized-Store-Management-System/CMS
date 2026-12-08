@@ -47,19 +47,35 @@ function pBranches() {
   return cfgView('shop') + `<div class="h2" style="margin-top:20px">สาขา ${list.filter(b => b.status !== 'ปิด').length} สาขา<span class="spacer"></span><button class="btn primary" data-a="newBranch">เพิ่มสาขา</button></div>
   <div class="group">${list.map(b => {
     const staff = S.t.employees.filter(e => e.branch === b.code && e.status !== 'ลาออก').length, geo = num(b.lat) && num(b.lng);
-    const ch = [`<span class="chip ${b.status === 'ปิด' ? '' : 'ok'}">${esc(b.status || 'เปิด')}</span>`, geo ? `<span class="chip">ลงเวลาในรัศมี ${num(b.radius) || 80} ม.</span>` : '<span class="chip bad">ยังไม่ได้ตั้งพิกัด</span>', num(b.investment) ? `<span class="chip">ลงทุน ${fmt(b.investment)}</span>` : ''];
+    const ch = [`<span class="chip ${b.status === 'ปิด' ? '' : 'ok'}">${esc(b.status || 'เปิด')}</span>`, geo ? `<span class="chip">ลงเวลาในรัศมี ${num(b.radius) || 80} ม.</span>` : '<span class="chip bad">ยังไม่ได้ตั้งพิกัด</span>', b.requireSelfie ? '<span class="chip">ต้องถ่ายรูปตอนลงเวลา</span>' : '', num(b.investment) ? `<span class="chip">ลงทุน ${fmt(b.investment)}</span>` : ''];
     return `<div class="row"><button class="rowmain" data-a="branch:${esc(b.id)}"><span class="avatar" style="border-radius:12px">${icon('branch')}</span><span class="main"><span class="t">${esc(b.name)} <span class="muted">${esc(b.code)}</span></span><span class="s">พนักงาน ${staff} คน${b.openDate ? ', เปิด ' + thDate(b.openDate, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}${b.address ? ', ' + esc(b.address) : ''}</span><span class="chips">${ch.join('')}</span></span></button><span class="mini"><button class="btn sm" data-a="copyClock:${esc(b.code)}">ลิงก์ลงเวลา</button></span></div>`;
   }).join('') || empty('ยังไม่มีสาขา')}</div>
   <h3 class="h3">หน้าลงเวลาสำหรับพนักงาน</h3><div class="group pad"><p style="margin:0">ลิงก์เดียวใช้ได้ทุกสาขา ระบบดูจาก GPS ว่าพนักงานอยู่สาขาไหน ถ้าตั้งแท็บเล็ตไว้หน้าร้าน ใช้ลิงก์ของสาขานั้น (ปุ่ม "ลิงก์ลงเวลา") จะแสดงเฉพาะคนของสาขาและคนที่มาช่วยวันนี้</p><p class="kurl">${esc(clockUrl())}</p><div class="actions" style="margin-bottom:0"><button class="btn" data-a="copyClock">คัดลอกลิงก์</button><a class="btn" href="${esc(clockUrl())}" target="_blank" rel="noopener">เปิดหน้าลงเวลา</a></div></div>
   <p class="note">แยกตามสาขา: พิกัดลงเวลา ตารางงาน คนที่ต้องการต่อกะ การลงเวลา ยอดคงเหลือสต็อก ยอดขาย รายจ่าย สัญญาแฟรนไชส์ และงบกำไรขาดทุน
   ใช้ร่วมกัน: ข้อมูลพนักงาน (มีสาขาประจำ) เงินเดือน รายการสินค้า กะทำงาน วันหยุด กฎเวลาและค่าจ้าง สาขาที่มีข้อมูลแล้วลบไม่ได้ เปลี่ยนสถานะเป็น "ปิด" แทน</p>`;
 }
+/* กติกาลงเวลาของสาขาใหม่ ลอกจากสาขาที่เปิดอยู่แล้ว ไม่ใช่ค่าคงที่ในโค้ด
+ * เดิมสาขาใหม่ได้ รัศมี 80 ม. · ต้องถ่ายรูป = ใช่ เสมอ ต่อให้สาขาเดิมตั้งไว้คนละแบบ
+ * พนักงานสาขาใหม่จึงเจอเงื่อนไขลงเวลาคนละชุดโดยไม่มีใครรู้ตัว (Lotus Krabi 7 ธ.ค. 2569)
+ * ลอกเฉพาะกติกาการลงเวลา ไม่ลอกพิกัด ที่อยู่ เงินลงทุน หรือเงื่อนไขทางการค้า */
+const CLOCK_RULE_KEYS = ['radius', 'maxAccuracy', 'requireSelfie', 'allowLine', 'allowKiosk'];
+function newBranchDefaults() {
+  const base = { status: 'เปิด', openDate: today(), radius: 80, maxAccuracy: 100, requireSelfie: true, amortMonths: S.settings.amortMonths };
+  const src = (S.t.branches || []).filter(x => x.status !== 'ปิด')
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+  if (!src) return base;                                   // สาขาแรกของร้าน ไม่มีต้นแบบให้ลอก
+  CLOCK_RULE_KEYS.forEach(k => { if (src[k] !== undefined && src[k] !== '') base[k] = src[k]; });
+  base.__copiedFrom = src.name || src.code;
+  return base;
+}
 function openBranch(id) {
-  const st = S.settings, b = id ? S.t.branches.find(x => x.id === id) : { status: 'เปิด', openDate: today(), radius: 80, maxAccuracy: 100, requireSelfie: true, amortMonths: st.amortMonths };
+  const st = S.settings, b = id ? S.t.branches.find(x => x.id === id) : newBranchDefaults();
   const sh = openForm({
     title: id ? b.name : 'เพิ่มสาขา', fields: F_BRANCH(!id), data: b,
-    extraHTML: '<div class="actions"><button class="btn" data-act="geo">ใช้ตำแหน่งปัจจุบันเป็นพิกัดสาขา</button></div><p class="note geo-note">ยืนกลางร้านแล้วกดปุ่ม ระบบจะใส่พิกัดให้ จากนั้นกดบันทึก</p>',
+    extraHTML: '<div class="actions"><button class="btn" data-act="geo">ใช้ตำแหน่งปัจจุบันเป็นพิกัดสาขา</button></div><p class="note geo-note">ยืนกลางร้านแล้วกดปุ่ม ระบบจะใส่พิกัดให้ จากนั้นกดบันทึก</p>'
+      + (b.__copiedFrom ? `<p class="note">รัศมีลงเวลา · GPS คลาดเคลื่อน · การถ่ายรูป · ช่องทางลงเวลา ลอกมาจาก <b>${esc(b.__copiedFrom)}</b> แก้ได้ก่อนบันทึก</p>` : ''),
     onSave: async v => {
+      delete v.__copiedFrom;              // ใช้บอกที่มาในฟอร์มเท่านั้น ไม่ใช่ข้อมูลของสาขา
       v.code = String(v.code || '').trim().toUpperCase();
       if (id && v.code !== b.code) throw new Error('เปลี่ยนรหัสสาขาที่สร้างแล้วไม่ได้');
       if (S.t.branches.some(x => x.id !== v.id && x.code === v.code)) throw new Error('รหัสสาขาซ้ำ');
