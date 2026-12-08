@@ -348,7 +348,7 @@
         + (bad.length ? '<h4 class="wb-h4">ยังไม่เชื่อม</h4>' + bad.map(x => fixCard(x, x.label + ' — ' + x.note)).join('') : '<div class="note" style="background:#e8f7ef;color:#17673f">เชื่อมครบแล้ว</div>'))
       + (person ? '<details class="wb-more"><summary>รายละเอียดการเชื่อมต่อ (' + sp.length + ' เส้น · ยังไม่เชื่อม ' + bad.length + ')</summary>'
         + (bad.length ? bad.map(x => fixCard(x, x.label + ' — ' + x.note)).join('') : '<div class="note" style="background:#e8f7ef;color:#17673f">ทุกเส้นเชื่อมครบแล้ว</div>') + '</details>' : '')
-      + '<details class="wb-more"><summary>ดูเป็นแผนผังใยแมงมุม</summary><div class="wb-canvas">' + web(WB.kind, WB.id) + '</div></details>';
+      + '<details class="wb-more"><summary>ดูเป็นแผนผังการเชื่อมโยง</summary><div class="wb-canvas">' + web(WB.kind, WB.id) + '</div></details>';
   }
 
   /* ---------- หน้าเว็บ ---------- */
@@ -403,7 +403,7 @@
     const needPos = (WB.kind === 'pos' || WB.kind === 'emp') && !posList().length;
     return CSS
       + '<p class="note">กดชื่อพนักงาน บัญชี ตำแหน่ง เมนู หรือสาขา แล้วดูว่าสิ่งนั้นเชื่อมกับอะไรบ้าง · เส้นประแดง = ยังไม่เชื่อม กดที่กล่องเพื่อดูว่าต้องไปแก้ที่ไหน'
-      + (S.me && S.me.role === 'owner' ? ' · ส่วนใยของ<b>ไฟล์โปรแกรม</b> (ไว้กันโค้ดพังก่อนขึ้นระบบ) อยู่ที่เมนู <a href="#links">ใยแมงมุมโค้ด</a>' : '') + '</p>'
+      + (S.me && S.me.role === 'owner' ? ' · การเชื่อมโยงของ<b>ไฟล์โปรแกรม</b> (ไว้กันโค้ดพังก่อนขึ้นระบบ) อยู่ที่แท็บ <a href="#links">Code Dependencies</a>' : '') + '</p>'
       + (rows.length ? '<div class="wb-fix"><b>ทั้งระบบมีจุดที่ยังไม่เชื่อม ' + rows.length + ' จุด · ระบบซ่อมให้ได้เอง ' + rows.filter(r => r.s.do).length + ' จุด</b><p>'
         + rows.slice(0, 6).map(r => esc2(r.who) + ': ' + esc2(r.s.label)).join(' · ') + (rows.length > 6 ? ' และอีก ' + (rows.length - 6) + ' จุด' : '') + '</p></div>'
         : '<div class="note" style="background:#e8f7ef;color:#17673f">ทุกจุดที่ตรวจได้เชื่อมกันครบแล้ว</div>')
@@ -416,7 +416,7 @@
   }
 
   defMod({
-    key: 'web', mod: 'web', label: 'ใยแมงมุมคน', icon: 'users', group: 'System',
+    key: 'web', mod: 'web', label: 'People', icon: 'users', group: 'System',
     desc: 'กดพนักงาน บัญชี ตำแหน่ง เมนู หรือสาขา แล้วเห็นว่าเชื่อมกับอะไร และตรงไหนยังไม่เชื่อม',
     perm: ['admin', 'users'],
     view,

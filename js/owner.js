@@ -131,7 +131,7 @@ async function ocGo(view) {
       } else ocMain('<p class="status bad">ไม่พบ AI Network module</p>');
     }
     if (view === 'links') { if (typeof ocLinksLoad === 'function') await ocLinksLoad(); else ocMain('<p class="status bad">ไม่พบ Link Map module</p>'); }
-    if (view === 'people') { if (typeof ocPeopleLoad === 'function') await ocPeopleLoad(); else ocMain('<p class="status bad">ไม่พบใยแมงมุมคน (js/web-host-owner.js)</p>'); }
+    if (view === 'people') { if (typeof ocPeopleLoad === 'function') await ocPeopleLoad(); else ocMain('<p class="status bad">ไม่พบหน้า People (js/web-host-owner.js)</p>'); }
   } catch (e) {
     if (e.code === 'SESSION') {
       // คงหน้า Owner Console ไว้ ไม่เปลี่ยนไปหน้า Login อัตโนมัติระหว่างงานกำลังทำงาน

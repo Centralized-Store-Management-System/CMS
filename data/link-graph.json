@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T04:33:33.376Z",
+ "generated_at": "2026-12-08T04:52:25.361Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2514,13 +2514,13 @@
    "from": "owner.html",
    "to": "js/it-linkmap.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.2.0"
+   "note": "v=5.2.1"
   },
   {
    "from": "owner.html",
@@ -2598,13 +2598,13 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.4.0"
+   "note": "v=2.5.0"
   },
   {
    "from": "owner.html",
    "to": "js/web-host-owner.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "fn:finance",
