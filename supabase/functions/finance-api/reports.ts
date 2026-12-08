@@ -3,6 +3,8 @@
 import { date, db, fail, num, round2, text, todayBangkok, uuid } from "./util.ts";
 import type { User } from "./auth.ts";
 import { REVENUE_DOCS, EXPENSE_DOCS } from "./posting.ts";
+import { docScope, DocScope, scopeLabel, scopeWhere } from "./scope.ts";
+import type { Tx } from "./util.ts";
 
 const POSTED = ["posted", "reversed"];
 const normal = (type: string) => (type === "asset" || type === "expense") ? 1 : -1;   // ยอดปกติ: สินทรัพย์/ค่าใช้จ่าย = เดบิต
@@ -105,8 +107,59 @@ export async function aging(url: URL, u: User) {
   return { kind, as_of: asOf, documents: open, partners, totals };
 }
 
+/* ภาพรวมของคนที่ไม่ได้เห็นทั้งบริษัท (ผู้จัดการสาขา / Back office)
+ * ตัวเลขทางบัญชีระดับบริษัท — เงินสด ลูกหนี้ เจ้าหนี้ VAT หัก ณ ที่จ่าย และสมุดรายวัน —
+ * แยกตามสาขาไม่ได้ (journal_lines ไม่มีสาขา) และไม่ใช่เรื่องที่สาขาควรเห็น จึงไม่ส่งไปเลย (null)
+ * ส่งเฉพาะรายรับ-รายจ่ายที่คำนวณจาก "เอกสารในขอบเขตของเขา" แทน */
+async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
+  const t = todayBangkok(), m0 = t.slice(0, 8) + "01";
+  const six = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 6, 1)).toISOString().slice(0, 10);
+  const DONE = ["approved", "posted"];           // เอกสารที่ลงบัญชีแล้ว
+  const where = scopeWhere(sql, u, scope);
+  const [kpi] = await sql`select
+      coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue_mtd,
+      coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense_mtd
+    from finance.documents d
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
+      and d.document_date >= ${m0}::date and d.document_date <= ${t}::date and ${where}`;
+  const series = await sql`select to_char(d.document_date, 'YYYY-MM') as m,
+      coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue,
+      coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense
+    from finance.documents d
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
+      and d.document_date >= ${six}::date and d.document_date <= ${t}::date and ${where}
+    group by 1 order by 1`;
+  const [pend] = await sql`select
+      count(*) filter (where d.status = 'pending_review')::int as documents,
+      count(*) filter (where d.status = 'draft')::int as drafts
+    from finance.documents d where d.company_id = ${u.companyId}::uuid and ${where}`;
+  const recent = await sql`select d.document_number as journal_number, d.document_date as journal_date,
+      coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
+      d.grand_total as total_debit, d.document_type as source_type
+    from finance.documents d
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE}) and ${where}
+    order by d.document_date desc, d.created_at desc limit 8`;
+  const [setup] = await sql`select (select count(*)::int from finance.chart_of_accounts where company_id = ${u.companyId}::uuid) as accounts,
+      (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid) as periods,
+      (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid and ${t}::date between starts_on and ends_on and status in ('open','reopened')) as open_now`;
+  const r2 = (v: unknown) => round2(num(v));
+  return {
+    today: t, scoped: true, scopeLabel: scopeLabel(scope),
+    kpi: {
+      revenue_mtd: r2(kpi.revenue_mtd), expense_mtd: r2(kpi.expense_mtd),
+      profit_mtd: round2(num(kpi.revenue_mtd) - num(kpi.expense_mtd)),
+      cash: null, ar: null, ap: null, vat_due: null, wht_due: null,
+    },
+    series: series.map((x: Record<string, unknown>) => ({ month: x.m, revenue: r2(x.revenue), expense: r2(x.expense) })),
+    pending: { documents: pend?.documents || 0, drafts: pend?.drafts || 0, payments: 0, to_pay: 0, journals: 0, filings: 0 },
+    filings: [], recent, setup,
+  };
+}
+
 export async function summary(_url: URL, u: User) {
   const sql = db();
+  const scope = await docScope(sql, u);
+  if (scope.kind !== "all") return scopedSummary(sql, u, scope);
   const t = todayBangkok(), m0 = t.slice(0, 8) + "01";
   const six = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 6, 1)).toISOString().slice(0, 10);
   const [kpi] = await sql`select

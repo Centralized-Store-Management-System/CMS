@@ -1,5 +1,6 @@
 // Finance: payment evidence upload + final verification (Owner / assigned Verifier)
 import { audit, db, fail, oneOf, uuid, Tx } from "./util.ts";
+import { docScope, scopeWhere } from "./scope.ts";
 import { need, User } from "./auth.ts";
 
 const BUCKET = "finance-private-documents";
@@ -28,7 +29,9 @@ function canManagePayment(u: User, createdBy: string | null) {
 export async function verificationQueue(_url: URL, u: User) {
   need(u, "read");
   const ownOnly = u.role === "staff";
-  const rows = await db()`
+  const sql = db();
+  const scope = await docScope(sql, u);
+  const rows = await sql`
     select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.reference_number, p.status,
       p.created_by, p.paid_at, d.document_number, coalesce(pt.display_name, pt2.display_name) as partner_name,
       coalesce(v.status, 'pending') as verification_status, v.verified_by, v.verified_at,
@@ -45,6 +48,7 @@ export async function verificationQueue(_url: URL, u: User) {
       left join finance.payment_verifications v on v.company_id = p.company_id and v.payment_id = p.id
     where p.company_id = ${u.companyId}::uuid and p.status = 'paid' and p.payment_type = 'disbursement'
       and (${ownOnly} = false or p.created_by = ${u.actorRef})
+      and (p.created_by = ${u.actorRef} or ${scopeWhere(sql, u, scope)})
     order by p.paid_at desc nulls last, p.created_at desc limit 200`;
   return { items: rows.map((r: Record<string, unknown>) => ({
     ...r, files: typeof r.files === "string" ? JSON.parse(r.files) : (r.files || []),
