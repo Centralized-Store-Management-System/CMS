@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.7.0', BASE = 'modules/finance/';
+  const V = '1.7.1', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -171,7 +171,11 @@
   const r0 = renderNav;
   let fixing = false;
   window.renderNav = renderNav = function () {
+    // คงตำแหน่งเลื่อนของแถบเมนูซ้าย — แถบถูกสร้างใหม่ทั้งแถบทุกครั้งที่เปลี่ยนหน้า + เมนูย่อย Finance กางแทรกเข้ามา
+    // เจ้าของร้านแจ้ง (8 ธ.ค. 2569): กดจากเมนูอื่นเข้า Finance แล้วแถบเมนูเลื่อนกลับขึ้นบน ต้องเลื่อนหาใหม่
+    const sc = ['.side', '#nav'].map(q => { const el = document.querySelector(q); return [el, el ? el.scrollTop : 0]; });
     const r = r0.apply(this, arguments); decorate(); check();
+    sc.forEach(([el, top]) => { if (el && el.isConnected && top && el.scrollTop !== top) el.scrollTop = top; });
     // เปิดลิงก์ #fin/… ตรงๆ แต่หน้าหลังร้านวาดหน้าอื่นไปก่อน (สิทธิ์/โมดูลยังไม่พร้อม) → วาดใหม่ครั้งเดียวเมื่อพร้อม
     if (!fixing && location.hash.split('/')[0] === '#fin' && S.route && S.route.mod !== 'fin' && typeof allowed === 'function' && allowed(modBy('fin'))) {
       fixing = true; setTimeout(() => { try { App.render(); } finally { fixing = false; } }, 0);
@@ -244,6 +248,9 @@
     '.fin-mnav a{display:flex;align-items:center;padding:10px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14.5px}',
     '.fin-mnav a[aria-current="page"]{background:color-mix(in srgb,var(--m-acct) 12%,var(--surface));color:var(--m-acct);font-weight:600}',
     '#fmContent.fm-busy>.fm-host:not([hidden]){opacity:.55;pointer-events:none;transition:opacity .12s}',
+    /* แถบโหลดบาง ๆ ด้านบนระหว่างรอหน้าใหม่ (แทนการล้างจอเป็น "กำลังโหลด…") */
+    '#fmContent{position:relative}#fmContent.fm-busy::before{content:"";position:sticky;top:0;display:block;height:3px;margin-bottom:-3px;z-index:5;background:linear-gradient(90deg,transparent,var(--green,#1F4E3D),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:finbar 1s linear infinite}',
+    '@keyframes finbar{from{background-position:-40% 0}to{background-position:140% 0}}',
     '@media (min-width:960px){.fin-mnav{display:none}}',
   ].join('\n');
   document.head.appendChild(css);
