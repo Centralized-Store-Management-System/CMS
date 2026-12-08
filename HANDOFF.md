@@ -1204,3 +1204,9 @@ Owner 10 · **Pae 7 (เดิม 10)** · **Pok 1 (เดิม 10)** · Chacha
 ### บทเรียนที่ควรจำ
 กติกาการเห็นข้อมูลต้องไล่ **ทุก action ที่ role นั้นเรียกได้** ไม่ใช่แค่หน้าที่ผู้ใช้บ่น
 รายชื่อ action ต่อ role อยู่ที่ `limitedReads` ใน `supabase/functions/finance-api/index.ts`
+
+## 8 ธ.ค. 2569 — Live Orders ในกรอบ (มือถือ): แถบล่างจม + Owner กลับหน้าออเดอร์ไม่ได้
+1. **แถบเมนูล่างของระบบออเดอร์จมใต้แถบ Today/Approvals** — กรอบสูง `calc(100dvh - 120px)` ไม่ได้หักแถบล่าง `.bottom` (~60px + ขอบล่าง iPhone)
+   แก้: `fitOwnerFrame()` ใน `js/order-link.js` วัดตำแหน่งจริงบนจอ < 960px (ขยายกรอบ / จอใหญ่ = ค่าเดิม) · เทสต์ `fit-test.js`: iPhone 13 เดิมทับ 10px → ไม่ทับ, iPad แนวนอนไม่เปลี่ยน
+2. **Owner กดไปหน้าสินค้าแล้วกลับ LIVE ORDERS ไม่ได้** — Line-Order ซ่อนปุ่มสำหรับ super_admin เพราะต้องใช้ตั๋ว SSO ใหม่ทุกครั้ง
+   แก้คู่กับ Line-Order PR (`liveLink()`): ระบบออเดอร์ส่ง `postMessage` → `order-link.js` รับ (เฉพาะ `PORTAL_ORIGINS` + กรอบของเรา) แล้วขอตั๋วใหม่เปิดหน้าออเดอร์ให้ (เว็บ: `#orders` · แอป Owner: `ocGo('orders')`)
