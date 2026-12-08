@@ -45,7 +45,7 @@
     return [code, SRC_TH[src] || src];
   }
 
-  const ST = { rows: [], from: '', to: '', branch: '', kind: '', loading: false, err: '' };
+  const ST = { rows: [], from: '', to: '', branch: '', kind: '', loading: false, err: '', scope: '', scopeLabel: '' };
 
   async function fetchAll() {
     const out = [];
@@ -54,6 +54,8 @@
       if (ST.kind) p.kind = ST.kind;
       const r = await api.get('documents', p);
       const list = (r && r.items) || [];
+      // เซิร์ฟเวอร์เป็นคนกำหนดว่าเห็นของใครได้บ้าง (finance-api/scope.ts) — เก็บคำอธิบายมาบอกผู้ใช้ตรงๆ
+      if (r && r.scopeLabel) { ST.scope = r.scope; ST.scopeLabel = r.scopeLabel; }
       out.push(...list);
       if (list.length < 200) break;
     }
@@ -137,6 +139,7 @@
         </div>
       </div>
       ${ST.err ? `<div class="fm-notice"><span>⚠</span><div><b>ดึงข้อมูลไม่สำเร็จ</b><small>${esc(ST.err)}</small></div></div>` : ''}
+      ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและตำแหน่ง Accounting</small></div></div>` : ''}
       ${guessed ? `<div class="fm-notice"><span>ⓘ</span><div><b>${guessed} รายการยังไม่ได้บันทึกสาขาไว้</b><small>เป็นเอกสารที่สร้างก่อนระบบเก็บสาขา ระบบอนุมานให้จากสาขาของผู้สร้างเอกสาร และกำกับไว้ในคอลัมน์ "ที่มาของสาขา" ว่า “อนุมานจากผู้ขอ” — เอกสารที่ลงบัญชีแล้วแก้ย้อนหลังไม่ได้ตามหลักบัญชี เอกสารที่สร้างใหม่จะบันทึกสาขาไว้จริง</small></div></div>` : ''}
       <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
       <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>

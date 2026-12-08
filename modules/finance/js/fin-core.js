@@ -152,7 +152,7 @@
     'js/fin-pages-verification.js?v=1.0.0': ['verification'],
     'js/fin-pages-flow.js?v=1.1.0': ['expflow'],
     'js/fin-pages-wht.js?v=1.0.0': ['wht50'],
-    'js/fin-pages-export.js?v=1.1.0': ['export'],
+    'js/fin-pages-export.js?v=1.2.0': ['export'],
   };
   const loaded = {};
   function loadFor(key) {

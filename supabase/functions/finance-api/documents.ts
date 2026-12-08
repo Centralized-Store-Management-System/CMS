@@ -1,5 +1,6 @@
 // เอกสารรายรับ / รายจ่าย: ร่าง → ส่งตรวจ → อนุมัติ (ลงบัญชีอัตโนมัติ + ภาษี) · ตีกลับ · ยกเลิก · กลับรายการ
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
+import { docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
@@ -271,6 +272,7 @@ export async function listDocuments(url: URL, u: User) {
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
   const types = kind === "income" ? REVENUE_DOCS : kind === "expense" ? EXPENSE_DOCS : [...TYPES];
   const sql = db();
+  const scope = await docScope(sql, u);   // ใครเห็นของใคร — กติกาอยู่ใน scope.ts จุดเดียว
   const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.partner_id, p.display_name as partner_name,
       d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.branch_code, d.created_by, d.approved_by, d.created_at,
       coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total,
@@ -289,21 +291,24 @@ export async function listDocuments(url: URL, u: User) {
     ) ub on true
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
+      and ${scopeWhere(sql, u, scope)}
       and (${status} = '' or d.status = ${status})
       and (${q} = '' or d.document_number ilike ${"%" + q + "%"} or p.display_name ilike ${"%" + q + "%"} or d.reference ilike ${"%" + q + "%"})
     order by d.document_date desc, d.created_at desc limit ${limit} offset ${offset}`;
-  return { items: rows, limit, offset };
+  return { items: rows, limit, offset, scope: scope.kind, scopeLabel: scopeLabel(scope) };
 }
 
 export async function getDocument(url: URL, u: User) {
   const id = uuid(url.searchParams.get("id"), "รหัสเอกสาร")!;
   const sql = db();
+  const scope = await docScope(sql, u);
   const [doc] = await sql`select d.*, p.display_name as partner_name, p.tax_id as partner_tax_id,
       (select display_name from finance.user_roles r where r.company_id = d.company_id and r.cms_actor_ref = d.created_by) as created_by_name,
       (select display_name from finance.user_roles r where r.company_id = d.company_id and r.cms_actor_ref = d.approved_by) as approved_by_name
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.id = ${id}::uuid and d.company_id = ${u.companyId}::uuid
-      and (${u.role !== "staff"} or d.created_by = ${u.actorRef})`;
+      and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
+      and ${scopeWhere(sql, u, scope)}`;
   if (!doc) fail(404, "ไม่พบเอกสาร");
   const [lines, events, journal, payments] = await Promise.all([
     sql`select line_no, description, quantity, unit_price, vat_rate, vat_amount, wht_rate, wht_amount, account_code, line_total from finance.document_lines where document_id = ${id}::uuid order by line_no`,
