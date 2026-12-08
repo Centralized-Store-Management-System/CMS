@@ -56,14 +56,30 @@ function ocShell(main) {
   // 'branches' ถูกแทรกต่อจาก 'control' โดย owner-branches.js จึงอยู่ในกลุ่มตั้งค่าระบบพอดี
   // 'events' ถอดออกจากเมนู (โค้ดยังอยู่ เข้าได้ทาง #events) เพราะเป็นหน้าต่าง 6 ชม.
   // ของข้อมูลชุดเดียวกับ Audit Log ในเว็บหลังร้าน ซึ่งเก็บถาวรและย้อนหลังได้มากกว่า
-  const nav = [['home', 'ทางเข้าระบบ', 'branch', 'ทางเข้า'], ['dash', 'แดชบอร์ดปัญหารายวัน', 'acct', 'แดชบอร์ด'], ['it', 'ตรวจ & ซ่อมอัตโนมัติ', 'admin', 'ตรวจ/ซ่อม'], ['ai', 'AI Monitoring · Advanced', 'admin', 'AI Monitor'], ['perf', 'ความเร็ว', 'time', 'ความเร็ว'], ['control', 'IT Control Center', 'admin', 'IT Control'], ['auth', 'วิธีเข้าระบบ', 'users', 'เข้าระบบ'], ['people', 'ใยแมงมุมคน · สิทธิ์และการเชื่อมต่อ', 'users', 'ใยแมงมุมคน'], ['links', 'ใยแมงมุมโค้ด · ตรวจก่อนขึ้นระบบ', 'admin', 'ใยแมงมุมโค้ด'], ['network', 'AI Intelligence Network', 'admin', 'AI Network']];
-  const cur = nav.find(n => n[0] === OC.view) || nav[0];
+  /* เมนู IT: จัดเป็นกลุ่ม ชื่อเมนูเป็นภาษาอังกฤษตามที่เจ้าของร้านกำหนด (เลี่ยงคำเปรียบเปรยอย่าง "ใยแมงมุม")
+     หน้าที่ถูกยุบเป็นแท็บยังมี view ของตัวเองเหมือนเดิม แค่ไม่โผล่เป็นเมนูหลัก (ดู OC_TABS)
+     สาขาไม่อยู่ที่นี่แล้ว — อยู่ที่ Settings › Branches ที่เดียว */
+  const nav = [
+    [null, 'Home'],
+    ['home', 'Home', 'branch', 'Home'],
+    [null, 'System Health'],
+    ['it', 'System Health', 'admin', 'Health'],
+    ['dash', 'Daily History', 'acct', 'History'],
+    ['perf', 'Performance', 'time', 'Speed'],
+    [null, 'Connections'],
+    ['people', 'Permissions & Links', 'users', 'Permissions'],
+    [null, 'Setup'],
+    ['control', 'IT Control Center', 'admin', 'Control'],
+    ['auth', 'Sign-in Methods', 'users', 'Sign-in'],
+    ['devices', 'Devices', 'admin', 'Devices'],
+  ];
+  const cur = nav.find(n => n[0] === OC.view) || (typeof OC_TABS_PARENT === 'function' && OC_TABS_PARENT(OC.view)) || nav.find(n => n[0]);
   $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>Owner Console</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>Owner Console</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
     <div class="who">${esc(OC.me.name)} · ${esc(OC.me.roleName || OC.me.role)}<br><button class="btn sm" id="oc-out" style="margin-top:8px">ออกจากระบบ</button></div></aside>
     <main class="oc-main" id="oc-main">${main}</main></div>`;
   $('#oc-out').onclick = $('#oc-out2').onclick = () => { API.call('logout', { t: S.token }).catch(() => {}); if (typeof OWNER_PWA_LOCK !== 'undefined') OWNER_PWA_LOCK.logout(); S.token = ''; OC.me = null; SS.set(OC.tok, ''); ocLanding('ออกจากระบบแล้ว'); };
-  function ocNav([k, l, ic, sh]) { return `<a href="#${k}" data-oc="${k}"${OC.view === k ? ' aria-current="page"' : ''}>${icon(ic)}<span class="l">${esc(l)}</span><span class="sh">${esc(sh)}</span></a>`; }
+  function ocNav([k, l, ic, sh]) { if (!k) return `<h5 class="oc-navgroup">${esc(l)}</h5>`; return `<a href="#${k}" data-oc="${k}"${OC.view === k ? ' aria-current="page"' : ''}>${icon(ic)}<span class="l">${esc(l)}</span><span class="sh">${esc(sh)}</span></a>`; }
 }
 async function ocGo(view) {
   OC.view = view; clearInterval(OC.timer);
@@ -130,7 +146,11 @@ async function ocGo(view) {
     ocMain(`<p class="status bad">${esc(e.message)}</p>`);
   }
 }
-const ocMain = h => { const m = $('#oc-main'); if (m) m.innerHTML = h; };
+// แถบแท็บของหน้าที่ยุบรวม มาจาก js/owner-tabs.js — เรียกเป็น hook เพราะ ocMain เป็น const
+// ระดับบนสุด ไฟล์อื่นจึง wrap ไม่ติด (กับดักแบบเดียวกับ inBr / roleIsCompany)
+const ocMain = h => { const m = $('#oc-main'); if (!m) return;
+  const bar = typeof OC_TABS_BAR === 'function' ? OC_TABS_BAR(OC.view) : '';
+  m.innerHTML = bar && typeof h === 'string' ? bar + h : h; };
 
 /* ---------- 1) ระบบเข้าร้าน ---------- */
 function ocHome() {
