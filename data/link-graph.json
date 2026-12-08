@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T13:34:53.416Z",
+ "generated_at": "2026-12-08T13:54:06.604Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 126,
+  "scripts": 128,
   "functions": 14,
   "tables": 65,
-  "edges": 348,
+  "edges": 349,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -869,6 +869,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/payslip-pdf.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/payslip-pdf.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/perms-positions.js",
    "status": "ok",
    "issues": 0,
@@ -1154,6 +1162,14 @@
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/fin-pages-reports.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "modules/finance/js/fin-pages-statement.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-pages-statement.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2216,7 +2232,7 @@
    "from": "index.html",
    "to": "js/schedprint.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2372,7 +2388,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.6.0"
+   "note": "v=1.7.0"
   },
   {
    "from": "index.html",
@@ -2389,6 +2405,12 @@
   {
    "from": "index.html",
    "to": "js/report-export.js",
+   "kind": "script",
+   "note": "v=1.1.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/payslip-pdf.js",
    "kind": "script",
    "note": "v=1.0.0"
   },

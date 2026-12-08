@@ -153,6 +153,7 @@
     'js/fin-pages-flow.js?v=1.1.0': ['expflow'],
     'js/fin-pages-wht.js?v=1.0.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.0': ['export'],
+    'js/fin-pages-statement.js?v=1.0.0': ['statement'],
   };
   const loaded = {};
   function loadFor(key) {
@@ -168,9 +169,10 @@
     const content = $('#fmContent');
     if (!content) return;
     const role = FIN.session && FIN.session.actor && FIN.session.actor.role;
+    // คู่กับ canSeePage ใน js/finance-embed.js — เพิ่มหน้าให้ role ไหน ต้องแก้ทั้งสองที่
     const rolePages = {
-      manager: ['dashboard', 'expflow', 'wht50', 'income', 'expense', 'document', 'payments', 'verification'],
-      staff: ['expflow', 'wht50', 'income', 'expense', 'document', 'payments', 'verification'],
+      manager: ['dashboard', 'expflow', 'wht50', 'income', 'expense', 'statement', 'document', 'payments', 'verification'],
+      staff: ['expflow', 'wht50', 'income', 'expense', 'statement', 'document', 'payments', 'verification'],
       verifier: ['expflow', 'wht50', 'verification'],
     };
     // Staff / ผู้ตรวจสุดท้าย เริ่มที่หน้าเบิก–เคลียร์ (งานหลักของบทบาท)
