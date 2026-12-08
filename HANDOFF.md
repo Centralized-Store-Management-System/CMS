@@ -1210,3 +1210,9 @@ Owner 10 · **Pae 7 (เดิม 10)** · **Pok 1 (เดิม 10)** · Chacha
    แก้: `fitOwnerFrame()` ใน `js/order-link.js` วัดตำแหน่งจริงบนจอ < 960px (ขยายกรอบ / จอใหญ่ = ค่าเดิม) · เทสต์ `fit-test.js`: iPhone 13 เดิมทับ 10px → ไม่ทับ, iPad แนวนอนไม่เปลี่ยน
 2. **Owner กดไปหน้าสินค้าแล้วกลับ LIVE ORDERS ไม่ได้** — Line-Order ซ่อนปุ่มสำหรับ super_admin เพราะต้องใช้ตั๋ว SSO ใหม่ทุกครั้ง
    แก้คู่กับ Line-Order PR (`liveLink()`): ระบบออเดอร์ส่ง `postMessage` → `order-link.js` รับ (เฉพาะ `PORTAL_ORIGINS` + กรอบของเรา) แล้วขอตั๋วใหม่เปิดหน้าออเดอร์ให้ (เว็บ: `#orders` · แอป Owner: `ocGo('orders')`)
+
+## 8 ธ.ค. 2569 — เปลี่ยนชื่อ "ปิดเดือน" (Freeze) → **Data Lock**
+เจ้าของกำหนด เหตุผล: "ปิดเดือน" ชนกับ "ปิดงวดบัญชี" ของ Finance (`period.close` ใน finance-api) ซึ่งเป็นคนละเรื่อง
+- ชื่อเมนู `fz` = Data Lock · ข้อความในหน้าใช้ "ล็อก / ปลดล็อก" แทน Freeze / Unfreeze · แถบเตือนบนหน้าที่มีเลือกเดือน (`app.js`) ชี้ไป Finance › Data Lock
+- เปลี่ยนเฉพาะข้อความ — คำสั่งเซิร์ฟเวอร์ (`freeze`, `unfreeze`, `freezeStatus`, `freezeAuto`), key `fz`, ชื่อฟังก์ชัน เหมือนเดิม
+- ข้อความ error จากเซิร์ฟเวอร์ (17_Freeze.gs ใน gas.enc) อาจยังมีคำว่า Freeze

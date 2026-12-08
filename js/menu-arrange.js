@@ -37,18 +37,19 @@
 
   /* ---------- 2) Freeze ย้ายไปกลุ่ม Finance ---------- */
   // เจ้าของกำหนด: ปิดเดือนเป็นงานของ Finance ขึ้นไป ไม่ใช่งาน IT
+  // ชื่อเมนู Data Lock (เจ้าของกำหนด 8 ธ.ค. 2569) — เดิม "ปิดเดือน" ชนกับ "ปิดงวดบัญชี" ของ Finance ซึ่งเป็นคนละเรื่อง
   // ทำเป็นโมดูลของตัวเองในกลุ่ม Finance แล้วถอดแท็บเดิมออกจาก System Admin
   // ปุ่มทุกปุ่มยังทำงานเหมือนเดิม เพราะ FREEZE_ACTS ถูกรวมเข้า ACT ตอน defMod ของ admin ไปแล้ว
   if (typeof pFreeze === 'function' && typeof defMod === 'function' && !mod('fz')) {
     dropSubs('admin', ['freeze']);
     defMod({
-      key: 'fz', mod: 'acct', noBranch: true, label: 'ปิดเดือน', icon: 'admin',
-      desc: 'ปิดเดือนที่จบแล้ว ย้ายไปคลังข้อมูลรายปี',
+      key: 'fz', mod: 'acct', noBranch: true, label: 'Data Lock', icon: 'admin',
+      desc: 'ล็อกข้อมูลหน้าร้านของเดือนที่จบแล้ว ย้ายไปคลังข้อมูลรายปี',
       // เจ้าของสั่งว่า "Finance ขึ้นไป" — ใช้คีย์ pnl ตัวเดียว เพราะ sales เป็นค่าเริ่มต้นของ
       // Role manager อยู่แล้ว ถ้าใส่ sales ด้วยผู้จัดการร้านจะปิดเดือนได้ ซึ่งไม่ตรงกับที่สั่ง
       perm: ['pnl'],
       view: pFreeze,
-      summary: () => 'ปิดเดือนที่จบแล้ว แก้ไม่ได้อีก',
+      summary: () => 'ล็อกเดือนที่จบแล้ว แก้ไม่ได้อีก',
     });
   }
 
@@ -88,8 +89,8 @@
   const TEXT = [
     // Settings › Branches กลับมาแล้ว ไม่ต้องเปลี่ยนข้อความให้ชี้ไปแอป Owner อีก
 
-    [/System Admin\s*>\s*Freeze/g, 'Finance > ปิดเดือน'],
-    [/System Admin\s*›\s*Freeze/g, 'Finance › ปิดเดือน'],
+    [/System Admin\s*>\s*Freeze/g, 'Finance > Data Lock'],
+    [/System Admin\s*›\s*Freeze/g, 'Finance › Data Lock'],
     [/System Admin\s*>\s*Health Check/g, 'แอป Owner > ระบบ IT > ตรวจ & ซ่อม'],
     [/System\s*›\s*Design/g, 'แอป Owner › ระบบ IT › IT Control Center'],
   ];

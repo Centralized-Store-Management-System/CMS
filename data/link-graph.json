@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T09:46:42.406Z",
+ "generated_at": "2026-12-08T13:09:40.751Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1932,7 +1932,7 @@
    "from": "clock.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.4"
+   "note": "v=4.9.5"
   },
   {
    "from": "index.html",
@@ -2130,7 +2130,7 @@
    "from": "index.html",
    "to": "js/mod-freeze.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2166,7 +2166,7 @@
    "from": "index.html",
    "to": "js/app.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
@@ -2256,7 +2256,7 @@
    "from": "index.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.4"
+   "note": "v=4.9.5"
   },
   {
    "from": "index.html",
@@ -2376,7 +2376,7 @@
    "from": "index.html",
    "to": "js/menu-arrange.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -2544,7 +2544,7 @@
    "from": "owner.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.4"
+   "note": "v=4.9.5"
   },
   {
    "from": "owner.html",

@@ -34,7 +34,7 @@ const App = {
     renderNav(mod.key);
     let h = `<div class="mhead" data-header="${esc(mod.key)}"><span class="mi">${icon(mod.icon)}</span><h1>${esc(mod.label)}<small>${esc(mod.desc || '')}</small></h1>${bp}<input type="month" class="month monthpick" aria-label="เลือกเดือน" value="${S.month}"${showMonth ? '' : ' hidden'}></div>`;
     if (subs && subs.length > 1) h += `<nav class="tabs" aria-label="หมวดย่อย">${subs.map(s => `<a href="#${mod.key}/${s.key}"${s === sub ? ' aria-current="page"' : ''}>${esc(s.label)}</a>`).join('')}</nav>`;
-    if (showMonth && typeof frozenMonth === 'function' && frozenMonth(S.month)) h += `<p class="frozen-note"><b>Freeze แล้ว</b><span>ข้อมูลเดือนนี้ปิดแล้ว ดูได้อย่างเดียว ถ้าจำเป็นต้องแก้ ให้ Owner กด Unfreeze ที่ System Admin > Freeze</span></p>`;
+    if (showMonth && typeof frozenMonth === 'function' && frozenMonth(S.month)) h += `<p class="frozen-note"><b>ล็อกแล้ว</b><span>ข้อมูลเดือนนี้ล็อกแล้ว ดูได้อย่างเดียว ถ้าจำเป็นต้องแก้ ให้ Owner กดปลดล็อกที่ Finance › Data Lock</span></p>`;
     try { h += mod.key === 'menu' ? viewMenu() : (sub ? sub.view() : mod.view()); }
     catch (e) { console.error(e); h += `<p class="note bad">แสดงหน้านี้ไม่ได้: ${esc(e.message)}</p>`; }
     $('#view').innerHTML = h;
