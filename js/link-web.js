@@ -143,7 +143,7 @@
       const p = posList().find(x => x.id === id); if (!p) return out;
       const hold = (S.t.employees || []).filter(e => posOf(e) && posOf(e).id === p.id);
       add(p.department ? { label: 'แผนก', note: p.department } : { status: 'warn', label: 'แผนก', note: 'ยังไม่ผูกแผนก', fix: 'กำหนดแผนกที่ HR › Positions', href: go('#hr') });
-      add({ label: 'ระดับ', note: p.level || 'ยังไม่ระบุ', status: p.level ? 'ok' : 'warn' });
+      add(p.level ? { label: 'ระดับ', note: p.level } : { status: 'warn', label: 'ระดับ', note: 'ยังไม่ระบุ', fix: 'เลือกระดับ (Staff / Supervisory / Management) ที่ HR › Positions — ระบบติ๊กสิทธิ์เมนูตามระดับให้', href: go('#hr') });
       add({ label: 'สถานะ', note: p.status === 'active' ? 'เปิดใช้งาน' : 'ปิดอยู่', status: p.status === 'active' ? 'ok' : 'warn' });
       add(hold.length ? { label: 'พนักงานที่ถือตำแหน่งนี้', note: hold.length + ' คน · ' + hold.slice(0, 4).map(shortName).join(', '), to: hold.length === 1 ? { kind: 'emp', id: hold[0].id } : null }
         : { status: 'warn', label: 'พนักงานที่ถือตำแหน่งนี้', note: 'ยังไม่มีใครถือตำแหน่งนี้', fix: 'กำหนดตำแหน่งให้พนักงานที่ HR › พนักงาน', href: go('#hr') });
