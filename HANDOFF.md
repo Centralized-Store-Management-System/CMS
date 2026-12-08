@@ -1216,3 +1216,7 @@ Owner 10 · **Pae 7 (เดิม 10)** · **Pok 1 (เดิม 10)** · Chacha
 - ชื่อเมนู `fz` = Data Lock · ข้อความในหน้าใช้ "ล็อก / ปลดล็อก" แทน Freeze / Unfreeze · แถบเตือนบนหน้าที่มีเลือกเดือน (`app.js`) ชี้ไป Finance › Data Lock
 - เปลี่ยนเฉพาะข้อความ — คำสั่งเซิร์ฟเวอร์ (`freeze`, `unfreeze`, `freezeStatus`, `freezeAuto`), key `fz`, ชื่อฟังก์ชัน เหมือนเดิม
 - ข้อความ error จากเซิร์ฟเวอร์ (17_Freeze.gs ใน gas.enc) อาจยังมีคำว่า Freeze
+- (PR เดียวกัน) **ลบคำว่า Google Sheet / Apps Script / ชีต ออกจากข้อความในหน้าจอที่ต้นทาง** — 9 ไฟล์ (mod-admin · mod-settings · owner · mod-users · mod-notify · app · core · mod-acct · mod-freeze)
+  เดิมพึ่ง `supa-ui.js` แปลงข้อความตอนแสดงผล ซึ่งครอบคลุมไม่หมด (เช่น error เชื่อมต่อยังบอกให้ตรวจ "การ Deploy (Who has access: Anyone)") และไม่ได้โหลดใน clock.html · `supa-ui.js` ยังเก็บไว้เป็นตาข่ายสำหรับข้อความจากเซิร์ฟเวอร์
+  Data Lock: คลังข้อมูลรายปีไม่ทำเป็นลิงก์แล้ว — `server/runtime.js getUrl()` ยังคืน `docs.google.com/...` ซึ่งเปิดไม่ได้ (ถ้าจะแก้ที่ต้นเหตุ ต้องแก้ runtime.js แล้ว deploy backoffice ใหม่)
+  ที่ตั้งใจเก็บไว้: "วางจาก Excel หรือ Google Sheet" ในตารางงาน (ผู้ใช้คัดลอกจากสเปรดชีตของตัวเอง) และ "Google Authenticator" (แอปยืนยันตัวตน)

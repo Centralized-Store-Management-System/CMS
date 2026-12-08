@@ -2,7 +2,7 @@
  * แต่ละปัญหามีคำอธิบาย และปุ่มแก้ไขเมื่อแก้อัตโนมัติได้ ทุกการแก้บันทึกใน Audit log
  * เครื่องมือ: ล้างแคช คิดเวลาทำงานใหม่ ปลดล็อก PIN ให้ทุกคนออกจากระบบ ซ่อมโครงสร้างไฟล์ */
 const SEV = { error: ['bad', 'ต้องแก้'], warn: ['warn', 'ควรแก้'], info: ['', 'แจ้งให้ทราบ'] };
-const AREA = { structure: 'ไฟล์และชีต', users: 'บัญชีและสิทธิ์', branch: 'สาขา', hr: 'HR', schedule: 'ตารางงาน', time: 'เวลาทำงาน', stock: 'Inventory', acct: 'Accounting', payroll: 'Payroll', settings: 'Settings', line: 'LINE', errors: 'ข้อผิดพลาดระบบ' };
+const AREA = { structure: 'โครงสร้างตาราง', users: 'บัญชีและสิทธิ์', branch: 'สาขา', hr: 'HR', schedule: 'ตารางงาน', time: 'เวลาทำงาน', stock: 'Inventory', acct: 'Accounting', payroll: 'Payroll', settings: 'Settings', line: 'LINE', errors: 'ข้อผิดพลาดระบบ' };
 async function runHealth(btn) {
   S.f.health = await busy(btn, () => API.call('adminHealth', { t: S.token }), 'กำลังตรวจ…');
   App.render();
@@ -39,12 +39,12 @@ async function fixAll(btn) {
   App.render();
 }
 const TOOLS = [
-  ['clearCache', 'ล้างแคช', 'ใช้เมื่อแก้ค่าในชีตโดยตรงแล้วหน้าเว็บยังไม่เปลี่ยน'],
+  ['clearCache', 'ล้างแคช', 'ใช้เมื่อแก้ข้อมูลในฐานข้อมูลโดยตรงแล้วหน้าเว็บยังไม่เปลี่ยน'],
   ['recalc', 'คิดเวลาทำงานใหม่ 45 วันล่าสุด', 'คิดสาย OT ทำงานวันหยุด จากตารางงานและรูปแบบกะปัจจุบัน', { days: 45 }],
   ['unlockAll', 'ปลดล็อก PIN ทุกบัญชี', 'ใช้เมื่อมีคนใส่ PIN ผิดจนถูกล็อก'],
   ['logoutAll', 'ให้ทุกคนออกจากระบบ', 'ใช้หลังเปลี่ยนสิทธิ์ หรือสงสัยว่ามีคนใช้บัญชีคนอื่น (คุณยังอยู่ในระบบ)'],
-  ['structure', 'ซ่อมไฟล์ ชีต และคอลัมน์', 'สร้างชีตหรือคอลัมน์ที่ขาด หลังอัปเดตโค้ดเวอร์ชันใหม่'],
-  ['rebuildIndex', 'สร้างหน้าสารบัญใหม่', 'ลิงก์ไปทุกไฟล์ในชีต "สารบัญ" ของไฟล์ระบบหลัก'],
+  ['structure', 'ซ่อมตารางและคอลัมน์', 'สร้างตารางหรือคอลัมน์ที่ขาด หลังอัปเดตโค้ดเวอร์ชันใหม่'],
+  ['rebuildIndex', 'สร้างหน้าสารบัญใหม่', 'รายการตารางทั้งหมดในหน้า "สารบัญ" ของระบบหลัก'],
   ['installTriggers', 'ติดตั้งตัวตั้งเวลาสรุปรายวัน', 'ส่งสรุปประจำวันทาง LINE ตามเวลาที่ตั้ง']
 ];
 function pTools() {
@@ -64,12 +64,12 @@ function pAudit() {
   const list = S.t.log.slice().reverse().filter(l => (!f || (l.code || l.user) === f) && (!only || (only === 'ERROR' ? l.action === 'ERROR' : (l.via || 'web') === only)) && (!q || [l.user, l.action, l.table, l.detail].join(' ').toLowerCase().includes(q))).slice(0, 400);
   return `<div class="toolbar"><select data-ch="logUser" aria-label="กรองผู้ใช้"><option value="">ทุกบัญชี</option>${users.map(u => `<option${u === f ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select><select data-ch="logOnly" aria-label="กรองช่องทาง"><option value="">ทุกช่องทาง</option>${[['web', 'หน้าเว็บ'], ['clock', 'หน้าลงเวลา'], ['LINE', 'LINE'], ['admin', 'Admin'], ['ERROR', 'ข้อผิดพลาดระบบ']].map(([v, l]) => `<option value="${v}"${v === only ? ' selected' : ''}>${l}</option>`).join('')}</select><input type="search" data-ch="logQ" value="${esc(S.f.logQ || '')}" placeholder="ค้นหา" aria-label="ค้นหาใน log"></div>
   <div class="logwrap"><table class="logtbl"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>ข้อมูล</th><th>รายละเอียด</th></tr></thead><tbody>${list.map(l => `<tr class="${l.action === 'ERROR' ? 'err' : ''}"><td>${esc(l.at)}</td><td>${esc(l.user)}<br><small class="muted">${esc(l.code || '')} · ${esc(l.role || '')}${l.via && l.via !== 'web' ? ' · ' + esc(l.via) : ''}</small></td><td>${esc(l.action)}</td><td>${esc(l.table)}</td><td class="d">${esc(l.detail)}</td></tr>`).join('') || `<tr><td colspan="5">${empty('ไม่พบรายการ')}</td></tr>`}</tbody></table></div>
-  <p class="note">แสดง 500 รายการล่าสุด ประวัติทั้งหมดอยู่ในชีต "บันทึกการใช้งาน" ของไฟล์ระบบหลัก (เกิน 20,000 รายการ หรือเมื่อ Freeze เดือนนั้น ส่วนเก่าย้ายไปไฟล์คลังข้อมูล ไม่มีการลบทิ้ง)</p>`;
+  <p class="note">แสดง 500 รายการล่าสุด ประวัติทั้งหมดอยู่ในตาราง "บันทึกการใช้งาน" ของระบบหลัก (เกิน 20,000 รายการ หรือเมื่อล็อกเดือนนั้นด้วย Data Lock ส่วนเก่าย้ายไปคลังข้อมูล ไม่มีการลบทิ้ง)</p>`;
 }
 function pInfo() {
   const h = S.f.health, counts = h ? Object.entries(h.stats || {}) : [];
-  return `<div class="group">${statRow('เวอร์ชันหน้าเว็บ', esc(APP_VER))}${statRow('เวอร์ชัน Apps Script', esc((S.me && S.me.version) || '-'), S.me && S.me.version && S.me.version !== APP_VER ? '<span class="chip warn">ไม่ตรงกัน: อัปโหลดหน้าเว็บหรือ Deploy Apps Script เวอร์ชันใหม่</span>' : '')}${statRow('การเชื่อมต่อ', S.demo ? 'Demo mode' : 'Google Apps Script', S.demo ? 'ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น' : esc(S.cfg.apiUrl))}${statRow('สาขา', String(S.t.branches.length))}${statRow('เข้าระบบเป็น', esc(S.me.name), esc((ROLE_NAME[S.me.role] || '') + ' · ' + (S.me.code || '')))}</div>
-  ${counts.length ? `<h3 class="h3">จำนวนแถวในแต่ละชีต</h3><div class="group">${counts.map(([k, v]) => statRow(esc(k), fmt(v))).join('')}</div>` : '<p class="note">กดตรวจระบบที่แท็บ Health Check เพื่อดูจำนวนแถวในแต่ละชีต</p>'}`;
+  return `<div class="group">${statRow('เวอร์ชันหน้าเว็บ', esc(APP_VER))}${statRow('เวอร์ชันเซิร์ฟเวอร์', esc((S.me && S.me.version) || '-'), S.me && S.me.version && S.me.version !== APP_VER ? '<span class="chip warn">ไม่ตรงกัน: รีเฟรชหน้าเว็บ หรืออัปโค้ดเซิร์ฟเวอร์ใหม่</span>' : '')}${statRow('การเชื่อมต่อ', S.demo ? 'Demo mode' : 'Supabase', S.demo ? 'ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น' : esc(S.cfg.apiUrl))}${statRow('สาขา', String(S.t.branches.length))}${statRow('เข้าระบบเป็น', esc(S.me.name), esc((ROLE_NAME[S.me.role] || '') + ' · ' + (S.me.code || '')))}</div>
+  ${counts.length ? `<h3 class="h3">จำนวนแถวในแต่ละตาราง</h3><div class="group">${counts.map(([k, v]) => statRow(esc(k), fmt(v))).join('')}</div>` : '<p class="note">กดตรวจระบบที่แท็บ Health Check เพื่อดูจำนวนแถวในแต่ละตาราง</p>'}`;
 }
 
 defMod({

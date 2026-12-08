@@ -129,7 +129,7 @@ function showLinkCode(r, name) {
 function openOwnerProfile(u) {
   openForm({
     title: 'บัญชีหลัก owner', data: u, readOnly: S.me.role !== 'owner',
-    sub: 'บัญชีสำหรับกู้ระบบ PIN ตั้งใน Apps Script (setOwnerPin) แนะนำให้ Owner สร้างบัญชีชื่อของตัวเองไว้ใช้ประจำ',
+    sub: 'บัญชีสำหรับกู้ระบบ PIN ตั้งที่เซิร์ฟเวอร์ (ผู้ดูแลระบบ) แนะนำให้ Owner สร้างบัญชีชื่อของตัวเองไว้ใช้ประจำ',
     fields: [{ k: 'name', label: 'ชื่อที่แสดงใน log', req: 1 }, ...(typeof AUTH_FIELDS === 'function' ? AUTH_FIELDS(false) : []), { k: 'lineEvents', label: 'แจ้งเตือน LINE ที่รับ', type: 'multi', options: LINE_EV_OPTS }, { k: 'lineUserId', label: 'LINE ID (ถ้ารู้)', help: 'ดูได้ที่ LINE Developers > Basic settings > Your user ID หรือใช้ปุ่มรหัสผูก LINE' }],
     extra: S.me.role === 'owner' ? [{ label: 'รหัสผูก LINE', fn: async (v, b) => { const r = await busy(b, () => API.call('lineLinkCode', { t: S.token, ref: 'owner' }), '…'); showLinkCode(r, 'owner'); } }] : [],
     onSave: async v => { const r = await API.write({ op: 'ownerProfile', row: { name: v.name, lineEvents: v.lineEvents, lineUserId: v.lineUserId, authMethod: v.authMethod, authReset: v.authReset } }); DB.local('users', r); }

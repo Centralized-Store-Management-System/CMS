@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T13:09:40.751Z",
+ "generated_at": "2026-12-08T13:15:22.433Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1824,7 +1824,7 @@
    "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.4"
+   "note": "v=4.7.5"
   },
   {
    "from": "clock.html",
@@ -1968,7 +1968,7 @@
    "from": "index.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.4"
+   "note": "v=4.7.5"
   },
   {
    "from": "index.html",
@@ -2094,7 +2094,7 @@
    "from": "index.html",
    "to": "js/mod-acct.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2118,13 +2118,13 @@
    "from": "index.html",
    "to": "js/mod-settings.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
    "to": "js/mod-users.js",
    "kind": "script",
-   "note": "v=4.6.1"
+   "note": "v=4.6.2"
   },
   {
    "from": "index.html",
@@ -2136,13 +2136,13 @@
    "from": "index.html",
    "to": "js/mod-admin.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
    "to": "js/mod-notify.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2442,7 +2442,7 @@
    "from": "owner.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.4"
+   "note": "v=4.7.5"
   },
   {
    "from": "owner.html",
@@ -2520,7 +2520,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.2.1"
+   "note": "v=5.2.2"
   },
   {
    "from": "owner.html",

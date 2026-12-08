@@ -1,4 +1,5 @@
-/* Freeze ข้อมูลรายเดือน (คู่กับ apps-script/17_Freeze.gs) แท็บใน System Admin
+/* Data Lock (เดิม Freeze) ข้อมูลรายเดือน — คู่กับ 17_Freeze.gs ในเซิร์ฟเวอร์ · เมนูอยู่กลุ่ม Finance (menu-arrange.js)
+ * คลังข้อมูลไม่ทำเป็นลิงก์: เซิร์ฟเวอร์ยังส่ง url แบบ Google Sheets (runtime.js getUrl) ซึ่งเปิดไม่ได้แล้วหลังย้าย Supabase
  * ปิดเดือนที่จบแล้ว: ย้ายไปคลังข้อมูลรายปี แก้ไม่ได้อีก ระบบเร็วเท่าเดิมแม้ใช้หลายปี */
 const FZ_TAB = { attendance: 'ลงเวลา', schedule: 'ตารางงาน', moves: 'สต็อก', sales: 'ยอดขาย', expenses: 'รายจ่าย', log: 'Audit log', notify: 'LINE' };
 async function loadFreeze(force) {
@@ -12,8 +13,8 @@ function pFreeze() {
   const z = S.f.fz, own = can('settings');
   if (!z) { loadFreeze(); return S.f.fzErr ? `<p class="note bad">${esc(S.f.fzErr)}</p>` : '<p class="loading">กำลังตรวจสถานะ…</p>'; }
   const frozenN = z.periods.filter(p => p.status === 'frozen').length, hotRows = z.hot.reduce((a, x) => a + x.rows, 0);
-  let h = `<div class="kpis"><div class="kpi"><b>${esc(z.lastFrozen || '–')}</b><span>ล็อกถึงเดือน</span></div><div class="kpi"><b>${frozenN}</b><span>เดือนที่ล็อกแล้ว</span></div><div class="kpi"><b>${fmt(hotRows)}</b><span>แถวในชีตที่ใช้งาน</span></div><div class="kpi"><b>${z.archives.length}</b><span>ไฟล์คลังข้อมูล</span></div></div>`;
-  h += `<p class="note">Data Lock = ล็อกข้อมูลของเดือนที่จบแล้ว ข้อมูลเดือนนั้นย้ายไปไฟล์ "คลังข้อมูล" รายปี (เปิดดูใน Google Sheet ได้) แก้/ลบไม่ได้อีก หน้าเว็บยังเลือกดูเดือนนั้นได้ตามปกติ ระบบจึงเร็วเท่าเดิมเสมอ ล็อกได้ถึง <b>${esc(z.maxFreezable)}</b> (เดือนนี้และเดือนก่อนยังแก้ได้) ต้องเรียงจากเดือนเก่าไปใหม่</p>`;
+  let h = `<div class="kpis"><div class="kpi"><b>${esc(z.lastFrozen || '–')}</b><span>ล็อกถึงเดือน</span></div><div class="kpi"><b>${frozenN}</b><span>เดือนที่ล็อกแล้ว</span></div><div class="kpi"><b>${fmt(hotRows)}</b><span>แถวในตารางที่ใช้งาน</span></div><div class="kpi"><b>${z.archives.length}</b><span>ไฟล์คลังข้อมูล</span></div></div>`;
+  h += `<p class="note">Data Lock = ล็อกข้อมูลของเดือนที่จบแล้ว ข้อมูลเดือนนั้นย้ายไป "คลังข้อมูล" รายปี (เก็บในฐานข้อมูล Supabase) แก้/ลบไม่ได้อีก หน้าเว็บยังเลือกดูเดือนนั้นได้ตามปกติ ระบบจึงเร็วเท่าเดิมเสมอ ล็อกได้ถึง <b>${esc(z.maxFreezable)}</b> (เดือนนี้และเดือนก่อนยังแก้ได้) ต้องเรียงจากเดือนเก่าไปใหม่</p>`;
   const n = z.next;
   if (n) {
     const cnt = Object.entries(n.counts || {}).filter(([, v]) => v).map(([k, v]) => `${FZ_TAB[k] || k} ${fmt(v)}`).join(' · ');
@@ -28,7 +29,7 @@ function pFreeze() {
   }
   if (z.openMonths.length) h += `<h3 class="h3">เดือนที่ยังไม่ล็อก</h3><div class="group">${z.openMonths.map(o => statRow(esc(o.month), fmt(o.rows) + ' แถว', o.month <= z.maxFreezable ? 'ล็อกได้แล้ว' : 'ยังแก้ไขได้')).join('')}</div>`;
   h += `<h3 class="h3">ล็อกอัตโนมัติ</h3><div class="group pad"><div class="fz-month"><span class="main">ทุกวันที่ 5 ตี 2 ระบบล็อกเดือนที่พร้อมให้เอง (ข้ามเดือนที่มีคำเตือน เช่น ยังไม่ปิดงวดเงินเดือน แล้วบันทึกเหตุผลใน Audit log)</span>${own ? `<button class="btn${z.auto ? '' : ' primary'}" data-a="fzAuto:${z.auto ? 0 : 1}">${z.auto ? 'ปิด' : 'เปิด'}ล็อกอัตโนมัติ</button>` : `<span class="chip">${z.auto ? 'เปิด' : 'ปิด'}</span>`}</div></div>`;
-  h += `<h3 class="h3">พื้นที่เก็บข้อมูล</h3><div class="group">${z.hot.map(x => statRow(esc(x.tab), fmt(x.rows) + ' แถว', 'ชีตที่ใช้งานทุกวัน')).join('')}${z.archives.map(a => `<div class="row static"><span class="main"><span class="t"><a href="${esc(a.url)}" target="_blank" rel="noopener">คลังข้อมูล ${esc(a.year)}${a.part > 1 ? ' ส่วนที่ ' + a.part : ''}</a></span><span class="s">${(a.cells / 1e6).toFixed(2)} / 10 ล้านเซลล์ (ขึ้นไฟล์ใหม่อัตโนมัติที่ ${(z.maxCells / 1e6).toFixed(0)} ล้าน)</span><div class="fz-bar"><i style="width:${Math.min(100, a.cells / 1e5).toFixed(1)}%"></i></div></span></div>`).join('')}</div>
+  h += `<h3 class="h3">พื้นที่เก็บข้อมูล</h3><div class="group">${z.hot.map(x => statRow(esc(x.tab), fmt(x.rows) + ' แถว', 'ตารางที่ใช้งานทุกวัน')).join('')}${z.archives.map(a => `<div class="row static"><span class="main"><span class="t">คลังข้อมูล ${esc(a.year)}${a.part > 1 ? ' ส่วนที่ ' + a.part : ''}</span><span class="s">${(a.cells / 1e6).toFixed(2)} ล้านช่อง · เก็บใน Supabase (ขึ้นชุดใหม่อัตโนมัติที่ ${(z.maxCells / 1e6).toFixed(0)} ล้าน)</span><div class="fz-bar"><i style="width:${Math.min(100, a.cells / 1e5).toFixed(1)}%"></i></div></span></div>`).join('')}</div>
   <div class="actions"><button class="btn" data-a="fzReload">ตรวจใหม่</button></div>`;
   return h;
 }

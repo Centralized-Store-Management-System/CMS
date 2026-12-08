@@ -87,7 +87,7 @@ function jsonp(params, url = S.cfg.apiUrl) {
     const timer = setTimeout(() => { done(); reject(new ApiError('เซิร์ฟเวอร์ไม่ตอบกลับภายใน 30 วินาที ลองใหม่อีกครั้ง')); }, 30000);
     function done() { clearTimeout(timer); delete window[cb]; s.remove(); }
     window[cb] = res => { done(); if (res && res.job) runJobLater(res.job, url); res && res.ok ? resolve(res.data) : reject(new ApiError((res && res.error) || 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ', res && res.code)); };
-    s.onerror = () => { done(); reject(new ApiError('เชื่อมต่อ Apps Script ไม่ได้ ตรวจ URL และการ Deploy (Who has access: Anyone)')); };
+    s.onerror = () => { done(); reject(new ApiError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่')); };
     s.src = url + '?' + new URLSearchParams({ ...params, callback: cb });
     document.head.appendChild(s);
   });

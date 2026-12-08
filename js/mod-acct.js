@@ -226,7 +226,7 @@ async function pnlSnap(btn) {
   const row = { id: 'pnl_' + S.month + (S.branch ? '_' + S.branch : ''), month: S.month, branch: S.branch || '' };
   k.forEach(x => { row[x] = r2(p[x]); });
   await busy(btn, () => DB.upsert('pnl_monthly', row));
-  toast('บันทึกงบลงชีต "สรุปงบรายเดือน" ในไฟล์บัญชีแล้ว'); App.render();
+  toast('บันทึกงบลงตาราง "สรุปงบรายเดือน" ของระบบบัญชีแล้ว'); App.render();
 }
 
 defMod({

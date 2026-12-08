@@ -200,7 +200,7 @@ function ocEventList(L) {
 }
 function ocPerf() {
   const r = OC.perf.rows;
-  return `<h1>ความเร็ว</h1><p class="muted">คำสั่งที่ใช้เวลานาน (เก็บทุกครั้งที่ช้าเกิน 4 วินาที และสุ่มคำสั่งปกติ) · ทั้งฝั่ง Google และที่หน้าเว็บรอจริง · ${OC.perf.samples} ตัวอย่างใน 6 ชม.</p>
+  return `<h1>ความเร็ว</h1><p class="muted">คำสั่งที่ใช้เวลานาน (เก็บทุกครั้งที่ช้าเกิน 4 วินาที และสุ่มคำสั่งปกติ) · ทั้งฝั่งเซิร์ฟเวอร์และที่หน้าเว็บรอจริง · ${OC.perf.samples} ตัวอย่างใน 6 ชม.</p>
   <div class="actions"><button class="btn primary" data-heal="warm">เร่งความเร็วตอนนี้</button><button class="btn" data-oc="perf">โหลดใหม่</button></div>
   <div class="group" style="overflow:auto"><table class="oc-tbl"><thead><tr><th>คำสั่ง</th><th>วัดที่</th><th class="n">ครั้ง</th><th class="n">เฉลี่ย</th><th class="n">95%</th><th class="n">ช้าสุด</th><th class="n">ผิดพลาด</th></tr></thead><tbody>
   ${r.map(x => `<tr><td>${esc(ocName(x.action))}</td><td>${esc(x.via)}</td><td class="n">${x.n}</td><td class="n">${(x.avg / 1000).toFixed(1)} วิ</td><td class="n"${x.p95 > 4000 ? ' style="color:#A23B2A;font-weight:600"' : ''}>${(x.p95 / 1000).toFixed(1)} วิ</td><td class="n">${(x.max / 1000).toFixed(1)} วิ</td><td class="n">${x.fail || ''}</td></tr>`).join('') || `<tr><td colspan="7">${empty('ยังไม่มีข้อมูล')}</td></tr>`}</tbody></table></div>`;
@@ -216,7 +216,7 @@ function ocAuth() {
     <select data-am aria-label="วิธีเข้าระบบของ ${esc(r.name)}"${r.id === 'owner' && OC.me.role !== 'owner' ? ' disabled' : ''}>${opts.map(([k, l]) => `<option value="${k}"${r.authMethod === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <label class="muted" style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" data-ar>ล้างการผูก</label>
     <button class="btn sm" data-as${r.id === 'owner' && OC.me.role !== 'owner' ? ' disabled' : ''}>บันทึก</button></div>`).join('')}</div>
-  <p class="note">ลืม/เครื่องหาย: ติ๊ก "ล้างการผูก" แล้วบันทึก เข้าครั้งถัดไปผูกใหม่ · Owner ล็อกตัวเอง: เปิด Apps Script แล้วรัน <b>resetOwnerAuth</b></p>`;
+  <p class="note">ลืม/เครื่องหาย: ติ๊ก "ล้างการผูก" แล้วบันทึก เข้าครั้งถัดไปผูกใหม่ · Owner ล็อกตัวเอง: ให้ผู้ดูแลระบบรันคำสั่ง <b>resetOwnerAuth</b></p>`;
 }
 
 /* ---------- แดชบอร์ดปัญหารายวัน ---------- */
@@ -259,7 +259,7 @@ function ocDash() {
   ${heat.map(r => `<tr data-dmenu="${r.m.key}" style="cursor:pointer${menu === r.m.key ? ';background:#E3EEE7' : ''}"><td>${esc(r.m.name)}</td>${r.cells.map(v => `<td class="n" style="background:${v ? `rgba(192,86,63,${Math.min(0.85, 0.15 + v / 8)})` : 'transparent'};color:${v > 4 ? '#fff' : 'inherit'}">${v || ''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('') || `<tr><td colspan="16">${empty('ไม่พบปัญหาในช่วงนี้ 🎉')}</td></tr>`}</tbody></table></div>
   <h3 class="h3">รายละเอียด ${thDate(S0.d, { weekday: 'long', day: 'numeric', month: 'short' })}${menu ? ' · ' + esc(mName(menu)) + ' <button class="btn sm" data-dmenu="">ทุกเมนู</button>' : ''}</h3>
   <div class="group">${items.map(x => `<div class="row static">${ocDot(x.st)}<span class="main"><span class="t">${esc(x.t)} <span class="chip">${esc(mName(x.menu))}</span></span><span class="s">${esc(x.s)}</span></span></div>`).join('') || empty('ไม่มีปัญหาในวันนี้')}</div>
-  <p class="note">ข้อมูลเก็บถาวรในไฟล์ระบบหลัก ชีต "IT เหตุการณ์" และ "IT สรุปรายวัน" (ย้อนหลัง 180 วัน) · สรุปเองทุกวัน 23:00 และทุกครั้งที่เปิดหน้า "ตรวจ & ซ่อม"</p>`;
+  <p class="note">ข้อมูลเก็บถาวรในฐานข้อมูลระบบหลัก ตาราง "IT เหตุการณ์" และ "IT สรุปรายวัน" (ย้อนหลัง 180 วัน) · สรุปเองทุกวัน 23:00 และทุกครั้งที่เปิดหน้า "ตรวจ & ซ่อม"</p>`;
 }
 function ocReport() {
   const D = OC.dash, days = ocDays(Calc.addDays(D.to, -6), D.to), mName = k => (D.menus.find(m => m.key === k) || { name: k }).name;

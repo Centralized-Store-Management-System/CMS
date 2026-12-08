@@ -102,7 +102,7 @@ function pPerms() {
   const P = currentPerms(), list = S.permList.length ? S.permList : [];
   const cell = (role, k, lock) => lock ? '<td><span class="lock">Owner only</span></td>' : `<td><input type="checkbox" data-perm="${role}:${k}"${P[role].includes(k) ? ' checked' : ''} aria-label="${ROLE_NAME[role]}: ${esc(k)}"></td>`;
   const who = r => [...S.t.employees.filter(e => e.role === r && e.status !== 'ลาออก'), ...(S.t.users || []).filter(u => !u.master && u.role === r && u.status !== 'disabled').map(u => ({ ...u, nickname: u.name + ' (user)' }))].map(e => shortName(e) + (multiBranch() ? ` (${e.branchAccess === '*' || (r === 'hr' && !e.branchAccess) ? 'ทุกสาขา' : [e.branch, ...String(e.branchAccess || '').split(',').filter(Boolean)].join('+')})` : '')).join(', ') || 'ยังไม่มี';
-  return `<p class="note" style="margin-top:0">กำหนดว่าแต่ละระดับเห็นระบบไหนได้บ้าง ตรวจสิทธิ์ที่ฝั่ง Google ทุกครั้ง คนที่ไม่มีสิทธิ์จะไม่ได้รับข้อมูลส่วนนั้นเลย ทุกคนลงเวลา ดูตารางของตัวเอง ขอลา และแจ้งแก้เวลาได้เสมอ</p>
+  return `<p class="note" style="margin-top:0">กำหนดว่าแต่ละระดับเห็นระบบไหนได้บ้าง ตรวจสิทธิ์ที่เซิร์ฟเวอร์ทุกครั้ง คนที่ไม่มีสิทธิ์จะไม่ได้รับข้อมูลส่วนนั้นเลย ทุกคนลงเวลา ดูตารางของตัวเอง ขอลา และแจ้งแก้เวลาได้เสมอ</p>
   <div class="group"><table class="perm"><thead><tr><th>ระบบ</th><th>Owner</th><th>Admin</th><th>HR</th><th>Manager</th><th>Staff</th></tr></thead><tbody>${list.map(([k, label, lock]) => `<tr><td>${esc(label)}</td><td>✓</td>${PERM_ROLES.map(r => cell(r, k, lock)).join('')}</tr>`).join('')}</tbody></table></div>
   <h3 class="h3">เห็นข้อมูลสาขาไหน</h3><div class="group">${statRow('Owner', '', 'ทุกสาขา บัญชี owner' + (who('owner') !== 'ยังไม่มี' ? ', ' + esc(who('owner')) : ''))}${statRow('Admin', '', 'ทุกสาขา (ดูแลระบบ ไม่เห็นเงินเดือนถ้าไม่ได้ให้สิทธิ์): ' + esc(who('admin')))}${statRow('HR', '', 'ทุกสาขา (หรือเฉพาะสาขาที่เลือกใน "ดูแลสาขาเพิ่ม"): ' + esc(who('hr')))}${statRow('Manager', '', 'สาขาประจำ + สาขาที่ดูแลเพิ่ม: ' + esc(who('manager')))}${statRow('Staff', '', 'สาขาประจำ: ' + esc(who('staff')))}</div>
   <p class="note">เปลี่ยน Role และสาขาของพนักงานที่ HR > Employees ของบัญชีผู้ใช้อื่นที่ System > Users (ตั้ง "สิทธิ์เฉพาะคน" ได้) Dashboard, P&L และ Settings เป็นสิทธิ์ของ Owner เท่านั้น ไม่มีใครเพิ่มสิทธิ์ให้ตัวเองได้</p>
@@ -111,8 +111,8 @@ function pPerms() {
 function pData() {
   const books = S.books || {};
   const names = { core: 'ระบบหลัก', hr: 'HR', time: 'เวลาทำงานและตารางงาน', payroll: 'เงินเดือน', stock: 'สต็อก', acct: 'บัญชี' };
-  let h = `<h3 class="h3" style="margin-top:4px">ไฟล์ Google Sheet แยกตามระบบ</h3><div class="group">${Object.keys(names).map(k => { const b = books[k]; const url = b && b.url && !S.demo ? b.url : ''; return url ? `<a class="row" href="${esc(url)}" target="_blank" rel="noopener"><span class="main"><span class="t">${esc(b.title)}</span><span class="s">เปิดใน Google Sheets</span></span><span class="v" aria-hidden="true">↗</span></a>` : statRow(esc((b && b.title) || 'Amazon Cafe ' + names[k]), '', S.demo ? 'โหมดทดลอง: ข้อมูลอยู่ในเครื่องนี้' : 'ยังไม่ได้สร้างไฟล์'); }).join('')}</div>`;
-  h += `<h3 class="h3">การเชื่อมต่อ</h3><div class="group pad"><div class="form"><div class="field"><label for="c-api">URL ของ Apps Script Web App</label><input id="c-api" type="url" value="${esc(S.cfg.apiUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec"><span class="help">เว้นว่าง = โหมดทดลอง ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น</span></div></div><div class="actions" style="margin-bottom:0"><button class="btn" data-a="testApi">ทดสอบการเชื่อมต่อ</button><button class="btn primary" data-a="saveApi">บันทึก URL</button></div></div>`;
+  let h = `<h3 class="h3" style="margin-top:4px">ข้อมูลแยกตามระบบ</h3><div class="group">${Object.keys(names).map(k => { const b = books[k]; const url = b && b.url && !S.demo ? b.url : ''; return url ? `<a class="row" href="${esc(url)}" target="_blank" rel="noopener"><span class="main"><span class="t">${esc(b.title)}</span><span class="s">เปิดใน Google Sheets</span></span><span class="v" aria-hidden="true">↗</span></a>` : statRow(esc((b && b.title) || 'Amazon Cafe ' + names[k]), '', S.demo ? 'โหมดทดลอง: ข้อมูลอยู่ในเครื่องนี้' : 'ยังไม่ได้สร้างไฟล์'); }).join('')}</div>`;
+  h += `<h3 class="h3">การเชื่อมต่อ</h3><div class="group pad"><div class="form"><div class="field"><label for="c-api">ที่อยู่ระบบ (API)</label><input id="c-api" type="url" value="${esc(S.cfg.apiUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec"><span class="help">เว้นว่าง = โหมดทดลอง ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น</span></div></div><div class="actions" style="margin-bottom:0"><button class="btn" data-a="testApi">ทดสอบการเชื่อมต่อ</button><button class="btn primary" data-a="saveApi">บันทึก URL</button></div></div>`;
   h += `<h3 class="h3">ข้อมูล</h3><div class="group pad"><div class="actions" style="margin:0"><button class="btn" data-a="exportJson">สำรองข้อมูลทั้งหมด (JSON)</button>${S.demo ? '<button class="btn danger" data-a="demoReset">เริ่มข้อมูลตัวอย่างใหม่</button>' : ''}</div></div>`;
   return h;
 }
@@ -134,12 +134,12 @@ const geoErr = e => ({ 0: 'อุปกรณ์หรือเบราว์�
 async function testApi(btn) {
   const url = ($('#c-api') || {}).value.trim();
   if (!url) return toast('ใส่ URL ก่อน');
-  if (!validUrl(url)) return toast('URL ต้องเป็นลิงก์ Web App ของ Apps Script ที่ลงท้ายด้วย /exec');
+  if (!validUrl(url)) return toast('ที่อยู่ระบบไม่ถูกต้อง (ต้องเป็นที่อยู่ Supabase /functions/v1/…)');
   try { const r = await busy(btn, () => jsonp({ action: 'ping' }, url), 'กำลังทดสอบ…'); toast('เชื่อมต่อได้ เวลาเซิร์ฟเวอร์ ' + r.time); } catch (e) { toast(e.message); }
 }
 function saveApi() {
   const url = ($('#c-api') || {}).value.trim();
-  if (url && !validUrl(url)) return toast('URL ต้องเป็นลิงก์ Web App ของ Apps Script ที่ลงท้ายด้วย /exec');
+  if (url && !validUrl(url)) return toast('ที่อยู่ระบบไม่ถูกต้อง (ต้องเป็นที่อยู่ Supabase /functions/v1/…)');
   S.cfg.apiUrl = url; LS.set('amz.cfg', S.cfg);
   SS.set('amz.tok', '');
   location.hash = ''; location.reload();
@@ -155,7 +155,7 @@ defMod({
     { key: 'perms', label: 'Permissions', view: pPerms },
     { key: 'data', label: 'Data & Connection', view: pData }
   ],
-  summary: () => `${S.t.branches.filter(b => b.status !== 'ปิด').length} สาขา, ` + (S.demo ? 'Demo mode ยังไม่ได้เชื่อม Google Sheet' : 'เชื่อม Google Sheet แล้ว 6 ไฟล์'),
+  summary: () => `${S.t.branches.filter(b => b.status !== 'ปิด').length} สาขา, ` + (S.demo ? 'Demo mode ยังไม่ได้เชื่อมระบบ' : 'เชื่อม Supabase แล้ว'),
   acts: {
     saveCfg: (a, b) => saveCfg(a, b), savePerms: (a, b) => savePerms(b),
     newBranch: () => openBranch(), branch: id => openBranch(id),
