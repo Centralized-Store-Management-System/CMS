@@ -351,8 +351,20 @@ const planOf = (emp, date) => Calc.planFor(emp, date, timeCtx());
 const shiftByCode = code => timeCtx().shifts[Calc.upper(code)];
 const shiftColor = code => (shiftByCode(code) || {}).color || 'var(--mc)';
 const planLabel = p => p.off ? (p.pubHoliday && p.source === 'ตารางงาน' ? 'หยุด (' + p.pubHoliday + ')' : 'หยุด') : `${p.name ? p.name + ' ' : ''}${p.start}–${p.end}${multiBranch() && p.branch ? ' ที่' + branchName(p.branch) : ''}`;
-/** กะที่ใช้ได้ในสาขา (กะที่ไม่ระบุสาขา ใช้ได้ทุกสาขา) */
-const shiftsFor = b => S.t.shifts.filter(s => !s.branch || !b || s.branch === b);
+/* กะของ Back Office ไม่ใช่กะของสาขา — เก็บด้วยค่าพิเศษในช่อง "ใช้ที่สาขา"
+ * (รหัสสาขาจริงเป็น B0001 จึงไม่ชนกัน และไม่ต้องเพิ่มคอลัมน์ในชีต)
+ * กติกา: ตารางของสาขาต้องไม่เห็นกะนี้ · ตาราง Back Office เห็นเฉพาะกะนี้
+ * เดิมกะที่เว้นช่องสาขาว่าง = ใช้ได้ทุกสาขา กะ Back Office จึงไปโผล่ในตารางสาขาด้วย */
+const SHIFT_BO = '__BO';
+const isBoShift = s => String((s && s.branch) || '') === SHIFT_BO;
+/** กะที่ใช้ได้ในสาขา (กะที่ไม่ระบุสาขา ใช้ได้ทุกสาขา) · mode 'bo' = เอาเฉพาะกะ Back Office */
+const shiftsFor = (b, mode) => S.t.shifts.filter(s => mode === 'bo' ? isBoShift(s) : !isBoShift(s) && (!s.branch || !b || s.branch === b));
+/** พนักงานคนนี้ควรเลือกกะจากชุดไหน — ตัดสินด้วยกลุ่มจาก js/role-groups.js จุดเดียว
+ *  exec (Owner · Final Verifier) ไม่อยู่ในตารางงานตามกติกาใน AGENTS.md จึงไม่มีกะให้เลือก */
+const shiftsForEmp = e => {
+  const g = typeof empGroup === 'function' ? empGroup(e) : '';
+  return g === 'exec' ? [] : shiftsFor(e && e.branch, g === 'bo' ? 'bo' : '');
+};
 const isLate = a => num(a.lateMin) > 0;
 /** เวลาทำงานที่เกี่ยวกับสาขาที่กำลังดู: ทำงานที่สาขานี้ หรือเป็นพนักงานของสาขานี้ */
 const attInBr = a => typeof rowInScope === 'function' ? rowInScope(a) : inBr(a.branch) || inBr((empById(a.empId) || {}).branch);   // กลุ่ม: js/role-groups.js

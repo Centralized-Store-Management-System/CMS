@@ -312,7 +312,7 @@ function patTap(arg) {
   const [empId, w] = arg.split('/'), e = empById(empId); if (!e || !can('schedule_edit')) return;
   const setVal = v => { S.f.patPend = S.f.patPend || {}; S.f.patPend[empId] = { ...(S.f.patPend[empId] || {}), ['d' + w]: v }; };
   if (S.f.brush) { setVal(S.f.brush === '_' ? '' : S.f.brush); App.render(); return; }
-  const sh = openSheet(`<h3>${esc(shortName(e))} ทุกวัน${esc(WD_FULL[w])}</h3><div class="shiftlist">${shiftsFor(e.branch).map(s => `<button style="--sc:${esc(s.color || 'var(--mc)')}" data-pick="${esc(Calc.upper(s.code))}"><b>${esc(s.code)}</b><span>${esc(s.name)} ${esc(s.start)}–${esc(s.end)}</span></button>`).join('')}<button data-pick="OFF"><b>หยุด</b><span>วันหยุดประจำสัปดาห์</span></button><button data-pick=""><b>ไม่กำหนด</b><span>ใช้เวลาปกติของร้าน</span></button></div><div class="actions"><span class="grow"></span><button class="btn" data-a="close">ปิด</button></div>`);
+  const sh = openSheet(`<h3>${esc(shortName(e))} ทุกวัน${esc(WD_FULL[w])}</h3><div class="shiftlist">${shiftsForEmp(e).map(s => `<button style="--sc:${esc(s.color || 'var(--mc)')}" data-pick="${esc(Calc.upper(s.code))}"><b>${esc(s.code)}</b><span>${esc(s.name)} ${esc(s.start)}–${esc(s.end)}</span></button>`).join('')}<button data-pick="OFF"><b>หยุด</b><span>วันหยุดประจำสัปดาห์</span></button><button data-pick=""><b>ไม่กำหนด</b><span>ใช้เวลาปกติของร้าน</span></button></div><div class="actions"><span class="grow"></span><button class="btn" data-a="close">ปิด</button></div>`);
   sh.addEventListener('click', ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; setVal(b.dataset.pick); closeSheet(); App.render(); });
 }
 async function patSave(btn) {
@@ -355,18 +355,27 @@ async function needSave(btn) {
 function needCopy() { const mon = {}; $$('[data-need$="/1"]').forEach(i => { mon[i.dataset.need.split('/')[0]] = i.value; }); $$('[data-need]').forEach(i => { i.value = mon[i.dataset.need.split('/')[0]] ?? i.value; }); }
 
 /* ---------- กะทำงาน ---------- */
+/** ใครตั้ง/เห็นกะ Back Office ได้ — กลุ่มพนักงานตัดสินที่ js/role-groups.js จุดเดียว */
+const boShiftAllowed = () => typeof canSeeBO === 'function' ? canSeeBO() : typeof allBranch === 'function' && allBranch();
 const F_SHIFT = () => [
   { k: 'code', label: 'รหัสกะ', half: 1, req: 1, help: 'สั้นๆ เช่น M, L, P' }, { k: 'name', label: 'ชื่อกะ', half: 1, req: 1 },
   { k: 'start', label: 'เวลาเข้า', half: 1, type: 'time', req: 1 }, { k: 'end', label: 'เวลาออก', half: 1, type: 'time', req: 1 },
   { k: 'breakMin', label: 'พัก (นาที)', half: 1, type: 'number', help: 'หักเมื่อกะยาวเกิน 5 ชม.' },
-  ...(S.t.branches.length > 1 ? [{ k: 'branch', label: 'ใช้ที่สาขา', half: 1, type: 'select', options: [['', 'ทุกสาขา'], ...branchOpts(S.t.branches)] }] : []),
+  /* "ใช้ที่" ไม่ใช่แค่สาขา — Back Office เป็นขอบเขตของตัวเอง (ดู SHIFT_BO ใน js/core.js)
+   * ต้องมีช่องนี้แม้ร้านมีสาขาเดียว ไม่งั้นตั้งกะ Back Office ไม่ได้เลย
+   * ตัวเลือก Back Office โผล่เฉพาะคนที่เห็นข้อมูล Back Office ได้ (js/role-groups.js) */
+  ...(S.t.branches.length > 1 || boShiftAllowed() ? [{
+    k: 'branch', label: 'ใช้ที่', half: 1, type: 'select',
+    options: [['', 'ทุกสาขา'], ...(boShiftAllowed() ? [[SHIFT_BO, 'Back Office เท่านั้น (ไม่ประจำสาขา)']] : []), ...branchOpts(S.t.branches)]
+  }] : []),
   { k: 'color', label: 'สี', type: 'color' }
 ];
 function pShifts() {
-  const edit = can('schedule_edit'), list = S.t.shifts.filter(s => !s.branch || inBr(s.branch));
+  // กะ Back Office แสดงเฉพาะคนที่เห็นข้อมูล Back Office ได้ — สาขาไม่เห็นและตั้งไม่ได้
+  const edit = can('schedule_edit'), list = S.t.shifts.filter(s => isBoShift(s) ? boShiftAllowed() : (!s.branch || inBr(s.branch)));
   return `<div class="h2">กะทำงาน ${list.length} กะ<span class="spacer"></span>${edit ? '<button class="btn primary" data-a="newShift">เพิ่มกะ</button>' : ''}</div>
-  <div class="group">${list.map(s => `<button class="row" data-a="shift:${s.id}" style="--mc:${esc(s.color || 'var(--m-sched)')}"><span class="avatar" style="border-radius:12px">${esc(s.code)}</span><span class="main"><span class="t">${esc(s.name)} ${s.branch ? branchChip(s.branch) : ''}</span><span class="s">${esc(s.start)}–${esc(s.end)}, พัก ${num(s.breakMin)} นาที, ทำงาน ${hrsShort(Calc.planMinutes(s, S.settings))}${S.t.branches.length > 1 && !s.branch ? ', ใช้ได้ทุกสาขา' : ''}</span></span></button>`).join('') || empty('ยังไม่มีกะ')}</div>
-  <p class="note">แก้เวลาของกะ ระบบคิดเวลาทำงานย้อนหลังของกะนั้นใหม่ให้ กะที่ใช้เฉพาะสาขา (เช่น กะดึกของสาขาที่เปิดถึง 22:00) ตั้ง "ใช้ที่สาขา" ได้</p>`;
+  <div class="group">${list.map(s => `<button class="row" data-a="shift:${s.id}" style="--mc:${esc(s.color || 'var(--m-sched)')}"><span class="avatar" style="border-radius:12px">${esc(s.code)}</span><span class="main"><span class="t">${esc(s.name)} ${isBoShift(s) ? '<span class="chip">Back Office</span>' : s.branch ? branchChip(s.branch) : ''}</span><span class="s">${esc(s.start)}–${esc(s.end)}, พัก ${num(s.breakMin)} นาที, ทำงาน ${hrsShort(Calc.planMinutes(s, S.settings))}${isBoShift(s) ? ', ไม่ขึ้นในตารางของสาขา' : S.t.branches.length > 1 && !s.branch ? ', ใช้ได้ทุกสาขา' : ''}</span></span></button>`).join('') || empty('ยังไม่มีกะ')}</div>
+  <p class="note">แก้เวลาของกะ ระบบคิดเวลาทำงานย้อนหลังของกะนั้นใหม่ให้ · กะที่ใช้เฉพาะสาขา (เช่น กะดึกของสาขาที่เปิดถึง 22:00) ตั้ง "ใช้ที่" เป็นสาขานั้น${boShiftAllowed() ? ' · กะของตำแหน่งที่ไม่ประจำสาขา ตั้ง "ใช้ที่" เป็น <b>Back Office</b> แล้วจะไม่ไปโผล่ในตารางของสาขา' : ''}</p>`;
 }
 function openShift(id) {
   const s = id ? S.t.shifts.find(x => x.id === id) : { breakMin: 60, color: SWATCHES[S.t.shifts.length % SWATCHES.length], branch: '' };
