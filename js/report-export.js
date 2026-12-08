@@ -56,13 +56,13 @@
         {
           name: 'สรุปรายคน', heading: 'สรุปรายพนักงาน',
           cols: [{ h: 'ลำดับ', w: 6, t: 'int' }, { h: 'รหัส', w: 9 }, { h: 'ชื่อ - นามสกุล', w: 28 }, { h: 'ตำแหน่ง', w: 16 }, { h: 'สาขา', w: 16 }, { h: 'วันทำงาน', w: 9, t: 'int' }, { h: 'ชั่วโมงทำงาน', w: 11, t: 'hrs' }, { h: 'สาย (ครั้ง)', w: 9, t: 'int' }, { h: 'สาย (นาที)', w: 9, t: 'int' }, { h: 'OT อนุมัติ (ชม.)', w: 12, t: 'hrs' }, { h: 'OT รออนุมัติ (ชม.)', w: 13, t: 'hrs' }, { h: 'ทำงานวันหยุด', w: 11, t: 'int' }, { h: 'ลืมลงเวลาออก', w: 11, t: 'int' }],
-          rows: emps.map(([id, e], i) => { const p = per[id]; return [i + 1, e.code || '', nameOf(e), e.position || '', brOf(e.branch), p.days, hrs(p.work), p.late, p.lateMin, hrs(p.ot), hrs(p.otWait), p.off, p.forgot]; }),
+          rows: emps.map(([id, e], i) => { const p = per[id]; return [i + 1, e.code || '', nameOf(e), e.position || '', (typeof empGroup === 'function' && e.id && empGroup(e) !== 'branch') ? 'Back Office' : brOf(e.branch), p.days, hrs(p.work), p.late, p.lateMin, hrs(p.ot), hrs(p.otWait), p.off, p.forgot]; }),
           total: ['', '', 'รวม', '', '', sum(emps, ([id]) => per[id].days), hrs(sum(emps, ([id]) => per[id].work)), sum(emps, ([id]) => per[id].late), sum(emps, ([id]) => per[id].lateMin), hrs(sum(emps, ([id]) => per[id].ot)), hrs(sum(emps, ([id]) => per[id].otWait)), sum(emps, ([id]) => per[id].off), sum(emps, ([id]) => per[id].forgot)]
         },
         {
           name: 'รายการลงเวลา', heading: 'รายการลงเวลาทั้งหมด',
           cols: [{ h: 'วันที่', w: 16 }, { h: 'รหัส', w: 9 }, { h: 'ชื่อ', w: 22 }, { h: 'สาขา', w: 15 }, { h: 'กะตามตาราง', w: 15 }, { h: 'เข้า', w: 7 }, { h: 'ออก', w: 7 }, { h: 'ชม.ทำงาน', w: 9, t: 'hrs' }, { h: 'สาย (นาที)', w: 9, t: 'int' }, { h: 'OT (นาที)', w: 9, t: 'int' }, { h: 'สถานะ OT', w: 11 }, { h: 'ช่องทาง', w: 14 }, { h: 'หมายเหตุ', w: 26 }],
-          rows: rows.map(a => { const e = empOf(a.empId); return [dayTh(a.date), e.code || '', shortName(e), brOf(a.branch || e.branch), plan(a), a.inTime || '', a.outTime || (forgot(a) ? 'ลืมออก' : ''), hrs(a.workMin), num(a.lateMin), num(a.otMin), num(a.otMin) ? (a.otStatus || 'รออนุมัติ') : '', src(a), [a.offWork === 'true' ? 'ทำงานวันหยุด' : bool(a.holiday) ? 'วันหยุดประเพณี' : '', a.note || ''].filter(Boolean).join(' · ')]; }),
+          rows: rows.map(a => { const e = empOf(a.empId); return [dayTh(a.date), e.code || '', shortName(e), (typeof empGroup === 'function' && e.id && empGroup(e) !== 'branch') ? 'Back Office' : brOf(a.branch || e.branch), plan(a), a.inTime || '', a.outTime || (forgot(a) ? 'ลืมออก' : ''), hrs(a.workMin), num(a.lateMin), num(a.otMin), num(a.otMin) ? (a.otStatus || 'รออนุมัติ') : '', src(a), [a.offWork === 'true' ? 'ทำงานวันหยุด' : bool(a.holiday) ? 'วันหยุดประเพณี' : '', a.note || ''].filter(Boolean).join(' · ')]; }),
           total: ['รวม ' + intf(rows.length) + ' รายการ', '', '', '', '', '', '', hrs(sum(rows, 'workMin')), sum(rows, 'lateMin'), sum(rows, 'otMin'), '', '', '']
         }
       ],

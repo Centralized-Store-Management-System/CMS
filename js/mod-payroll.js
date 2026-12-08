@@ -31,7 +31,9 @@ function calcPayroll(month, f = 1, all = false) {
     if (sv && sv.status === 'ปิดงวดแล้ว') return { ...sv, emp: e, closed: true, split: splitParse(sv.branchSplit, sv.branch || e.branch) };
     const mine = att.filter(a => a.empId === e.id);
     const r = Calc.payroll({ emp: e, month, f, today: today(), st, att: mine, leaves, otreq, saved: sv });
-    const bsplit = splitOf(mine.filter(a => a.inTime), e.branch);
+    // Back Office / ผู้บริหาร: ค่าแรงเป็นของส่วนกลางทั้งหมด ไม่ปันตามสาขาที่บันทึกในเวลาเข้างาน (เซิร์ฟเวอร์ใส่สาขาที่ใกล้ที่สุดไว้)
+    const boEmp = typeof empGroup === 'function' && empGroup(e) !== 'branch';
+    const bsplit = boEmp ? { '': 1 } : splitOf(mine.filter(a => a.inTime), e.branch);
     return { ...r, emp: e, split: bsplit, branchSplit: splitStr(bsplit), minOk: !belowMin(e) };
   });
 }

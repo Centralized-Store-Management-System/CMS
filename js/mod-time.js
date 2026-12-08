@@ -13,11 +13,16 @@ function attChips(a) {
   if (a.inTime && !a.outTime && a.date < today()) c.push('<span class="chip bad">ลืมลงเวลาออก</span>');
   return c.join('');
 }
+/** พนักงานไม่สังกัดสาขา (Back Office · ผู้บริหาร) — กลุ่มตัดสินที่ role-groups.js */
+const attIsBo = e => !!(e && e.id && typeof empGroup === 'function' && empGroup(e) !== 'branch');
 function attRow(a) {
   const e = empById(a.empId) || {};
   const plan = a.planCode === '' && !a.planStart ? 'วันหยุด' : `กะ ${esc(a.planCode || '-')} ${esc(a.planStart || '')}${a.planEnd ? '–' + esc(a.planEnd) : ''}`;
-  const dist = a.source === 'gps' && a.inDist !== '' && a.inDist != null ? `, ห่างร้าน ${a.inDist} ม.` : '';
-  const e2 = empById(a.empId) || {}, ch = attChips(a) + (multiBranch() || (a.branch && a.branch !== e2.branch) ? branchChip(a.branch) + (a.branch && e2.branch && a.branch !== e2.branch ? '<span class="chip">ไปช่วยสาขาอื่น</span>' : '') : '');
+  // Back Office / ผู้บริหาร ไม่สังกัดสาขา: เซิร์ฟเวอร์ยังบันทึกสาขาที่ใกล้ที่สุดตอนลงเวลา (ระยะเป็นแสนเมตร)
+  // แสดงเป็น "Back Office" ไม่โชว์ชื่อสาขาหรือระยะห่างร้าน (เจ้าของร้านแจ้ง 8 ธ.ค. 2569)
+  const bo = attIsBo(e);
+  const dist = !bo && a.source === 'gps' && a.inDist !== '' && a.inDist != null ? `, ห่างร้าน ${a.inDist} ม.` : '';
+  const e2 = empById(a.empId) || {}, ch = attChips(a) + (bo ? '<span class="chip br">Back Office</span>' : multiBranch() || (a.branch && a.branch !== e2.branch) ? branchChip(a.branch) + (a.branch && e2.branch && a.branch !== e2.branch ? '<span class="chip">ไปช่วยสาขาอื่น</span>' : '') : '');
   return `<button class="row" data-a="att:${a.id}">${avatar(e)}<span class="main"><span class="t">${esc(shortName(e))}</span><span class="s">เข้า ${esc(a.inTime || '–')} ออก ${esc(a.outTime || '–')}, ${a.offWork === 'true' ? 'วันหยุดตามตาราง' : plan}${dist}</span>${ch ? `<span class="chips">${ch}</span>` : ''}</span><span class="v">${a.outTime ? hrsShort(a.workMin) : ''}</span></button>`;
 }
 function pAtt() {
@@ -58,6 +63,7 @@ function openAtt(id, preset) {
       if (!id || v.inTime !== a.inTime || v.outTime !== a.outTime || v.date !== a.date) v.source = 'manual';
       const p = planOf(empById(v.empId), v.date);
       if (!v.branch || !id) v.branch = p.branch;
+      if (attIsBo(empById(v.empId))) v.branch = '';   // Back Office ไม่สังกัดสาขา — ไม่เก็บสาขาไว้ (ไม่งั้นค่าแรงถูกปันไปสาขานั้น)
       Calc.applyPlan(v, p, S.settings);
       await DB.upsert('attendance', v);
     },
