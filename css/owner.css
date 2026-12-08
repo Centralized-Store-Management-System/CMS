@@ -244,3 +244,9 @@
 /* Super Advance IT Phase 2.3 */
 .oc-ops-queue-card button[data-ops-feedback]{margin:7px 6px 0 0;border:1px solid #cfe2d5;border-radius:9px;padding:7px 10px;background:#fff;color:#176447;font:inherit;font-size:11px}
 .oc-ops-queue-card button[data-ops-feedback="false_positive"]{color:#8a4b20;border-color:#ead7c6}
+/* iPad / มือถือ (จอสัมผัส ไม่มีเมาส์): สีตอน "ชี้" ค้างอยู่ที่เมนูที่แตะก่อนหน้า ทำให้ดูเหมือนเลือก 2 เมนู (เจ้าของร้านแจ้ง 8 ธ.ค. 2569)
+   จอสัมผัสไม่มีการชี้จริง → เมนูที่ไม่ได้เลือกไม่ต้องมีสีชี้/โฟกัส ให้เหลือแถบสีแค่เมนูที่อยู่ (aria-current) */
+@media (hover:none){
+  .oc-side a:not([aria-current="page"]):hover,.oc-side a:not([aria-current="page"]):focus,.oc-side a:not([aria-current="page"]):active{background:transparent!important;box-shadow:none!important;outline:none}
+  .oc .oc-side>a:not([aria-current="page"]):hover,.oc .oc-side>a:not([aria-current="page"]):focus,.oc .oc-side>a:not([aria-current="page"]):active,.oc .oc-side>a:not([aria-current="page"]):focus-visible{background:transparent!important;color:inherit!important}
+}
