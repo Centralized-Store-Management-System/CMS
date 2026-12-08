@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ชุดสิทธิ์ตาม "แผนก × ระดับ" — ใช้ได้ทุกแผนก รวมแผนกใหม่ (9 ธ.ค. 2569 · Claude Opus)
+- ใหม่ `js/level-presets.js` (Settings › Permissions ต่อท้าย): แต่ละแผนก × Staff/Supervisory/Management ตั้ง Role + สิทธิ์เมนู
+  เก็บ `settings.levelPresets` (JSON, key = `department_code`) · ค่าเริ่มต้นในโค้ด: OPERATIONS (MGR Shop) = ตรงกับบาริสต้า/ผู้ช่วย/ผู้จัดการร้าน · HR · Finance/IT Advance ว่างให้ Owner ตั้ง
+  แผนกใหม่ขึ้นในตารางเอง (อ่าน `HR_DEPARTMENTS`) · `window.LevelPresets.presetFor(deptIdหรือชื่อ, level)`
+- บันทึกชุด → ตำแหน่งที่สิทธิ์ตรงชุดเดิมอยู่ ถูก save-template ตามชุดใหม่ (ไม่ส่ง branch_scope = คงขอบเขตเดิม, คง Finance role) → ซิงก์ต่อตามปกติ
+  ตำแหน่งที่ปรับเองไว้ไม่ถูกเขียนทับ ขึ้นรายการ "ไม่ตรงชุด" + ปุ่ม "ใช้ชุดนี้" · ระดับแบบอื่น (Financial Control) ไม่ผูกกับชุด
+- `position-level.js` v1.1.0: เลิกผูกชุดกับ Role (บั๊ก: Role Staff ของ Finance จะได้ชุดบาริสต้า) → ใช้ แผนก + ระดับ และใส่ Role ให้ด้วย
+
 ## ระดับของตำแหน่ง (Staff / Supervisory / Management) ติ๊กสิทธิ์เมนูให้ (8 ธ.ค. 2569 · Claude Opus)
 - ปัญหา: ตำแหน่ง HR แยก HR Staff / HR Manager ไม่ได้ — Role มี HR ตัวเดียว (Role = กลุ่ม ใครเห็นใคร) ส่วนช่อง "ระดับ" เป็นข้อความเปล่า ไม่มีผล
 - ใหม่ `js/position-level.js` (wrap `openPosition` ของ hr-position-perms.js): ช่องระดับเป็นตัวเลือก · ค่าเดิมที่พิมพ์ไว้ (Financial Control) ยังอยู่
