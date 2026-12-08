@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T04:52:25.361Z",
+ "generated_at": "2026-12-08T05:49:34.248Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1824,7 +1824,7 @@
    "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.3"
+   "note": "v=4.7.4"
   },
   {
    "from": "clock.html",
@@ -1968,7 +1968,7 @@
    "from": "index.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.3"
+   "note": "v=4.7.4"
   },
   {
    "from": "index.html",
@@ -2034,7 +2034,7 @@
    "from": "index.html",
    "to": "js/mod-schedule.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.6.0"
   },
   {
    "from": "index.html",
@@ -2280,7 +2280,7 @@
    "from": "index.html",
    "to": "js/schedule-central.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -2442,7 +2442,7 @@
    "from": "owner.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.3"
+   "note": "v=4.7.4"
   },
   {
    "from": "owner.html",
