@@ -67,7 +67,46 @@
       '<div class="cms-live-orders-loading">กำลังเชื่อมต่อ ' + esc(PAGES[page]) + '…</div></div></section>';
   }
 
+  /* มือถือ: กรอบต้องจบเหนือแถบเมนูล่างของหลังร้าน (.bottom)
+   * เดิมใช้ calc(100dvh - 120px) ซึ่งไม่ได้หักแถบล่าง (~60px + ขอบล่างของ iPhone)
+   * แถบเมนูล่างของระบบออเดอร์ (อยู่ล่างสุดของกรอบ) จึงจมอยู่ใต้แถบ Today/Approvals ของเรา กดไม่ได้
+   * วัดจากของจริงแทนการเดาตัวเลข — แถบหัว/ขอบจอแต่ละเครื่องสูงไม่เท่ากัน */
+  function fitOwnerFrame() {
+    const f = document.querySelector('body.cms-owner-live-orders .cms-live-orders-frame');
+    if (!f) return;
+    if (window.innerWidth >= 960 || document.body.classList.contains('cms-portal-tall')) { f.style.height = ''; f.style.minHeight = ''; return; }
+    const bar = document.querySelector('.bottom');
+    const bh = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height : 0;
+    const top = f.getBoundingClientRect().top + window.scrollY;
+    f.style.height = Math.max(420, Math.floor(window.innerHeight - top - bh - 6)) + 'px';
+    f.style.minHeight = '0';
+  }
+  let fitBound = false;
+  function bindFit() {
+    fitOwnerFrame();
+    if (fitBound) return;
+    fitBound = true;
+    window.addEventListener('resize', fitOwnerFrame);
+    window.addEventListener('orientationchange', () => setTimeout(fitOwnerFrame, 250));
+  }
+
+  /* ปุ่ม "ออเดอร์" ในระบบออเดอร์ (ตอนอยู่ในกรอบของเรา) ส่งข้อความมาขอกลับหน้า LIVE ORDERS
+   * Owner (super_admin) เข้า LIVE ORDERS ได้ด้วยตั๋ว SSO ใหม่จากหลังร้านเท่านั้น (ตั๋วใช้ครั้งเดียว — orders.html)
+   * ลิงก์ตรงในระบบออเดอร์จึงใช้ไม่ได้ → ให้หลังร้านขอตั๋วใหม่แล้วเปิดให้แทน
+   * รับเฉพาะจากต้นทางระบบออเดอร์ และจากกรอบของเราเองเท่านั้น */
+  const PORTAL_ORIGINS = new Set(['https://cafe-order-web-admin-portal.github.io', 'https://cafe-amazon-web-admin-portal.github.io']);
+  window.addEventListener('message', e => {
+    if (!PORTAL_ORIGINS.has(e.origin) || !e.data || e.data.source !== 'line-order' || e.data.action !== 'open-orders') return;
+    const fr = document.querySelector('.cms-live-orders-iframe');
+    if (!fr || e.source !== fr.contentWindow) return;
+    if (typeof ocGo === 'function' && typeof OC === 'object' && document.querySelector('.cms-owner-app-frame')) return ocGo('orders');   // ocGo ตรวจว่าเป็น Owner เอง
+    if (!isCmsOwner()) return;
+    if (location.hash.replace(/^#/, '').split('/')[0] !== 'orders') { location.hash = 'orders'; return; }
+    loadOwnerPortalFrame('orders', ++ownerFrameRequest);
+  });
+
   async function loadOwnerPortalFrame(page, run) {
+    bindFit();
     const stage = document.getElementById('cms-live-orders-stage');
     if (!stage || !PAGES[page]) return;
     stage.innerHTML = '<div class="cms-live-orders-loading">กำลังยืนยันสิทธิ์ Owner และเชื่อมต่อ ' + esc(PAGES[page]) + '…</div>';
@@ -181,6 +220,7 @@
         const on = document.body.classList.toggle('cms-portal-tall');
         try { localStorage.setItem('amz.portalTall', on ? '1' : ''); } catch (e) { /* โหมดส่วนตัวเขียนไม่ได้ ไม่เป็นไร */ }
         document.querySelectorAll('.cms-tall-label').forEach(n => { n.textContent = on ? 'ย่อกรอบ' : 'ขยายกรอบ'; });
+        fitOwnerFrame();
         if (on) window.scrollTo({ top: 0, behavior: 'smooth' });
       },
       orderEmbedOpen: async (a, b) => {
