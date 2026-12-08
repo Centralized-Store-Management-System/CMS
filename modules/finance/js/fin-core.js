@@ -143,7 +143,7 @@
   // ---------- เส้นทางหน้า + โหลดโมดูลตามต้องใช้ ----------
   const PAGES = {};
   const MODULES = {
-    'js/fin-pages-main.js?v=1.1.2': ['dashboard', 'approvals'],
+    'js/fin-pages-main.js?v=1.2.0': ['dashboard', 'approvals'],
     'js/fin-pages-docs.js?v=1.3.0': ['income', 'expense', 'document', 'payments'],
     'js/fin-pages-acct.js?v=1.0.0': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.0.0': ['vat', 'wht', 'filings'],

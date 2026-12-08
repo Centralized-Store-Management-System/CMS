@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T09:28:42.612Z",
+ "generated_at": "2026-12-08T09:46:42.406Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2364,7 +2364,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.5.0"
+   "note": "v=1.6.0"
   },
   {
    "from": "index.html",

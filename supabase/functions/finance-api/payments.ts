@@ -1,5 +1,6 @@
 // รับ / จ่ายเงิน: สร้าง (รออนุมัติ) → อนุมัติ (Maker–Checker) → บันทึกว่าจ่าย/รับจริง (ลงบัญชี + ตัดยอดเอกสาร) · ปฏิเสธ · ยกเลิก
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
+import { docScope, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { accountById, EXPENSE_DOCS, postEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
@@ -154,7 +155,9 @@ export async function listPayments(url: URL, u: User) {
   const type = text(url.searchParams.get("type"), 20);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 50));
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
-  const rows = await db()`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.reference_number, p.status, p.note,
+  const sql = db();
+  const scope = await docScope(sql, u);   // เห็นได้เท่าที่เห็นเอกสารต้นทาง (scope.ts)
+  const rows = await sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.reference_number, p.status, p.note,
       p.created_by, p.approved_by, p.paid_at, p.created_at, p.document_id, d.document_number, coalesce(pt.display_name, pt2.display_name) as partner_name,
       ca.account_code as cash_account_code, ca.account_name as cash_account_name, oa.account_code as offset_account_code, oa.account_name as offset_account_name
     from finance.payments p
@@ -164,6 +167,7 @@ export async function listPayments(url: URL, u: User) {
       left join finance.chart_of_accounts ca on ca.id = p.cash_account_id
       left join finance.chart_of_accounts oa on oa.id = p.offset_account_id
     where p.company_id = ${u.companyId}::uuid and (${u.role !== "staff"} or p.created_by = ${u.actorRef})
+      and (p.created_by = ${u.actorRef} or ${scopeWhere(sql, u, scope)})
       and (${status} = '' or p.status = ${status}) and (${type} = '' or p.payment_type = ${type})
     order by p.payment_date desc, p.created_at desc limit ${limit} offset ${offset}`;
   return { items: rows, limit, offset };
@@ -173,11 +177,14 @@ export async function listPayments(url: URL, u: User) {
 export async function openDocuments(url: URL, u: User) {
   const kind = text(url.searchParams.get("kind"), 10);
   const types = kind === "income" ? REVENUE_DOCS.filter(t => t !== "credit_note") : EXPENSE_DOCS;
-  const rows = await db()`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.grand_total, p.display_name as partner_name,
+  const sql = db();
+  const scope = await docScope(sql, u);
+  const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.grand_total, p.display_name as partner_name,
       d.grand_total - coalesce((select sum(x.amount) from finance.payments x where x.document_id = d.id and x.status in ('pending','approved','paid')), 0) as outstanding
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.company_id = ${u.companyId}::uuid and d.status = 'posted' and d.document_type = any(${types})
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
+      and ${scopeWhere(sql, u, scope)}
       and d.grand_total - coalesce((select sum(x.amount) from finance.payments x where x.document_id = d.id and x.status in ('pending','approved','paid')), 0) > 0.004
     order by d.document_date limit 200`;
   return { items: rows };
