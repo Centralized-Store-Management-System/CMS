@@ -21,9 +21,13 @@
 
   /* ---------- 1) เติมของที่แอป Owner ยังไม่มี ---------- */
   if (typeof window.App === 'undefined') window.App = {};
+  /* วาดหน้าใหม่ต้องผ่าน ocMain() เสมอ — ตัวมันเป็นคนเติมแถบแท็บด้านบน (People · Code Dependencies · AI Network)
+   * ถ้าเขียน #oc-main.innerHTML ตรงๆ แถบแท็บจะหายทุกครั้งที่กดปุ่มในหน้า (พนักงาน / บัญชีผู้ใช้ / ตำแหน่ง / เมนู / สาขา) */
   App.render = function () {
+    if (!WH.ready) return;
+    if (typeof ocMain === 'function') { ocMain(WH.html()); return; }
     const m = document.getElementById('oc-main');
-    if (m && WH.ready) m.innerHTML = WH.html();
+    if (m) m.innerHTML = WH.html();
   };
 
   const jget = async p => {
@@ -94,7 +98,7 @@
 
   WH.html = function () {
     const m = MODS.find(x => x.key === 'web');
-    if (!m || typeof m.view !== 'function') return '<p class="status bad">ไม่พบส่วนใยแมงมุมคน (js/link-web.js)</p>';
+    if (!m || typeof m.view !== 'function') return '<p class="status bad">ไม่พบหน้า People (js/link-web.js)</p>';
     try { return m.view(); }
     catch (e) { return '<p class="status bad">' + esc(e.message || String(e)) + '</p>'; }
   };

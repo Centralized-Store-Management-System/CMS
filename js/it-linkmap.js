@@ -81,7 +81,7 @@ function lkIssueCard(i) {
     + '<p>' + lkEsc(i.detail) + '</p>'
     + '<p class="lk-fix"><b>วิธีแก้:</b> ' + lkEsc(i.fix) + '</p>'
     + '<div class="lk-i-act">' + (i.where ? '<a class="btn sm" href="' + LK_REPO + lkEsc(i.where) + '" target="_blank" rel="noopener">เปิดไฟล์</a>' : '')
-    + ((i.at || []).map(id => '<button class="btn sm" data-lk-go="' + lkEsc(id) + '">ดู ' + lkEsc((lkNode(id) || {}).label || id) + ' ในใยแมงมุม</button>').join(''))
+    + ((i.at || []).map(id => '<button class="btn sm" data-lk-go="' + lkEsc(id) + '">ดู ' + lkEsc((lkNode(id) || {}).label || id) + ' ในแผนผัง</button>').join(''))
     + '<span class="lk-code">' + lkEsc(i.code) + '</span></div></article>';
 }
 
@@ -129,22 +129,22 @@ function lkPage() {
     + '@media(max-width:900px){.lk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lk-two{grid-template-columns:1fr}}'
     + '</style>';
   return css + '<div class="lk-wrap">'
-    + '<section class="lk-head"><div><h1>ใยแมงมุม · ตรวจความเชื่อมโยง</h1>'
+    + '<section class="lk-head"><div><h1>Code Dependencies · ตรวจความเชื่อมโยงของไฟล์โปรแกรม</h1>'
     + '<p>ตรวจว่า "ของที่ต้องตรงกัน ตรงกันจริงไหม" — หน้าเว็บ ↔ ไฟล์ ↔ ปุ่ม ↔ Edge Function ↔ ตาราง · ตรวจล่าสุด ' + lkEsc(new Date(g.generated_at).toLocaleString('th-TH')) + '</p>'
     + '<p>' + lkEsc(s.version_rule || '') + '</p></div>'
-    + '<div class="lk-head-act"><a class="btn primary" href="index.html?from=owner#web">ใยแมงมุมของคนและระบบ ›</a><button class="btn" data-lk-reload>อ่านผลล่าสุด</button></div></section>'
-    + '<div class="lk-note">หน้านี้คือใยของ <b>ไฟล์โปรแกรม</b> — ใช้กันไม่ให้โค้ดพังก่อนขึ้นระบบ · ถ้าต้องการดูว่า <b>พนักงาน ตำแหน่ง เมนู สาขา</b> เชื่อมกันครบหรือยัง และซ่อมให้ได้ในที่เดียว ให้กดปุ่มเขียวด้านบน (อยู่ในเว็บหลังร้าน › Menu › System › ใยแมงมุมระบบ)</div>'
+    + '<div class="lk-head-act"><a class="btn primary" href="index.html?from=owner#web">ดูการเชื่อมโยงของคนและระบบ ›</a><button class="btn" data-lk-reload>อ่านผลล่าสุด</button></div></section>'
+    + '<div class="lk-note">หน้านี้คือการเชื่อมโยงของ <b>ไฟล์โปรแกรม</b> — ใช้กันไม่ให้โค้ดพังก่อนขึ้นระบบ · ถ้าต้องการดูว่า <b>พนักงาน ตำแหน่ง เมนู สาขา</b> เชื่อมกันครบหรือยัง และซ่อมให้ได้ในที่เดียว ให้กดปุ่มเขียวด้านบน หรือไปที่แท็บ <b>People</b></div>'
     + '<section class="lk-kpis">'
     + '<div class="lk-kpi ' + (s.errors ? 'bad' : '') + '"><small>ต้องแก้ (ของใหม่)</small><strong>' + (s.errors || 0) + '</strong></div>'
     + '<div class="lk-kpi ' + (s.warns ? 'warn' : '') + '"><small>ควรดู</small><strong>' + (s.warns || 0) + '</strong></div>'
     + '<div class="lk-kpi"><small>หนี้เก่า</small><strong>' + (s.debt || 0) + '</strong></div>'
     + '<div class="lk-kpi"><small>จุดทั้งหมด</small><strong>' + (g.nodes || []).length + '</strong></div>'
     + '<div class="lk-kpi"><small>เส้นเชื่อม</small><strong>' + (g.edges || []).length + '</strong></div></section>'
-    + '<section class="lk-panel"><h2>จุดที่ยังไม่เชื่อมกัน</h2><p class="lk-sub">กดปุ่มในแต่ละใบเพื่อกระโดดไปดูจุดนั้นในใยแมงมุม หรือเปิดไฟล์ดูโค้ดได้เลย</p>'
+    + '<section class="lk-panel"><h2>จุดที่ยังไม่เชื่อมกัน</h2><p class="lk-sub">กดปุ่มในแต่ละใบเพื่อกระโดดไปดูจุดนั้นในแผนผัง หรือเปิดไฟล์ดูโค้ดได้เลย</p>'
     + (fresh.length ? fresh.map(lkIssueCard).join('') : '<div class="lk-note good">ไม่มีปัญหาใหม่ · ทุกเส้นที่ตรวจได้ตรงกันหมด</div>')
     + (old.length ? '<details class="lk-note"><summary>หนี้เก่าที่ยกยอดไว้ ' + old.length + ' รายการ (ไม่บล็อกการ merge)</summary>' + old.map(lkIssueCard).join('') + '</details>' : '')
     + '</section>'
-    + '<section class="lk-panel"><h2>ใยแมงมุมรอบจุดที่เลือก</h2><p class="lk-sub">กดกล่องข้างๆ เพื่อเดินต่อไปทีละจุด · เส้นประแดง = ปลายทางมีปัญหา</p>'
+    + '<section class="lk-panel"><h2>แผนผังรอบจุดที่เลือก</h2><p class="lk-sub">กดกล่องข้างๆ เพื่อเดินต่อไปทีละจุด · เส้นประแดง = ปลายทางมีปัญหา</p>'
     + '<div class="lk-canvas">' + (LK.sel ? lkWeb(LK.sel) : '') + '</div></section>'
     + '<div class="lk-two">'
     + '<section class="lk-panel"><h2>ทุกจุดในระบบ</h2>'
