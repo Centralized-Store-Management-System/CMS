@@ -77,7 +77,7 @@
       .t.pay td:nth-child(odd){width:34%}.t.pay td:nth-child(even){width:16%}.t.pay tbody td{height:24px}
       .net{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px;padding:12px 16px;border:1.5pt solid #1F4E3D;border-radius:6px;background:#E8F0EA}
       .net span{display:block;font-weight:700;font-size:11pt}.net small{color:#3d4a44;font-size:9pt}.net b{font-size:17pt;color:#1F4E3D;white-space:nowrap}
-      @media(max-width:640px){.info th{width:auto}.net{flex-direction:column;align-items:flex-start}}`;
+      @media(max-width:640px){.info tr{display:grid;grid-template-columns:38% 62%}.info th{width:auto}.net{flex-direction:column;align-items:flex-start}}`;
 
   function openSlips(list, title) {
     const rx = RX();
