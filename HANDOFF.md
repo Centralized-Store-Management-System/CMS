@@ -1236,4 +1236,5 @@ Owner 10 · **Pae 7 (เดิม 10)** · **Pok 1 (เดิม 10)** · Chacha
    รายได้/รายการหัก 2 ฝั่ง · เงินสุทธิเป็นตัวอักษร (`PaySlip.bahtText`) · งวดที่ยังไม่ปิดมีแถบ "ฉบับร่าง" · เลขบัญชีแสดง 4 ตัวท้าย
 3. **Statement ค่าใช้จ่าย** `modules/finance/js/fin-pages-statement.js` (ไฟล์ใหม่ · เมนู Finance › รายการธุรกรรม)
    ข้อมูลจาก action `documents` (kind=expense) ที่เซิร์ฟเวอร์กรองตามสิทธิ์อยู่แล้ว — หน้ากรองเพิ่มได้อย่างเดียว · Manager / Staff เปิดได้ (เพิ่มใน `canSeePage`)
+   ต้องเพิ่ม "statement" ทั้ง `canSeePage` (finance-embed.js) และ `rolePages` (fin-core.js) — มี 2 ที่
    PDF / Excel ผ่าน ReportExport · ไม่นับเอกสารยกเลิก/กลับรายการเป็นค่าเริ่มต้น · finance-embed `V` = 1.7.0
