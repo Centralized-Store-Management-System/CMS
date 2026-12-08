@@ -6,7 +6,9 @@ async function loadFreeze(force) {
   S.f.fzLoading = true;
   try { S.f.fz = await API.call('freezeStatus', { t: S.token }); } catch (e) { S.f.fzErr = e.message; }
   S.f.fzLoading = false;
-  if (S.route && S.route.sub === 'freeze') App.render();
+  // หน้านี้อยู่ได้ 2 ที่: เมนู Data Lock ของตัวเอง (fz · menu-arrange.js) และแท็บเดิม admin/freeze
+  // เดิมเช็คแค่แท็บเดิม พอย้ายมาเป็นเมนู fz โหลดเสร็จแล้วไม่วาดใหม่ ค้าง "กำลังตรวจสถานะ…" จนกว่าจะกดเมนูอื่น
+  if (S.route && (S.route.mod === 'fz' || S.route.sub === 'freeze')) App.render();
 }
 function pFreeze() {
   const z = S.f.fz, own = can('settings');
