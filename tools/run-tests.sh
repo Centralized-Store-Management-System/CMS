@@ -28,6 +28,7 @@ PY_TESTS=(
   tests/hr/link_perms_test.py       # Permissions & Links อ่านสิทธิ์เฉพาะคน (ตำแหน่ง / Staff Request) ถูกต้อง
   tests/hr/perm_roles_test.py       # Settings › Permissions แบบ Role: ทุกแผนก Manager + Staff · ตรวจโครงสร้าง · แก้แล้วตำแหน่งตาม
   tests/hr/org_structure_test.py    # แผนก → Role → ตำแหน่ง → พนักงาน → บัญชีผู้ใช้ ชุดเดียวกัน · บังคับแผนก + Role · กลุ่มระบบล็อกตามตำแหน่ง
+  tests/hr/it_org_test.py           # ระบบ IT › Permissions & Links: Role ในแผนก แยกจากกลุ่มระบบ · ไม่เดาจากรหัสตำแหน่ง · แอป Owner อ่านแม่แบบได้
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป

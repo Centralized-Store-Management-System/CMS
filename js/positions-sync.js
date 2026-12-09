@@ -43,6 +43,7 @@
       setPositions(p.positions);
       setDepts(Array.isArray(p.departments) ? p.departments : []);
       setSync(Array.isArray(p.sync) ? p.sync : []);
+      window.HR_POSITION_PERMS = Array.isArray(p.permissions) ? p.permissions : (window.HR_POSITION_PERMS || []);   // แม่แบบสิทธิ์ของตำแหน่ง — แอป Owner ไม่มี hr-position-perms.js จึงอ่านจากตรงนี้ (link-web.js)
       setErr('');
       doneFor = tok;
       return p.positions;

@@ -10,6 +10,16 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: ระบบ IT ทุกหน้าให้ตรงโครงสร้างองค์กร (9 ธ.ค. 2569 · Claude Opus)
+- ไล่ทุกหน้าในแอป Owner: Status · AI Analysis · Daily History · Performance · Permissions & Links (People · Code Dependencies · AI Network) · IT Control Center · Sign-in Methods · Devices
+  หน้าที่เกี่ยวกับคน/สิทธิ์ต้องแก้ 2 หน้า ที่เหลือไม่เกี่ยว (ไฟล์ / ความเร็ว / วิธีเข้าระบบ / อุปกรณ์) · ข้อตรวจ ORG_* ขึ้นใน AI Analysis / AI Network แล้ว (ผ่าน it-monitor)
+- **People** (`link-web.js` 2.5.4): เลิกเดา "กลุ่ม manager ต้องคู่ตำแหน่งรหัส MANAGER" (ผิดกับ HR Manager) → แสดง Role ในแผนก + กลุ่มระบบ (เทียบกับที่ตำแหน่งกำหนดจริง)
+  คนที่ Role ไม่ได้เปิดออเดอร์ (HR) = ไม่ได้ใช้ ไม่ใช่ปัญหา · ตำแหน่งพิเศษ · เมนู → "Role ที่เข้าได้" จากแม่แบบตำแหน่ง (เดิมจากตาราง Role เก่าที่ไม่มีผลกับคนมีตำแหน่ง) · คำว่า "ระดับ" → Role / กลุ่มระบบ
+  `positions-sync.js` 1.1.2 เก็บแม่แบบสิทธิ์ไว้ที่ `HR_POSITION_PERMS` (แอป Owner ไม่มี hr-position-perms.js)
+- **AI Network** (`it-network.js` 1.1.2 + Edge Function `it-intelligence-network`): บุคลากรเดิมดึงจาก `public.staff` ของ Line-Order (มีเฉพาะคนที่ใช้ออเดอร์) → HR หายจากผัง แผนก HR ขึ้นว่าไม่มีหัวหน้า/Owner รักษาการ ผิด
+  → ดึงพนักงาน CMS (ชีตพนักงาน + บัญชีผู้ใช้) จับคู่ตำแหน่งแบบเดียวกับ iam_propagate · หัวหน้าแผนก = Role Manager (level Management) ไม่นับ Assistant Manager · ป้าย CMS Role → กลุ่มระบบ + Role ในแผนก
+- test `it_org_test.py` (11)
+
 ## ใหม่: โครงสร้างองค์กร แผนก → Role → ตำแหน่ง → พนักงาน → บัญชีผู้ใช้ (9 ธ.ค. 2569 · Claude Opus)
 - ตรวจข้อมูลจริงแล้ว: พนักงาน 7 คน ตำแหน่ง/กลุ่มระบบ/บัญชีตรงกันทุกคน (Final Verifier ไม่มีตำแหน่งตามกติกา) · บัญชีทุกบัญชีผูกพนักงาน
 - ที่ยังขาด (ต้องให้ HR สร้างตำแหน่ง): **Finance ไม่มี Manager / Staff** (Accounting ปิดใช้งานอยู่) · **IT Advance ไม่มีตำแหน่งเลย** → ขึ้นใน IT Monitor (ORG_DEPT_INCOMPLETE)

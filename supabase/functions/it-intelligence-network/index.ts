@@ -60,11 +60,18 @@ const DOMAIN_DEFINITIONS = [
 ];
 
 const safeCount = (v: unknown) => Number(v || 0);
+/* หัวหน้าแผนก = ตำแหน่งที่ Role (ระดับในแผนก) เป็น Manager (hr_positions.level = 'Management')
+ * โครงสร้างองค์กร 9 ธ.ค. 2569: Role = Manager / Assistant Manager / Staff แยกจากชื่อตำแหน่ง
+ * เดิมเดาจากชื่อ (manager|supervisor|ผู้จัดการ …) → Assistant Manager (Supervisory) ถูกนับเป็นหัวหน้า
+ * ตำแหน่งที่ยังไม่ระบุ Role เท่านั้นที่ยังเดาจากชื่อ (ข้อมูลเก่า) */
 function isManagerPosition(position: Record<string, unknown> | null | undefined) {
   if (!position) return false;
-  const text = [position.position_code, position.name_th, position.name_en, position.level]
+  const level = String(position.level || "");
+  if (level === "Management") return true;
+  if (level === "Supervisory" || level === "Staff") return false;
+  const text = [position.position_code, position.name_th, position.name_en]
     .map(v => String(v || "")).join(" ").toLowerCase();
-  return /manager|head|director|supervisor|ผู้จัดการ|หัวหน้า|ผู้อำนวยการ|บริหาร/.test(text);
+  return /manager|head|director|ผู้จัดการ|หัวหน้า|ผู้อำนวยการ/.test(text) && !/assist|ผู้ช่วย/.test(text);
 }
 function mapDomain(domain: typeof DOMAIN_DEFINITIONS[number], departments: any[], staff: any[], applications: any[], owner: any) {
   const matchedDepartments = departments.filter(d =>
@@ -120,17 +127,30 @@ async function readSnapshot() {
       left join public.org_departments d on d.id = p.department_id
       order by d.department_code nulls last, p.position_code
     `;
+    /* บุคลากร = พนักงานใน CMS (ชีตพนักงาน) ไม่ใช่ public.staff ของ Line-Order
+     * public.staff มีเฉพาะคนที่มีสิทธิ์ระบบออเดอร์ → HR/Finance/IT ที่ไม่ใช้ออเดอร์หายจากผัง แผนกจึงขึ้น "ไม่มีหัวหน้า" ผิด
+     * ตำแหน่งจับคู่แบบเดียวกับ private.iam_propagate (positionId → positionCode → ชื่อ) · กลุ่มระบบ = คอลัมน์ role ของพนักงาน */
     const staff = await tx`
-      select s.id, s.staff_name, s.role, s.is_active, s.position_id, s.branch_id,
-             s.cms_ref, p.position_code, p.name_th as position_name_th, p.name_en as position_name_en,
+      select e.vals->>0 as id,
+             coalesce(nullif(e.vals->>7, ''), nullif(trim(coalesce(e.vals->>5, '') || ' ' || coalesce(e.vals->>6, '')), ''), e.vals->>1) as staff_name,
+             coalesce(e.vals->>2, '') as role, coalesce(e.vals->>13, '') <> 'ลาออก' as is_active,
+             p.id as position_id, case when u.vals->>0 is not null then 'u:' || (u.vals->>0) end as cms_ref,
+             p.position_code, p.name_th as position_name_th, p.name_en as position_name_en,
              p.level as position_level, p.department_id, d.department_code, d.name as department_name,
-             b.branch_code, b.branch_name
-      from public.staff s
-      left join public.hr_positions p on p.id = s.position_id
+             nullif(e.vals->>3, '') as branch_code, b.branch_name
+      from backoffice.rows e
+      left join lateral (
+        select x.* from public.hr_positions x
+        where x.id::text = e.vals->>38
+           or (coalesce(e.vals->>38, '') = '' and (x.position_code = e.vals->>39 or (coalesce(e.vals->>39, '') = '' and x.name_th = e.vals->>12)))
+        limit 1) p on true
       left join public.org_departments d on d.id = p.department_id
-      left join public.branches b on b.id = s.branch_id
-      order by s.is_active desc, s.staff_name
+      left join public.branches b on b.branch_code = e.vals->>3
+      left join lateral (select ur.vals from backoffice.rows ur where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and ur.vals->>4 = e.vals->>0 limit 1) u on true
+      where e.sheet = 'พนักงาน' and e.r > 2 and coalesce(e.vals->>0, '') <> ''
+      order by 4 desc, 2
     `;
+    const [ownerRow] = await tx`select id, staff_name, role from public.staff where cms_ref = 'owner' and is_active is true limit 1`;
     const applications = await tx`
       select a.id, a.application_key, a.display_name, a.owner_key, a.status, a.integration_version,
              a.metadata, a.created_at, a.updated_at,
@@ -152,7 +172,7 @@ async function readSnapshot() {
       from public.iam_applications a order by a.application_key
     `;
     const appAccess = await tx`
-      select distinct ip.staff_id, a.application_key, a.display_name, r.role_key, g.status, g.valid_from, g.valid_to
+      select distinct ip.staff_id, ip.cms_ref, a.application_key, a.display_name, r.role_key, g.status, g.valid_from, g.valid_to
       from public.iam_principals ip
       join public.iam_principal_role_grants g
         on g.principal_ref = ip.id::text
@@ -228,7 +248,7 @@ async function readSnapshot() {
     `;
     const [counts] = await tx`
       select
-        (select count(*)::int from public.staff where is_active is true) as active_staff,
+        (select count(*)::int from backoffice.rows where sheet = 'พนักงาน' and r > 2 and coalesce(vals->>0, '') <> '' and coalesce(vals->>13, '') <> 'ลาออก') as active_staff,
         (select count(*)::int from public.iam_applications) as registered_applications,
         (select count(*)::int from public.iam_applications where status = 'active') as active_applications,
         (select count(*)::int from public.iam_permissions) as permissions,
@@ -238,7 +258,7 @@ async function readSnapshot() {
         (select count(*)::int from public.org_organizations where status = 'active') as active_organizations,
         (select count(*)::int from public.org_departments where status = 'active') as active_departments
     `;
-    const owner = staff.find((s: any) => s.is_active && (s.role === "super_admin" || String(s.staff_name).toLowerCase() === "owner")) || null;
+    const owner = ownerRow || null;
     const safeStaff = staff.map((s: any) => ({
       id: s.id, staff_name: s.staff_name, role: s.role, is_active: s.is_active,
       position_id: s.position_id, position_code: s.position_code, position_name_th: s.position_name_th,
@@ -246,7 +266,7 @@ async function readSnapshot() {
       position: s.position_id ? { position_code: s.position_code, name_th: s.position_name_th, name_en: s.position_name_en, level: s.position_level } : null,
       department_id: s.department_id, department_code: s.department_code, department_name: s.department_name,
       branch_code: s.branch_code, branch_name: s.branch_name,
-      iam_application_access: appAccess.filter((a: any) => a.staff_id === s.id),
+      iam_application_access: appAccess.filter((a: any) => s.cms_ref && a.cms_ref === s.cms_ref),
       iam_position_access: positionAccess.filter((a: any) => a.position_id === s.position_id),
     }));
     const domainMap = DOMAIN_DEFINITIONS.map(d => mapDomain(d, departments, safeStaff, applications, owner ? { id: owner.id, staff_name: owner.staff_name, role: owner.role } : null));
@@ -255,7 +275,7 @@ async function readSnapshot() {
       generated_at: new Date().toISOString(),
       read_only: true,
       data_sources: [
-        "public.org_organizations", "public.org_departments", "public.hr_positions", "public.staff",
+        "public.org_organizations", "public.org_departments", "public.hr_positions", "backoffice.rows (พนักงาน / ผู้ใช้ระบบ)", "public.staff (Owner)",
         "public.iam_applications", "public.iam_permissions", "public.iam_roles",
         "public.iam_principals", "public.iam_principal_role_grants",
         "public.iam_position_role_bindings", "pg_constraint (foreign keys)", "public.it_monitor_runs"

@@ -1,4 +1,4 @@
-/* ใยแมงมุมคน — กดพนักงาน บัญชี ตำแหน่ง เมนู หรือสาขา
+/* Permissions & Links › People — กดพนักงาน บัญชี ตำแหน่ง เมนู หรือสาขา
  * แล้วเห็นว่า "สิ่งนี้เชื่อมกับอะไรบ้าง" และ "ตรงไหนยังไม่เชื่อม ต้องไปแก้ที่หน้าไหน"
  * อยู่ในแอป Owner › ระบบ IT (เมนู "ใยแมงมุมคน") — js/web-host-owner.js เป็นคนเตรียมข้อมูลให้
  * ต่างจาก "ใยแมงมุมโค้ด" (js/it-linkmap.js) ที่เป็นใยของไฟล์โปรแกรมสำหรับกันโค้ดพังก่อนขึ้นระบบ
@@ -41,10 +41,22 @@
   /* "ระดับนี้ควรเข้าถึงอะไรได้" = ค่าเริ่มต้นของระดับนั้นที่ฝั่งเซิร์ฟเวอร์กำหนดไว้
    * ใช้แยก "ควรใช้ได้แต่ใช้ไม่ได้ (ต้องแก้)" ออกจาก "ไม่ได้ตั้งใจให้เข้าอยู่แล้ว"
    * ถ้าไม่แยก หน้าจะเสนอให้ "ให้สิทธิ์ admin กับระดับ Staff" ซึ่งเป็นการยกระบบทั้งร้านให้บาริสต้า */
-  /* ระดับ (Role) กับ ตำแหน่ง (Position) เป็นคนละช่องกัน แต่บางระดับมีตำแหน่งคู่กันตรงๆ ในทะเบียน
-   * เช่น ระดับ manager ↔ ตำแหน่งรหัส MANAGER · ถ้าคนคนนั้นถือระดับนั้นแต่ตำแหน่งเป็นอย่างอื่น
-   * แปลว่าสองช่องไม่ตรงกัน ซึ่งเป็นเรื่องที่เจ้าของร้านควรเห็น ไม่ใช่ให้ระบบเดาแก้เอง */
-  const posForRole = role => role ? posList().find(x => x.status !== 'inactive' && String(x.position_code || '').toUpperCase() === String(role).toUpperCase()) : null;
+  /* โครงสร้างองค์กร (เจ้าของร้านกำหนด 9 ธ.ค. 2569 · js/org-structure.js):
+   *   Role        = ระดับในแผนก Manager / Assistant Manager / Staff (hr_positions.level = Management / Supervisory / Staff)
+   *   ชื่อตำแหน่ง = งานที่ทำ (บาริสต้า, Accounting …) · กลุ่มระบบ = รหัส staff/manager/hr/verifier (u.role / e.role) ตั้งตามตำแหน่ง
+   * เดิมหน้านี้เดาว่า "ระดับ manager ต้องคู่กับตำแหน่งรหัส MANAGER" — ใช้ไม่ได้แล้ว (HR Manager มีกลุ่มระบบ hr)
+   * ตอนนี้เทียบกลุ่มระบบของคนกับที่ตำแหน่งกำหนดจริง (แม่แบบสิทธิ์ของตำแหน่ง) */
+  const LV_TH = { Management: 'Manager', Supervisory: 'Assistant Manager', Staff: 'Staff' };
+  const depName = p => { const d = p && (typeof HR_DEPARTMENTS !== 'undefined' ? HR_DEPARTMENTS : []).find(x => x.id === p.department_id); return d ? d.name : (p && p.department) || ''; };
+  function tmplOf(p) {
+    if (!p) return null;
+    if (window.PosPerms && typeof window.PosPerms.tmpl === 'function' && window.PosPerms.ready && window.PosPerms.ready()) return window.PosPerms.tmpl(p.id);
+    const rows = (window.HR_POSITION_PERMS || []).filter(r => r.position_id === p.id && r.status === 'active' && r.application_key === 'cms');
+    if (!rows.length) return null;
+    const c = rows[0].permission_codes || [], role = (c.find(x => String(x).startsWith('role:')) || '').slice(5), perms = c.filter(x => !String(x).startsWith('role:'));
+    return { set: !!(role || perms.length), role, perms };
+  }
+  const roleLine = p => { const t = tmplOf(p); if (t && t.role === 'verifier') return 'ตำแหน่งพิเศษ'; return (depName(p) || 'ไม่ระบุแผนก') + ' · ' + (LV_TH[p.level] || 'ไม่ระบุ Role'); };
   const meantFor = role => role === 'owner' ? (S.permList || []).map(x => x[0])
     : ((typeof DEFAULT_PERMS === 'object' && DEFAULT_PERMS && DEFAULT_PERMS[role]) || []);
   const title = (kind, id) => {
@@ -95,17 +107,18 @@
       else if (p) add({ status: 'warn', label: 'ตำแหน่ง', note: p.name_th + ' · ผูกด้วยชื่อเท่านั้น ยังไม่มีรหัสตำแหน่ง', fix: 'ระบบออเดอร์และสิทธิ์ตามตำแหน่งจะยังไม่เห็นตำแหน่งนี้', href: go('#hr'), to: { kind: 'pos', id: p.id }, do: 'posid', doLabel: 'เติมรหัสตำแหน่งให้', doNote: 'บันทึก positionId และ positionCode ของ "' + p.name_th + '" ลงในประวัติพนักงาน' });
       else if (e.position) add({ status: 'warn', label: 'ตำแหน่ง', note: '"' + e.position + '" ไม่มีในทะเบียนตำแหน่ง', fix: 'เปิด HR › พนักงาน แล้วเลือกตำแหน่งจากรายการ หรือเพิ่มตำแหน่งนี้ที่ HR › Positions', href: go('#hr') });
       else if (typeof needsPosition === 'function' && !needsPosition(e.role || (u && u.role)))
-        add({ label: 'ตำแหน่ง', note: 'ไม่มีตำแหน่ง — ระดับ ' + roleName(e.role || (u && u.role)) + ' เป็นสิทธิ์อนุมัติ ไม่ใช่ตำแหน่งงานในร้าน' });
+        add({ label: 'ตำแหน่ง', note: 'ไม่มีตำแหน่ง — กลุ่มระบบ ' + roleName(e.role || (u && u.role)) + ' เป็นสิทธิ์อนุมัติ ไม่ใช่ตำแหน่งงานในร้าน' });
       else add({ status: 'miss', label: 'ตำแหน่ง', note: 'ยังไม่กำหนดตำแหน่ง', fix: 'เปิด HR › พนักงาน แล้วเลือกตำแหน่ง', href: go('#hr') });
       /* ระดับกับตำแหน่งไม่ตรงกัน — เคยทำให้ตำแหน่งที่ถูกต้องถูกเขียนทับมาแล้ว (ดู HANDOFF)
        * ไม่มีปุ่มซ่อมโดยตั้งใจ: การเปลี่ยนตำแหน่งงานของคนเป็นเรื่องที่เจ้าของร้านต้องตัดสินใจเอง */
-      const rolePos = posForRole(e.role || (u && u.role));
-      if (rolePos && p && rolePos.id !== p.id) add({
-        status: 'warn', label: 'ระดับกับตำแหน่ง',
-        note: 'ระดับ ' + roleName(e.role || (u && u.role)) + ' แต่ตำแหน่งเป็น "' + (p.name_th || '') + '"',
-        fix: 'ถ้าควรเป็น "' + rolePos.name_th + '" ให้แก้ที่ HR › พนักงาน · ถ้าตั้งใจให้ต่างกันก็ปล่อยไว้ได้',
-        href: go('#hr'), to: { kind: 'pos', id: p.id }
-      });
+      const pt = tmplOf(p);
+      if (p) add(pt && pt.role === 'verifier' ? { label: 'Role ในแผนก', note: 'ตำแหน่งพิเศษ (ไม่อยู่ใน Role ของแผนก)' }
+        : depName(p) && LV_TH[p.level] ? { label: 'Role ในแผนก', note: roleLine(p) }
+          : { status: 'warn', label: 'Role ในแผนก', note: 'ตำแหน่ง "' + p.name_th + '" ยังไม่ระบุ' + (depName(p) ? '' : 'แผนก') + (depName(p) || LV_TH[p.level] ? '' : ' และ ') + (LV_TH[p.level] ? '' : 'Role (Manager / Assistant Manager / Staff)'), fix: 'แก้ที่ HR › Positions — สิทธิ์ตาม Role ของแผนกจะยังไม่ถูกใช้กับตำแหน่งนี้', href: go('#hr/positions'), to: { kind: 'pos', id: p.id } });
+      /* กลุ่มระบบของคนต้องตรงกับที่ตำแหน่งกำหนด — ไม่ตรง = ซิงก์ยังไม่ทำ (ปกติแก้เองภายใน 1 นาที) */
+      const er = e.role || (u && u.role);
+      if (pt && pt.role && er && er !== pt.role && er !== 'owner') add({ status: 'warn', label: 'กลุ่มระบบ', note: 'ตอนนี้ ' + roleName(er) + ' แต่ตำแหน่งกำหนด ' + roleName(pt.role), fix: 'ระบบซิงก์จะแก้ให้เองภายใน 1 นาที — ถ้ายังไม่หาย ตรวจที่ IT Monitor' });
+      else if (er) add({ label: 'กลุ่มระบบ', note: roleName(er) + (pt && pt.role ? ' (ตามตำแหน่ง)' : '') });
       if (u) add({ label: 'บัญชีเข้าใช้งาน', note: u.username + ' · ' + (u.status === 'active' ? 'เปิดใช้งาน' : 'ปิดอยู่'), status: u.status === 'active' ? 'ok' : 'warn', to: { kind: 'user', id: u.id }, fix: u.status === 'active' ? '' : 'เปิดใช้งานบัญชีคืนเพื่อให้เข้าระบบได้', href: go('#users'), ...(u.status === 'active' ? {} : { do: 'enable', doLabel: 'เปิดใช้งานบัญชี' }) });
       else add({ status: 'miss', label: 'บัญชีเข้าใช้งาน', note: 'ยังไม่มีบัญชี — เข้าเว็บหลังร้านและแอปไม่ได้', fix: 'สร้างบัญชีแล้วผูกกับพนักงานคนนี้', href: go('#users'), do: 'mkuser', doLabel: 'สร้างบัญชีให้เลย' });
       /* ของที่ต่อจากบัญชี: ถ้ายังไม่มีบัญชี ก็ยังแสดงไว้ให้เห็นว่าติดเป็นลูกโซ่ ไม่ใช่ซ่อนหายไป */
@@ -122,9 +135,12 @@
       add(!u ? { status: 'warn', label: 'ระบบออเดอร์', note: 'ยังไม่มีบัญชี จึงเข้าระบบออเดอร์ไม่ได้', fix: 'สร้างบัญชีก่อนที่เมนู Users', href: go('#users') }
         : ord && u.status === 'active' && hasPin(u)
           ? { label: 'ระบบออเดอร์', note: 'ใช้งานได้ · ' + [perms.includes('orders') ? 'Live Orders' : '', perms.includes('catalog') ? 'Web Admin Portal' : ''].filter(Boolean).join(' · ') }
-          : { status: 'warn', label: 'ระบบออเดอร์', note: !ord ? 'ระดับ ' + roleName(u.role) + ' ยังไม่มีสิทธิ์ orders' : 'ต้องเปิดใช้งานบัญชีและตั้ง PIN ก่อน', fix: 'ตั้งสิทธิ์ที่ Settings › Permissions', href: go('#set/perms'), ...(ord ? {} : { do: 'perm:orders:' + u.role, doLabel: 'ให้สิทธิ์ orders กับระดับนี้', doNote: 'ติ๊กสิทธิ์ orders ให้ทุกบัญชีระดับ ' + roleName(u.role) + ' (มีผลตอนเข้าสู่ระบบครั้งถัดไป)' }) });
+          : !ord && pt && pt.set
+            /* Role ของแผนกไม่ได้เปิดหมวดออเดอร์ = ตั้งใจ (เช่น HR) ไม่ใช่ข้อบกพร่อง · เปิดเมื่อจำเป็นที่ Role ของแผนก */
+            ? { label: 'ระบบออเดอร์', note: 'ไม่ได้ใช้ — Role ' + roleLine(p) + ' ไม่ได้เปิดหมวดออเดอร์ LINE', href: go('#set/perms') }
+            : { status: 'warn', label: 'ระบบออเดอร์', note: !ord ? 'กลุ่มระบบ ' + roleName(u.role) + ' ยังไม่มีสิทธิ์ orders' : 'ต้องเปิดใช้งานบัญชีและตั้ง PIN ก่อน', fix: ord ? 'เปิดใช้งานบัญชีและให้เจ้าตัวตั้ง PIN' : 'ถ้าต้องใช้: เปิดหมวดออเดอร์ที่ Settings › Permissions › Role', href: go('#set/perms') });
       add(!u ? { status: 'miss', label: 'เมนูที่เข้าได้', note: 'ยังไม่มีบัญชี จึงเข้าเมนูใดไม่ได้เลย', fix: 'สร้างบัญชีที่เมนู Users', href: go('#users') }
-        : { label: 'เมนูที่เข้าได้', note: seen.length + ' เมนู · ' + seen.slice(0, 4).map(m => m.label).join(', ') + (seen.length > 4 ? ' …' : ''), status: seen.length ? 'ok' : 'miss', fix: seen.length ? '' : 'ระดับนี้ยังไม่ได้รับสิทธิ์เมนูใดเลย', href: go('#set/perms') });
+        : { label: 'เมนูที่เข้าได้', note: seen.length + ' เมนู · ' + seen.slice(0, 4).map(m => m.label).join(', ') + (seen.length > 4 ? ' …' : ''), status: seen.length ? 'ok' : 'miss', fix: seen.length ? '' : 'Role นี้ยังไม่ได้รับสิทธิ์เมนูใดเลย — ตั้งที่ Settings › Permissions › Role', href: go('#set/perms') });
       if (e.status === 'ลาออก' && u && u.status === 'active') add({ status: 'miss', label: 'สถานะ', note: 'ลาออกแล้วแต่บัญชียังเปิดอยู่ — ยังเข้าระบบได้', fix: 'ปิดบัญชีเพื่อตัดการเข้าถึง แล้วไปยกเลิกเครื่องที่ผูกไว้ในแอป Owner', href: go('#users'), do: 'disable', doLabel: 'ปิดบัญชีให้' });
       else if (e.status === 'ลาออก') add({ status: 'warn', label: 'สถานะ', note: 'ลาออกแล้ว · บัญชีปิดแล้ว — เหลือยกเลิกเครื่องที่ผูกไว้ในแอป Owner' });
       return out;
@@ -135,7 +151,9 @@
       const d = devs().filter(x => x.uid === u.id && x.status === 'active');
       add(e ? { label: 'พนักงาน', note: shortName(e) + ' · ' + (e.code || ''), to: { kind: 'emp', id: e.id } }
         : { status: u.role === 'owner' ? 'ok' : 'miss', label: 'พนักงาน', note: u.role === 'owner' ? 'บัญชีเจ้าของร้าน ไม่ต้องผูกพนักงาน' : 'ยังไม่ผูกกับพนักงานคนไหน — ตารางงาน เวลาทำงาน และ LINE จะไม่รู้ว่าเป็นใคร', fix: 'แก้บัญชีที่ Users แล้วเลือกพนักงาน', href: go('#users') });
-      add({ label: 'ระดับสิทธิ์', note: (typeof ROLE_NAME === 'object' && ROLE_NAME[u.role]) || u.role });
+      const up = e ? posOf(e) : null;
+      if (up) add({ label: 'Role ในแผนก', note: up.name_th + ' · ' + roleLine(up), to: { kind: 'pos', id: up.id } });
+      add({ label: 'กลุ่มระบบ', note: roleName(u.role) + (up && tmplOf(up) && tmplOf(up).role ? ' (ตามตำแหน่ง)' : e ? '' : ' (บัญชีระบบ ไม่ผูกพนักงาน)') });
       add({ label: 'สิทธิ์ที่ได้', note: perms.length + ' สิทธิ์' + (perms.length ? ' · ' + perms.slice(0, 5).join(', ') : ''), status: perms.length ? 'ok' : 'miss', fix: perms.length ? '' : 'ตั้งสิทธิ์ที่ Settings › Permissions', href: go('#set/perms') });
       add({ label: 'เมนูที่เข้าได้', note: seen.length + ' เมนู', status: seen.length ? 'ok' : 'miss', href: go('#set/perms') });
       add(hasPin(u) ? { label: 'รหัส PIN', note: 'ตั้งแล้ว' + (u.pinSetAt ? ' · ' + String(u.pinSetAt).slice(0, 10) : '') } : { status: 'miss', label: 'รหัส PIN', note: 'ยังไม่ได้ตั้ง', fix: 'ออกรหัสเปิดใช้งานให้เจ้าตัวไปตั้งเอง', href: go('#users'), do: 'pin', doLabel: 'ออกรหัสเปิดใช้งาน' });
@@ -146,22 +164,30 @@
     if (kind === 'pos') {
       const p = posList().find(x => x.id === id); if (!p) return out;
       const hold = (S.t.employees || []).filter(e => posOf(e) && posOf(e).id === p.id);
-      add(p.department ? { label: 'แผนก', note: p.department } : { status: 'warn', label: 'แผนก', note: 'ยังไม่ผูกแผนก', fix: 'กำหนดแผนกที่ HR › Positions', href: go('#hr') });
-      add(p.level ? { label: 'ระดับ', note: p.level } : { status: 'warn', label: 'ระดับ', note: 'ยังไม่ระบุ', fix: 'เลือกระดับ (Staff / Supervisory / Management) ที่ HR › Positions — ระบบติ๊กสิทธิ์เมนูตามระดับให้', href: go('#hr') });
+      const ptp = tmplOf(p), sp = !!(ptp && ptp.role === 'verifier');
+      add(depName(p) ? { label: 'แผนก', note: depName(p) } : { status: sp ? 'ok' : 'warn', label: 'แผนก', note: 'ยังไม่ผูกแผนก', fix: sp ? '' : 'กำหนดแผนกที่ HR › Positions', href: go('#hr/positions') });
+      add(sp ? { label: 'Role ในแผนก', note: 'ตำแหน่งพิเศษ (กลุ่มระบบ Final Verifier) — ไม่อยู่ใน Role ของแผนก' }
+        : LV_TH[p.level] ? { label: 'Role ในแผนก', note: LV_TH[p.level] }
+          : { status: 'warn', label: 'Role ในแผนก', note: p.level ? '"' + p.level + '" ไม่ใช่ Role ที่ใช้ได้' : 'ยังไม่ระบุ', fix: 'เลือก Role (Manager / Assistant Manager / Staff) ที่ HR › Positions — สิทธิ์ตั้งตาม Role ของแผนก', href: go('#hr/positions') });
+      if (ptp && ptp.role) add({ label: 'กลุ่มระบบ', note: roleName(ptp.role) });
       add({ label: 'สถานะ', note: p.status === 'active' ? 'เปิดใช้งาน' : 'ปิดอยู่', status: p.status === 'active' ? 'ok' : 'warn' });
       add(hold.length ? { label: 'พนักงานที่ถือตำแหน่งนี้', note: hold.length + ' คน · ' + hold.slice(0, 4).map(shortName).join(', '), to: hold.length === 1 ? { kind: 'emp', id: hold[0].id } : null }
         : { status: 'warn', label: 'พนักงานที่ถือตำแหน่งนี้', note: 'ยังไม่มีใครถือตำแหน่งนี้', fix: 'กำหนดตำแหน่งให้พนักงานที่ HR › พนักงาน', href: go('#hr') });
-      add({ label: 'สิทธิ์ตามตำแหน่ง', note: 'ตั้งได้ที่ Settings › Permissions (ตารางที่สอง)', href: go('#set/perms') });
+      add(ptp && ptp.set ? { label: 'สิทธิ์ตาม Role', note: ptp.perms.length + ' สิทธิ์ · ตั้งที่ Settings › Permissions › Role', href: go('#set/perms') }
+        : { status: 'warn', label: 'สิทธิ์ตาม Role', note: 'ตำแหน่งนี้ยังไม่มีแม่แบบสิทธิ์', fix: 'ตั้ง Role ของแผนกที่ Settings › Permissions › Role แล้วบันทึก', href: go('#set/perms') });
       return out;
     }
     if (kind === 'menu') {
       const m = menus().find(x => x.key === id); if (!m) return out;
-      const need = m.perm || [], byRole = typeof currentPerms === 'function' ? currentPerms() : {};
-      const roles = Object.keys(byRole).filter(r => !need.length || need.some(k => (byRole[r] || []).includes(k)));
+      const need = m.perm || [];
+      /* Role ที่เข้าได้ = แผนก · Role ของตำแหน่งที่แม่แบบสิทธิ์มีสิทธิ์นี้ (ที่ใช้จริง) · ไม่มีตำแหน่งตั้งเลย → ค่าเริ่มต้นตามกลุ่มระบบเดิม */
+      const posRoles = [...new Set(posList().filter(p => p.status !== 'inactive').filter(p => { const t = tmplOf(p); return t && t.set && (!need.length || need.some(k => t.perms.includes(k))); }).map(roleLine))];
+      const byRole = typeof currentPerms === 'function' ? currentPerms() : {};
+      const roles = posRoles.length || posList().some(p => tmplOf(p)) ? posRoles : Object.keys(byRole).filter(r => !need.length || need.some(k => (byRole[r] || []).includes(k))).map(r => (typeof ROLE_NAME === 'object' && ROLE_NAME[r]) || r);
       const who = users().filter(u => canSee(m, permsOfUser(u), u.role));
       add({ label: 'สิทธิ์ที่ต้องมี', note: need.length ? need.join(' หรือ ') : 'ทุกคนเข้าได้' });
-      add(roles.length || !need.length ? { label: 'ระดับที่เข้าได้', note: (roles.map(r => (typeof ROLE_NAME === 'object' && ROLE_NAME[r]) || r).join(', ')) || 'ทุกระดับ' }
-        : { status: 'miss', label: 'ระดับที่เข้าได้', note: 'ยังไม่มีระดับไหนได้สิทธิ์นี้เลย — เมนูนี้ไม่มีใครเห็นนอกจากเจ้าของร้าน', fix: 'ติ๊กสิทธิ์ให้ระดับที่ต้องใช้ที่ Settings › Permissions', href: go('#set/perms') });
+      add(!need.length ? { label: 'Role ที่เข้าได้', note: 'ทุกคน' } : roles.length ? { label: 'Role ที่เข้าได้', note: roles.join(', ') }
+        : { status: 'miss', label: 'Role ที่เข้าได้', note: 'ยังไม่มี Role ไหนได้สิทธิ์นี้เลย — เมนูนี้ไม่มีใครเห็นนอกจากเจ้าของร้าน', fix: 'เปิดหมวดที่ต้องใช้ใน Role ของแผนก (Settings › Permissions › Role)', href: go('#set/perms') });
       add(who.length ? { label: 'ผู้ใช้ที่เข้าได้จริง', note: who.length + ' บัญชี · ' + who.slice(0, 4).map(u => u.name || u.username).join(', '), to: who.length === 1 ? { kind: 'user', id: who[0].id } : null }
         : { status: 'miss', label: 'ผู้ใช้ที่เข้าได้จริง', note: 'ไม่มีบัญชีไหนเข้าเมนูนี้ได้', fix: 'ตรวจสิทธิ์ที่ Settings › Permissions', href: go('#set/perms') });
       if (m.subs && m.subs.length) add({ label: 'หน้าย่อย', note: m.subs.length + ' หน้า · ' + m.subs.map(s => s.label).slice(0, 4).join(', ') });
@@ -224,7 +250,7 @@
       if (!out[role].includes(key)) out[role].push(key);
       S.settings.perms = JSON.stringify(out);
       await busy(b, () => DB.saveSettings(), 'กำลังบันทึกสิทธิ์…');
-      toast('ให้สิทธิ์ ' + key + ' กับระดับ ' + roleName(role) + ' แล้ว · มีผลตอนเข้าสู่ระบบครั้งถัดไป');
+      toast('ให้สิทธิ์ ' + key + ' กับกลุ่มระบบ ' + roleName(role) + ' แล้ว · มีผลตอนเข้าสู่ระบบครั้งถัดไป');
     }
   };
   async function runFix(code, btn) {
@@ -283,24 +309,27 @@
     add(ready, 'เข้าเว็บหลังร้าน / แอปพนักงาน', b.why, b.fix);
     add(ready, 'ลงเวลาเข้า–ออกด้วย PIN', b.why, b.fix);
     if (e) add(!!e.lineUserId, 'ลงเวลา · ขอลา · ดูกะ ผ่าน LINE', 'ยังไม่ผูก LINE — ต้องให้เจ้าตัวขอรหัสผูกเอง');
-    const want = meantFor(role);
-    /* ของที่ระดับนี้ไม่ได้ตั้งใจให้เข้าอยู่แล้ว ไม่ใช่ "ปัญหา" และต้องไม่มีปุ่มกดให้สิทธิ์ */
-    const byDesign = name => out.push({ ok: false, design: true, name, why: 'ปิดไว้ตามระดับ ' + roleName(role) });
+    /* "ตั้งใจให้เข้าอะไร" = Role ของแผนกตามตำแหน่ง (แม่แบบสิทธิ์) · ไม่มีตำแหน่ง/แม่แบบ → ค่าเริ่มต้นของกลุ่มระบบเดิม */
+    const ep = e ? posOf(e) : null, et = tmplOf(ep), byPos = !!(et && et.set);
+    const want = byPos ? et.perms : meantFor(role);
+    const why0 = byPos ? 'ปิดไว้ตาม Role ' + roleLine(ep) : 'ปิดไว้ตามกลุ่มระบบ ' + roleName(role);
+    /* ของที่ Role นี้ไม่ได้ตั้งใจให้เข้าอยู่แล้ว ไม่ใช่ "ปัญหา" และต้องไม่มีปุ่มกดให้สิทธิ์ */
+    const byDesign = name => out.push({ ok: false, design: true, name, why: why0 });
     const ord = perms.includes('orders') || perms.includes('catalog');
     const ordMeant = want.includes('orders') || want.includes('catalog');
     if (ready && ord) add(true, 'ระบบออเดอร์ (Live Orders / Catalog)');
     else if (role && !ordMeant) byDesign('ระบบออเดอร์ (Live Orders / Catalog)');
-    else add(false, 'ระบบออเดอร์ (Live Orders / Catalog)', !ready ? b.why : 'ระดับ ' + roleName(role) + ' ยังไม่มีสิทธิ์ orders',
-      !ready ? b.fix : { do: 'perm:orders:' + role, doLabel: 'ให้สิทธิ์ orders กับระดับ ' + roleName(role), doNote: 'ทุกบัญชีระดับ ' + roleName(role) + ' จะเข้าระบบออเดอร์ได้' });
+    else add(false, 'ระบบออเดอร์ (Live Orders / Catalog)', !ready ? b.why : 'กลุ่มระบบ ' + roleName(role) + ' ยังไม่มีสิทธิ์ orders',
+      !ready ? b.fix : { do: 'perm:orders:' + role, doLabel: 'ให้สิทธิ์ orders กับกลุ่มระบบ ' + roleName(role), doNote: 'ทุกบัญชีกลุ่มระบบ ' + roleName(role) + ' ที่ไม่มีตำแหน่ง จะเข้าระบบออเดอร์ได้' });
     menus().forEach(m => {
       const need = (m.perm || []).filter(k => k !== '*');
       if (live && canSee(m, perms, role)) { add(true, m.label); return; }
-      if (role && !canSee(m, want, role)) { byDesign(m.label); return; }           // ไม่เคยตั้งใจให้ระดับนี้เข้า
+      if (role && !canSee(m, want, role)) { byDesign(m.label); return; }           // Role นี้ไม่ได้ตั้งใจให้เข้า
       // บัญชีที่มีสิทธิ์เฉพาะคน (ตามตำแหน่ง / อนุมัติจาก Staff Request) = ตั้งใจกำหนดรายคน → ไม่ใช่ "ระดับตั้งค่าผิด" และไม่เสนอปุ่มแก้ทั้งระดับ
-      if (live && u && String(u.perms || '').trim() && role !== 'owner') { out.push({ ok: false, design: true, name: m.label, why: 'ไม่อยู่ในสิทธิ์เฉพาะคนของบัญชีนี้ (ตามตำแหน่ง / Staff Request) — เพิ่มที่ HR › Positions หรือยื่น Access Request' }); return; }
-      add(false, m.label, !u || !live ? b.why : 'ระดับ ' + roleName(role) + ' ควรมีสิทธิ์ ' + need.join(' / ') + ' แต่ถูกตั้งค่าไว้ว่าไม่มี',
+      if (live && u && String(u.perms || '').trim() && role !== 'owner') { out.push({ ok: false, design: true, name: m.label, why: 'ไม่อยู่ในสิทธิ์ของบัญชีนี้ (Role ของแผนก / Staff Request) — เพิ่มที่ Settings › Permissions › Role หรือยื่น Access Request' }); return; }
+      add(false, m.label, !u || !live ? b.why : 'กลุ่มระบบ ' + roleName(role) + ' ควรมีสิทธิ์ ' + need.join(' / ') + ' แต่ถูกตั้งค่าไว้ว่าไม่มี',
         !u || !live ? b.fix : (need.length && role && role !== 'owner'
-          ? { do: 'perm:' + need[0] + ':' + role, doLabel: 'คืนสิทธิ์ ' + need[0] + ' ให้ระดับ ' + roleName(role), doNote: 'ทุกบัญชีระดับ ' + roleName(role) + ' จะเห็นเมนู ' + m.label + ' (มีผลตอนเข้าสู่ระบบครั้งถัดไป) · เป็นค่าที่ฝั่งเซิร์ฟเวอร์ตั้งไว้ให้ระดับนี้อยู่แล้ว' } : null));
+          ? { do: 'perm:' + need[0] + ':' + role, doLabel: 'คืนสิทธิ์ ' + need[0] + ' ให้กลุ่มระบบ ' + roleName(role), doNote: 'ทุกบัญชีกลุ่มระบบ ' + roleName(role) + ' ที่ไม่มีตำแหน่ง จะเห็นเมนู ' + m.label + ' (มีผลตอนเข้าสู่ระบบครั้งถัดไป)' } : null));
     });
     return out;
   }
@@ -340,14 +369,14 @@
     const noF = F.filter(x => !x.ok && !x.design), dsF = F.filter(x => x.design);
     return '<div class="wb-head"><h3>' + esc2(name) + '</h3>'
       + (person ? '<p>ใช้งานได้ <b class="g">' + okF.length + '</b> อย่าง · ยังใช้ไม่ได้ <b class="r">' + noF.length + '</b> อย่าง'
-        + (dsF.length ? ' · ปิดไว้ตามระดับอีก ' + dsF.length : '') + '</p>'
+        + (dsF.length ? ' · ปิดไว้ตาม Role อีก ' + dsF.length : '') + '</p>'
         : '<p>เชื่อมครบ <b class="g">' + (sp.length - bad.length) + '</b> · ยังไม่เชื่อม <b class="r">' + bad.length + '</b></p>') + '</div>'
       + (person ? '<h4 class="wb-h4">ตอนนี้ใช้งานได้</h4>'
         + (okF.length ? '<div class="wb-chips">' + okF.map(x => '<span class="wb-chip">' + esc2(x.name) + '</span>').join('') + '</div>' : '<div class="note">ยังใช้อะไรไม่ได้เลย</div>')
         + '<h4 class="wb-h4">ยังใช้ไม่ได้ · แก้ที่ต้นเหตุ</h4>'
-        + (noF.length ? groupByCause(noF) : '<div class="note" style="background:#e8f7ef;color:#17673f">ใช้ได้ครบทุกอย่างที่ระดับนี้ควรใช้ได้</div>')
-        + (dsF.length ? '<details class="wb-more"><summary>ปิดไว้ตามระดับ ' + dsF.length + ' อย่าง (ไม่ใช่ปัญหา)</summary>'
-          + '<p class="note" style="margin-top:8px">ระดับนี้ไม่ได้ตั้งใจให้เข้าถึงตั้งแต่แรก ถ้าจะเปิดจริงต้องไปตั้งที่ <a href="' + go('#set/perms') + '">Settings › Permissions</a> เอง หน้านี้ไม่ยกสิทธิ์ให้โดยกดปุ่มเดียว</p>'
+        + (noF.length ? groupByCause(noF) : '<div class="note" style="background:#e8f7ef;color:#17673f">ใช้ได้ครบทุกอย่างที่ Role นี้ควรใช้ได้</div>')
+        + (dsF.length ? '<details class="wb-more"><summary>ปิดไว้ตาม Role ' + dsF.length + ' อย่าง (ไม่ใช่ปัญหา)</summary>'
+          + '<p class="note" style="margin-top:8px">Role นี้ไม่ได้ตั้งใจให้เข้าถึงตั้งแต่แรก ถ้าจะเปิดจริงต้องไปตั้งที่ <a href="' + go('#set/perms') + '">Settings › Permissions › Role</a> เอง หน้านี้ไม่ยกสิทธิ์ให้โดยกดปุ่มเดียว</p>'
           + '<div class="wb-chips off">' + dsF.map(x => '<span class="wb-chip">' + esc2(x.name) + '</span>').join('') + '</div></details>' : '')
         : '<h4 class="wb-h4">เชื่อมอยู่กับ</h4>'
         + (sp.length - bad.length ? '<div class="wb-chips">' + sp.filter(x => x.status === 'ok').map(x => '<span class="wb-chip">' + esc2(x.label) + ': ' + esc2(x.note) + '</span>').join('') + '</div>' : '<div class="note">ยังไม่เชื่อมกับอะไรเลย</div>')

@@ -118,28 +118,31 @@ function itnGraph(data) {
   return '<svg class="itn-svg" style="width:'+W+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="PJD WIN system topology">'+edges.join('')+nodes.join('')+'</svg>';
 }
 
+const ITN_LV={Management:'Manager',Supervisory:'Assistant Manager',Staff:'Staff'};   // Role ในแผนก (js/org-structure.js)
 function itnDomainDetails(d) {
   const active=(d.members||[]).filter(s=>s.is_active);
-  const people=active.map(s=>'<button class="itn-person" data-itn-person="'+itnEsc(s.id)+'"><b>'+itnEsc(s.staff_name)+'</b><small>'+itnEsc(s.position_name_th||'ยังไม่กำหนดตำแหน่ง')+' · CMS Role: '+itnEsc(s.role)+'</small></button>').join('');
+  const people=active.map(s=>'<button class="itn-person" data-itn-person="'+itnEsc(s.id)+'"><b>'+itnEsc(s.staff_name)+'</b><small>'+itnEsc(s.position_name_th||'ยังไม่กำหนดตำแหน่ง')+(ITN_LV[s.position_level]?' · '+ITN_LV[s.position_level]:'')+' · กลุ่มระบบ: '+itnEsc(s.role)+'</small></button>').join('');
   const positions=(ITN.data.positions||[]).filter(p=>(d.department_records||[]).some(dep=>dep.id===p.department_id));
-  const heads=positions.filter(p=>/manager|head|director|supervisor|ผู้จัดการ|หัวหน้า|บริหาร/i.test([p.position_code,p.name_th,p.name_en,p.level].join(' ')));
+  /* หัวหน้าแผนก = ตำแหน่ง Role Manager (level Management) — ชุดเดียวกับ isManagerPosition ใน Edge Function · ยังไม่ระบุ Role ค่อยเดาจากชื่อ */
+  const heads=positions.filter(p=>p.status!=='inactive'&&(p.level==='Management'||(!['Supervisory','Staff'].includes(p.level)&&/manager|head|director|ผู้จัดการ|หัวหน้า/i.test([p.position_code,p.name_th,p.name_en].join(' '))&&!/assist|ผู้ช่วย/i.test([p.position_code,p.name_th,p.name_en].join(' ')))));
   return '<div class="itn-kicker">ORGANIZATION / ACTING</div><h2>'+itnEsc(d.label)+' · '+itnEsc(d.labelTh)+'</h2>'+
     '<div class="itn-mini-grid"><div><small>HR Department Records</small><b>'+d.department_record_count+'</b></div><div><small>Active Staff</small><b>'+active.length+'</b></div><div><small>Formal Managers</small><b>'+(d.formal_managers||[]).length+'</b></div></div>'+
     (d.acting_owner?'<div class="itn-acting"><b>ACTING · OWNER</b><strong>'+itnEsc(d.acting_owner.name)+'</strong><small>รักษาการชั่วคราวตามเงื่อนไขข้อมูลจริง · ไม่ได้เปลี่ยนตำแหน่งหรือสิทธิ์ใน HR</small></div>':'<div class="itn-note good">ผู้ดำรงตำแหน่งหัวหน้าพบใน HR แล้ว</div>')+
     ((d.department_records||[]).map(dep=>'<div class="itn-detail-row"><b>'+itnEsc(dep.name)+'</b><span>'+itnEsc(dep.code)+' · '+itnEsc(dep.status)+'</span></div>').join('')||'<div class="itn-note warn">ยังไม่มี Department Record ใน public.org_departments · แสดงเป็น Functional Domain ตามโครงสร้างที่ Owner กำหนด</div>')+
     (heads.map(p=>'<div class="itn-detail-row"><b>'+itnEsc(p.name_th||p.name_en)+'</b><span>'+itnEsc(p.status)+' · '+((d.formal_managers||[]).some(s=>s.position_id===p.id)?'มีผู้ดำรงตำแหน่ง':'ยังไม่มีผู้ดำรงตำแหน่ง')+'</span></div>').join('')||'')+
-    (d.role_managers_without_formal_position||[]).map(p=>'<div class="itn-note warn">พบ CMS role=manager ของ '+itnEsc(p.staff_name)+' แต่ HR Position คือ '+itnEsc(p.position_name_th||'ไม่ระบุ')+' จึงยังไม่ถือว่าเป็นการแต่งตั้ง Head อย่างเป็นทางการ</div>').join('')+
+    (d.role_managers_without_formal_position||[]).map(p=>'<div class="itn-note warn">พบกลุ่มระบบ manager ของ '+itnEsc(p.staff_name)+' แต่ HR Position คือ '+itnEsc(p.position_name_th||'ไม่ระบุ')+' จึงยังไม่ถือว่าเป็นการแต่งตั้ง Head อย่างเป็นทางการ</div>').join('')+
     '<h3>พนักงานที่ผูกกับหน่วยงาน</h3>'+(people||'<div class="itn-note">ยังไม่มีพนักงานที่ผูกกับ Department Record นี้</div>');
 }
 function itnPersonDetails(s) {
   const apps=[...(s.iam_application_access||[]),...(s.iam_position_access||[])];
   return '<div class="itn-kicker">EMPLOYEE / ACCESS TRACE</div><h2>'+itnEsc(s.staff_name)+'</h2>'+
-    '<div class="itn-mini-grid"><div><small>CMS Role</small><b>'+itnEsc(s.role)+'</b></div><div><small>HR Position</small><b>'+itnEsc(s.position_name_th||'—')+'</b></div><div><small>Account</small><b>'+(s.is_active?'ACTIVE':'INACTIVE')+'</b></div></div>'+
+    '<div class="itn-mini-grid"><div><small>Role ในแผนก</small><b>'+itnEsc(ITN_LV[s.position_level]||(s.position_id?'ยังไม่ระบุ':'—'))+'</b></div><div><small>HR Position</small><b>'+itnEsc(s.position_name_th||'—')+'</b></div><div><small>Account</small><b>'+(s.is_active?'ACTIVE':'INACTIVE')+'</b></div></div>'+
+    '<div class="itn-detail-row"><b>กลุ่มระบบ</b><span>'+itnEsc(s.role||'—')+'</span></div>'+
     '<div class="itn-detail-row"><b>Department</b><span>'+itnEsc(s.department_name||'ยังไม่ผูก Department')+'</span></div>'+
     '<div class="itn-detail-row"><b>Branch</b><span>'+itnEsc(s.branch_name||s.branch_code||'—')+'</span></div>'+
     '<h3>Application Access ใน IAM</h3>'+
-    (apps.length?apps.map(a=>'<div class="itn-detail-row"><b>'+itnEsc(a.display_name)+' · '+itnEsc(a.role_key||'-')+'</b><span>'+itnEsc(a.status)+'</span></div>').join(''):'<div class="itn-note warn">ไม่พบ Active IAM Grant สำหรับพนักงาน/ตำแหน่งนี้ จึงไม่คาดเดาสิทธิ์จาก CMS Role</div>')+
-    '<div class="itn-note">CMS Role และ Application Permission เป็นข้อมูลคนละส่วน · หน้านี้ไม่แก้ไขสิทธิ์การใช้งาน</div>';
+    (apps.length?apps.map(a=>'<div class="itn-detail-row"><b>'+itnEsc(a.display_name)+' · '+itnEsc(a.role_key||'-')+'</b><span>'+itnEsc(a.status)+'</span></div>').join(''):'<div class="itn-note warn">ไม่พบ Active IAM Grant สำหรับพนักงาน/ตำแหน่งนี้ จึงไม่คาดเดาสิทธิ์จากกลุ่มระบบ</div>')+
+    '<div class="itn-note">สิทธิ์เมนูหลังร้านตั้งตาม Role ของแผนก (Settings › Permissions › Role) · Application Permission เป็นข้อมูลคนละส่วน · หน้านี้ไม่แก้ไขสิทธิ์การใช้งาน</div>';
 }
 function itnCodeDetails(route) {
   const items=[
