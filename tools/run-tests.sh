@@ -20,6 +20,7 @@ PY_TESTS=(
   tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
+  tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
   tests/applock/menu_backoffice_test.py

@@ -1,6 +1,6 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
-อัปเดต: 7 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
+อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
 ## ภาพรวมตอนนี้
 - **ระบบทั้งหมดย้ายจาก Google Apps Script → Supabase แล้ว (19 พ.ย. 2569 09:28)**
@@ -9,6 +9,13 @@
   - ตัวส่งต่อใน Apps Script เดิม (`99_ForwardToSupabase.gs`, อยู่นอก repo) ทำงานแล้ว: ลิงก์ `script.google.com/.../exec` เก่าส่งต่อเข้า Supabase พร้อม `__via=google` (บันทึกใน props `LEGACY_LOG`, ระบบ IT ข้อ "การเรียกใช้ที่ยังส่งไป Google")
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
+
+## แก้: ตัวหนังสืออ่านไม่ออก/ชิดขอบหลายจุด + ตัวกวาดหน้าตาอัตโนมัติ (9 ธ.ค. 2569 · Claude Opus)
+- ตัวเลือกหลายข้อ (`.days` — แจ้งเตือน LINE, สิทธิ์เมนูในฟอร์มผู้ใช้): app.css ให้ตัวหนังสือขาวเมื่อเลือก แต่ prototype/owner/forest เปลี่ยนพื้นเป็นเขียวอ่อน → ขาวบนเขียวอ่อน + ไม่มี padding ตัวหนังสือชนเส้น
+  แก้ใน `prototype-theme.css` 1.7.3, `owner-theme.css` 1.0.1, `theme-forest.css` 1.0.2 (ไม่แตะ app.css)
+- Theme forest (PC): ชื่อผู้ใช้มุมล่างเมนูซ้ายสีเข้มบนพื้นเขียวเข้ม → ขาว · แอป Owner › Permissions & Links ป้าย "ระบบทำแทนไม่ได้" สีอ่อนเกิน (`link-web.js` 2.5.2)
+- **ตัวกวาดหน้าตา** `tests/hr/contrast_probe.js` + `sweep_run.py` (เปิดทุกหน้า + ฟอร์ม + แอป Owner ทุกเมนู + หน้าลงเวลา แล้ววัด contrast/ล้นกรอบ) · `theme_contrast_test.py` อยู่ใน run-tests แล้ว
+  แก้ Theme/CSS ครั้งต่อไป รัน `python3 tests/hr/sweep_run.py forest prototype owner forest_owner` ก่อนส่ง
 
 ## แก้: หน้าแรกแอป Owner (2 ปุ่ม) ใน Theme Forest รูปไม่สวย (9 ธ.ค. 2569 · Claude Opus)
 - เดิม `.oc-big:first-of-type` ตรงทั้งสองปุ่ม (a กับ button คนละแท็ก) → ภาพหน้าร้านเล็กซ้อนข้อความทั้งสองการ์ด · การ์ด IT ตัวหนังสือเทาบนพื้นเข้มอ่านไม่ออก

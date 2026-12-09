@@ -438,3 +438,8 @@ body{color:var(--amz-ink)}
   #view .tiles>.tile>span:last-child{flex:1}
 }
 
+
+/* ตัวเลือกหลายข้อ (.days เช่น แจ้งเตือน LINE / สิทธิ์เมนู): เว้นขอบซ้ายขวา + เลือกแล้วตัวหนังสือสีเข้ม
+   (เดิม app.css ให้ตัวหนังสือสีขาว แต่ Theme นี้เปลี่ยนพื้นเป็นเขียวอ่อน → อ่านไม่ออก) */
+.days label{padding:0 14px;white-space:nowrap}
+.days label:has(input:checked),.days input:checked+span{color:#07583f!important;font-weight:600}
