@@ -262,3 +262,9 @@ begin
     update public.iam_sync_state set findings = jsonb_build_array(jsonb_build_object('level','warning','code','IAM_SWEEP_ERROR','title','ตัวกวาดข้อมูลทำงานไม่สำเร็จ','detail',left(sqlerrm,300),'action','แจ้งผู้ดูแลระบบ')), findings_at = now() where id = 1;
   end;
 end $$;
+
+-- ยื่นแทน (เพิ่ม 9 ธ.ค. 2569): Manager (ลูกน้องสาขาตัวเอง) / HR / Admin / Owner ยื่นเรื่องลาออก ย้ายสาขา แก้ข้อมูล แทนพนักงานได้
+-- requester_ref = ผู้ยื่นจริง (ยกเลิก/แก้ส่งใหม่ได้) · emp_id = พนักงานเจ้าของเรื่อง (เห็นใน My Requests ของตัวเอง)
+alter table public.staff_requests add column if not exists on_behalf_ref text not null default '';
+alter table public.staff_requests add column if not exists on_behalf_name text not null default '';
+create index if not exists staff_requests_req_idx on public.staff_requests (requester_ref, created_at desc);

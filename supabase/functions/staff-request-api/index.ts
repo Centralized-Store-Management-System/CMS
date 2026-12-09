@@ -73,7 +73,7 @@ async function actor(req: Request): Promise<Actor> {
 }
 
 type Step = { role: string; scope: string };
-type Req = { id: string; no: string; type: string; emp_id: string; emp_name: string; user_id: string; requester_ref: string; branch: string; payload: Record<string, unknown>; attachments: Array<Record<string, unknown>>; chain: Step[]; step: number; status: string; history: unknown[]; apply_result: unknown; apply_at: string | null; created_at: string; updated_at: string };
+type Req = { id: string; no: string; type: string; emp_id: string; emp_name: string; user_id: string; requester_ref: string; branch: string; payload: Record<string, unknown>; attachments: Array<Record<string, unknown>>; chain: Step[]; step: number; status: string; history: unknown[]; apply_result: unknown; on_behalf_ref?: string; on_behalf_name?: string; apply_at: string | null; created_at: string; updated_at: string };
 function inScope(a: Actor, b: string) { return a.access === "*" || (!!b && a.access.includes(b)); }
 function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
   if (a.role === "owner") return true;
@@ -104,12 +104,22 @@ async function permCatalog(): Promise<Array<[string, string]>> {
 }
 async function branches() { return (await sheetRows("สาขา")).filter(b => String(b.status || "เปิด") !== "ปิด").map(b => ({ code: String(b.code || b.id), name: String(b.name || b.code) })); }
 
+// ยื่นแทน: เรื่องที่ยื่นแทนได้ · ใครยื่นแทนใครได้ (Manager = ลูกน้องสาขาที่ดูแล · HR / Admin / Owner = ทุกคน)
+const ON_BEHALF = ["resign", "transfer", "profile"];
+const OB_REASON: Record<string, string> = { verbal: "พนักงานแจ้งด้วยวาจา", letter: "พนักงานส่งเอกสารมา", absent: "ขาดงานติดต่อกัน / ติดต่อไม่ได้" };
+const canOnBehalf = (a: Actor) => ["manager", "hr", "admin", "owner"].includes(a.role) && a.kind === "user";
+async function team(a: Actor) {
+  if (!canOnBehalf(a)) return [];
+  const all = await sheetRows("พนักงาน");
+  return all.filter(e => e.status !== "ลาออก" && e.id !== a.empId && e.role !== "owner" && (a.role !== "manager" || (inScope(a, e.branch) && (e.role || "staff") === "staff")))
+    .map(e => ({ id: e.id, name: String(e.nickname || e.firstName || e.code), code: e.code, branch: e.branch }));
+}
 function view(r: Req, a: Actor) {
   const mine = r.requester_ref === a.ref || (!!a.empId && r.emp_id === a.empId);
   const cur = r.status === "pending" ? r.chain[r.step] : null;
   return { ...r, mine, canAct: !!cur && canAct(a, r, cur) && (!mine || a.role === "owner"),
     chainLabels: r.chain.map(stepLabel), current: cur ? stepLabel(cur) : "",
-    canCancel: mine && ["pending", "returned"].includes(r.status), canResubmit: mine && r.status === "returned",
+    canCancel: r.requester_ref === a.ref && ["pending", "returned"].includes(r.status), canResubmit: r.requester_ref === a.ref && r.status === "returned",
     canReapply: a.admin && r.status === "approved" && !!r.apply_result };
 }
 function visible(r: Req, a: Actor) {
@@ -174,20 +184,20 @@ async function save(r: Req) {
 async function handle(act: string, a: Actor, b: Record<string, unknown>) {
   if (act === "meta") {
     const all = await sql!`select * from public.staff_requests where status = 'pending' order by updated_at`;
-    const inbox = (all as unknown as Req[]).filter(r => !(r.requester_ref === a.ref) && canAct(a, r, r.chain[r.step]));
+    const inbox = (all as unknown as Req[]).filter(r => r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
     const fl = await flows();
     // เมนูแยกตามเรื่อง: เห็นเรื่องที่ตัวเองอยู่ในลำดับอนุมัติ (Owner/IT/reqadmin เห็นทุกเรื่อง)
     const approverOf = fl.filter(f => a.admin || f.steps.some(s => s.role === a.role || (s.role === "admin" && a.role === "admin"))).map(f => f.type);
     return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch }, flows: fl, approverOf,
       inbox: inbox.length, byType: Object.fromEntries(fl.map(f => [f.type, inbox.filter(r => r.type === f.type).length])),
-      perms: await permCatalog(), branches: await branches(), today: today() };
+      perms: await permCatalog(), branches: await branches(), today: today(), team: await team(a), onBehalfTypes: ON_BEHALF, obReasons: OB_REASON };
   }
   if (act === "list") {
     const scope = String(b.scope || "inbox"), type = clip(b.type, 20);
     let rows: Req[];
     if (scope === "mine") rows = await sql!`select * from public.staff_requests where requester_ref = ${a.ref} or (${a.empId} <> '' and emp_id = ${a.empId}) order by created_at desc limit 200` as unknown as Req[];
     else rows = await sql!`select * from public.staff_requests where (${type} = '' or type = ${type}) order by (status = 'pending') desc, updated_at desc limit 500` as unknown as Req[];
-    if (scope === "inbox") rows = rows.filter(r => r.status === "pending" && r.requester_ref !== a.ref && canAct(a, r, r.chain[r.step]));
+    if (scope === "inbox") rows = rows.filter(r => r.status === "pending" && r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
     else if (scope === "all") { if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request"); }
     else if (scope !== "mine") rows = rows.filter(r => visible(r, a));
     return { rows: rows.map(r => view(r, a)) };
@@ -212,24 +222,40 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const type = clip(b.type, 20);
     const f = (await sql!`select * from public.staff_request_flows where type = ${type} and enabled and grp <> 'meta'`)[0];
     if (!f) throw new HttpError(400, "ประเภทคำขอนี้ปิดอยู่");
-    if (!a.empId && type !== "access") throw new HttpError(400, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ขอได้เฉพาะสิทธิ์หน้าจอ");
-    const payload = await validate(type, (b.payload || {}) as Record<string, unknown>, a);
+    // ยื่นแทน: ผู้เป็นเจ้าของเรื่อง = พนักงานที่เลือก · ผู้ยื่นจริงเก็บใน on_behalf_*
+    let subj: Actor = a, ob = "";
+    const forEmp = clip(b.forEmp, 60);
+    if (forEmp && forEmp !== a.empId) {
+      if (!ON_BEHALF.includes(type)) throw new HttpError(400, "เรื่องนี้ต้องให้พนักงานยื่นเอง");
+      const t = (await team(a)).find(x => x.id === forEmp);
+      if (!t) throw new HttpError(403, a.role === "manager" ? "ยื่นแทนได้เฉพาะพนักงานในสาขาที่คุณดูแล" : "ไม่พบพนักงาน หรือคุณยื่นแทนไม่ได้");
+      ob = clip(b.onBehalfReason, 20);
+      if (!OB_REASON[ob]) throw new HttpError(400, "เลือกเหตุผลที่ยื่นแทน");
+      if (!clip(b.onBehalfNote, 500)) throw new HttpError(400, "เขียนหมายเหตุการยื่นแทน (เช่น แจ้งเมื่อไร ติดต่อครั้งสุดท้ายเมื่อไร)");
+      const u = (await sheetRows("ผู้ใช้ระบบ (Users)", "and vals->>4 = $2 and coalesce(vals->>8,'') <> 'disabled'", [t.id]))[0];
+      subj = { ...a, ref: "e:" + t.id, name: t.name, empId: t.id, branch: t.branch, uid: u ? u.id : "", role: "staff", perms: [] };
+    }
+    if (!subj.empId && type !== "access") throw new HttpError(400, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ขอได้เฉพาะสิทธิ์หน้าจอ");
+    const payload = await validate(type, (b.payload || {}) as Record<string, unknown>, subj);
+    if (ob) Object.assign(payload, { onBehalfReason: ob, onBehalfNote: clip(b.onBehalfNote, 500) });
     const attachments = cleanFiles(b.attachments, a);
-    if (f.attach === "required" && !attachments.length) throw new HttpError(400, "ต้องแนบเอกสาร: " + f.attach_hint);
-    const dup = await sql!`select no from public.staff_requests where requester_ref = ${a.ref} and type = ${type} and status in ('pending','returned') limit 1`;
+    // ขาดงาน/ติดต่อไม่ได้ = ไม่มีใบลาออกให้แนบ → ใช้หมายเหตุแทน
+    if (f.attach === "required" && !attachments.length && ob !== "absent") throw new HttpError(400, "ต้องแนบเอกสาร: " + f.attach_hint);
+    const dup = await sql!`select no from public.staff_requests where (requester_ref = ${subj.ref} or (${subj.empId} <> '' and emp_id = ${subj.empId})) and type = ${type} and status in ('pending','returned') limit 1`;
     if (dup.length && type !== "cert" && type !== "cert_salary") throw new HttpError(409, `มีคำขอเรื่องนี้ค้างอยู่แล้ว (${dup[0].no})`);
-    const r: Req = { id: crypto.randomUUID(), no: newNo(), type, emp_id: a.empId, emp_name: a.name, user_id: a.uid, requester_ref: a.ref, branch: a.branch, payload, attachments,
-      chain: f.steps, step: 0, status: "pending", history: [hist(a, "submitted")], apply_result: null, apply_at: String(payload.effectiveDate || payload.lastDay || "") || null, created_at: "", updated_at: "" };
+    const r: Req = { id: crypto.randomUUID(), no: newNo(), type, emp_id: subj.empId, emp_name: subj.name, user_id: subj.uid, requester_ref: a.ref, branch: subj.branch, payload, attachments,
+      chain: f.steps, step: 0, status: "pending", history: [hist(a, "submitted", ob ? `ยื่นแทน ${subj.name} · ${OB_REASON[ob]} · ${clip(b.onBehalfNote, 300)}` : "")], apply_result: null,
+      apply_at: String(payload.effectiveDate || payload.lastDay || "") || null, created_at: "", updated_at: "", on_behalf_ref: ob ? a.ref : "", on_behalf_name: ob ? a.name : "" };
     skipOwn(r, a, "requester");
     if (r.step >= r.chain.length) { r.status = "approved"; r.history.push(hist(null, "approved", "ครบทุกขั้น")); }
-    await sql!`insert into public.staff_requests (id,no,type,emp_id,emp_name,user_id,requester_ref,branch,payload,attachments,chain,step,status,history,apply_at)
-      values (${r.id},${r.no},${type},${r.emp_id},${r.emp_name},${r.user_id},${r.requester_ref},${r.branch},${sql!.json(payload as never)},${sql!.json(attachments as never)},${sql!.json(r.chain as never)},${r.step},${r.status},${sql!.json(r.history as never)},${r.apply_at})`;
+    await sql!`insert into public.staff_requests (id,no,type,emp_id,emp_name,user_id,requester_ref,branch,payload,attachments,chain,step,status,history,apply_at,on_behalf_ref,on_behalf_name)
+      values (${r.id},${r.no},${type},${r.emp_id},${r.emp_name},${r.user_id},${r.requester_ref},${r.branch},${sql!.json(payload as never)},${sql!.json(attachments as never)},${sql!.json(r.chain as never)},${r.step},${r.status},${sql!.json(r.history as never)},${r.apply_at},${r.on_behalf_ref || ""},${r.on_behalf_name || ""})`;
     return { row: view(r, a) };
   }
   if (act === "decide") {
     const r = await load(String(b.id)), d = String(b.decision || ""), note = clip(b.note, 500);
     if (r.status !== "pending") throw new HttpError(409, "คำขอนี้ไม่ได้รออนุมัติแล้ว");
-    if (r.requester_ref === a.ref && a.role !== "owner") throw new HttpError(403, "อนุมัติคำขอของตัวเองไม่ได้");
+    if ((r.requester_ref === a.ref || (!!a.empId && r.emp_id === a.empId)) && a.role !== "owner") throw new HttpError(403, "อนุมัติคำขอของตัวเองไม่ได้");
     if (!canAct(a, r, r.chain[r.step])) throw new HttpError(403, "ขั้นนี้ไม่ใช่ของคุณ (" + stepLabel(r.chain[r.step]) + ")");
     if (!["approve", "reject", "return"].includes(d)) throw new HttpError(400, "การตัดสินไม่ถูกต้อง");
     if (d !== "approve" && !note) throw new HttpError(400, "ระบุเหตุผลให้พนักงานทราบ");
@@ -248,7 +274,9 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     if (act === "cancel") { if (!["pending", "returned"].includes(r.status)) throw new HttpError(409, "ยกเลิกไม่ได้แล้ว"); r.status = "cancelled"; r.history.push(hist(a, "cancelled")); }
     else {
       if (r.status !== "returned") throw new HttpError(409, "ส่งใหม่ได้เฉพาะเรื่องที่ถูกส่งกลับให้แก้");
-      r.payload = await validate(r.type, (b.payload || r.payload) as Record<string, unknown>, a);
+      const keep = { onBehalfReason: r.payload.onBehalfReason, onBehalfNote: r.payload.onBehalfNote };
+      r.payload = await validate(r.type, (b.payload || r.payload) as Record<string, unknown>, { ...a, branch: r.branch, empId: r.emp_id, uid: r.user_id });
+      if (keep.onBehalfReason) Object.assign(r.payload, keep);
       if (Array.isArray(b.attachments)) r.attachments = cleanFiles(b.attachments, a);
       r.apply_at = String(r.payload.effectiveDate || r.payload.lastDay || "") || null;
       r.status = "pending"; r.history.push(hist(a, "resubmitted", clip(b.note, 300)));
