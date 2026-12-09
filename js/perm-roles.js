@@ -60,7 +60,9 @@
 
   // ---------- ข้อมูล ----------
   const depts = () => (typeof HR_DEPARTMENTS !== 'undefined' ? HR_DEPARTMENTS : []).filter(d => d.status !== 'inactive');
-  const ready = () => !!(LP() && PP() && PP().ready());
+  /* พร้อม = โหลดแม่แบบสิทธิ์ของตำแหน่งแล้ว (PosPerms.ready ต้องมีแม่แบบอย่างน้อย 1 แถว) หรือโหลดเองครบแล้วแม้ยังไม่มีแม่แบบเลย */
+  let permLoad = 0;   // 0 ยังไม่โหลด · 1 กำลังโหลด · 2 โหลดเสร็จ · 3 โหลดไม่ได้
+  const ready = () => !!(LP() && PP()) && (PP().ready() || permLoad === 2);
   const grpOf = lv => Object.keys(GRP).find(g => GRP[g].keys.includes(String(lv || ''))) || '';
   const headcount = p => (S.t.employees || []).filter(e => e.status !== 'ลาออก' && (PP().posOfEmp(e) || {}).id === p.id).length;
   function positions() {
@@ -213,8 +215,18 @@
     const TABS = [['roles', 'Role'], ['check', 'ตรวจสิทธิ์รายคน'], ['adv', 'ตั้งค่าขั้นสูง']];
     const nav = `<div class="pr-tabs" role="tablist">${TABS.map(([k, t]) => `<button class="btn${st.tab === k ? ' primary' : ''}" role="tab" aria-selected="${st.tab === k}" data-a="prTab:${k}">${t}</button>`).join('')}</div>`;
     if (st.tab === 'adv') return nav + '<p class="note">หน้าจอเดิม — ปกติไม่ต้องใช้ ตั้งสิทธิ์ที่แท็บ Role แทน</p>' + v0.apply(this, arguments);
-    if (!ready() || (typeof HR_POSITION_LOADED !== 'undefined' && !HR_POSITION_LOADED)) {
-      if (typeof posEnsure === 'function') posEnsure().then(() => { if (typeof App !== 'undefined') App.render(); }).catch(() => { });
+    if (!ready()) {
+      /* โหลดแม่แบบสิทธิ์เองครั้งเดียว — เดิมเรียก posEnsure() แล้ววาดใหม่ทุกครั้ง posEnsure ตอบทันทีแต่ไม่ได้โหลดแม่แบบ
+       * → วาด → ยังไม่พร้อม → posEnsure → วาด … วนไม่หยุด (หน้าค้าง) เมื่อแม่แบบยังไม่ถูกโหลด */
+      if (!permLoad && typeof hrLoadPositions === 'function') {
+        permLoad = 1;
+        try { HR_POSITION_LOADING = true; } catch (_) { }
+        hrLoadPositions().then(() => { permLoad = 2; }).catch(() => { permLoad = 3; }).finally(() => {
+          try { HR_POSITION_LOADED = true; HR_POSITION_LOADING = false; } catch (_) { }
+          if (typeof App !== 'undefined') App.render();
+        });
+      }
+      if (permLoad === 3 || (typeof HR_POSITION_ERROR !== 'undefined' && HR_POSITION_ERROR)) return nav + '<p class="status bad">โหลดแผนกและตำแหน่งไม่สำเร็จ — ใช้แท็บตั้งค่าขั้นสูงไปก่อน หรือรีเฟรชหน้า</p>';
       return nav + '<p class="loading">กำลังโหลดแผนกและตำแหน่ง…</p>';
     }
     let h = '';

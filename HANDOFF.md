@@ -18,6 +18,8 @@
   `positions-sync.js` 1.1.2 เก็บแม่แบบสิทธิ์ไว้ที่ `HR_POSITION_PERMS` (แอป Owner ไม่มี hr-position-perms.js)
 - **AI Network** (`it-network.js` 1.1.2 + Edge Function `it-intelligence-network`): บุคลากรเดิมดึงจาก `public.staff` ของ Line-Order (มีเฉพาะคนที่ใช้ออเดอร์) → HR หายจากผัง แผนก HR ขึ้นว่าไม่มีหัวหน้า/Owner รักษาการ ผิด
   → ดึงพนักงาน CMS (ชีตพนักงาน + บัญชีผู้ใช้) จับคู่ตำแหน่งแบบเดียวกับ iam_propagate · หัวหน้าแผนก = Role Manager (level Management) ไม่นับ Assistant Manager · ป้าย CMS Role → กลุ่มระบบ + Role ในแผนก
+- Edge Function `it-intelligence-network` deploy v5 (ปัก SHA `bea3ba8`)
+- **บั๊กที่เจอระหว่างทดสอบ:** Settings › Permissions › Role วาดซ้ำไม่หยุดเมื่อแม่แบบสิทธิ์ยังไม่ถูกโหลด (posEnsure → render วน) → `perm-roles.js` 1.0.2 โหลดแม่แบบเองครั้งเดียว · test เพิ่มใน `perm_roles_test.py` (26)
 - test `it_org_test.py` (11)
 
 ## ใหม่: โครงสร้างองค์กร แผนก → Role → ตำแหน่ง → พนักงาน → บัญชีผู้ใช้ (9 ธ.ค. 2569 · Claude Opus)

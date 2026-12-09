@@ -35,12 +35,12 @@
       "verified": false
     },
     "it-intelligence-network": {
-      "sha256": "c7b510b729125182d605a4e0df49f2ab13d51b965ab59c482d7cbe2567496725",
-      "version": 4,
+      "sha256": "6df7c8215424c8269fddf66b5687bec29f58bdc41fca62e2924619b523ff219b",
+      "version": 5,
       "deployed_at": "2026-12-09",
       "verified": true,
-      "pinned_sha": "bf2b20831c26a3227c73c98494707524459f3d30",
-      "note": "deploy v4 · เพิ่ม staff_request ใต้ HR · เปลี่ยนเป็น import ปัก SHA · ทดสอบสด: session ผิด → 403"
+      "pinned_sha": "bea3ba8956c0dc5c1189d6891cf9e918b006b4aa",
+      "note": "deploy v5 · บุคลากรจากพนักงาน CMS (ไม่ใช่ public.staff ของ Line-Order) · หัวหน้าแผนก = Role Manager · ทดสอบสด: session ผิด → 403"
     },
     "it-monitor": {
       "sha256": "5e1a2e910b36182aa8fad743757193567fd5bd2e04aabd76f90646b68a76cdc7",

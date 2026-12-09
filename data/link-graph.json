@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T15:45:15.833Z",
+ "generated_at": "2026-12-09T15:53:18.349Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 15,
   "tables": 68,
   "edges": 384,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 22,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -162,8 +162,8 @@
   },
   {
    "id": "fn:it-intelligence-network",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-intelligence-network",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1327,8 +1327,8 @@
   },
   {
    "id": "supabase/functions/it-intelligence-network/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/it-intelligence-network/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2563,7 +2563,7 @@
    "from": "index.html",
    "to": "js/perm-roles.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
   },
   {
    "from": "index.html",
@@ -3984,20 +3984,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-drift|it-intelligence-network",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:it-intelligence-network",
-    "supabase/functions/it-intelligence-network/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/it-intelligence-network/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 4 เมื่อ 2026-12-09) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/it-intelligence-network/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
