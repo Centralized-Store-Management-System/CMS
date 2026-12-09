@@ -63,7 +63,7 @@
   // ใหม่: (ภาพรวม) · People · ร้าน (รวมสต็อกกับออเดอร์เข้าด้วยกัน) · Finance (รวมบัญชี) · System
   const WANT = [
     ['', ['today', 'dash', 'approve']],
-    ['People', ['hr', 'sched', 'time', 'pay']],
+    ['People', ['hr', 'sched', 'time', 'req', 'pay']],   // req = Staff Request (js/staff-request.js)
     ['ร้าน', ['stock', 'orders', 'catalog']],
     ['Finance', ['fin', 'acct']],
     ['System', ['users', 'notify', 'admin', 'set']],
