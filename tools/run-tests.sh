@@ -22,6 +22,7 @@ PY_TESTS=(
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
   tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
+  tests/hr/group_dept_test.py       # HR / Users จัดกลุ่มตามแผนก + สลับกลับได้ + พนักงานไม่หาย
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป

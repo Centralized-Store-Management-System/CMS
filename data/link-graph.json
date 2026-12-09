@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T12:46:48.783Z",
+ "generated_at": "2026-12-09T12:56:20.601Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 132,
+  "scripts": 133,
   "functions": 15,
   "tables": 68,
-  "edges": 375,
+  "edges": 376,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -475,6 +475,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/fold.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/group-by-dept.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/group-by-dept.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2476,6 +2484,12 @@
   {
    "from": "index.html",
    "to": "js/staff-request.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/group-by-dept.js",
    "kind": "script",
    "note": "v=1.0.0"
   },

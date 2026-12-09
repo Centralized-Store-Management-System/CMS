@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: จัดกลุ่มรายชื่อตามแผนก (9 ธ.ค. 2569 · Claude Opus)
+- `js/group-by-dept.js` (ไฟล์ใหม่ ห่อ view เดิม ไม่แก้ mod-hr.js / mod-users.js): HR › Employees สลับ "แผนก | สาขา" · System › Users สลับ "แผนก | รายชื่อ" · ค่าเริ่มต้น = แผนก · จำค่าในเครื่อง
+- แผนก = แผนกของตำแหน่ง (HR › Positions) · ไม่มีตำแหน่ง = "ไม่ระบุแผนก" ท้ายสุด · Users ที่ไม่ผูกพนักงาน = "บัญชีระบบ" · จัดตามแผนกแล้วแถวพนักงานมีป้ายสาขา (เมื่อมีหลายสาขา)
+- ตำแหน่งยังโหลดไม่ได้ = แสดงแบบเดิม · test `tests/hr/group_dept_test.py`
+
 ## ใหม่: Staff Request — คำขอของพนักงานพร้อมลำดับอนุมัติ (9 ธ.ค. 2569 · Claude Opus · PR #145)
 - เมนู Staff Request (People ต่อจาก Time Attendance) กดขยายมีเมนูย่อยภาษาอังกฤษ · แอปพนักงานมีปุ่ม Staff Request แยกจากแท็บเดิม · กติกาทั้งหมดดู AGENTS.md หัวข้อ Staff Request
 - 6 เรื่อง: Access Request (Manager → Owner) · Employment Certificate (HR) · Salary Certificate (HR → Final Verifier) · Personal Info Update (HR, แนบได้) · Branch Transfer (Manager เดิม → Manager ปลายทาง → HR) · Resignation (Manager → HR → Owner, ต้องแนบใบลาออก ยกเว้นยื่นแทนกรณีขาดงาน)
