@@ -289,7 +289,8 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
 
 export { canAct, exact, skipOwn, stepLabel };
 export type { Actor, Req, Step };
-if (import.meta.main) Deno.serve(async (req) => {
+// ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
+if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "", o = ORIGINS.has(origin) ? origin : "";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(o) });
   try {
