@@ -443,3 +443,6 @@ body{color:var(--amz-ink)}
    (เดิม app.css ให้ตัวหนังสือสีขาว แต่ Theme นี้เปลี่ยนพื้นเป็นเขียวอ่อน → อ่านไม่ออก) */
 .days label{padding:0 14px;white-space:nowrap}
 .days label:has(input:checked),.days input:checked+span{color:#07583f!important;font-weight:600}
+
+/* ตัวเลขแจ้งเตือนบนเมนู: พื้นส้มอ่อน (#ff806e) + ตัวขาว อ่านยาก (contrast 2.4) → พื้นเข้มขึ้น สีเดิม (ตรวจด้วย contrast_probe 9 ธ.ค. 2569) */
+.nav .dot,.bottom .dot{background:#C8402F}

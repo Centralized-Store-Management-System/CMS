@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T14:01:11.908Z",
+ "generated_at": "2026-12-09T14:14:37.539Z",
  "rules": [
   {
    "code": "script-missing",
@@ -1899,7 +1899,7 @@
    "from": "clock.html",
    "to": "js/app-scope.js",
    "kind": "script",
-   "note": "v=1.0.6"
+   "note": "v=1.0.7"
   },
   {
    "from": "clock.html",
@@ -2049,7 +2049,7 @@
    "from": "index.html",
    "to": "js/app-scope.js",
    "kind": "script",
-   "note": "v=1.0.6"
+   "note": "v=1.0.7"
   },
   {
    "from": "index.html",
@@ -2529,7 +2529,7 @@
    "from": "index.html",
    "to": "js/ot-report.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -2565,7 +2565,7 @@
    "from": "owner.html",
    "to": "js/app-scope.js",
    "kind": "script",
-   "note": "v=1.0.6"
+   "note": "v=1.0.7"
   },
   {
    "from": "owner.html",
