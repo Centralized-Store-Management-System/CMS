@@ -60,6 +60,7 @@
     if (r.type === 'resign') rows.push(['วันทำงานวันสุดท้าย', day(p.lastDay)]);
     if (r.type === 'cert' || r.type === 'cert_salary') { rows.push(['วัตถุประสงค์', p.purpose]); rows.push(['ภาษา', p.lang === 'en' ? 'อังกฤษ' : 'ไทย']); rows.push(['จำนวน', (p.copies || 1) + ' ฉบับ']); }
     if (p.reason) rows.push(['เหตุผล', p.reason]);
+    if (p.onBehalfNote) rows.push(['หมายเหตุการยื่นแทน', p.onBehalfNote]);
     return rows;
   }
   function chain(r) {
@@ -83,6 +84,7 @@
     return `<article class="sr-card" data-id="${r.id}">
       <div class="sr-top"><b>${e_(f.label_en)}</b><span class="chip ${ST_CLS[r.status] || ''}">${e_(ST_TXT[r.status] || r.status)}</span></div>
       <div class="sr-who">${e_(r.emp_name)}${r.branch ? ' · ' + e_(branchLabel(r.branch)) : ''} · <span class="muted">${e_(r.no)} · ${dt(r.created_at)}</span></div>
+      ${r.on_behalf_name ? `<p class="sr-ob">ยื่นโดย ${e_(r.on_behalf_name)} แทน ${e_(r.emp_name)} · ${e_(((SR.meta || {}).obReasons || {})[r.payload.onBehalfReason] || '')}</p>` : ''}
       <p class="sr-sum">${e_(summary(r))}</p>
       ${chain(r)}
       ${last && r.status !== 'pending' ? `<p class="sr-note"><b>${e_(last.by)}:</b> ${e_(last.note)}</p>` : ''}${res}
@@ -118,7 +120,7 @@
     if (type === 'access') return [{ k: 'perms', label: 'หน้าจอที่ต้องการ', type: 'multi', options: (m.perms || []).filter(p => !(typeof S === 'object' && S.me && (S.me.perms || []).includes(p[0]))) }, { k: 'until', label: 'ใช้ถึงวันที่ (ว่าง = ถาวร)', type: 'date', help: 'เช่น ช่วยงานแทนผู้จัดการที่ลา · ครบกำหนดระบบถอนสิทธิ์ให้เอง' }, { ...reason, req: 1 }];
     if (type === 'cert' || type === 'cert_salary') return [{ k: 'purpose', label: 'ใช้เพื่อ', req: 1, ph: 'เช่น ยื่นกู้ธนาคาร / ขอวีซ่า' }, { k: 'lang', label: 'ภาษา', type: 'select', options: [['th', 'ภาษาไทย'], ['en', 'ภาษาอังกฤษ']], half: 1 }, { k: 'copies', label: 'จำนวนฉบับ', type: 'number', half: 1 }, reason];
     if (type === 'profile') return [...Object.entries(PF).map(([k, l]) => ({ k: 'f_' + k, label: l + ' (ใหม่)', type: k === 'address' ? 'textarea' : k === 'email' ? 'url' : 'text', rows: 2, half: !['address', 'emergency'].includes(k) })), reason];
-    if (type === 'transfer') return [{ k: 'toBranch', label: 'ย้ายไปสาขา', type: 'select', req: 1, options: (m.branches || []).filter(b => b.code !== me.branch).map(b => [b.code, b.name]) }, { k: 'effectiveDate', label: 'วันที่มีผล', type: 'date', req: 1 }, { ...reason, req: 1 }];
+    if (type === 'transfer') return [{ k: 'toBranch', label: 'ย้ายไปสาขา', type: 'select', req: 1, options: (m.branches || []).filter(b => b.code !== me.branch || (m.team || []).length).map(b => [b.code, b.name]) }, { k: 'effectiveDate', label: 'วันที่มีผล', type: 'date', req: 1 }, { ...reason, req: 1 }];
     if (type === 'resign') return [{ k: 'lastDay', label: 'วันทำงานวันสุดท้าย', type: 'date', req: 1 }, { ...reason, label: 'เหตุผลการลาออก', req: 1 }];
     return [reason];
   }
@@ -143,17 +145,34 @@
   function openNew(type, old) {
     const f = flow(type), m = SR.meta || {};
     const data = old ? { ...old.payload, ...(old.payload.fields ? Object.fromEntries(Object.entries(old.payload.fields).map(([k, x]) => ['f_' + k, x])) : {}), perms: (old.payload.perms || []).join(',') } : { lang: 'th', copies: 1, effectiveDate: m.today, lastDay: '' };
-    const att = f.attach !== 'none' ? `<div class="field"><label for="sr-files">เอกสารแนบ${f.attach === 'required' ? ' *' : ' (ถ้ามี)'}</label><input type="file" id="sr-files" multiple accept="image/*,application/pdf"><span class="help">${e_(f.attach_hint || 'รูปถ่ายหรือ PDF ไม่เกิน 8 MB ต่อไฟล์')}</span></div>` : '';
+    // ยื่นแทน: Manager (ลูกน้องสาขาตัวเอง) / HR / Admin / Owner · เฉพาะเรื่องลาออก ย้ายสาขา แก้ข้อมูล
+    const ob = !old && (m.team || []).length && (m.onBehalfTypes || []).includes(type);
+    const obFields = ob ? [
+      { k: 'forEmp', label: 'ยื่นในนามของ', type: 'select', options: [['', 'ตัวฉันเอง'], ...m.team.map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + (t.branch ? ' · ' + branchLabel(t.branch) : '')])] },
+      { k: 'obReason', label: 'เหตุผลที่ยื่นแทน', type: 'select', options: [['', 'เลือก'], ...Object.entries(m.obReasons || {})] },
+      { k: 'obNote', label: 'หมายเหตุการยื่นแทน', type: 'textarea', rows: 2, help: 'เช่น แจ้งเมื่อไร · ขาดงานตั้งแต่วันที่ · ติดต่อครั้งสุดท้ายเมื่อไร' }] : [];
+    const att = f.attach !== 'none' ? `<div class="field"><label for="sr-files">เอกสารแนบ<span id="sr-att-req">${f.attach === 'required' ? ' *' : ' (ถ้ามี)'}</span></label><input type="file" id="sr-files" multiple accept="image/*,application/pdf"><span class="help">${e_(f.attach_hint || 'รูปถ่ายหรือ PDF ไม่เกิน 8 MB ต่อไฟล์')}</span></div>` : '';
     const steps = (f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' สาขาปลายทาง' : ''))).join(' → ');
+    const live = sh => {   // ซ่อนช่องเหตุผล/หมายเหตุเมื่อยื่นให้ตัวเอง · ขาดงาน = ไม่บังคับแนบใบลาออก
+      const who = sh.querySelector('[data-k="forEmp"]'), why = sh.querySelector('[data-k="obReason"]');
+      const on = !!(who && who.value);
+      ['obReason', 'obNote'].forEach(k => { const el = sh.querySelector(`[data-k="${k}"]`); if (el) el.closest('.field').hidden = !on; });
+      const req = sh.querySelector('#sr-att-req');
+      if (req && f.attach === 'required') req.textContent = on && why && why.value === 'absent' ? ' (ไม่บังคับเมื่อขาดงาน/ติดต่อไม่ได้)' : ' *';
+    };
     openForm({
       title: (old ? 'แก้แล้วส่งใหม่: ' : '') + f.label_en, sub: `${e_(f.label_th)} · ลำดับอนุมัติ: ${e_(steps)}`,
-      fields: fieldsOf(type, data), data, extraHTML: att, saveLabel: old ? 'ส่งใหม่' : 'ส่งคำขอ', savedMsg: 'ส่งคำขอแล้ว',
+      fields: [...obFields, ...fieldsOf(type, data)], data, extraHTML: att, saveLabel: old ? 'ส่งใหม่' : 'ส่งคำขอ', savedMsg: 'ส่งคำขอแล้ว', live: ob ? live : undefined,
       onSave: async v => {
+        const forEmp = v.forEmp || '';
+        if (forEmp && !v.obReason) throw new Error('เลือกเหตุผลที่ยื่นแทน');
+        if (forEmp && !String(v.obNote || '').trim()) throw new Error('เขียนหมายเหตุการยื่นแทน');
         const files = await uploadAll();
-        if (f.attach === 'required' && !files.length && !(old && old.attachments.length)) throw new Error('ต้องแนบเอกสาร: ' + (f.attach_hint || ''));
-        const payload = payloadOf(type, v);
+        if (f.attach === 'required' && !files.length && !(old && old.attachments.length) && !(forEmp && v.obReason === 'absent')) throw new Error('ต้องแนบเอกสาร: ' + (f.attach_hint || ''));
+        const { forEmp: _a, obReason: _b, obNote: _c, ...rest } = v;
+        const payload = payloadOf(type, rest);
         if (old) await api('resubmit', { id: old.id, payload, attachments: files.length ? files : undefined });
-        else await api('submit', { type, payload, attachments: files });
+        else await api('submit', { type, payload, attachments: files, forEmp, onBehalfReason: v.obReason || '', onBehalfNote: v.obNote || '' });
         SR.rows = {}; loadMeta(true).then(rerender);
         if (ONBO && !old) location.hash = '#req/mine';
       }
@@ -195,11 +214,14 @@
     const scopeOpts = [['branch', 'สาขาของผู้ขอ'], ['all', 'ทุกสาขา'], ...(type === 'transfer' ? [['to_branch', 'สาขาปลายทาง']] : [])];
     const fields = [], data = { attach: f.attach, attach_hint: f.attach_hint, enabled: f.enabled !== false };
     for (let i = 0; i < 4; i++) { fields.push({ k: 'r' + i, label: 'ขั้นที่ ' + (i + 1), type: 'select', options: roleOpts, half: 1 }, { k: 's' + i, label: 'ขอบเขต', type: 'select', options: scopeOpts, half: 1 }); data['r' + i] = st[i] ? st[i].role : ''; data['s' + i] = st[i] ? st[i].scope : 'all'; }
+    // Access Request: เลือกหน้าจอที่เปิดให้ขอ (สิทธิ์ระดับระบบ เช่น User Management / System Admin ควรให้ผ่านตำแหน่งแทน)
+    if (type === 'access' && (SR.meta.allPerms || []).length) { fields.unshift({ k: 'allow', label: 'หน้าจอที่เปิดให้พนักงานขอ', type: 'multi', options: SR.meta.allPerms, help: 'ที่ไม่ได้เลือก = ไม่ขึ้นในฟอร์มขอ · Dashboard / P&L / Settings เป็นของ Owner เท่านั้น ไม่มีในรายการ' }); data.allow = (f.allow || SR.meta.allPerms.map(p => p[0])).join(','); }
     fields.push({ k: 'attach', label: 'เอกสารแนบ', type: 'select', options: [['none', 'ไม่ต้องแนบ'], ['optional', 'แนบได้ (ไม่บังคับ)'], ['required', 'ต้องแนบ']] }, { k: 'attach_hint', label: 'คำแนะนำเอกสาร' }, { k: 'enabled', label: 'เปิดให้ยื่นคำขอนี้', type: 'check' });
     openForm({ title: 'Approval Flow: ' + f.label_en, sub: 'Owner อนุมัติแทนได้ทุกขั้น · ขั้นที่ผู้ขอเป็นผู้อนุมัติเองจะข้ามอัตโนมัติ · เรื่องที่ยื่นไปแล้วใช้ลำดับเดิม', fields, data, saveLabel: 'บันทึก',
       onSave: async v => {
         const steps = [0, 1, 2, 3].map(i => ({ role: v['r' + i], scope: v['s' + i] || 'all' })).filter(s => s.role);
-        const j = await api('flows-save', { type, steps, attach: v.attach, attach_hint: v.attach_hint, enabled: !!v.enabled && v.enabled !== 'false' });
+        const j = await api('flows-save', { type, steps, attach: v.attach, attach_hint: v.attach_hint, enabled: !!v.enabled && v.enabled !== 'false', ...(type === 'access' && v.allow !== undefined ? { allow: String(v.allow || '').split(',').filter(Boolean) } : {}) });
+        loadMeta(true).then(rerender);
         SR.meta.flows = j.flows;
       } });
   }
@@ -222,7 +244,7 @@
     return Object.entries(grp).map(([g, t]) => {
       const items = fl.filter(f => f.grp === g);
       return items.length ? `<h3 class="h3">${e_(t)}</h3><div class="sr-grid">${items.map(f => `<button class="sr-tile" data-a="srNew:${f.type}"><b>${e_(f.label_en)}</b><span>${e_(f.label_th)}</span></button>`).join('')}</div>` : '';
-    }).join('') || emptyBox('ยังไม่มีประเภทคำขอที่เปิดใช้');
+    }).join('') + ((m.team || []).length ? `<p class="sr-hint">ยื่นแทนพนักงานได้ในเรื่อง ${e_(m.flows.filter(f => (m.onBehalfTypes || []).includes(f.type)).map(f => f.label_en).join(' · '))} — เลือกชื่อในช่อง "ยื่นในนามของ" ${m.me.role === 'manager' ? '(เฉพาะพนักงานในสาขาที่คุณดูแล)' : ''}</p>` : '') || emptyBox('ยังไม่มีประเภทคำขอที่เปิดใช้');
   }
 
   // ================= หลังร้าน =================
@@ -255,7 +277,7 @@
       else if (p0 === 'type') { const f = flow(p1); h += head(f.label_en, f.label_th + ' · เรื่องที่คุณอยู่ในลำดับอนุมัติ') + listHTML('type:' + p1, { scope: 'type', type: p1 }, 'ยังไม่มีคำขอเรื่องนี้'); }
       else if (p0 === 'new') h += head('New Request', 'เลือกเรื่องที่ต้องการขอ') + newGrid();
       else if (p0 === 'mine') h += head('My Requests', 'คำขอที่คุณยื่น และสถานะล่าสุด') + listHTML('mine', { scope: 'mine' }, 'คุณยังไม่มีคำขอ — กด New Request');
-      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}</span></span></button>`).join('')}</div>`;
+      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}${f.type === 'access' && f.allow ? ' · เปิดให้ขอ ' + f.allow.length + ' หน้าจอ' : ''}</span></span></button>`).join('')}</div>`;
       else if (p0 === 'all' && m.me.admin) h += head('All Requests', 'ทุกเรื่องทุกสถานะ (Owner / IT)') + listHTML('all', { scope: 'all' }, 'ยังไม่มีคำขอ');
       else h += emptyBox('ไม่มีสิทธิ์ดูหน้านี้');
       return `<div class="sr-wrap">${h}</div>`;

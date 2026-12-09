@@ -55,3 +55,5 @@
 .sr-clock-body{max-width:640px;margin:0 auto;padding:16px 16px 40px}
 .sr-clock-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg,#F3F5F1);padding:8px 0;z-index:1}
 .sr-clock-head h3{margin:0;font-size:20px;color:var(--ink)}
+.sr-ob{margin:6px 0 0;font-size:13px;color:#1F4E79;background:#E6F0FA;border-radius:8px;padding:4px 10px;display:inline-block}
+.sr-hint{margin:4px 0 16px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--brand) 8%,var(--surface,#fff));color:var(--ink);font-size:13.5px}
