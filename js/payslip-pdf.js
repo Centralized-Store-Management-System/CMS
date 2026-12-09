@@ -91,7 +91,7 @@
 
   // สลิปทุกคนในงวด: ปุ่มบนหน้า Payroll
   function inject() {
-    if (!S.me || !S.route || S.route.mod !== 'pay' || document.getElementById('ps-bar')) return;
+    if (!S.me || !S.route || S.route.mod !== 'pay' || (S.route.sub && S.route.sub !== 'run') || document.getElementById('ps-bar')) return;   // แท็บ OT Report มีปุ่มรายงานของตัวเอง
     const view = document.getElementById('view'); if (!view) return;
     const bar = document.createElement('div');
     bar.id = 'ps-bar'; bar.className = 'actions'; bar.style.marginTop = '0';

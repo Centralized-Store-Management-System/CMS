@@ -240,7 +240,9 @@
       });
       if (sh.total) {
         const tr = ws.addRow(sh.total);
-        tr.eachCell({ includeEmpty: true }, (c, ci) => { const col = sh.cols[ci - 1] || {}; c.font = { name: font, bold: true, size: 10 }; c.fill = fill(SOFT); c.border = { ...border, top: { style: 'medium', color: { argb: 'FF' + GREEN } } }; if (col.t && typeof c.value === 'number') { c.numFmt = fmtOf(col.t); c.alignment = { horizontal: 'right' }; } });
+        // sumCols: คอลัมน์ที่ยอดรวมเป็นสูตร SUM (แก้ตัวเลขใน Excel แล้วรวมใหม่เอง) · ไม่ระบุ = ค่าคงที่เหมือนเดิม
+        if (sh.sumCols && sh.rows.length) sh.sumCols.forEach(i => { const c = tr.getCell(i + 1), L = ws.getColumn(i + 1).letter; c.value = { formula: `SUM(${L}5:${L}${4 + sh.rows.length})`, result: typeof c.value === 'number' ? c.value : undefined }; });
+        tr.eachCell({ includeEmpty: true }, (c, ci) => { const col = sh.cols[ci - 1] || {}; c.font = { name: font, bold: true, size: 10 }; c.fill = fill(SOFT); c.border = { ...border, top: { style: 'medium', color: { argb: 'FF' + GREEN } } }; if (col.t && (typeof c.value === 'number' || (c.value && c.value.formula))) { c.numFmt = fmtOf(col.t); c.alignment = { horizontal: 'right' }; } });
       }
       if (sh.rows.length) ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + sh.rows.length, column: nc } };
       ws.pageSetup.printTitlesRow = '4:4';

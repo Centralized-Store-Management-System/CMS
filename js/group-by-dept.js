@@ -18,6 +18,7 @@
     const d = (typeof HR_DEPARTMENTS !== 'undefined' ? HR_DEPARTMENTS : []).find(x => x.id === p.department_id);
     return String((d && d.name) || p.department || '').trim() || NONE;
   }
+  window.deptOfEmp = deptOf;   // ใช้ร่วม: Payroll › OT Report (js/ot-report.js)
   // ลำดับกลุ่ม: ตามรายการแผนก (HR › Departments) แล้วชื่อ · "ไม่ระบุแผนก" ท้ายสุด
   const order = names => {
     const ds = (typeof HR_DEPARTMENTS !== 'undefined' ? HR_DEPARTMENTS : []).map(d => d.name);
@@ -94,7 +95,7 @@
     hrLoadPositions().catch(() => {}).finally(() => { HR_POSITION_LOADED = true; HR_POSITION_LOADING = false; App.render(); });
   };
   const r0 = App.render;
-  App.render = function () { if (/^#users\b/.test(location.hash)) ensure(); return r0.apply(this, arguments); };
+  App.render = function () { if (/^#(users|pay\/ot)\b/.test(location.hash)) ensure(); return r0.apply(this, arguments); };
 
   if (typeof ACT === 'object') ACT.gbd = a => { const [p, v] = a.split(':'); setMode(p, v); App.render(); };
   const css = document.createElement('style');
