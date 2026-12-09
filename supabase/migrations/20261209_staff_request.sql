@@ -109,6 +109,10 @@ language plpgsql set search_path = '' as $$
 declare u record; cur text; base text; n int := 0; touched text[] := '{}';
 begin
   update public.iam_user_grants set status = 'expired' where status = 'active' and expires_at is not null and expires_at < private.bkk_today();
+  -- ลาออก/ปิดบัญชี → ถอนสิทธิ์เพิ่มรายคนทั้งหมด (กลับมาทำงานใหม่ต้องขอใหม่)
+  update public.iam_user_grants set status = 'revoked' where status = 'active' and user_id in (
+    select ur.vals->>0 from backoffice.rows ur left join backoffice.rows er on er.sheet = 'พนักงาน' and er.r > 2 and er.vals->>0 = ur.vals->>4
+    where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and (coalesce(ur.vals->>8, '') = 'disabled' or coalesce(er.vals->>13, '') = 'ลาออก'));
   for u in
     select ur.book, ur.r, ur.vals, ur.vals->>0 as uid, coalesce(ur.vals->>3, '') as role, coalesce(ur.vals->>7, '') as perms,
       coalesce(tp.has_cms, false) as has_cms
@@ -154,7 +158,9 @@ declare q record; e record; v jsonb; k text; idx int; res jsonb; n int := 0; tou
   profile_keys constant text[] := array['phone','address','bank','bankAcct','emergency','email','nickname','firstName','lastName','nameEn'];
 begin
   for q in select * from public.staff_requests
-           where status = 'approved' and applied_at is null and apply_result is null and (apply_at is null or apply_at <= private.bkk_today())
+           where status = 'approved' and applied_at is null and apply_result is null
+             -- ลาออก: ทำผล "หลัง" วันทำงานวันสุดท้าย (วันสุดท้ายยังลงเวลาได้) · เรื่องอื่น: ตั้งแต่วันที่มีผล
+             and (apply_at is null or (type <> 'resign' and apply_at <= private.bkk_today()) or (type = 'resign' and apply_at < private.bkk_today()))
            order by created_at for update skip locked
   loop
     res := '{}'::jsonb;
