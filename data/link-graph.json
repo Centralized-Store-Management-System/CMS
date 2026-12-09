@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T15:00:33.039Z",
+ "generated_at": "2026-12-09T15:22:51.117Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 135,
+  "scripts": 136,
   "functions": 15,
   "tables": 68,
-  "edges": 378,
+  "edges": 379,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -803,6 +803,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/order-link.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/org-structure.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/org-structure.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2387,7 +2395,7 @@
    "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.5.1"
+   "note": "v=1.5.2"
   },
   {
    "from": "index.html",
@@ -2554,6 +2562,12 @@
   {
    "from": "index.html",
    "to": "js/perm-roles.js",
+   "kind": "script",
+   "note": "v=1.0.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/org-structure.js",
    "kind": "script",
    "note": "v=1.0.0"
   },

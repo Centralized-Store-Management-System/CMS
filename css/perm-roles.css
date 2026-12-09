@@ -42,3 +42,5 @@
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:760px){.pr-person{grid-template-columns:1fr}.pr-lv{flex-wrap:wrap}.pr-area legend{max-width:100%}.pr-seg{margin-left:0}}
 .pr-area legend .pr-chip{align-self:flex-start}
+.pr-badge.asst{background:#F1EAFB;color:#4B2A7A}
+.pr-badge.sp{background:#FBEFD9;color:#6B4208}

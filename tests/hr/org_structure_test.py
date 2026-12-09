@@ -1,0 +1,72 @@
+# โครงสร้างองค์กร: แผนก → Role (Manager / Assistant Manager / Staff) → ชื่อตำแหน่ง → พนักงาน → บัญชีผู้ใช้ เป็นข้อมูลชุดเดียวกัน
+# · HR › Positions มีผังองค์กร + เตือนแผนกที่ขาด · บันทึกตำแหน่งต้องมีแผนก + Role · ฟอร์มพนักงานเลือกตำแหน่งตาม "แผนก · Role" กลุ่มระบบล็อกตามตำแหน่ง
+# · ฟอร์มบัญชีผู้ใช้ที่ผูกพนักงาน: กลุ่มระบบ + สิทธิ์ล็อกตามตำแหน่ง
+# ใช้ข้อมูลจำลองชุดเดียวกับ perm_roles_test.py (แผนก 4 · ตำแหน่ง 6)
+import json, urllib.request, os
+here=os.path.dirname(os.path.abspath(__file__))
+exec(open(os.path.join(here,'perm_roles_test.py'),encoding='utf-8').read().split("urllib.request.urlopen('http://127.0.0.1:8798/reset')")[0])
+from playwright.sync_api import sync_playwright
+R=[]; ERR=[]
+def ok(n,c,x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ')+n, '' if c else x)
+urllib.request.urlopen('http://127.0.0.1:8798/reset')
+with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':1366,'height':900}, service_workers='block')
+    c.route(SUPA+'backoffice**', bo)
+    c.route(SUPA+'*-api**',lambda r:r.fulfill(status=403,body='{"ok":false}',headers={'access-control-allow-origin':'*'}))
+    c.route(SUPA+'hr-position-api**',hrapi)
+    c.route('**/fonts.g*/**',lambda r:r.abort())
+    pg=c.new_page(); pg.on('pageerror',lambda e:ERR.append(str(e)[:200]))
+    pg.goto('http://localhost:8767/css/app.css'); pg.evaluate("localStorage.clear();sessionStorage.setItem('amz.tok','tok_owner')")
+    pg.goto('http://localhost:8767/index.html#hr/positions'); pg.wait_for_timeout(4500)
+    ok('HR › Positions: มีผังองค์กรทุกแผนก', pg.locator('.org-dept').count()==4, pg.locator('.org-dept').count())
+    w=txt(pg,'.org-dept ~ * , .pr-check') if pg.locator('.pr-check').count() else ''
+    ok('เตือนแผนกที่ขาด Manager/Staff', 'Finance ขาด Manager' in w and 'IT Advance ขาด Staff' in w, w)
+    ops=txt(pg,'.org-dept:nth-child(1)')
+    ok('ผังแสดง Role → ชื่อตำแหน่ง (Manager / Assistant Manager / Staff)', all(k in ops for k in ['Manager','ผู้จัดการร้าน','Assistant Manager','ผู้ช่วยผู้จัดการ','Staff','บาริสต้า']), ops)
+    ok('Final Verifier = ตำแหน่งพิเศษ ไม่ถูกนับว่าขาด Role', 'พิเศษ' in txt(pg,'.org-dept:nth-child(3)') and 'Final Verifier' not in w)
+    # สร้างตำแหน่งใหม่: ต้องเลือกแผนก + Role
+    pg.click('[data-a="newPosition"]'); pg.wait_for_timeout(500)
+    sh='.sheet'
+    lab=pg.evaluate("(()=>{const s=document.querySelector('.sheet [data-k=level]');const l=s&&document.querySelector('.sheet label[for=\"'+s.id+'\"]');return l?l.textContent:''})()")
+    ok('ฟอร์มตำแหน่ง: ช่อง "Role (ระดับในแผนก)"', 'Role (ระดับในแผนก)' in lab, lab)
+    opts=pg.locator(sh+' select[data-k="level"] option').all_inner_texts()
+    ok('ตัวเลือก Role = Manager / Assistant Manager / Staff', any('Manager —' in o for o in opts) and any('Assistant Manager' in o for o in opts) and any(o.startswith('Staff') for o in opts), opts)
+    pg.fill(sh+' input[data-k="position_code"]','ACCOUNTING2'); pg.fill(sh+' input[data-k="name_th"]','Accounting')
+    POSTS.clear(); pg.click(sh+' [data-act="save"]'); pg.wait_for_timeout(600)
+    ok('ไม่เลือกแผนก → บันทึกไม่ได้', 'เลือกแผนก' in txt(pg,sh+' .err') and not [x for x in POSTS if x.get('action')=='save-position'], txt(pg,sh+' .err'))
+    pg.select_option(sh+' select[data-k="department_id"]', D['FIN']); pg.click(sh+' [data-act="save"]'); pg.wait_for_timeout(600)
+    ok('ไม่เลือก Role → บันทึกไม่ได้', 'เลือก Role' in txt(pg,sh+' .err') and not [x for x in POSTS if x.get('action')=='save-position'], txt(pg,sh+' .err'))
+    pg.select_option(sh+' select[data-k="level"]', 'Staff'); pg.wait_for_timeout(200); pg.click(sh+' [data-act="save"]'); pg.wait_for_timeout(1200)
+    sp=[x for x in POSTS if x.get('action')=='save-position']
+    ok('เลือกครบ → บันทึกได้ (แผนก Finance · Role Staff)', sp and sp[0].get('department_id')==D['FIN'] and sp[0].get('level')=='Staff', sp)
+    pg.keyboard.press('Escape')
+    # ฟอร์มพนักงาน
+    pg.goto('http://localhost:8767/index.html#hr/emp'); pg.wait_for_timeout(2500)
+    pg.click('.row[data-a="emp:E2"]'); pg.wait_for_timeout(600)
+    groups=pg.evaluate("[...document.querySelectorAll('.sheet select[data-k=position] optgroup')].map(g=>g.label)")
+    ok('ฟอร์มพนักงาน: ตำแหน่งจัดกลุ่ม "แผนก · Role"', 'MGR Shop · Staff' in groups and 'MGR Shop · Manager' in groups and 'HR · Manager' in groups, groups)
+    role=pg.locator('.sheet select[data-k="role"]')
+    ok('กลุ่มระบบล็อกตามตำแหน่ง (บาริสต้า → staff)', role.is_disabled() and role.input_value()=='staff')
+    ok('บอกแผนก + Role ใต้ช่องตำแหน่ง', 'แผนก MGR Shop' in txt(pg,'.sheet .org-info') and 'Role Staff' in txt(pg,'.sheet .org-info'), txt(pg,'.sheet .org-info'))
+    pg.click('.sheet [data-act="save"]'); pg.wait_for_timeout(1500)
+    ok('บันทึกพนักงานได้ตามปกติ (กลุ่มระบบที่ล็อกยังถูกส่ง)', pg.locator('.sheet').count()==0, txt(pg,'.sheet .err'))
+    pg.click('.row[data-a="emp:E2"]'); pg.wait_for_timeout(600)
+    role=pg.locator('.sheet select[data-k="role"]')
+    pg.select_option('.sheet select[data-k="position"]','ผู้จัดการร้าน'); pg.wait_for_timeout(300)
+    ok('เปลี่ยนตำแหน่ง → กลุ่มระบบเปลี่ยนตาม (manager) + Role Manager', role.input_value()=='manager' and 'Role Manager' in txt(pg,'.sheet .org-info'))
+    pg.select_option('.sheet select[data-k="position"]',''); pg.wait_for_timeout(300)
+    ok('ไม่มีตำแหน่ง = Final Verifier เท่านั้น', role.input_value()=='verifier', role.input_value())
+    pg.keyboard.press('Escape')
+    # ฟอร์มบัญชีผู้ใช้
+    pg.goto('http://localhost:8767/index.html#users'); pg.wait_for_timeout(2500)
+    pg.click('.row[data-a="user:U11"]'); pg.wait_for_timeout(600)
+    ur=pg.locator('.sheet select[data-k="role"]')
+    ok('บัญชีผูกพนักงาน: กลุ่มระบบล็อกตามตำแหน่ง', ur.is_disabled() and ur.input_value()=='staff')
+    ok('บอกว่า "ตามพนักงาน: บาริสต้า · แผนก · Role"', 'ตามพนักงาน: บาริสต้า' in txt(pg,'.sheet .org-info') and 'Role Staff' in txt(pg,'.sheet .org-info'), txt(pg,'.sheet .org-info'))
+    dis=pg.evaluate("(()=>{const b=document.querySelector('.sheet [data-k=perms]');return b?[...b.querySelectorAll('input')].every(i=>i.disabled):null})()")
+    ok('สิทธิ์เฉพาะคนล็อก (ตาม Role ของตำแหน่ง)', dis in (True, None), dis)
+    pg.select_option('.sheet select[data-k="empId"]',''); pg.wait_for_timeout(300)
+    ok('ไม่ผูกพนักงาน = บัญชีระบบ ตั้งกลุ่มระบบเองได้', not ur.is_disabled())
+    pg.keyboard.press('Escape')
+    ok('ไม่มี error', not ERR, ERR[:3]); b.close()
+print(f'ผ่าน {sum(R)} / {len(R)}')

@@ -4,7 +4,7 @@
  * หน้านี้เหลือที่เดียว: Role ของ "แผนก × ระดับ" → ทุกตำแหน่งในระดับนั้นใช้ตาม → พนักงาน/บัญชีผู้ใช้ซิงก์ต่อ (ภายใน 1 นาที)
  *   - เลือกสิทธิ์เป็น "หมวด + ระดับ" (ไม่มี / ดู / อนุมัติ …) แทนการติ๊กทีละสิทธิ์ · ข้างในยังเป็นรหัสสิทธิ์ชุดเดิม
  *     การซิงก์ไป IT / Users / Line-Order (เฉพาะคนที่เปิดหมวดออเดอร์) จึงไม่เปลี่ยน
- *   - ระดับ Manager = ชุด "Management" เดิม (ตำแหน่งระดับ Supervisory นับเป็น Manager ด้วย) · Staff = ชุด "Staff"
+ *   - Role = ระดับในแผนก: Manager (ชุด Management) · Assistant Manager (ชุด Supervisory · ไม่บังคับ) · Staff · ชื่อตำแหน่งแยกจาก Role (org-structure.js)
  *   - ตรวจโครงสร้าง: แผนกไหนยังไม่มีตำแหน่ง Manager หรือ Staff ขึ้นเตือนด้านบน
  *   - แท็บ "ตรวจสิทธิ์รายคน": เมนูที่เข้าได้จริง + ได้มาจาก Role / ค่าเริ่มต้น / สิทธิ์เพิ่ม (Staff Request)
  *   - แท็บ "ตั้งค่าขั้นสูง": หน้าจอเดิมทั้งหมด (ตาราง Role · ตำแหน่ง · App Lock ฯลฯ) ยังใช้ได้เหมือนเดิม
@@ -30,12 +30,13 @@
     { k: 'sys', name: 'บัญชีผู้ใช้ & ระบบ', hint: 'สร้าง/ปิดบัญชีผู้ใช้ ตรวจและแก้ไขระบบ', sens: 1, opts: [['ไม่มี', []], ['บัญชีผู้ใช้', ['users']], ['ดูแลระบบ', ['users', 'admin']]] }
   ];
   const GRP = {
-    mgr: { label: 'Manager', th: 'ผู้จัดการ / หัวหน้า', keys: ['Management', 'Supervisory'], main: 'Management' },
+    mgr: { label: 'Manager', th: 'ผู้จัดการ', keys: ['Management'], main: 'Management' },
+    asst: { label: 'Assistant Manager', th: 'ผู้ช่วย (ไม่บังคับ)', keys: ['Supervisory'], main: 'Supervisory', optional: true },
     staff: { label: 'Staff', th: 'ผู้ปฏิบัติงาน', keys: ['Staff'], main: 'Staff' }
   };
   const ROLE_OPTS = [['', 'คง Role เดิม'], ['staff', 'Staff (สาขา)'], ['manager', 'Manager (สาขา)'], ['hr', 'HR (Back Office)'], ['admin', 'Admin (Back Office)'], ['verifier', 'Final Verifier']];
   const st = { tab: 'roles', who: '' };
-  window.PermRoles = { AREAS, GRP, decode, encode, state: st };
+  window.PermRoles = { AREAS, GRP, decode, encode, state: st, roleOf: (dept, lv) => { if (!ready()) return null; const d = LP().deptOf(dept), g = grpOf(lv); return d && g ? presetOf(LP().keyOf(d), g) : null; } };
 
   /** รหัสสิทธิ์ → ระดับของแต่ละหมวด + สิทธิ์ที่ไม่อยู่ในหมวด (เก็บไว้ ไม่ทิ้ง) */
   function decode(perms) {
@@ -82,7 +83,7 @@
     const all = positions();
     return depts().map(d => {
       const k = LP().keyOf(d), mine = all.filter(r => r.k === k);
-      return { d, k, mgr: mine.filter(r => r.g === 'mgr'), staff: mine.filter(r => r.g === 'staff'), other: mine.filter(r => !r.g) };
+      return { d, k, mgr: mine.filter(r => r.g === 'mgr'), asst: mine.filter(r => r.g === 'asst'), staff: mine.filter(r => r.g === 'staff'), other: mine.filter(r => !r.g) };
     });
   }
 
@@ -99,7 +100,7 @@
         <span class="pr-badge ${g}">${GRP[g].label}</span>
         <div class="pr-main">
           <div class="pr-chips">${ch.length ? ch.map(x => `<span class="pr-chip${x.sens ? ' sens' : ''}">${esc(x.t)}</span>`).join('') : '<span class="muted">ยังไม่ได้ตั้งสิทธิ์ — เห็นเฉพาะของตัวเอง</span>'}</div>
-          <div class="pr-pos">${list.length ? list.map(x => esc(x.p.name_th) + ` <span class="muted">(${x.n} คน)</span>`).join(' · ') : '<span class="pr-warn">ยังไม่มีตำแหน่งระดับนี้</span>'}${off.length ? ` <span class="chip warn">ไม่ตรง Role ${off.length} ตำแหน่ง</span>` : ''}</div>
+          <div class="pr-pos">${list.length ? list.map(x => esc(x.p.name_th) + ` <span class="muted">(${x.n} คน)</span>`).join(' · ') : GRP[g].optional ? '<span class="muted">ไม่บังคับ — ยังไม่มีตำแหน่งระดับนี้</span>' : '<span class="pr-warn">ยังไม่มีตำแหน่งระดับนี้</span>'}${off.length ? ` <span class="chip warn">ไม่ตรง Role ${off.length} ตำแหน่ง</span>` : ''}</div>
         </div>
         <button class="btn" data-a="prEdit:${esc(r.k)}:${g}" aria-label="แก้ Role ${esc(r.d.name)} ${GRP[g].label}">แก้ไข</button>
         <span class="sr-only">${people} คน</span>
@@ -107,8 +108,8 @@
     };
     const cards = rows.map(r => `<section class="pr-dept" aria-label="${esc(r.d.name)}">
       <div class="pr-dh"><b>${esc(r.d.name)}</b><span class="muted">${esc(r.k)}</span></div>
-      ${line(r, 'mgr')}${line(r, 'staff')}
-      ${r.other.length ? `<div class="pr-other"><span class="muted">ตำแหน่งพิเศษ (ไม่อยู่ในระดับ Manager/Staff — ตั้งสิทธิ์ที่ตำแหน่ง):</span> ${r.other.map(x => `<button class="btn sm" data-a="posEdit:${esc(x.p.id)}">${esc(x.p.name_th)}</button>`).join(' ')}</div>` : ''}
+      ${line(r, 'mgr')}${line(r, 'asst')}${line(r, 'staff')}
+      ${r.other.length ? `<div class="pr-other"><span class="muted">ตำแหน่งพิเศษ (ไม่อยู่ใน Role ของแผนก — ตั้งสิทธิ์ที่ตำแหน่ง):</span> ${r.other.map(x => `<button class="btn sm" data-a="posEdit:${esc(x.p.id)}">${esc(x.p.name_th)}</button>`).join(' ')}</div>` : ''}
     </section>`).join('');
     return chk + `<div class="pr-list">${cards || '<p class="note">ยังไม่มีแผนก — เพิ่มที่ HR › Positions</p>'}</div>
       <p class="pr-owner">Dashboard · P&amp;L · Settings เป็นของ Owner เท่านั้น จึงไม่มีให้เลือกใน Role · ทุกคนลงเวลา ดูตารางของตัวเอง ขอลา และยื่น Staff Request ได้เสมอ</p>`;
@@ -123,7 +124,7 @@
       <div class="pr-ed">
         ${AREAS.map(a => `<fieldset class="pr-area"><legend><b>${esc(a.name)}</b>${a.sens ? ' <span class="pr-chip sens">ข้อมูลอ่อนไหว</span>' : ''}<span class="muted">${esc(a.hint)}</span></legend>
           <div class="pr-seg">${a.opts.map((o, i) => `<label><input type="radio" name="pr-${a.k}" value="${i}"${dec.lv[a.k] === i ? ' checked' : ''}><span>${esc(o[0])}</span></label>`).join('')}</div></fieldset>`).join('')}
-        <div class="field"><label for="pr-role">Role หลังร้าน (กลุ่มที่เห็นรายชื่อ)</label><select id="pr-role">${ROLE_OPTS.map(([v, t]) => `<option value="${v}"${c.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <div class="field"><label for="pr-role">กลุ่มระบบ (ใครเห็นรายชื่อใคร)</label><select id="pr-role">${ROLE_OPTS.map(([v, t]) => `<option value="${v}"${c.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
           <span class="help">สาขา = เห็นเฉพาะพนักงานสาขาตัวเอง · Back Office = เห็นทั้งบริษัท · ระดับ Manager/Staff ไม่ได้ให้สิทธิ์ระบบออเดอร์เอง</span></div>
         ${dec.extra.length ? `<p class="note">สิทธิ์อื่นที่คงไว้: ${dec.extra.map(x => esc(permLabel(x))).join(', ')}</p>` : ''}
       </div>
@@ -218,7 +219,7 @@
     }
     let h = '';
     try { h = st.tab === 'check' ? checkView() : rolesView(); } catch (e) { console.warn('perm-roles', e); h = '<p class="status bad">แสดงหน้า Role ไม่ได้ — ใช้แท็บตั้งค่าขั้นสูงไปก่อน</p>'; }
-    return nav + `<p class="note" style="margin-top:0">ตั้งที่เดียว: <b>Role ของแผนก</b> (Manager / Staff) → ทุกตำแหน่งในระดับนั้นใช้ตาม → พนักงานและบัญชีผู้ใช้ปรับตามภายใน 1 นาที</p>` + h;
+    return nav + `<p class="note" style="margin-top:0">ตั้งที่เดียว: <b>Role ของแผนก</b> (Manager / Assistant Manager / Staff) → ทุกตำแหน่งใน Role นั้นใช้ตาม → พนักงานและบัญชีผู้ใช้ปรับตามภายใน 1 นาที</p>` + h;
   };
   ms.acts = ms.acts || {};
   ms.acts.prTab = k => { st.tab = k; App.render(); };
@@ -227,6 +228,6 @@
   document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-pr-who]'); if (s) { st.who = s.value; App.render(); } });
 
   if (!document.querySelector('link[href*="perm-roles.css"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/perm-roles.css?v=1.0.0'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/perm-roles.css?v=1.0.1'; document.head.appendChild(l);
   }
 })();

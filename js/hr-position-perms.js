@@ -188,7 +188,7 @@
     c.push(`<span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${p.status === 'active' ? 'ใช้งาน' : 'ปิดใช้งาน'}</span>`);
     if (!t.set) c.push('<span class="chip warn">ยังไม่ตั้งสิทธิ์</span>');
     else {
-      c.push(`<span class="chip mc">Role: ${esc(ROLE_TH[t.role] || 'ตามเดิม')}</span>`);
+      c.push(`<span class="chip mc">กลุ่มระบบ: ${esc(ROLE_TH[t.role] || 'ตามเดิม')}</span>`);
       c.push(`<span class="chip">${t.perms.length ? 'สิทธิ์ ' + t.perms.length + ' รายการ' : 'สิทธิ์ตาม Role'}</span>`);
       if (t.finance) c.push(`<span class="chip">Finance: ${esc(FIN_TH[t.finance] || t.finance)}</span>`);
     }
