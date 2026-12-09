@@ -27,7 +27,9 @@
   const cmsBranches = () => (window.S && window.S.t && window.S.t.branches) || [];
   const brName = code => { if (!String(code || '').trim()) return 'ส่วนกลาง'; const b = cmsBranches().find(x => x.code === code); return (b && b.name) || code; };
   const brOf = d => String(d.branch_eff || d.branch_code || '').trim();
-  const thD = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+  const day = v => String(v || '').slice(0, 10);
+  const thD0 = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+  const thD = s => thD0(day(s));
   const thLong = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const n = v => Number(v) || 0;
 
@@ -45,13 +47,13 @@
   function filtered() {
     const okS = (STATUS_SETS[ST.status] || STATUS_SETS.active).ok;
     return ST.rows.filter(d => {
-      const dt = String(d.document_date || '');
+      const dt = day(d.document_date);   // ตัดเวลาออก — ถ้าเซิร์ฟเวอร์ส่งแบบมีเวลา วันสุดท้ายของช่วงจะหลุด
       if (ST.from && dt < ST.from) return false;
       if (ST.to && dt > ST.to) return false;
       if (ST.branch === '__central' && brOf(d)) return false;
       if (ST.branch && ST.branch !== '__central' && brOf(d) !== ST.branch) return false;
       return okS(d.status);
-    }).sort((a, b) => String(a.document_date).localeCompare(String(b.document_date)) || String(a.document_number).localeCompare(String(b.document_number)));
+    }).sort((a, b) => day(a.document_date).localeCompare(day(b.document_date)) || String(a.document_number).localeCompare(String(b.document_number)));
   }
 
   /** ข้อมูลรายงานรูปแบบเดียวกับ ReportExport (kpis + sheets) */
@@ -95,7 +97,10 @@
 
   function view() {
     const list = filtered(), rep = buildRep(list), rx = window.ReportExport;
-    const brOpts = ['<option value="">ทุกสาขาในขอบเขต</option>', '<option value="__central">ส่วนกลาง (ไม่สังกัดสาขา)</option>']
+    /* ทุกตัวเลือกต้องติด selected ตามค่าจริง — เดิมสองตัวแรกไม่ติด: เลือก "ส่วนกลาง" แล้วจอวาดใหม่ กล่องกลับไปโชว์ "ทุกสาขา"
+     * แต่ยังกรองส่วนกลางอยู่ (รายการหาย 0) และกดเลือก "ทุกสาขา" ซ้ำก็ไม่เกิด change → ออกจากสภาพนี้ไม่ได้ (เจ้าของร้านเจอ 9 ธ.ค. 2569) */
+    const sel = v => ST.branch === v ? ' selected' : '';
+    const brOpts = [`<option value=""${sel('')}>ทุกสาขาในขอบเขต</option>`, `<option value="__central"${sel('__central')}>ส่วนกลาง (ไม่สังกัดสาขา)</option>`]
       .concat(cmsBranches().map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');
     const stOpts = Object.entries(STATUS_SETS).map(([k, v]) => `<option value="${k}"${ST.status === k ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
     const quick = [['เดือนนี้', 0], ['เดือนก่อน', -1], ['ไตรมาสนี้', 'q'], ['ปีนี้', 'y']].map(([l, k]) => `<button class="fm-btn fm-btn-sm" data-q="${k}">${l}</button>`).join('');

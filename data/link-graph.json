@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T13:54:06.604Z",
+ "generated_at": "2026-12-09T04:14:19.472Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 128,
+  "scripts": 130,
   "functions": 14,
   "tables": 65,
-  "edges": 349,
+  "edges": 351,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -573,6 +573,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/level-presets.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/level-presets.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/liff-fast.js",
    "status": "ok",
    "issues": 0,
@@ -898,6 +906,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/pos-id-fix.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/position-level.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/position-level.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2070,7 +2086,7 @@
    "from": "index.html",
    "to": "js/mod-time.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.5.6"
   },
   {
    "from": "index.html",
@@ -2106,7 +2122,7 @@
    "from": "index.html",
    "to": "js/mod-payroll.js",
    "kind": "script",
-   "note": "v=4.6.2"
+   "note": "v=4.6.3"
   },
   {
    "from": "index.html",
@@ -2296,6 +2312,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/position-level.js",
+   "kind": "script",
+   "note": "v=1.1.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/role-groups.js",
    "kind": "script",
    "note": "v=1.0.1"
@@ -2329,6 +2351,12 @@
    "to": "js/positions-sync.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/level-presets.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2388,7 +2416,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.7.0"
+   "note": "v=1.7.2"
   },
   {
    "from": "index.html",
@@ -2406,7 +2434,7 @@
    "from": "index.html",
    "to": "js/report-export.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.1.1"
   },
   {
    "from": "index.html",
@@ -2442,7 +2470,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.3.2"
+   "note": "v=1.3.3"
   },
   {
    "from": "owner.html",
@@ -2634,7 +2662,7 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.5.0"
+   "note": "v=2.5.1"
   },
   {
    "from": "owner.html",
