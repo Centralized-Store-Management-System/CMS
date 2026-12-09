@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: IT Control Center บันทึก Theme Forest ไม่ได้ (error 500) (9 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: ตาราง `it_control_settings` มี check constraint รับแค่ classic/prototype/owner (Edge Function รับแล้ว แต่ฐานข้อมูลปฏิเสธ) → migration `20261209_it_control_theme_forest.sql` (ขึ้นระบบแล้ว)
+- `js/app-scope.js` 1.0.4: เลือก "forest" ให้แอป Owner = ใช้ชุด forest_owner อัตโนมัติ (และกลับกัน) · test เพิ่มใน theme_forest_test.py
+- บทเรียน: เพิ่มค่าที่บันทึกได้ใหม่ ต้องเช็ก constraint ของตารางด้วย ไม่ใช่แค่ฝั่งโค้ด
+
 ## Theme "Forest & Roast" (9 ธ.ค. 2569 · Claude Opus)
 - แบบที่เจ้าของร้านอนุมัติ: บอร์ดออกแบบ claude.ai "Café Amazon Back Office — ออกแบบหน้าตาใหม่" (10 หน้าจอ รวมหน้าปลดล็อก/ตั้ง PIN)
 - `css/theme-forest.css` ต่อท้ายชุดเดิม · package ใหม่ใน `js/app-scope.js` THEMES: `forest` (หลังร้าน = prototype + forest) · `forest_owner` (แอป Owner = owner-theme + forest)

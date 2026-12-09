@@ -37,7 +37,9 @@
       || mine.filter(function (r) { return r.surface === 'web' && has(r); })[0]
       || mine.filter(has)[0] || mine[0] || null;
   }
-  function pkgOf(row) { return row ? (row.theme_enabled ? (THEMES[row.theme_package] ? row.theme_package : 'classic') : 'classic') : (DEFAULTS[app] || 'classic'); }
+  function pkgOf0(row) { return row ? (row.theme_enabled ? (THEMES[row.theme_package] ? row.theme_package : 'classic') : 'classic') : (DEFAULTS[app] || 'classic'); }
+  // Forest มี 2 ชุด (หลังร้าน / แอป Owner) — เลือกชื่อไหนก็ได้ ระบบใช้ชุดที่ตรงกับแอปให้เอง
+  function pkgOf(row) { var k = pkgOf0(row); if (k === 'forest' && app === 'owner') return 'forest_owner'; if (k === 'forest_owner' && app !== 'owner') return 'forest'; return k; }
   var cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) { /* */ }
   var row = pick(cached && cached.rows);

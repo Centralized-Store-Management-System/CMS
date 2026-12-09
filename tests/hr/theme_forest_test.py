@@ -29,6 +29,14 @@ with sync_playwright() as p:
     bg=pg.evaluate("(()=>{const e=document.getElementById('applock');return e?getComputedStyle(e).backgroundImage:''})()")
     ok('หน้าปลดล็อกด้วย PIN ใช้ภาพของ Theme', 'forest/lock.svg' in bg, bg[:100])
     ok('ไม่มี error', not errs, errs[:3]); b.close()
+    # แอป Owner: เลือก "forest" (ชื่อของหลังร้าน) ก็ต้องได้ชุดของแอป Owner (owner-theme + forest) ไม่ใช่ prototype
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':1180,'height':820}, service_workers='block')
+    rows=[{"scope_key":"o","app_key":"owner","surface":"web","device_class":"pc","theme_enabled":True,"theme_package":"forest","theme_version":"1","version":1}]
+    c.route(SUPA+'it-control-center**',lambda r:r.fulfill(status=200,body=json.dumps({"ok":True,"rows":rows}),headers={'access-control-allow-origin':'*','content-type':'application/json'}))
+    c.route(SUPA+'backoffice**',lambda r:r.fulfill(status=200,body='{}')); c.route('**/fonts.g*/**',lambda r:r.abort())
+    pg=c.new_page(); pg.goto('http://localhost:8767/owner.html'); pg.wait_for_timeout(2500)
+    hrefs=pg.evaluate("[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.getAttribute('href'))")
+    ok('แอป Owner + forest → ใช้ชุดแอป Owner', any('owner-theme.css' in h for h in hrefs) and any('theme-forest.css' in h for h in hrefs) and not any('prototype-theme.css' in h for h in hrefs), hrefs); b.close()
 ROOT=os.path.join(os.path.dirname(__file__),'..','..')
 css=open(os.path.join(ROOT,'css/theme-forest.css')).read()
 import re
