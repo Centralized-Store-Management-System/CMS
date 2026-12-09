@@ -275,7 +275,8 @@
   const workBox = (w, e) => `<div class="otm-wk"><b>เวลางานของ ${esc(e ? shortName(e) : '')} วันนั้น</b><span>กะตามตาราง: ${w.plan ? (w.plan.off ? 'วันหยุด' : esc(`${w.plan.name || ''} ${w.plan.start || ''}–${w.plan.end || ''}`)) : '–'}</span><span>เข้า–ออกจริง: ${w.att ? esc(`${w.att.inTime || '–'} – ${w.att.outTime || 'ยังไม่ออก'}`) : 'ไม่มีบันทึก'}</span><span>OT ที่กรอก: ${w.mins ? hfmt(w.mins) + ' ชม.' : '–'}</span>${w.warns.length ? `<ul>${w.warns.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<em>ตรงกับเวลางาน</em>'}</div>`;
   // ชื่อในรายการ: รหัส ชื่อเล่น — ตำแหน่ง (แผนก) · เดิมโชว์แค่แผนก ทำให้เข้าใจผิดว่าเป็นตำแหน่ง
   const posName = e => { const p = typeof HR_POSITIONS !== 'undefined' && Array.isArray(HR_POSITIONS) ? HR_POSITIONS.find(x => (e.positionId && x.id === e.positionId) || (e.positionCode && x.position_code === e.positionCode)) : null; return (p && p.name_th) || e.position || ''; };
-  const empLabel = e => { const d = deptOf(e), ps = posName(e); return `${e.code || ''} ${shortName(e)}${ps ? ' — ' + ps : ''}${d && d !== NONE ? ' (แผนก ' + d + ')' : ''}`.trim(); };
+  const brLbl = e => { const b = brOf(e); return b === 'ส่วนกลาง' || /^สาขา/.test(b) ? b : 'สาขา' + b; };   // ส่วนกลาง = ไม่สังกัดสาขา (Back Office)
+  const empLabel = e => { const d = deptOf(e), ps = posName(e); return `${e.code || ''} ${shortName(e)}${ps ? ' — ' + ps : ''}${d && d !== NONE ? ' (แผนก ' + d + ')' : ''} · ${brLbl(e)}`.trim(); };
   function scopedEmps() { const ms = monthsOf(S.month, 'y'); const ids = new Set(); ms.slice(-1).forEach(m => calcPayroll(m).forEach(r => ids.add(r.emp.id))); return (S.t.employees || []).filter(e => ids.has(e.id)); }
   function openOT(id) {
     const r0 = id ? (S.t.otreq || []).find(x => x.id === id) : null;
@@ -339,7 +340,7 @@
     const rows = list.map(r => {
       const e = empById(r.empId) || {}, w = workCheck(r.empId, r.date, r.startTime, r.endTime, r.id), lk = closedFor(r.empId, r.date);
       const okm = r.status === 'อนุมัติ' ? okMin(r) : 0;
-      return `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${esc(e.code || '')}</b> ${esc(shortName(e))}<small class="muted"> · ${esc([posName(e), deptOf(e) !== NONE ? 'แผนก ' + deptOf(e) : ''].filter(Boolean).join(' · '))}</small></td><td>${esc([r.startTime, r.endTime].filter(Boolean).join('–'))}</td><td class="r">${hfmt(r.minutes)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(okm) : '–'}</td>
+      return `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${esc(e.code || '')}</b> ${esc(shortName(e))}<small class="muted"> · ${esc([posName(e), deptOf(e) !== NONE ? 'แผนก ' + deptOf(e) : '', brLbl(e)].filter(Boolean).join(' · '))}</small></td><td>${esc([r.startTime, r.endTime].filter(Boolean).join('–'))}</td><td class="r">${hfmt(r.minutes)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(okm) : '–'}</td>
         <td><span class="chip ${r.status === 'อนุมัติ' ? 'ok' : r.status === 'ไม่อนุมัติ' ? 'bad' : 'warn'}">${esc(r.status || 'รออนุมัติ')}</span></td>
         <td>${w.warns.length ? `<span class="chip warn" title="${esc(w.warns.join(' · '))}">ตรวจเวลา ${w.warns.length}</span>` : '<span class="chip ok">ตรงเวลางาน</span>'}</td>
         <td class="r">${lk ? `<span class="chip" title="${esc(lk)}">ปิดงวด/ล็อก</span>` : `<button class="btn sm" data-a="otEdit:${esc(r.id)}">แก้ไข / ลบ</button>`}</td></tr>`;
