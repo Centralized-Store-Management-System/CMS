@@ -29,3 +29,8 @@
 .pr-check.ok{border-color:#A9D3B8;background:#EAF6EE;color:#14532D}
 /* Users: ป้าย Role ในแผนก */
 .chip.org-rc.mgr{background:#E6F0FA;color:#1F4E79}.chip.org-rc.asst{background:#F1EAFB;color:#4B2A7A}.chip.org-rc.staff{background:#EEF2EF;color:#33443B}.chip.org-rc.sp{background:#FBEFD9;color:#6B4208}
+/* ฟอร์มตำแหน่ง: ขั้นตอน + ขั้นสูงพับไว้ */
+.org-pos-sum{margin:10px 0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--brand,#1F6B4A) 8%,var(--surface,#fff));display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--ink)}
+.org-adv{margin:6px 0 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.org-adv>summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--ink)}
+.org-adv-in{margin-top:10px}

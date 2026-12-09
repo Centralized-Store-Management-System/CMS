@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: ฟอร์มเพิ่ม/แก้ตำแหน่ง แบบเดียวกับฟอร์มพนักงาน (9 ธ.ค. 2569 · Claude Opus)
+- `org-structure.js` 1.3.0 `reshapePos()`: 1 แผนก → 2 Role → 3 ชื่อตำแหน่ง → 4 ทำงานที่ไหน (ประจำสาขา / ส่วนกลาง) · สรุป "แผนก › Role › ตำแหน่ง" + สิทธิ์ที่จะได้จาก Role ของแผนก
+  รหัสตำแหน่ง · กลุ่มระบบ · บทบาท Finance · สิทธิ์เมนู พับไว้ใน "ตั้งค่าขั้นสูง" (ตั้งให้เอง) · รหัสสร้างจากชื่ออังกฤษ หรือ แผนก_ROLE_ลำดับ · ตำแหน่งใหม่ตั้งประจำสาขา/ส่วนกลางตามตำแหน่งอื่นในแผนก
+- test `org_structure_test.py` (42)
+
 ## แก้: ฟอร์มพนักงานไม่เห็นตำแหน่งที่สร้างทีหลัง + ข้อมูล Finance (9 ธ.ค. 2569 · Claude Opus)
 - ข้อมูลจริง (ผ่าน SQL ตามที่เจ้าของร้านสั่ง · มี audit/outbox แบบเดียวกับ hr-position-api): **Finance › Manager › Finance Manager** (ใหม่ · กลุ่ม manager · ทุกสาขา · Finance manager)
   และ **Finance › Staff › Accounting** (เปิดตำแหน่งเดิม · level Staff · กลุ่ม staff · ทุกสาขา · Finance accountant) · สิทธิ์เมนู sales ทั้งคู่ · เหลือ IT Advance ที่ยังไม่มีตำแหน่ง
