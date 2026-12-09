@@ -1,0 +1,307 @@
+// staff-request-api — Staff Request: คำขอของพนักงานที่ต้องผ่านลำดับผู้อนุมัติ (ตาราง public.staff_requests / staff_request_flows)
+// - เข้าได้ 2 แบบ: บัญชีหลังร้าน (x-cms-kind: user → backoffice?action=bootstrap) · แอปพนักงาน/ลงเวลา (x-cms-kind: staff → action=my)
+// - ลำดับอนุมัติ = staff_request_flows.steps (แก้ได้ที่ Approval Flow) · สำเนาไว้ในคำขอตอนยื่น
+// - ผู้อนุมัติแต่ละขั้น: role ตรง + สาขาอยู่ในขอบเขต (scope: branch = สาขาผู้ขอ · to_branch = สาขาปลายทาง · all) · Owner อนุมัติแทนได้ทุกขั้น
+// - ขั้นที่ผู้ขอเป็นผู้อนุมัติเอง = ข้ามอัตโนมัติ · อนุมัติครบแล้วฐานข้อมูลทำผลให้ (private.sr_apply_due ในรอบทุกนาที)
+// - ตั้งค่า (Approval Flow / All Requests): Owner · Admin (IT) · หรือผู้ที่มีสิทธิ์ 'reqadmin'
+import postgres from "npm:postgres@3.4.5";
+const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
+const SUPA = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const API = SUPA + "/functions/v1/backoffice";
+const BUCKET = "staff-requests";
+const sql = DB_URL ? postgres(DB_URL, { max: 4, idle_timeout: 10, connect_timeout: 10 }) : null;
+const ORIGINS = new Set([
+  "https://centralized-store-management.github.io",
+  "https://centralized-store-management-system.github.io",
+  ...String(Deno.env.get("HR_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
+]);
+class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
+const cors = (o: string): Record<string, string> => o ? { "access-control-allow-origin": o, "access-control-allow-headers": "content-type,x-cms-session,x-cms-kind", "access-control-allow-methods": "GET,POST,OPTIONS", "vary": "Origin" } : {};
+const reply = (x: unknown, s = 200, o = "") => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...cors(o) } });
+function jsonp(t: string) { try { return JSON.parse(t); } catch { const a = t.indexOf("("), b = t.lastIndexOf(")"); if (a < 0 || b <= a) throw new HttpError(401, "Session ไม่ถูกต้อง"); return JSON.parse(t.slice(a + 1, b)); } }
+const UUID = /^[0-9a-f-]{36}$/i, DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ROLES = ["manager", "hr", "verifier", "owner", "admin"], SCOPES = ["branch", "to_branch", "all"];
+const PROFILE_KEYS = ["phone", "address", "bank", "bankAcct", "emergency", "email", "nickname", "firstName", "lastName", "nameEn"];
+const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const clip = (v: unknown, n = 500) => String(v ?? "").trim().slice(0, n);
+
+type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean };
+
+async function boCall(action: string, token: string) {
+  const u = new URL(API); u.searchParams.set("action", action); u.searchParams.set("t", token); u.searchParams.set("callback", "_sr_auth");
+  const r = await fetch(u, { cache: "no-store" });
+  if (!r.ok) throw new HttpError(401, "Session หมดอายุ");
+  const p = jsonp(await r.text());
+  if (p && p.ok === false) throw new HttpError(401, p.error || "กรุณาเข้าสู่ระบบใหม่");
+  return p.data || p;
+}
+// แถวชีตเป็น object ตามชื่อฟิลด์แถว 2
+async function sheetRows(sheet: string, where = "", args: unknown[] = []) {
+  const head = await sql!`select vals from backoffice.rows where sheet = ${sheet} and r = 2 limit 1`;
+  const keys: string[] = head[0]?.vals || [];
+  const rows = await sql!.unsafe(`select vals from backoffice.rows where sheet = $1 and r > 2 and coalesce(vals->>0,'') <> '' ${where}`, [sheet, ...args] as never[]) as unknown as Array<{ vals: string[] }>;
+  return rows.map(r => Object.fromEntries(keys.map((k, i) => [k, r.vals[i] ?? ""])));
+}
+const splitList = (s: string) => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+
+async function actor(req: Request): Promise<Actor> {
+  const token = req.headers.get("x-cms-session") || "", kind = req.headers.get("x-cms-kind") === "staff" ? "staff" : "user";
+  if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
+  if (kind === "user") {
+    const d = await boCall("bootstrap", token), me = d.me;
+    if (!me) throw new HttpError(401, "ไม่พบผู้ใช้");
+    // เก็บรายการสิทธิ์ของเซิร์ฟเวอร์ไว้ใช้กับแอปพนักงาน (ไม่มี bootstrap)
+    if (Array.isArray(d.permList) && d.permList.length) sql!`insert into public.staff_request_flows (type,label_en,label_th,grp,enabled,steps) values ('__perms','','','meta',false,${sql!.json(d.permList)}) on conflict (type) do update set steps = excluded.steps`.catch(() => {});
+    const role = String(me.role || ""), uid = String(me.uid || "");
+    const perms = (Array.isArray(me.perms) ? me.perms : splitList(me.perms)).map(String);
+    let empId = "", branch = String(me.branch || ""), access: string[] | "*" = role === "owner" ? "*" : [];
+    if (uid) {
+      const u = (await sheetRows("ผู้ใช้ระบบ (Users)", "and vals->>0 = $2", [uid]))[0];
+      if (u) { empId = u.empId; branch = u.branch || branch; const a = splitList(u.branchAccess); access = a.includes("*") ? "*" : [...new Set([u.branch, ...a].filter(Boolean))]; }
+    }
+    if (me.scope === "*" || role === "verifier") access = "*";
+    return { kind, ref: role === "owner" ? "owner" : "u:" + (uid || me.code), name: String(me.name || me.code || role), role, uid, empId, branch, access, perms, admin: role === "owner" || role === "admin" || perms.includes("reqadmin") };
+  }
+  const d = await boCall("my", token), emp = d.emp || d;
+  const empId = String(emp.id || "");
+  if (!empId) throw new HttpError(401, "ไม่พบข้อมูลพนักงาน");
+  const e = (await sheetRows("พนักงาน", "and vals->>0 = $2", [empId]))[0] || {};
+  const u = (await sheetRows("ผู้ใช้ระบบ (Users)", "and vals->>4 = $2 and coalesce(vals->>8,'') <> 'disabled'", [empId]))[0];
+  const role = String(e.role || "staff");
+  return { kind, ref: "e:" + empId, name: String(e.nickname || e.firstName || emp.name || empId), role, uid: u ? u.id : "", empId, branch: String(e.branch || ""), access: [String(e.branch || "")], perms: [], admin: false };
+}
+
+type Step = { role: string; scope: string };
+type Req = { id: string; no: string; type: string; emp_id: string; emp_name: string; user_id: string; requester_ref: string; branch: string; payload: Record<string, unknown>; attachments: Array<Record<string, unknown>>; chain: Step[]; step: number; status: string; history: unknown[]; apply_result: unknown; apply_at: string | null; created_at: string; updated_at: string };
+function inScope(a: Actor, b: string) { return a.access === "*" || (!!b && a.access.includes(b)); }
+function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
+  if (a.role === "owner") return true;
+  if (s.role === "owner") return false;
+  if (s.role === "admin" ? a.role !== "admin" : a.role !== s.role) return false;
+  if (s.scope === "branch") return inScope(a, r.branch);
+  if (s.scope === "to_branch") return inScope(a, String(r.payload.toBranch || ""));
+  return true;
+}
+const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", verifier: "Final Verifier", owner: "Owner", admin: "Admin (IT)" };
+const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : "");
+const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
+// ตรงขั้นแบบไม่นับสิทธิ์อนุมัติแทนของ Owner (ใช้ตัดสินการข้ามขั้น)
+const exact = (a: Actor, r: Req, s: Step) => s.role === "owner" ? a.role === "owner" : (a.role !== "owner" && canAct(a, r, s));
+// ข้ามขั้นที่ "ผู้กระทำ" เป็นผู้อนุมัติขั้นนั้นอยู่แล้ว (ผู้ขอ = ผู้อนุมัติขั้นนั้น / ผู้อนุมัติคนเดิมในขั้นถัดไป)
+function skipOwn(r: Req, a: Actor, why: string) {
+  while (r.step < r.chain.length && exact(a, r, r.chain[r.step])) {
+    r.history.push(hist(a, "skipped", why === "requester" ? "ข้ามขั้น: ผู้ขอเป็นผู้อนุมัติขั้นนี้" : "อนุมัติต่อเนื่อง (ผู้อนุมัติคนเดียวกัน)", r.step));
+    r.step++;
+  }
+}
+type Flow = { type: string; label_en: string; label_th: string; grp: string; steps: Step[]; attach: string; attach_hint: string; enabled: boolean };
+async function flows(): Promise<Flow[]> { return await sql!`select type, label_en, label_th, grp, steps, attach, attach_hint, enabled from public.staff_request_flows where grp <> 'meta' order by grp, type` as unknown as Flow[]; }
+async function permCatalog(): Promise<Array<[string, string]>> {
+  const r = await sql!`select steps from public.staff_request_flows where type = '__perms'`;
+  const list = (r[0]?.steps || []) as Array<[string, string]>;
+  return list.some(p => p[0] === "reqadmin") ? list : [...list, ["reqadmin", "Staff Request Settings"]];
+}
+async function branches() { return (await sheetRows("สาขา")).filter(b => String(b.status || "เปิด") !== "ปิด").map(b => ({ code: String(b.code || b.id), name: String(b.name || b.code) })); }
+
+function view(r: Req, a: Actor) {
+  const mine = r.requester_ref === a.ref || (!!a.empId && r.emp_id === a.empId);
+  const cur = r.status === "pending" ? r.chain[r.step] : null;
+  return { ...r, mine, canAct: !!cur && canAct(a, r, cur) && (!mine || a.role === "owner"),
+    chainLabels: r.chain.map(stepLabel), current: cur ? stepLabel(cur) : "",
+    canCancel: mine && ["pending", "returned"].includes(r.status), canResubmit: mine && r.status === "returned",
+    canReapply: a.admin && r.status === "approved" && !!r.apply_result };
+}
+function visible(r: Req, a: Actor) {
+  if (a.admin || r.requester_ref === a.ref || (a.empId && r.emp_id === a.empId)) return true;
+  return r.chain.some(s => canAct(a, r, s));
+}
+
+async function validate(type: string, p: Record<string, unknown>, a: Actor) {
+  const o: Record<string, unknown> = { reason: clip(p.reason) };
+  if (type === "access") {
+    const cat = (await permCatalog()).map(x => x[0]);
+    const perms = (Array.isArray(p.perms) ? p.perms : []).map(String).filter(x => cat.includes(x) && !a.perms.includes(x));
+    if (!perms.length) throw new HttpError(400, "เลือกหน้าจอที่ต้องการอย่างน้อย 1 รายการ (ที่ยังไม่มีสิทธิ์)");
+    if (!a.uid && a.role !== "owner") throw new HttpError(400, "ยังไม่มีบัญชีหลังร้าน ให้ HR สร้างบัญชีก่อนขอสิทธิ์หน้าจอ");
+    const until = clip(p.until, 10);
+    if (until && (!DATE.test(until) || until < today())) throw new HttpError(400, "วันหมดอายุต้องเป็นวันนี้หรือหลังจากนี้");
+    Object.assign(o, { perms, until });
+  } else if (type === "cert" || type === "cert_salary") {
+    Object.assign(o, { purpose: clip(p.purpose, 200), lang: p.lang === "en" ? "en" : "th", copies: Math.max(1, Math.min(5, Number(p.copies) || 1)) });
+    if (!o.purpose) throw new HttpError(400, "ระบุวัตถุประสงค์ เช่น ยื่นกู้ธนาคาร / ขอวีซ่า");
+  } else if (type === "profile") {
+    const f = (p.fields && typeof p.fields === "object") ? p.fields as Record<string, unknown> : {};
+    const fields = Object.fromEntries(PROFILE_KEYS.filter(k => k in f && clip(f[k], 300) !== "").map(k => [k, clip(f[k], 300)]));
+    if (!Object.keys(fields).length) throw new HttpError(400, "กรอกข้อมูลที่ต้องการแก้อย่างน้อย 1 ช่อง");
+    o.fields = fields;
+  } else if (type === "transfer") {
+    const to = clip(p.toBranch, 40), eff = clip(p.effectiveDate, 10);
+    if (!(await branches()).some(b => b.code === to)) throw new HttpError(400, "เลือกสาขาปลายทาง");
+    if (to === a.branch) throw new HttpError(400, "สาขาปลายทางต้องไม่ใช่สาขาเดิม");
+    if (!DATE.test(eff) || eff < today()) throw new HttpError(400, "วันที่มีผลต้องเป็นวันนี้หรือหลังจากนี้");
+    Object.assign(o, { toBranch: to, fromBranch: a.branch, effectiveDate: eff });
+  } else if (type === "resign") {
+    const last = clip(p.lastDay, 10);
+    if (!DATE.test(last) || last < today()) throw new HttpError(400, "วันทำงานวันสุดท้ายต้องเป็นวันนี้หรือหลังจากนี้");
+    if (!o.reason) throw new HttpError(400, "ระบุเหตุผลการลาออก");
+    o.lastDay = last;
+  }
+  return o;
+}
+function cleanFiles(list: unknown, a: Actor) {
+  const pre = "tmp/" + a.ref.replace(/[^a-zA-Z0-9_-]/g, "_") + "/";
+  return (Array.isArray(list) ? list : []).slice(0, 5).map((f: Record<string, unknown>) => ({ path: String(f.path || ""), name: clip(f.name, 120), mime: clip(f.mime, 60), size: Number(f.size) || 0 }))
+    .filter(f => f.path.startsWith(pre) || f.path.startsWith("req/"));
+}
+async function storage(method: string, path: string, body?: BodyInit, type?: string) {
+  const r = await fetch(`${SUPA}/storage/v1/${path}`, { method, headers: { authorization: "Bearer " + SERVICE, apikey: SERVICE, ...(type ? { "content-type": type } : {}) }, body });
+  if (!r.ok) throw new HttpError(502, "ที่เก็บไฟล์ผิดพลาด: " + (await r.text()).slice(0, 120));
+  return r;
+}
+const newNo = () => "SR" + today().slice(2).replace(/-/g, "") + "-" + crypto.randomUUID().slice(0, 4).toUpperCase();
+async function load(id: string): Promise<Req> {
+  if (!UUID.test(id)) throw new HttpError(400, "รหัสคำขอไม่ถูกต้อง");
+  const r = (await sql!`select * from public.staff_requests where id = ${id}`)[0] as unknown as Req;
+  if (!r) throw new HttpError(404, "ไม่พบคำขอ");
+  return r;
+}
+async function save(r: Req) {
+  await sql!`update public.staff_requests set step = ${r.step}, status = ${r.status}, payload = ${sql!.json(r.payload as never)}, attachments = ${sql!.json(r.attachments as never)},
+    history = ${sql!.json(r.history as never)}, apply_at = ${r.apply_at}, apply_result = ${r.apply_result === null ? null : sql!.json(r.apply_result as never)}, updated_at = now() where id = ${r.id}`;
+}
+
+async function handle(act: string, a: Actor, b: Record<string, unknown>) {
+  if (act === "meta") {
+    const all = await sql!`select * from public.staff_requests where status = 'pending' order by updated_at`;
+    const inbox = (all as unknown as Req[]).filter(r => !(r.requester_ref === a.ref) && canAct(a, r, r.chain[r.step]));
+    const fl = await flows();
+    // เมนูแยกตามเรื่อง: เห็นเรื่องที่ตัวเองอยู่ในลำดับอนุมัติ (Owner/IT/reqadmin เห็นทุกเรื่อง)
+    const approverOf = fl.filter(f => a.admin || f.steps.some(s => s.role === a.role || (s.role === "admin" && a.role === "admin"))).map(f => f.type);
+    return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch }, flows: fl, approverOf,
+      inbox: inbox.length, byType: Object.fromEntries(fl.map(f => [f.type, inbox.filter(r => r.type === f.type).length])),
+      perms: await permCatalog(), branches: await branches(), today: today() };
+  }
+  if (act === "list") {
+    const scope = String(b.scope || "inbox"), type = clip(b.type, 20);
+    let rows: Req[];
+    if (scope === "mine") rows = await sql!`select * from public.staff_requests where requester_ref = ${a.ref} or (${a.empId} <> '' and emp_id = ${a.empId}) order by created_at desc limit 200` as unknown as Req[];
+    else rows = await sql!`select * from public.staff_requests where (${type} = '' or type = ${type}) order by (status = 'pending') desc, updated_at desc limit 500` as unknown as Req[];
+    if (scope === "inbox") rows = rows.filter(r => r.status === "pending" && r.requester_ref !== a.ref && canAct(a, r, r.chain[r.step]));
+    else if (scope === "all") { if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request"); }
+    else if (scope !== "mine") rows = rows.filter(r => visible(r, a));
+    return { rows: rows.map(r => view(r, a)) };
+  }
+  if (act === "get") { const r = await load(String(b.id)); if (!visible(r, a)) throw new HttpError(403, "ไม่มีสิทธิ์ดูคำขอนี้"); return { row: view(r, a) }; }
+  if (act === "upload") {
+    const name = clip(b.name, 120), mime = clip(b.mime, 60), data = String(b.data || "");
+    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mime)) throw new HttpError(400, "แนบได้เฉพาะ PDF / รูปภาพ");
+    const bin = Uint8Array.from(atob(data.replace(/^data:[^,]+,/, "")), c => c.charCodeAt(0));
+    if (bin.length > 8 * 1024 * 1024) throw new HttpError(400, "ไฟล์ใหญ่เกิน 8 MB");
+    const path = "tmp/" + a.ref.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + crypto.randomUUID() + "." + (mime === "application/pdf" ? "pdf" : mime.split("/")[1]);
+    await storage("POST", `object/${BUCKET}/${path}`, bin, mime);
+    return { file: { path, name, mime, size: bin.length } };
+  }
+  if (act === "file") {
+    const r = await load(String(b.id)); if (!visible(r, a)) throw new HttpError(403, "ไม่มีสิทธิ์ดูไฟล์นี้");
+    const f = r.attachments.find(x => x.path === b.path); if (!f) throw new HttpError(404, "ไม่พบไฟล์");
+    const s = await (await storage("POST", `object/sign/${BUCKET}/${f.path}`, JSON.stringify({ expiresIn: 300 }), "application/json")).json();
+    return { url: SUPA + "/storage/v1" + s.signedURL };
+  }
+  if (act === "submit") {
+    const type = clip(b.type, 20);
+    const f = (await sql!`select * from public.staff_request_flows where type = ${type} and enabled and grp <> 'meta'`)[0];
+    if (!f) throw new HttpError(400, "ประเภทคำขอนี้ปิดอยู่");
+    if (!a.empId && type !== "access") throw new HttpError(400, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ขอได้เฉพาะสิทธิ์หน้าจอ");
+    const payload = await validate(type, (b.payload || {}) as Record<string, unknown>, a);
+    const attachments = cleanFiles(b.attachments, a);
+    if (f.attach === "required" && !attachments.length) throw new HttpError(400, "ต้องแนบเอกสาร: " + f.attach_hint);
+    const dup = await sql!`select no from public.staff_requests where requester_ref = ${a.ref} and type = ${type} and status in ('pending','returned') limit 1`;
+    if (dup.length && type !== "cert" && type !== "cert_salary") throw new HttpError(409, `มีคำขอเรื่องนี้ค้างอยู่แล้ว (${dup[0].no})`);
+    const r: Req = { id: crypto.randomUUID(), no: newNo(), type, emp_id: a.empId, emp_name: a.name, user_id: a.uid, requester_ref: a.ref, branch: a.branch, payload, attachments,
+      chain: f.steps, step: 0, status: "pending", history: [hist(a, "submitted")], apply_result: null, apply_at: String(payload.effectiveDate || payload.lastDay || "") || null, created_at: "", updated_at: "" };
+    skipOwn(r, a, "requester");
+    if (r.step >= r.chain.length) { r.status = "approved"; r.history.push(hist(null, "approved", "ครบทุกขั้น")); }
+    await sql!`insert into public.staff_requests (id,no,type,emp_id,emp_name,user_id,requester_ref,branch,payload,attachments,chain,step,status,history,apply_at)
+      values (${r.id},${r.no},${type},${r.emp_id},${r.emp_name},${r.user_id},${r.requester_ref},${r.branch},${sql!.json(payload as never)},${sql!.json(attachments as never)},${sql!.json(r.chain as never)},${r.step},${r.status},${sql!.json(r.history as never)},${r.apply_at})`;
+    return { row: view(r, a) };
+  }
+  if (act === "decide") {
+    const r = await load(String(b.id)), d = String(b.decision || ""), note = clip(b.note, 500);
+    if (r.status !== "pending") throw new HttpError(409, "คำขอนี้ไม่ได้รออนุมัติแล้ว");
+    if (r.requester_ref === a.ref && a.role !== "owner") throw new HttpError(403, "อนุมัติคำขอของตัวเองไม่ได้");
+    if (!canAct(a, r, r.chain[r.step])) throw new HttpError(403, "ขั้นนี้ไม่ใช่ของคุณ (" + stepLabel(r.chain[r.step]) + ")");
+    if (!["approve", "reject", "return"].includes(d)) throw new HttpError(400, "การตัดสินไม่ถูกต้อง");
+    if (d !== "approve" && !note) throw new HttpError(400, "ระบุเหตุผลให้พนักงานทราบ");
+    r.history.push(hist(a, d === "approve" ? "approved_step" : d === "reject" ? "rejected" : "returned", note, r.step));
+    if (d === "reject") r.status = "rejected";
+    else if (d === "return") r.status = "returned";
+    else {
+      r.step++; skipOwn(r, a, "approver");
+      if (r.step >= r.chain.length) { r.status = "approved"; r.history.push(hist(null, "approved", "ครบทุกขั้น")); }
+    }
+    await save(r); return { row: view(r, a) };
+  }
+  if (act === "cancel" || act === "resubmit") {
+    const r = await load(String(b.id));
+    if (r.requester_ref !== a.ref) throw new HttpError(403, "เฉพาะผู้ขอ");
+    if (act === "cancel") { if (!["pending", "returned"].includes(r.status)) throw new HttpError(409, "ยกเลิกไม่ได้แล้ว"); r.status = "cancelled"; r.history.push(hist(a, "cancelled")); }
+    else {
+      if (r.status !== "returned") throw new HttpError(409, "ส่งใหม่ได้เฉพาะเรื่องที่ถูกส่งกลับให้แก้");
+      r.payload = await validate(r.type, (b.payload || r.payload) as Record<string, unknown>, a);
+      if (Array.isArray(b.attachments)) r.attachments = cleanFiles(b.attachments, a);
+      r.apply_at = String(r.payload.effectiveDate || r.payload.lastDay || "") || null;
+      r.status = "pending"; r.history.push(hist(a, "resubmitted", clip(b.note, 300)));
+    }
+    await save(r); return { row: view(r, a) };
+  }
+  if (act === "reapply") {
+    if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT");
+    const r = await load(String(b.id)); if (r.status !== "approved") throw new HttpError(409, "ไม่ใช่เรื่องที่รอทำผล");
+    r.apply_result = null; r.history.push(hist(a, "reapply")); await save(r); return { row: view(r, a) };
+  }
+  if (act === "cert") {
+    const r = await load(String(b.id));
+    if (!["cert", "cert_salary"].includes(r.type) || r.status !== "done") throw new HttpError(409, "หนังสือรับรองยังไม่อนุมัติ");
+    if (!(r.requester_ref === a.ref || a.admin || a.role === "hr")) throw new HttpError(403, "เฉพาะผู้ขอ / HR");
+    const e = (await sheetRows("พนักงาน", "and vals->>0 = $2", [r.emp_id]))[0] || {};
+    const set = Object.fromEntries((await sql!`select vals->>0 k, vals->>1 v from backoffice.rows where sheet = 'ตั้งค่า' and r > 2 and vals->>0 in ('shopName','companyName','companyAddress','companyTaxId','companyPhone')` as unknown as Array<{ k: string; v: string }>).map(x => [x.k, x.v]));
+    const pos = e.positionId && UUID.test(e.positionId) ? (await sql!`select name_th, name_en from public.hr_positions where id = ${e.positionId}`)[0] : null;
+    return { cert: { no: r.no, type: r.type, lang: r.payload.lang, purpose: r.payload.purpose, issuedAt: today(),
+      name: `${e.firstName || ""} ${e.lastName || ""}`.trim() || r.emp_name, nameEn: e.nameEn || "", position: pos?.name_th || e.position || "", positionEn: pos?.name_en || "",
+      startDate: e.startDate || "", endDate: e.status === "ลาออก" ? e.endDate : "", payType: r.type === "cert_salary" ? e.payType : "", rate: r.type === "cert_salary" ? e.rate : "",
+      company: set.companyName || set.shopName || "Café Amazon", companyAddress: set.companyAddress || "", companyTaxId: set.companyTaxId || "", companyPhone: set.companyPhone || "",
+      signedBy: (r.history as Array<{ act: string; by: string }>).filter(h => h.act === "approved_step").map(h => h.by).pop() || "" } };
+  }
+  if (act === "flows-save") {
+    if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request");
+    const type = clip(b.type, 20), steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 5).map((s: Record<string, unknown>) => ({ role: String(s.role), scope: String(s.scope || "all") }));
+    if (!steps.length || steps.some(s => !ROLES.includes(s.role) || !SCOPES.includes(s.scope))) throw new HttpError(400, "ลำดับอนุมัติไม่ถูกต้อง");
+    if (steps.some(s => s.scope === "to_branch") && type !== "transfer") throw new HttpError(400, "สาขาปลายทาง ใช้ได้เฉพาะคำขอย้ายสาขา");
+    const attach = ["none", "optional", "required"].includes(String(b.attach)) ? String(b.attach) : "none";
+    const n = await sql!`update public.staff_request_flows set steps = ${sql!.json(steps as never)}, attach = ${attach}, attach_hint = ${clip(b.attach_hint, 200)}, enabled = ${b.enabled !== false}, updated_by = ${a.name}, updated_at = now() where type = ${type} and grp <> 'meta' returning type`;
+    if (!n.length) throw new HttpError(404, "ไม่พบประเภทคำขอ");
+    await sql!`insert into public.iam_audit_log(actor_ref, action_key, target_type, target_id, after_state) values (${a.ref}, 'staff_request.flow_save', 'flow', ${type}, ${sql!.json({ steps, attach } as never)})`.catch(() => {});
+    return { flows: await flows() };
+  }
+  throw new HttpError(400, "ไม่รู้จักคำสั่ง");
+}
+
+export { canAct, exact, skipOwn, stepLabel };
+export type { Actor, Req, Step };
+if (import.meta.main) Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "", o = ORIGINS.has(origin) ? origin : "";
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(o) });
+  try {
+    if (origin && !o) throw new HttpError(403, "origin ไม่ได้รับอนุญาต");
+    if (!sql) throw new HttpError(500, "ยังไม่ได้ตั้งค่าฐานข้อมูล");
+    const url = new URL(req.url), act = url.searchParams.get("action") || "meta";
+    const body = req.method === "POST" ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
+    const a = await actor(req);
+    return reply({ ok: true, ...(await handle(act, a, body)) }, 200, o);
+  } catch (e) {
+    const s = e instanceof HttpError ? e.status : 500;
+    if (s === 500) console.error(e);
+    return reply({ ok: false, error: e instanceof Error ? e.message : String(e) }, s, o);
+  }
+});
