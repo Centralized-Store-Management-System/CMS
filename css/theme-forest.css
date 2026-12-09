@@ -1,0 +1,152 @@
+/* Theme "Forest & Roast" — เป็นทางการ อ่านง่าย ทันสมัย (เจ้าของร้านเลือก 9 ธ.ค. 2569)
+ * แบบที่อนุมัติ: บอร์ดออกแบบ "Café Amazon Back Office — ออกแบบหน้าตาใหม่" (claude.ai artifact)
+ * โหลดต่อท้าย prototype (หลังร้าน) หรือ owner-theme (แอป Owner) ผ่าน THEMES ใน js/app-scope.js
+ * เปิดใช้ทีละ Scope ที่ Owner › IT Control Center (package "forest" / "forest_owner") · ปิดกลับ = เลือก Theme เดิม
+ * แต่งหน้าตาอย่างเดียว: ไม่แตะเส้นทาง สิทธิ์ ข้อมูล หรือการทำงาน
+ * ภาพประกอบ: assets/forest/ (สร้างจาก tools/forest-art.py) */
+:root{
+ --bg:#F3F5F1;--surface:#FFFFFF;--sunk:#EDF1EE;--ink:#12201A;--muted:#56645B;--line:#DCE3DD;
+ --brand:#0E3B2C;--on-brand:#FFFFFF;--focus:#1F6B4A;--ok:#1D6B3F;--warn:#8A560F;--bad:#A33A2F;
+ --leaf:#1F6B4A;--roast:#B8742A;--crema:#D49A4E;
+ --side:#0E3B2C;--side2:#0E3B2C;--side-ink:#CFE0D5;--side-mute:#7FA592;--gold:#D49A4E;
+ --m-dash:#1F6B4A;--m-approve:#A8344A;--m-hr:#1D6F72;--m-time:#9A5E12;--m-sched:#4E7A2C;--m-pay:#5A4A8C;--m-stock:#7A4A2A;--m-acct:#2F5D8F;--m-set:#55615A;
+ --shadow:0 1px 2px rgba(14,59,44,.05),0 8px 24px rgba(14,59,44,.06);
+}
+html,body{background:var(--bg)!important;background-image:none!important}
+h1,h2,h3,.h2,.h3,.mhead h1,.topbar h1,.hello h2{font-family:var(--display);letter-spacing:0}
+
+/* ---------- แถบเมนูซ้าย (PC / iPad แนวนอน) ---------- */
+@media(min-width:960px){html .side{background:var(--side)!important;box-shadow:none!important}}
+.side .brand{border-bottom-color:rgba(255,255,255,.12)!important}
+.side .brand .logo,#sb-logo{background:var(--leaf) url("../assets/forest/logo.svg") center/30px no-repeat!important;box-shadow:none!important}
+.side .brand .logo svg,#sb-logo svg{visibility:hidden}
+.side .nav h4{color:var(--side-mute)!important;letter-spacing:1.5px}
+.side .nav a{color:var(--side-ink)!important;border-radius:12px!important;min-height:44px}
+.side .nav a:hover{background:rgba(255,255,255,.08)!important}
+.side .nav a[aria-current="page"]{background:#FFFFFF!important;color:var(--brand)!important;box-shadow:none!important}
+.side .nav a .ic{background:rgba(255,255,255,.08)!important;color:var(--side-ink)!important;border:0!important;box-shadow:none!important}
+.side .nav a[aria-current="page"] .ic{background:#E2EFE7!important;color:var(--leaf)!important}
+.side .nav a .badge,.side .nav a .n,.side .nav a b.cnt{background:var(--crema)!important;color:#2B1A05!important}
+.side .userbox{border-top:1px solid rgba(255,255,255,.12)}
+.side .userbox .avatar{background:var(--crema)!important;color:#2B1A05!important}
+.side .ob-card{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important}
+
+/* ---------- หัวหน้า (มือถือ) + หัวโมดูล ---------- */
+.topbar{background:#FFFFFF!important;border-bottom:1px solid var(--line)}
+.topbar .mi,.mhead .mi{background:var(--mc)!important;color:#fff!important;box-shadow:none!important;border-radius:14px!important}
+/* ปุ่มเสียงแจ้งเตือน (alert.js) เดิมเป็นอีโมจิ 🔔 ซ้ำกับกระดิ่งงาน → ไอคอนลำโพง */
+#tb-bell{font-size:0!important;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff center/22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312201A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5h3.5L12 5.5v13l-4.5-4H4z'/%3E%3Cpath d='M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'/%3E%3C/svg%3E")!important}
+.mhead{background:#FFFFFF!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;border-radius:22px!important}
+.mhead:after,.topbar:after{background-size:auto 100%!important;background-position:right center!important;opacity:1!important;mask-image:linear-gradient(90deg,transparent 0%,#000 34%)!important;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 34%)!important}
+.mhead[data-header="today"]:after,.topbar[data-header="today"]:after{background-image:url("../assets/forest/headers/today.svg")!important}
+.mhead[data-header="dash"]:after,.topbar[data-header="dash"]:after{background-image:url("../assets/forest/headers/dash.svg")!important}
+.mhead[data-header="approve"]:after,.topbar[data-header="approve"]:after{background-image:url("../assets/forest/headers/approve.svg")!important}
+.mhead[data-header="hr"]:after,.topbar[data-header="hr"]:after{background-image:url("../assets/forest/headers/hr.svg")!important}
+.mhead[data-header="sched"]:after,.topbar[data-header="sched"]:after{background-image:url("../assets/forest/headers/sched.svg")!important}
+.mhead[data-header="time"]:after,.topbar[data-header="time"]:after{background-image:url("../assets/forest/headers/time.svg")!important}
+.mhead[data-header="stock"]:after,.topbar[data-header="stock"]:after{background-image:url("../assets/forest/headers/stock.svg")!important}
+.mhead[data-header="acct"]:after,.topbar[data-header="acct"]:after{background-image:url("../assets/forest/headers/acct.svg")!important}
+.mhead[data-header="pay"]:after,.topbar[data-header="pay"]:after{background-image:url("../assets/forest/headers/pay.svg")!important}
+.mhead[data-header="users"]:after,.topbar[data-header="users"]:after{background-image:url("../assets/forest/headers/users.svg")!important}
+.mhead[data-header="admin"]:after,.topbar[data-header="admin"]:after,.mhead[data-header="set"]:after,.topbar[data-header="set"]:after{background-image:url("../assets/forest/headers/admin.svg")!important}
+.mhead[data-header="system"]:after,.topbar[data-header="system"]:after{background-image:url("../assets/forest/headers/system.svg")!important}
+.mhead[data-header="notify"]:after,.topbar[data-header="notify"]:after{background-image:url("../assets/forest/headers/notify.svg")!important}
+.mhead[data-header="design"]:after,.topbar[data-header="design"]:after{background-image:url("../assets/forest/headers/design.svg")!important}
+
+/* ---------- Today: แถบต้อนรับเป็นภาพหน้าร้าน ---------- */
+.hello{position:relative;overflow:hidden;border-radius:24px!important;padding:30px 32px!important;min-height:150px;border:0!important;color:#fff!important;
+ background:linear-gradient(90deg,rgba(14,59,44,.97) 0%,rgba(14,59,44,.88) 46%,rgba(14,59,44,.18) 100%),url("../assets/forest/storefront.svg") right center/cover no-repeat!important}
+#view:has(.kpis.exec) .hello{background-image:linear-gradient(90deg,rgba(14,59,44,.97) 0%,rgba(14,59,44,.88) 46%,rgba(14,59,44,.18) 100%),url("../assets/forest/storefront.svg")!important;background-size:cover,cover!important;background-position:center,right center!important}
+.hello:after,.hello:before{content:none!important}
+.hello h2{color:#fff!important;font-size:30px!important;font-weight:600}
+.hello p,.hello .muted{color:#D4E5DA!important}
+@media(max-width:759px){html body #view .hello.hello,html body #view:has(.kpis.exec) .hello.hello{background-image:linear-gradient(90deg,rgba(14,59,44,.96) 0%,rgba(14,59,44,.9) 60%,rgba(14,59,44,.55) 100%),url("../assets/forest/storefront.svg")!important;background-size:cover,cover!important;background-position:center,70% center!important}}
+@media(max-width:520px){.hello{padding:22px!important;min-height:132px}.hello h2{font-size:24px!important}}
+
+/* ---------- การ์ด ตัวเลข รายการ ---------- */
+:where(.group,.panel,.card,.kpi,.sumbox,.sheet,.modal,.login-card,.oc-card,.today-card,.tile,.tilebtn){background:#FFFFFF!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important}
+.group{border-radius:18px!important}
+.kpi,.exec-kpi{border-radius:18px!important;background-image:none!important}
+html body #view:has(.kpis.exec) .kpis.exec a.exec-kpi.exec-kpi{background:#FFFFFF!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important}
+.kpi:before,.kpi:after,.exec-kpi:before,.exec-kpi:after,html body #view:has(.kpis.exec) .kpis.exec a.exec-kpi.exec-kpi:before,html body #view:has(.kpis.exec) .kpis.exec a.exec-kpi.exec-kpi:after{content:none!important}
+.kpi b,.exec-kpi b{font-family:var(--display)!important;font-weight:600!important;color:var(--ink)!important}
+.exec-kpi-icon{border-radius:12px!important}
+.exec-kpi.sales .exec-kpi-icon{background:#E3ECF6!important;color:#2F5D8F!important}
+.exec-kpi.waste .exec-kpi-icon{background:#FBE6E4!important;color:#A33A2F!important}
+.exec-kpi.late .exec-kpi-icon{background:#F7EBD8!important;color:#9A5E12!important}
+.row{border-color:#EDF1EE!important}
+.row:hover{background:#F7F9F7!important}
+.avatar{border-radius:50%!important}
+.avatar.ti{border-radius:12px!important;background:#E2EFE7!important;color:var(--leaf)!important}
+.h3,.h2{color:var(--ink)!important}
+
+/* สถานะ: ต่างทั้งสีและความเข้ม */
+:where(.chip,.status,.tchip){border-radius:999px!important;font-weight:600}
+.chip.ok,.status.ok{background:#E3F2E8!important;color:#1D6B3F!important;border-color:transparent!important}
+.chip.warn,.status.warn{background:#FBEFD9!important;color:#8A560F!important;border-color:transparent!important}
+.chip.bad,.status.bad{background:#FBE6E4!important;color:#A33A2F!important;border-color:transparent!important}
+
+/* ---------- ปุ่ม ช่องกรอก แท็บ ---------- */
+.btn{border-radius:12px!important;min-height:44px;font-weight:600}
+.btn.sm{min-height:36px}
+.btn.primary,.btn.block,.btn.big.primary{background:var(--leaf)!important;border-color:var(--leaf)!important;color:#fff!important;box-shadow:none!important}
+.btn.primary:hover{background:#185A3E!important}
+.btn.danger{background:#FBE6E4!important;color:#A33A2F!important;border-color:transparent!important}
+:where(.field input,.field select,.field textarea,.login-card input,.modal input,.modal select){border-radius:12px!important;border-color:#C9D3CB!important;min-height:46px}
+:where(.field input,.field select,.field textarea):focus{border-color:var(--leaf)!important;box-shadow:0 0 0 3px rgba(31,107,74,.15)!important}
+:where(.tabs a[aria-current="page"],.seg button[aria-pressed="true"]){background:var(--brand)!important;color:#fff!important}
+
+/* ---------- แถบล่าง (มือถือ) ---------- */
+:where(.bottom,.mobile-bottom){background:#FFFFFF!important;border-top:1px solid var(--line)!important;box-shadow:none!important}
+.bottom a{color:var(--muted)!important}
+.bottom a[aria-current="page"]{background:transparent!important;color:var(--brand)!important;box-shadow:none!important;font-weight:700}
+.bottom a[aria-current="page"] svg{background:#E2EFE7;border-radius:999px;padding:4px 14px;box-sizing:content-box}
+.bottom a[aria-current="page"]:before,.bottom a[aria-current="page"]:after{content:none!important}
+
+/* ---------- หน้าเข้าสู่ระบบ: ภาพในร้าน ---------- */
+.login{background:var(--brand) url("../assets/forest/cafe.svg") top center/max(100%,640px) auto no-repeat!important;border-radius:0!important;min-height:100vh;max-width:none!important;margin:0!important;padding:28vh 16px 32px!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:center}
+.login-card{width:100%;max-width:420px;border-radius:28px!important;border:0!important;box-shadow:0 18px 40px rgba(0,0,0,.25)!important}
+.login-card .brand .logo{background:var(--brand) url("../assets/forest/logo.svg") center/30px no-repeat!important}
+.login-card .brand .logo svg{visibility:hidden}
+.login-card h2{font-size:24px!important}
+#pwa-login{margin-top:14px;background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important}
+
+/* ---------- ปลดล็อกด้วย PIN (แอปหลังร้าน: js/app-lock.js) ---------- */
+html #applock{background:#0E3B2C url("../assets/forest/lock.svg") top center/100% auto no-repeat!important}
+html #applock:before{content:none!important}
+html #applock .al-logo{background:var(--crema)!important;border:4px solid rgba(255,255,255,.18)!important;color:#2B1A05!important;box-shadow:none!important}
+html #applock .al-hi{font-family:var(--display)!important;font-size:22px!important}
+html #applock .al-dots i{border-color:#9DBDAA!important}
+html #applock .al-dots i.on{background:var(--crema)!important;border-color:var(--crema)!important}
+html #applock .al-pad button{background:rgba(255,255,255,.1)!important;border:0!important;box-shadow:none!important;font-family:var(--display)!important;font-weight:500!important}
+html #applock .al-pad button:active{background:rgba(255,255,255,.24)!important}
+html #applock .al-pad button.al-t{background:transparent!important;color:#D4E5DA!important}
+html #applock .al-msg{color:#F3C98B!important}
+
+/* ---------- ปลดล็อกแอป Owner (js/owner-pwa-lock.js) + หน้าแรก 2 ปุ่ม ---------- */
+.owner-pin-mark,.oc-top .logo,.oc-land-head .logo{background:var(--brand) url("../assets/forest/logo.svg") center/70% no-repeat!important;box-shadow:none!important}
+.owner-pin-mark svg,.oc-top .logo svg,.oc-land-head .logo svg{visibility:hidden}
+html #owner-lock{background:#0E3B2C url("../assets/forest/lock.svg") top center/100% auto no-repeat!important}
+html #owner-lock:before,html #owner-lock:after{content:none!important}
+html #owner-lock .ol-mark{background:var(--crema) url("../assets/forest/logo.svg") center/70% no-repeat!important;color:transparent!important}
+html #owner-lock .ol-t{font-family:var(--display)!important}
+html #owner-lock .ol-dots i{border-color:#9DBDAA!important}
+html #owner-lock .ol-dots i.on{background:var(--crema)!important;border-color:var(--crema)!important}
+html #owner-lock .ol-pad button{background:rgba(255,255,255,.1)!important;border:0!important;box-shadow:none!important;font-family:var(--display)!important;font-weight:500!important}
+html #owner-lock .ol-pad button.ol-x{background:transparent!important}
+html #owner-lock .ol-msg{color:#F3C98B!important}
+.oc-big{border-radius:28px!important;box-shadow:var(--shadow)!important;background-image:none!important}
+.oc-land .oc-big:first-of-type,.oc-big:first-child{background:var(--brand) url("../assets/forest/storefront.svg") right bottom/70% auto no-repeat!important;color:#fff!important;border:0!important}
+.oc-big:first-child *{color:inherit}
+.oc-big .ic{border-radius:16px!important}
+@media(min-width:960px){.oc-side{background:var(--side)!important}}
+.oc-side a[aria-current="page"]{background:#FFFFFF!important;color:var(--brand)!important;box-shadow:none!important}
+
+/* ---------- ลงเวลา (การ์ดกะวันนี้ใน Today / แอปพนักงาน) ---------- */
+.cux-hero{background:var(--brand)!important;box-shadow:none!important}
+.cux-hero .cux-go,.cux-go{background:var(--crema)!important;color:#2B1A05!important;border:0!important;box-shadow:none!important}
+.cux-pill{background:rgba(255,255,255,.14)!important;color:#fff!important}
+.cux-tile,.cux-act{background:#FFFFFF!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px!important}
+
+/* ---------- หน้าว่าง ---------- */
+.empty,.fm-empty,p.empty{position:relative;padding-top:104px!important;background:url("../assets/forest/empty.svg") center 12px/128px auto no-repeat!important;text-align:center}

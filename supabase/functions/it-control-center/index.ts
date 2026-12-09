@@ -7,7 +7,7 @@ const DB_URL=Deno.env.get("SUPABASE_DB_URL")||"";
 const sql=DB_URL?postgres(DB_URL,{max:3,idle_timeout:10,connect_timeout:10}):null;
 const BACKOFFICE_URL=SUPABASE_URL+"/functions/v1/backoffice";
 const ORIGINS=new Set(["https://centralized-store-management.github.io","https://centralized-store-management-system.github.io"]);
-const PACKAGES=new Set(["classic","prototype","owner"]);
+const PACKAGES=new Set(["classic","prototype","owner","forest","forest_owner"]);
 class HttpError extends Error{status:number;constructor(status:number,message:string){super(message);this.status=status;}}
 const cors=(origin:string)=>origin?{"access-control-allow-origin":origin,"access-control-allow-headers":"content-type, x-cms-session","access-control-allow-methods":"GET, POST, OPTIONS","access-control-max-age":"600"}:{};
 const reply=(body:unknown,status=200,origin="",cache="no-store, private")=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":cache,"vary":"Origin",...cors(origin)}});

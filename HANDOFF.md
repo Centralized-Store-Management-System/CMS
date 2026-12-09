@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## Theme "Forest & Roast" (9 ธ.ค. 2569 · Claude Opus)
+- แบบที่เจ้าของร้านอนุมัติ: บอร์ดออกแบบ claude.ai "Café Amazon Back Office — ออกแบบหน้าตาใหม่" (10 หน้าจอ รวมหน้าปลดล็อก/ตั้ง PIN)
+- `css/theme-forest.css` ต่อท้ายชุดเดิม · package ใหม่ใน `js/app-scope.js` THEMES: `forest` (หลังร้าน = prototype + forest) · `forest_owner` (แอป Owner = owner-theme + forest)
+- เปิดใช้ทีละ Scope ที่ Owner › IT Control Center (เพิ่มตัวเลือกใน `js/it-control-center.js` + `PACKAGES` ของ Edge Function `it-control-center`) · ค่าเริ่มต้นไม่เปลี่ยน
+- ภาพประกอบ `assets/forest/` สร้างจาก `tools/forest-art.py` (หัวโมดูล 14 ภาพ · หน้าร้าน · ในร้าน · หน้าล็อก · โลโก้ · หน้าว่าง) — แก้ภาพให้แก้สคริปต์แล้วรันใหม่
+- ครอบ: เมนูซ้าย · หัวโมดูล · Today (แถบหน้าร้าน + การ์ดตัวเลขพื้นขาว) · ปุ่ม/ช่องกรอก/สถานะ · แถบล่าง · หน้าเข้าระบบ · ปลดล็อก PIN หลังร้าน (#applock) + แอป Owner (#owner-lock) · การ์ดลงเวลา (cux) · หน้าว่าง · ปุ่มเสียงแจ้งเตือนเลิกใช้อีโมจิ
+- ทดสอบ `tests/hr/theme_forest_test.py` (อยู่ใน tools/run-tests.sh)
+
 ## ซิงก์อัตโนมัติทุกนาที + ตัวกวาดข้อมูล + ชุดทดสอบก่อน merge (9 ธ.ค. 2569 · Claude Opus)
 - เจ้าของร้าน: แก้ทีละเมนู / ต้องไล่ตรวจเอง · ต้นเหตุ: (1) ซิงก์ตำแหน่ง→บัญชี/Finance อยู่ใน `hr-position-perms.js` ทำงานเฉพาะตอน HR/Owner เปิดหน้า (2) ไม่มีตัวกวาดข้อมูลข้ามระบบ (3) ชุดทดสอบรันแค่ในเครื่อง CI มีแค่ link-check
 - (1) `private.iam_propagate()` + pg_cron `iam-auto-sync` ทุกนาที (ขึ้นระบบแล้ว) — กติกาเดียวกับหน้าเว็บ + พนักงาน→บัญชี (Role/สาขา/ลาออก=ปิด) + ปิด Finance ของบัญชีที่ปิด · บันทึกการเปลี่ยนใน `iam_audit_log` (actor `system:auto-sync`) · ทดสอบแบบ rollback: Don→ผู้จัดการ, JJ ลาออก, Chacha ย้ายสาขา → ได้ครบ รอบสองไม่มีอะไรเปลี่ยน

@@ -14,7 +14,7 @@ async function ocControlLoad(){
  try{const p=await itccRequest();ITCC.rows=p.rows||[];ITCC.audit=p.audit||[];ocMain(ocControlPage());}
  catch(e){ocMain('<div class="status bad">'+esc(e.message)+'</div>');}
 }
-const ITCC_PKG={classic:'Theme เดิม',prototype:'Prototype (หลังร้าน)',owner:'Owner Theme'};
+const ITCC_PKG={classic:'Theme เดิม',prototype:'Prototype (หลังร้าน)',owner:'Owner Theme',forest:'Forest & Roast (หลังร้าน)',forest_owner:'Forest & Roast (แอป Owner)'};
 function itccHere(){const a=window.AMZ_SCOPE;if(!a)return'';return `<div class="note">เครื่องนี้: <b>${esc(a.scope||'-')}</b> · ${esc(a.device)} · ${a.surface==='installed_app'?'แอปที่ติดตั้ง':a.surface==='line_liff'?'LINE':'เว็บ'} · ตอนนี้ใช้ ${esc(ITCC_PKG[a.pkg]||a.pkg)} · แต่ละแถวตั้งแยกกัน ไม่กระทบแถวอื่น · ล็อกไว้ = เปลี่ยนไม่ได้จนกว่าจะปลดล็อก</div>`;}
 const itccDeviceLabel=r=>r.device_class==='pc'?'PC':r.device_class==='mobile'?'Mobile':r.device_class==='ipad'?'iPad':r.device_class.replaceAll('_',' / ').toUpperCase();
 function itccGroupLabel(r){return r.app_label+' · '+(r.user_class==='owner'?'Owner':r.user_class==='staff_manager'?'Staff / Manager':r.user_class==='owner_staff'?'Owner / Staff':'LINE User')+' · '+(r.surface==='installed_app'?'Installed App':r.surface==='line_liff'?'LINE / LIFF':'Web')+' · '+itccDeviceLabel(r);}
