@@ -247,7 +247,9 @@
     const brSel = sh.querySelector('select[data-k="branch"]'), brField = brSel && brSel.closest('.field');
     const accBox = sh.querySelector('[data-k="branchAccess"]'), accField = accBox && accBox.closest('.field');
     const lvOf = p => LV[p.level] && !special(p) ? p.level : SP;
-    const inDept = d => act.filter(p => p.department_id === d);
+    // ดึงจากทะเบียนทุกครั้ง (ไม่ใช้รายการตอนเปิดฟอร์ม) — โหลดตำแหน่งใหม่ระหว่างฟอร์มเปิดอยู่แล้วเติมตัวเลือกได้ทันที
+    const cur0 = sel.value;
+    const inDept = d => posList().filter(p => (p.status === 'active' || p.name_th === cur0) && p.department_id === d);
     const opt = (s, list, cur) => { s.innerHTML = ''; list.forEach(([v, t]) => s.add(new Option(t, v))); if (list.some(x => x[0] === cur)) s.value = cur; s.disabled = list.length <= 1 && !list[0]?.[0]; };
     function fillDept(cur) {
       const ds = deptList().filter(d => inDept(d.id).length);
@@ -258,14 +260,14 @@
       if (!dS.value || dS.value === EXEC) { opt(lS, [['', dS.value === EXEC ? '—' : 'เลือกสังกัดก่อน']], ''); lS.disabled = true; return; }
       const ps = inDept(dS.value), have = [...ORDER, SP].filter(l => ps.some(p => lvOf(p) === l));
       opt(lS, [['', 'เลือก Role'], ...have.map(l => [l, l === SP ? 'ตำแหน่งพิเศษ' : LV[l]])], cur);
-      if (!lS.value && have.length === 1) lS.value = have[0];
+      if (!lS.value && have.length === 1 && have[0] !== SP) lS.value = have[0];   // ตำแหน่งพิเศษ (ผู้บริหาร) ต้องเลือกเอง ไม่เลือกให้
       lS.disabled = false;
     }
     function fillPos(cur) {
       if (!dS.value || dS.value === EXEC || !lS.value) { opt(pS, [['', dS.value === EXEC ? '—' : 'เลือก Role ก่อน']], ''); pS.disabled = true; return; }
       const ps = inDept(dS.value).filter(p => lvOf(p) === lS.value);
       opt(pS, [['', 'เลือกตำแหน่ง'], ...ps.map(p => [p.name_th, p.name_th])], cur);
-      if (!pS.value && ps.length === 1) pS.value = ps[0].name_th;
+      if (!pS.value && ps.length === 1 && lS.value !== SP) pS.value = ps[0].name_th;
       pS.disabled = false;
     }
     /* 4 · สาขา: เฉพาะตำแหน่งประจำสาขา (ขอบเขต "ตามสังกัด") · ดูแลสาขาเพิ่ม: เฉพาะ Manager / Back Office */
@@ -294,6 +296,8 @@
     fillLv(p0 ? lvOf(p0) : ''); fillPos(p0 ? p0.name_th : '');
     branchRule(p0, false);
     if (p0 || dS.value === EXEC) apply(false);
+    /* ตำแหน่งที่เพิ่งสร้าง (เครื่องอื่น / อีกแท็บ) → เติมตัวเลือกใหม่โดยไม่ล้างค่าที่เลือกไว้ */
+    box.__refresh = () => { const d = dS.value, l = lS.value, q = pS.value; fillDept(d); fillLv(l); fillPos(q); };
     dS.addEventListener('change', () => { fillLv(''); fillPos(''); apply(true); });
     lS.addEventListener('change', () => { fillPos(''); apply(true); });
     pS.addEventListener('change', () => apply(true));
@@ -307,9 +311,27 @@
       if (err) { ev.stopPropagation(); ev.preventDefault(); showErr(sh, err); }
     }, true);
   }
+  /* ทะเบียนตำแหน่งโหลดครั้งเดียวตอนเข้าระบบ → ตำแหน่งที่สร้างทีหลัง (เช่น Finance › Staff › Accounting) ไม่ขึ้นในฟอร์มจนกว่าจะรีเฟรชหน้า
+   * (เจ้าของร้าน 9 ธ.ค. 2569: "ไม่มี drop down เลือกไม่ได้") → เปิดฟอร์มพนักงานแล้วโหลดทะเบียนใหม่เบื้องหลัง (ไม่เกินทุก 20 วิ) แล้วเติมตัวเลือก */
+  let posAt = Date.now(), posJob = null;
+  function refreshPositions(force) {
+    if (typeof hrLoadPositions !== 'function' || posJob || (!force && Date.now() - posAt < 20000)) return posJob;
+    posJob = hrLoadPositions().then(() => {
+      posAt = Date.now();
+      const box = [...document.querySelectorAll('.sheet .org-steps')].pop();
+      if (box && typeof box.__refresh === 'function') box.__refresh();
+    }).catch(() => { }).finally(() => { posJob = null; });
+    return posJob;
+  }
+  window.orgRefreshPositions = refreshPositions;
   if (typeof openEmp === 'function') {
     const oe0 = openEmp;
-    openEmp = function (id, draft) { const r = oe0.apply(this, arguments); try { enhanceEmp(!id && !draft); } catch (e) { console.warn('org-structure', e); } return r; };
+    openEmp = function (id, draft) {
+      const r = oe0.apply(this, arguments);
+      try { enhanceEmp(!id && !draft); } catch (e) { console.warn('org-structure', e); }
+      refreshPositions();
+      return r;
+    };
   }
 
   // ---------- 4. ฟอร์มบัญชีผู้ใช้ ----------

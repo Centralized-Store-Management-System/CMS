@@ -10,6 +10,13 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: ฟอร์มพนักงานไม่เห็นตำแหน่งที่สร้างทีหลัง + ข้อมูล Finance (9 ธ.ค. 2569 · Claude Opus)
+- ข้อมูลจริง (ผ่าน SQL ตามที่เจ้าของร้านสั่ง · มี audit/outbox แบบเดียวกับ hr-position-api): **Finance › Manager › Finance Manager** (ใหม่ · กลุ่ม manager · ทุกสาขา · Finance manager)
+  และ **Finance › Staff › Accounting** (เปิดตำแหน่งเดิม · level Staff · กลุ่ม staff · ทุกสาขา · Finance accountant) · สิทธิ์เมนู sales ทั้งคู่ · เหลือ IT Advance ที่ยังไม่มีตำแหน่ง
+- บั๊ก: ทะเบียนตำแหน่งโหลดครั้งเดียวตอนเข้าระบบ → ฟอร์มไม่เห็นตำแหน่งใหม่จนรีเฟรช · `org-structure.js` 1.2.1 เปิดฟอร์มพนักงานแล้วโหลดใหม่เบื้องหลัง (`orgRefreshPositions`) แล้วเติมตัวเลือกโดยไม่ล้างค่าที่เลือก
+  และ Role "ตำแหน่งพิเศษ" ไม่ถูกเลือกให้อัตโนมัติอีก (เดิมแผนกที่มีแต่ Final Verifier ทำให้พนักงานใหม่ถูกตั้งเป็น Final Verifier เอง)
+- test `org_structure_test.py` (37)
+
 ## แก้: หน้า HR › Positions และ Users ให้ตรงโครงสร้างองค์กร (9 ธ.ค. 2569 · Claude Opus)
 - **Positions** (`org-structure.js` 1.2.0): ผังองค์กรเป็นรายการหลัก (หัวข้อ + ปุ่มเดิมด้านบน) · ทุกแผนกมีแถว Manager / Assistant Manager (ไม่บังคับ) / Staff พร้อมปุ่ม "+ เพิ่ม" ที่เปิดฟอร์มโดยเลือกแผนก + Role ไว้ให้ (`orgNewPos`)
   เลิกคำอธิบายเก่า "ตำแหน่ง = แม่แบบสิทธิ์ ตั้ง Role สิทธิ์เมนูที่ตำแหน่ง" · รายการตำแหน่งยาว (รวมที่ปิดใช้งาน) พับไว้ใน "รายการตำแหน่งทั้งหมด"
