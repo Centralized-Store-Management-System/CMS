@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T15:22:51.117Z",
+ "generated_at": "2026-12-09T15:53:18.349Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 136,
   "functions": 15,
   "tables": 68,
-  "edges": 379,
+  "edges": 384,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -2437,7 +2437,7 @@
    "from": "index.html",
    "to": "js/positions-sync.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "index.html",
@@ -2563,7 +2563,7 @@
    "from": "index.html",
    "to": "js/perm-roles.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
   },
   {
    "from": "index.html",
@@ -2689,7 +2689,7 @@
    "from": "owner.html",
    "to": "js/it-network.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "owner.html",
@@ -2767,7 +2767,7 @@
    "from": "owner.html",
    "to": "js/positions-sync.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "owner.html",
@@ -2779,7 +2779,7 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.5.3"
+   "note": "v=2.5.4"
   },
   {
    "from": "owner.html",
@@ -3109,6 +3109,16 @@
   },
   {
    "from": "fn:it-intelligence-network",
+   "to": "tbl:public.staff",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-intelligence-network",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-intelligence-network",
    "to": "tbl:public.hr_positions",
    "kind": "sql"
   },
@@ -3120,6 +3130,16 @@
   {
    "from": "fn:it-intelligence-network",
    "to": "tbl:public.branches",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-intelligence-network",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-intelligence-network",
+   "to": "tbl:public.staff",
    "kind": "sql"
   },
   {
@@ -3269,7 +3289,7 @@
   },
   {
    "from": "fn:it-intelligence-network",
-   "to": "tbl:public.staff",
+   "to": "tbl:backoffice.rows",
    "kind": "sql"
   },
   {
@@ -3325,6 +3345,11 @@
   {
    "from": "fn:it-intelligence-network",
    "to": "tbl:public.hr_positions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-intelligence-network",
+   "to": "tbl:backoffice.rows",
    "kind": "sql"
   },
   {

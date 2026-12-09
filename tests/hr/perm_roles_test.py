@@ -100,5 +100,18 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width':390,'height':844}); pg.click('[data-a="prTab:roles"]'); pg.wait_for_timeout(500)
     ov=pg.evaluate("document.documentElement.scrollWidth>window.innerWidth+2")
     ok('มือถือ: ไม่ล้นจอแนวนอน', not ov)
+    # บั๊ก 9 ธ.ค.: แม่แบบสิทธิ์ยังไม่ถูกโหลด / ยังไม่มีเลย → หน้าวาดซ้ำไม่หยุด (posEnsure → render → ยังไม่พร้อม → …) หน้าค้าง
+    POS0=dict(POS); POS0['permissions']=[]
+    c2=b.new_context(viewport={'width':1366,'height':900}, service_workers='block')
+    c2.route(SUPA+'backoffice**', bo)
+    c2.route(SUPA+'*-api**',lambda r:r.fulfill(status=403,body='{"ok":false}',headers={'access-control-allow-origin':'*'}))
+    c2.route(SUPA+'hr-position-api**',lambda r:r.fulfill(status=200,body=json.dumps(POS0),headers={'access-control-allow-origin':'*','content-type':'application/json'}))
+    c2.route('**/fonts.g*/**',lambda r:r.abort())
+    p2=c2.new_page(); p2.set_default_navigation_timeout(20000)
+    p2.goto('http://localhost:8767/css/app.css'); p2.evaluate("localStorage.clear();sessionStorage.setItem('amz.tok','tok_owner')")
+    p2.goto('http://localhost:8767/index.html#set/perms'); p2.wait_for_timeout(4000)
+    n=p2.evaluate("(()=>{let n=0;const r0=App.render;App.render=function(){n++;return r0.apply(this,arguments)};return new Promise(res=>setTimeout(()=>{App.render=r0;res(n)},2000))})()")
+    ok('ยังไม่มีแม่แบบสิทธิ์เลย: หน้าไม่วาดวนไม่หยุด + แสดงแผนกได้', n<20 and p2.locator('.pr-dept').count()==4, (n, p2.locator('.pr-dept').count()))
+    c2.close()
     ok('ไม่มี error', not ERR, ERR[:3]); b.close()
 print(f'ผ่าน {sum(R)} / {len(R)}')
