@@ -169,3 +169,13 @@ html .oc-land [data-pwa]{background:#FFFFFF!important;color:var(--brand)!importa
 
 /* ---------- หน้าว่าง ---------- */
 .empty,.fm-empty,p.empty{position:relative;padding-top:104px!important;background:url("../assets/forest/empty.svg") center 12px/128px auto no-repeat!important;text-align:center}
+
+/* ---------- แก้จุดที่ตัวหนังสืออ่านไม่ออก (ตรวจด้วย tests/hr/theme_contrast_test.py) ---------- */
+/* ตัวเลือกหลายข้อ (.days): เว้นขอบ + เลือกแล้วพื้นเขียวอ่อน ตัวหนังสือเขียวเข้ม */
+html .days label{padding:0 14px!important;white-space:nowrap;border-color:#C9D3CB!important;background:#FFFFFF!important;color:var(--ink)!important}
+html .days label:has(input:checked){background:#E2EFE7!important;border-color:var(--leaf)!important;color:var(--leaf)!important;font-weight:600}
+html .days input:checked+span{color:var(--leaf)!important}
+/* ชื่อผู้ใช้มุมล่างเมนูซ้าย (PC): พื้นเขียวเข้ม → ตัวหนังสือขาว */
+html .side .userbox .userbtn{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html .side .userbox .t,html .side .userbox .main .t{color:#FFFFFF!important}
+html .side .userbox .s{color:#B9D8C9!important}
