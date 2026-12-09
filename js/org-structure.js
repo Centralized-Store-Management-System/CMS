@@ -10,7 +10,7 @@
  *   1. ฟอร์มตำแหน่ง: ช่อง "ระดับ" → "Role" (Manager / Assistant Manager / Staff) · บังคับเลือกแผนก + Role ก่อนบันทึก (ตำแหน่งพิเศษ Final Verifier ยกเว้น)
  *      สิทธิ์ที่ใส่ให้ตอนเลือก Role = Role ของแผนกที่ใช้อยู่จริง (perm-roles.js) ชุดเดียวกับหน้า Settings
  *   2. HR › Positions: ผังองค์กร แผนก × Role ด้านบน + เตือนแผนกที่ขาด Manager/Staff และตำแหน่งที่ยังไม่ระบุแผนก/Role
- *   3. ฟอร์มพนักงาน: เลือกตำแหน่งจากรายการที่จัดกลุ่ม "แผนก · Role" · บอกแผนก/Role/กลุ่มระบบ · กลุ่มระบบล็อกตามตำแหน่ง
+ *   3. ฟอร์มพนักงาน: เลือกเป็นขั้น สังกัด → Role → ชื่อตำแหน่ง → สาขา (เฉพาะพนักงานร้าน) · บอกแผนก/Role/กลุ่มระบบ · กลุ่มระบบล็อกตามตำแหน่ง
  *   4. ฟอร์มบัญชีผู้ใช้: ผูกพนักงานแล้ว กลุ่มระบบ + สิทธิ์ ล็อกตามตำแหน่งของพนักงาน (iam_propagate เขียนทับอยู่แล้ว ไม่ให้แก้แล้วเด้งกลับ)
  * ฝั่งฐานข้อมูลคู่กัน: private.org_findings() ใน iam_auto_cycle (migration 20261209_org_structure_findings.sql) → IT Monitor */
 'use strict';
@@ -122,7 +122,7 @@
       roleSel.disabled = true; roleSel.title = 'ตั้งตาม Role ของตำแหน่ง';
     } else { roleSel.disabled = false; roleSel.title = ''; }
   }
-  function enhanceEmp() {
+  function enhanceEmp(fresh) {
     const sh = [...document.querySelectorAll('.sheet')].pop();
     const sel = sh && sh.querySelector('select[data-k="position"]'), roleSel = sh && sh.querySelector('select[data-k="role"]');
     if (!sel || !roleSel || !posList().length) return;
@@ -144,7 +144,8 @@
     if (rest.length) { const g = document.createElement('optgroup'); g.label = 'ยังไม่ระบุแผนก'; rest.forEach(p => g.appendChild(new Option(p.name_th, p.name_th))); sel.appendChild(g); }
     if (cur && ![...sel.options].some(o => o.value === cur)) sel.add(new Option(cur + ' (ค่าเดิม)', cur));
     sel.value = cur;
-    relabel(sh, 'role', 'กลุ่มระบบ (ตามตำแหน่ง)');
+    relabel(sh, 'role', 'กลุ่มระบบ (ตามตำแหน่ง)', 'ตั้งให้เองตามตำแหน่งที่เลือก — ใครเห็นรายชื่อใคร · สิทธิ์เมนูตาม Role ของแผนก');
+    const sub = sh.querySelector('p.muted'); if (sub && /Role และสิทธิ์/.test(sub.textContent)) sub.textContent = 'เลือก สังกัด → Role → ชื่อตำแหน่ง → สาขา (พนักงานร้าน) · กลุ่มระบบและสิทธิ์ใช้งานตั้งตาม Role ของแผนก บัญชีผู้ใช้ที่ผูกปรับตามเอง';
     const f = sel.closest('.field');
     let info = f && f.querySelector('.org-info');
     if (f && !info) { info = document.createElement('span'); info.className = 'help org-info'; info.setAttribute('aria-live', 'polite'); f.appendChild(info); }
@@ -157,10 +158,94 @@
     };
     sel.addEventListener('change', sync);
     sync();
+    steps(sh, sel, roleSel, act, vOk, fresh);
+  }
+
+  /* ฟอร์มพนักงานเป็นขั้นตอนตามผังองค์กร (เจ้าของร้านกำหนด 9 ธ.ค. 2569):
+   *   1 สังกัด (แผนก) → 2 Role (Manager / Assistant Manager / Staff) → 3 ชื่อตำแหน่ง → 4 สาขา (เฉพาะตำแหน่งประจำสาขา)
+   * ช่องตำแหน่งเดิม (data-k="position") ยังเป็นค่าที่บันทึกจริง — ซ่อนไว้ แล้วให้ 3 ช่องนี้เป็นตัวเลือก
+   * สาขาโผล่เฉพาะตำแหน่งที่ขอบเขต "ตามสังกัด" (พนักงานร้าน) · Back Office / ผู้บริหาร ไม่มีสาขาประจำ
+   * ผู้บริหาร (Final Verifier) = สังกัด "ผู้บริหาร" ไม่มีตำแหน่ง */
+  const EXEC = '__exec', SP = '__sp';
+  function steps(sh, sel, roleSel, act, vOk, fresh) {
+    const posField = sel.closest('.field'), roleField = roleSel.closest('.field');
+    if (!posField || !roleField || sh.querySelector('.org-steps')) return;
+    const box = document.createElement('div');
+    box.className = 'field org-steps';
+    box.innerHTML = `<span class="org-steps-h">ตำแหน่งงาน — เลือกตามลำดับ *</span><div class="org-steps-row">
+      <label class="org-step"><span>1 · สังกัด (แผนก)</span><select data-org="dept" aria-label="สังกัด (แผนก)"></select></label>
+      <label class="org-step"><span>2 · Role</span><select data-org="lv" aria-label="Role"></select></label>
+      <label class="org-step"><span>3 · ชื่อตำแหน่ง</span><select data-org="pos" aria-label="ชื่อตำแหน่ง"></select></label></div>`;
+    roleField.parentElement.insertBefore(box, roleField);
+    const info = posField.querySelector('.org-info'); if (info) box.appendChild(info);
+    posField.style.display = 'none';
+    const dS = box.querySelector('[data-org="dept"]'), lS = box.querySelector('[data-org="lv"]'), pS = box.querySelector('[data-org="pos"]');
+    const brSel = sh.querySelector('select[data-k="branch"]'), brField = brSel && brSel.closest('.field');
+    const accBox = sh.querySelector('[data-k="branchAccess"]'), accField = accBox && accBox.closest('.field');
+    const lvOf = p => LV[p.level] && !special(p) ? p.level : SP;
+    const inDept = d => act.filter(p => p.department_id === d);
+    const opt = (s, list, cur) => { s.innerHTML = ''; list.forEach(([v, t]) => s.add(new Option(t, v))); if (list.some(x => x[0] === cur)) s.value = cur; s.disabled = list.length <= 1 && !list[0]?.[0]; };
+    function fillDept(cur) {
+      const ds = deptList().filter(d => inDept(d.id).length);
+      opt(dS, [['', 'เลือกสังกัด'], ...ds.map(d => [d.id, d.name]), ...(vOk ? [[EXEC, 'ผู้บริหาร — Final Verifier (ไม่มีตำแหน่ง)']] : [])], cur);
+      dS.disabled = false;
+    }
+    function fillLv(cur) {
+      if (!dS.value || dS.value === EXEC) { opt(lS, [['', dS.value === EXEC ? '—' : 'เลือกสังกัดก่อน']], ''); lS.disabled = true; return; }
+      const ps = inDept(dS.value), have = [...ORDER, SP].filter(l => ps.some(p => lvOf(p) === l));
+      opt(lS, [['', 'เลือก Role'], ...have.map(l => [l, l === SP ? 'ตำแหน่งพิเศษ' : LV[l]])], cur);
+      if (!lS.value && have.length === 1) lS.value = have[0];
+      lS.disabled = false;
+    }
+    function fillPos(cur) {
+      if (!dS.value || dS.value === EXEC || !lS.value) { opt(pS, [['', dS.value === EXEC ? '—' : 'เลือก Role ก่อน']], ''); pS.disabled = true; return; }
+      const ps = inDept(dS.value).filter(p => lvOf(p) === lS.value);
+      opt(pS, [['', 'เลือกตำแหน่ง'], ...ps.map(p => [p.name_th, p.name_th])], cur);
+      if (!pS.value && ps.length === 1) pS.value = ps[0].name_th;
+      pS.disabled = false;
+    }
+    /* 4 · สาขา: เฉพาะตำแหน่งประจำสาขา (ขอบเขต "ตามสังกัด") · ดูแลสาขาเพิ่ม: เฉพาะ Manager / Back Office */
+    function branchRule(p, user) {
+      const t = tmplOf(p), perBranch = !!(p && t && t.scope !== 'all' && !special(p));
+      if (brField) {
+        brField.style.display = perBranch ? '' : 'none';
+        const lb = brSel.id && sh.querySelector(`label[for="${brSel.id}"]`); if (lb) lb.textContent = perBranch ? '4 · สาขา (พนักงานร้าน) *' : 'สาขาประจำ';
+        if (!perBranch && user && brSel.value) brSel.value = '';
+      }
+      if (accField) {
+        const showAcc = !!p && (p.level === 'Management' || (t && t.scope === 'all'));
+        accField.style.display = showAcc ? '' : 'none';
+        if (!showAcc && user) accBox.querySelectorAll('input:checked').forEach(i => { i.checked = false; });
+      }
+    }
+    function apply(user) {
+      const v = dS.value === EXEC ? '' : pS.value;
+      if (sel.value !== v) { if (![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v)); sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      branchRule(posList().find(x => x.name_th === sel.value), user);
+    }
+    // ค่าเริ่มต้นจากตำแหน่งเดิมของพนักงาน · พนักงานใหม่ (ไม่ได้มาจากผู้สมัคร) เริ่มว่าง ให้ HR เลือกเองทีละขั้น ไม่เดา "บาริสต้า" ให้
+    if (fresh) { if (![...sel.options].some(o => o.value === '')) sel.add(new Option('', '')); sel.value = ''; }
+    const p0 = posList().find(x => x.name_th === sel.value);
+    fillDept(p0 ? p0.department_id : (!fresh && !sel.value && roleSel.value === 'verifier' ? EXEC : ''));
+    fillLv(p0 ? lvOf(p0) : ''); fillPos(p0 ? p0.name_th : '');
+    branchRule(p0, false);
+    if (p0 || dS.value === EXEC) apply(false);
+    dS.addEventListener('change', () => { fillLv(''); fillPos(''); apply(true); });
+    lS.addEventListener('change', () => { fillPos(''); apply(true); });
+    pS.addEventListener('change', () => apply(true));
+    // บันทึก: ต้องเลือกครบ · ตำแหน่งประจำสาขาต้องมีสาขา
+    sh.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-act="save"]'); if (!b) return;
+      const p = posList().find(x => x.name_th === sel.value), t = tmplOf(p);
+      let err = '';
+      if (dS.value !== EXEC && !p) err = !dS.value ? 'เลือกสังกัด (แผนก) ก่อน' : !lS.value ? 'เลือก Role ก่อน' : 'เลือกชื่อตำแหน่งก่อน';
+      else if (p && t && t.scope !== 'all' && !special(p) && brSel && !brSel.value) err = 'ตำแหน่ง ' + p.name_th + ' เป็นพนักงานร้าน — เลือกสาขาก่อน';
+      if (err) { ev.stopPropagation(); ev.preventDefault(); showErr(sh, err); }
+    }, true);
   }
   if (typeof openEmp === 'function') {
     const oe0 = openEmp;
-    openEmp = function () { const r = oe0.apply(this, arguments); try { enhanceEmp(); } catch (e) { console.warn('org-structure', e); } return r; };
+    openEmp = function (id, draft) { const r = oe0.apply(this, arguments); try { enhanceEmp(!id && !draft); } catch (e) { console.warn('org-structure', e); } return r; };
   }
 
   // ---------- 4. ฟอร์มบัญชีผู้ใช้ ----------
@@ -201,6 +286,6 @@
   }
 
   if (!document.querySelector('link[href*="org-structure.css"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.0.0'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.1.0'; document.head.appendChild(l);
   }
 })();
