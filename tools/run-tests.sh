@@ -26,6 +26,7 @@ PY_TESTS=(
   tests/hr/ot_report_test.py        # Payroll › OT Report: ตัวเลขตรงหน้าเงินเดือน ข้อเตือนกฎหมาย Excel/PDF สิทธิ์
   tests/hr/ot_manage_test.py        # Manage OT: แก้/ลบ/เพิ่ม อ้างอิงเวลางานจริง ปิดงวดแล้วแก้ไม่ได้ เงินเดือนใช้ค่าใหม่
   tests/hr/link_perms_test.py       # Permissions & Links อ่านสิทธิ์เฉพาะคน (ตำแหน่ง / Staff Request) ถูกต้อง
+  tests/hr/perm_roles_test.py       # Settings › Permissions แบบ Role: ทุกแผนก Manager + Staff · ตรวจโครงสร้าง · แก้แล้วตำแหน่งตาม
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
