@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T11:02:33.099Z",
+ "generated_at": "2026-12-09T12:32:32.879Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 132,
   "functions": 15,
   "tables": 68,
-  "edges": 374,
+  "edges": 375,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -3699,6 +3699,11 @@
   {
    "from": "fn:staff-request-api",
    "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
    "kind": "sql"
   },
   {
