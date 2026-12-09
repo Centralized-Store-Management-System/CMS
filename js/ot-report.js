@@ -22,6 +22,10 @@
   const brOf = e => (typeof empGroup === 'function' && e && empGroup(e) !== 'branch') || !e || !e.branch ? 'ส่วนกลาง' : branchName(e.branch);
   const weekKey = d => { const t = new Date(d + 'T00:00:00Z'), w = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - w); return t.toISOString().slice(0, 10); };   // วันจันทร์ของสัปดาห์
   const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const WDF = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  const tminA = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+  const minToT = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const hr2 = h => String(h % 24).padStart(2, '0') + ':00';
 
   /* ---------- คำนวณ ---------- */
   function compute(end, p) {
@@ -35,11 +39,11 @@
     const deptOk = e => !f.dept || deptOf(e) === f.dept;
     // รายการรายครั้ง
     const reqs = (S.t.otreq || []).filter(r => r.date >= first && r.date <= last && inScope(r.empId)).map(r => ({
-      src: 'คำขอ OT', id: r.id, empId: r.empId, date: r.date, time: [r.startTime, r.endTime].filter(Boolean).join('–'), ask: num(r.minutes),
+      src: 'คำขอ OT', id: r.id, empId: r.empId, date: r.date, st: r.startTime || '', time: [r.startTime, r.endTime].filter(Boolean).join('–'), ask: num(r.minutes),
       ok: r.status === 'อนุมัติ' ? okMin(r) : 0, status: r.status || 'รออนุมัติ', reason: r.reason || '', by: r.decidedBy || '', note: r.decideNote || '', created: r.createdAt || ''
     }));
     const att = (S.t.attendance || []).filter(a => a.date >= first && a.date <= last && inScope(a.empId) && num(a.otMin) > 0 && a.otStatus).map(a => ({
-      src: 'เวลาเข้า-ออก', id: a.id, empId: a.empId, date: a.date, time: [a.inTime, a.outTime].filter(Boolean).join('–'), ask: num(a.otMin),
+      src: 'เวลาเข้า-ออก', id: a.id, empId: a.empId, date: a.date, st: a.outTime ? minToT(tminA(a.outTime) - (a.otOk !== '' && a.otOk != null ? num(a.otOk) : num(a.otMin))) : '', time: [a.inTime, a.outTime].filter(Boolean).join('–'), ask: num(a.otMin),
       ok: a.otStatus === 'อนุมัติ' ? (a.otOk !== '' && a.otOk != null ? num(a.otOk) : num(a.otMin)) : 0, status: a.otStatus, reason: '', by: '', note: '', created: ''
     }));
     const all = [...reqs, ...att].filter(r => deptOk(per[r.empId].e)).sort((a, b) => a.date.localeCompare(b.date));
@@ -75,6 +79,76 @@
   const addDaysStr = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   function previous(p) { const n = p === 'q' ? 3 : p === 'y' ? 12 : 1; try { return compute(addM(S.month, -n), p).tot; } catch (_) { return null; } }
 
+
+  /* ---------- วิเคราะห์ช่วงเวลา OT (จากข้อมูลจริง: นาที OT ที่อนุมัติแล้ว กระจายลงชั่วโมงที่เกิดจริง) ----------
+   * - ตาราง วัน × ชั่วโมง · ชั่วโมง/วัน/สัปดาห์ของเดือนที่หนาแน่นที่สุด · เวลาเริ่ม OT ที่พบบ่อย · สัดส่วน OT ในวันหยุด
+   * - หลายเดือน: สรุปช่วงพีคแยกรายเดือน · คาดการณ์: 8 สัปดาห์ล่าสุด วันไหนมี OT กี่สัปดาห์ (ไม่ใช่การเดา) */
+  function analyze(d) {
+    const recs = d.approved.filter(r => r.ok > 0 && r.st);
+    const hm = Array.from({ length: 7 }, () => Array(24).fill(0)), hour = Array(24).fill(0), wom = Array(5).fill(0), dom = {};
+    let offMin = 0;
+    const spread = (r, add) => { let t = tminA(r.st), left = r.ok; const w = new Date(r.date + 'T00:00:00').getDay(); while (left > 0) { const h = Math.floor(t / 60) % 24, take = Math.min(left, 60 - (t % 60)); add(h, take, t >= 1440 ? (w + 1) % 7 : w); t += take; left -= take; } };
+    recs.forEach(r => {
+      spread(r, (h, m, w) => { hm[w][h] += m; hour[h] += m; });
+      const day = Number(r.date.slice(8)); wom[Math.min(4, Math.floor((day - 1) / 7))] += r.ok; dom[r.date] = (dom[r.date] || 0) + r.ok;
+      const e = empById(r.empId); let off = false; try { const pl = e && planOf(e, r.date); off = !!(pl && (pl.off || pl.pubHoliday)); } catch (_) { /* ไม่มีแผน */ }
+      if (off) offMin += r.ok;
+    });
+    const total = recs.reduce((a, r) => a + r.ok, 0);
+    const wd = Array(7).fill(0); recs.forEach(r => { wd[new Date(r.date + 'T00:00:00').getDay()] += r.ok; });
+    const argmax = a => a.reduce((b, v, i) => v > a[b] ? i : b, 0);
+    // ช่วง 2 ชม. ติดกันที่หนาแน่นที่สุด
+    let pk = 0; for (let h = 0; h < 24; h++) if (hour[h] + hour[(h + 1) % 24] > hour[pk] + hour[(pk + 1) % 24]) pk = h;
+    const starts = recs.map(r => tminA(r.st)).sort((a, b) => a - b), med = starts.length ? starts[Math.floor(starts.length / 2)] : 0;
+    const days = Object.entries(dom).sort((a, b) => b[1] - a[1]);
+    const top3 = days.slice(0, 3).reduce((a, x) => a + x[1], 0);
+    const ins = [];
+    if (total) {
+      ins.push(`ช่วงพีค ${hr2(pk)}–${hr2(pk + 2)} มี OT ${hfmt(hour[pk] + hour[(pk + 1) % 24])} ชม. (${Math.round((hour[pk] + hour[(pk + 1) % 24]) / total * 100)}% ของทั้งหมด)`);
+      ins.push(`วันที่มี OT มากที่สุด: ${WDF[argmax(wd)]} ${hfmt(wd[argmax(wd)])} ชม. · น้อยที่สุด: ${WDF[wd.indexOf(Math.min(...wd))]}`);
+      ins.push(`OT มักเริ่มเวลา ${minToT(med)} น. (ค่ากลาง) · เฉลี่ยครั้งละ ${hfmt(total / recs.length)} ชม. จาก ${recs.length} ครั้ง`);
+      ins.push(`สัปดาห์ที่ ${argmax(wom) + 1} ของเดือน (วันที่ ${argmax(wom) * 7 + 1}–${Math.min(31, argmax(wom) * 7 + 7)}) มี OT หนาแน่นที่สุด ${hfmt(wom[argmax(wom)])} ชม.`);
+      if (days.length >= 3) ins.push(`3 วันที่หนักที่สุด (${days.slice(0, 3).map(x => thDate(x[0])).join(', ')}) รวม ${Math.round(top3 / total * 100)}% ของ OT ทั้งหมด`);
+      ins.push(offMin ? `OT ในวันหยุดตามตาราง/วันหยุดนักขัตฤกษ์ ${hfmt(offMin)} ชม. (${Math.round(offMin / total * 100)}%) — คิดอัตราวันหยุด` : 'ไม่มี OT ในวันหยุดตามตาราง');
+    }
+    // แยกรายเดือน (ดูหลายเดือน)
+    const months = d.ms.length > 1 ? d.ms.map(m => {
+      const l = recs.filter(r => r.date.startsWith(m)); const hh = Array(24).fill(0), ww = Array(7).fill(0), dd = {};
+      l.forEach(r => { spread(r, (h, mm) => { hh[h] += mm; }); ww[new Date(r.date + 'T00:00:00').getDay()] += r.ok; dd[r.date] = (dd[r.date] || 0) + r.ok; });
+      const t = l.reduce((a, r) => a + r.ok, 0), bd = Object.entries(dd).sort((a, b) => b[1] - a[1])[0];
+      return { m, t, n: l.length, wd: t ? WDF[argmax(ww)] : '–', hr: t ? `${hr2(argmax(hh))}–${hr2(argmax(hh) + 1)}` : '–', day: bd ? `${thDate(bd[0])} (${hfmt(bd[1])} ชม.)` : '–' };
+    }) : [];
+    // คาดการณ์จากรูปแบบจริง 8 สัปดาห์ล่าสุด
+    const t0 = today(), from = addDaysStr(t0, -55);
+    const ids = new Set(d.rows.map(x => x.e.id));
+    const look = [...(S.t.otreq || []).filter(r => r.status === 'อนุมัติ' && ids.has(r.empId) && r.date >= from && r.date <= t0).map(r => ({ date: r.date, st: r.startTime })),
+      ...(S.t.attendance || []).filter(a => a.otStatus === 'อนุมัติ' && num(a.otMin) > 0 && ids.has(a.empId) && a.date >= from && a.date <= t0).map(a => ({ date: a.date, st: a.outTime ? minToT(tminA(a.outTime) - num(a.otMin)) : '' }))];
+    const weeksWith = Array.from({ length: 7 }, () => new Set()), stH = Array.from({ length: 7 }, () => Array(24).fill(0));
+    look.forEach(r => { const w = new Date(r.date + 'T00:00:00').getDay(); weeksWith[w].add(weekKey(r.date)); if (r.st) stH[w][Math.floor(tminA(r.st) / 60) % 24]++; });
+    const forecast = [1, 2, 3, 4, 5, 6, 0].map(w => ({ w, pct: Math.round(weeksWith[w].size / 8 * 100), at: stH[w].some(Boolean) ? hr2(argmax(stH[w])) : '' })).filter(x => x.pct > 0).sort((a, b) => b.pct - a.pct);
+    return { hm, hour, wom, total, ins, months, forecast, pk, look: look.length };
+  }
+  function heat(a) {
+    const used = []; for (let h = 0; h < 24; h++) if (a.hm.some(r => r[h])) used.push(h);
+    if (!used.length) return '';
+    let lo = Math.min(...used), hi = Math.max(...used); while (hi - lo < 5) { if (lo > 0) lo--; if (hi - lo < 5 && hi < 23) hi++; if (lo === 0 && hi === 23) break; }
+    const hrs = []; for (let h = lo; h <= hi; h++) hrs.push(h);
+    const mx = Math.max(1, ...a.hm.flat());
+    const cell = v => { const k = v / mx; return `<td title="${hfmt(v)} ชม." style="background:${v ? `rgba(14,94,62,${(0.12 + k * 0.88).toFixed(2)})` : 'transparent'};color:${k > .5 ? '#fff' : '#12201A'}">${v ? (Math.round(v / 6) / 10).toLocaleString('th-TH') : ''}</td>`; };
+    return `<div class="otr-hw"><table class="otr-heat"><thead><tr><th></th>${hrs.map(h => `<th>${String(h).padStart(2, '0')}</th>`).join('')}</tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].map(w => `<tr><th>${WD[w]}</th>${hrs.map(h => cell(a.hm[w][h])).join('')}</tr>`).join('')}</tbody></table></div><p class="otr-cap">ตัวเลข = ชั่วโมง OT ที่เกิดในชั่วโมงนั้น · สีเข้ม = หนาแน่น</p>`;
+  }
+  function clock(a) {
+    const R = 92, C = 120, mx = Math.max(1, ...a.hour);
+    const seg = a.hour.map((v, h) => {
+      if (!v) return '';
+      const r = 34 + (R - 34) * v / mx, a0 = (h / 24) * 2 * Math.PI - Math.PI / 2, a1 = ((h + 1) / 24) * 2 * Math.PI - Math.PI / 2;
+      const p = (rad, ang) => `${(C + rad * Math.cos(ang)).toFixed(1)},${(C + rad * Math.sin(ang)).toFixed(1)}`;
+      return `<path d="M${p(34, a0)} L${p(r, a0)} A${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${p(r, a1)} L${p(34, a1)} A34,34 0 0 0 ${p(34, a0)} Z" class="${h === a.pk || h === (a.pk + 1) % 24 ? 'pk' : ''}"><title>${hr2(h)}–${hr2(h + 1)} · ${hfmt(v)} ชม.</title></path>`;
+    }).join('');
+    const ticks = [0, 3, 6, 9, 12, 15, 18, 21].map(h => { const ang = (h / 24) * 2 * Math.PI - Math.PI / 2; return `<text x="${(C + 108 * Math.cos(ang)).toFixed(1)}" y="${(C + 108 * Math.sin(ang) + 4).toFixed(1)}">${String(h).padStart(2, '0')}</text>`; }).join('');
+    return `<svg class="otr-clock" viewBox="0 0 240 240" role="img" aria-label="OT ตามชั่วโมงของวัน"><circle cx="${C}" cy="${C}" r="${R}" class="ring"/><circle cx="${C}" cy="${C}" r="34" class="hole"/>${seg}${ticks}<text x="${C}" y="${C - 2}" class="c1">${a.total ? hr2(a.pk) : '–'}</text><text x="${C}" y="${C + 14}" class="c2">${a.total ? 'ช่วงพีค' : 'ยังไม่มีข้อมูล'}</text></svg>`;
+  }
+
   /* ---------- หน้าจอ ---------- */
   const delta = (a, b) => !b ? '' : `<small class="otr-d ${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}% จากช่วงก่อน</small>`;
   const bars = (list, unit, fmt) => { const mx = Math.max(1, ...list.map(x => x[1])); return list.map(([k, v, s]) => `<div class="otr-bar"><span class="otr-bl">${esc(k)}</span><span class="otr-tr"><i style="width:${Math.max(2, v / mx * 100)}%"></i></span><span class="otr-bv">${fmt(v)}${unit}${s ? ` <small>${s}</small>` : ''}</span></div>`).join('') || '<p class="muted">ไม่มีข้อมูล</p>'; };
@@ -97,13 +171,21 @@
       <div class="kpi"><b>${d.tot.people} คน</b><span>คนที่มี OT</span></div>
       <div class="kpi"><b>${pct.toFixed(1)}%</b><span>ของค่าแรงทั้งหมด</span></div>
       <div class="kpi"><b>${d.tot.pending} เรื่อง</b><span>รออนุมัติ${d.tot.pending ? ' · <a href="#approve">ไปอนุมัติ</a>' : ''}</span></div></div>`;
-    h += `<div class="otr-g">
+    const an = analyze(d);
+    h += `<div class="otr-g"><div class="otr-col">
       <section class="otr-c"><h3>OT ตามแผนก</h3>${bars(d.dept.map(([k, v]) => [k, H(v.min), `฿${bfmt(v.pay)} · ${v.people} คน`]), ' ชม.', x => x.toLocaleString('th-TH'))}
         ${d.branch.length > 1 ? `<h3>OT ตามสาขา</h3>${bars(d.branch.map(([k, v]) => [k, H(v.min), `฿${bfmt(v.pay)}`]), ' ชม.', x => x.toLocaleString('th-TH'))}` : ''}
         <h3>แนวโน้ม${f.period === 'm' ? 'รายวัน' : 'รายเดือน'} (ชม.)</h3>${trendSvg(d.trend, f.period, d.ms)}</section>
-      <section class="otr-c"><h3>ข้อเตือน</h3>${d.alerts.map(a => `<p class="otr-al ${a.lv}">${esc(a.t)}</p>`).join('') || '<p class="otr-al ok">ไม่พบเรื่องที่ต้องระวังในช่วงนี้</p>'}
+      <section class="otr-c otr-an"><h3>วิเคราะห์ช่วงเวลา OT</h3>
+        ${an.total ? `<ul class="otr-ins">${an.ins.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>วัน × ชั่วโมง</h3>${heat(an)}
+        <h3>สัปดาห์ของเดือน</h3>${bars(an.wom.map((v, i) => [`สัปดาห์ ${i + 1} (${i * 7 + 1}–${i === 4 ? 31 : i * 7 + 7})`, H(v)]), ' ชม.', x => x.toLocaleString('th-TH'))}
+        ${an.months.length ? `<h3>พีครายเดือน</h3><table class="otr-mt"><tr><th>เดือน</th><th class="r">ชม.</th><th>วันที่มี OT มากสุด</th><th>ชั่วโมงพีค</th><th>วันที่หนักสุด</th></tr>${an.months.map(x => `<tr><td>${esc(thMonth(x.m))}</td><td class="r">${hfmt(x.t)}</td><td>${esc(x.wd)}</td><td>${esc(x.hr)}</td><td>${esc(x.day)}</td></tr>`).join('')}</table>` : ''}`
+          : '<p class="muted">ยังไม่มี OT ที่อนุมัติแล้วในช่วงนี้ — เมื่อมีข้อมูล ระบบจะวิเคราะห์วัน เวลา และช่วงพีคให้</p>'}</section></div>
+      <div class="otr-col"><section class="otr-c"><h3>ข้อเตือน</h3>${d.alerts.map(a => `<p class="otr-al ${a.lv}">${esc(a.t)}</p>`).join('') || '<p class="otr-al ok">ไม่พบเรื่องที่ต้องระวังในช่วงนี้</p>'}
         <h3>10 คนที่ OT มากที่สุด</h3>${bars(d.rows.filter(x => x.min > 0).slice(0, 10).map(x => [shortName(x.e), H(x.min), `฿${bfmt(x.pay)}`]), ' ชม.', x => x.toLocaleString('th-TH'))}
-        <h3>วันในสัปดาห์</h3>${bars([1, 2, 3, 4, 5, 6, 0].map(i => [WD[i], H(d.wd[i])]), ' ชม.', x => x.toLocaleString('th-TH'))}</section></div>`;
+        <h3>วันในสัปดาห์</h3>${bars([1, 2, 3, 4, 5, 6, 0].map(i => [WD[i], H(d.wd[i])]), ' ชม.', x => x.toLocaleString('th-TH'))}</section>
+      <section class="otr-c otr-fill"><h3>OT รอบ 24 ชั่วโมง</h3>${clock(an)}
+        <h3>คาดการณ์จาก 8 สัปดาห์ล่าสุด</h3>${an.forecast.length ? `<ul class="otr-fc">${an.forecast.slice(0, 5).map(x => `<li><b>${WDF[x.w]}</b><span class="otr-tr"><i style="width:${x.pct}%"></i></span><span>${x.pct}% ของสัปดาห์${x.at ? ` · มักเริ่ม ${x.at}` : ''}</span></li>`).join('')}</ul><p class="otr-cap">นับจาก OT ที่อนุมัติแล้ว ${an.look} ครั้ง ในช่วง ${thDate(addDaysStr(today(), -55))} – ${thDate(today())} · ใช้วางกะ/เตรียมคนล่วงหน้า</p>` : '<p class="muted">ยังไม่มี OT ใน 8 สัปดาห์ล่าสุด</p>'}</section></div></div>`;
     // ตารางรายคน จัดกลุ่มตามแผนก + ยอดรวมแผนก · กดแถว = รายการรายครั้ง
     const groups = {}; d.rows.forEach(x => (groups[x.dept] = groups[x.dept] || []).push(x));
     const order = d.dept.map(([k]) => k).filter(k => groups[k]);
@@ -276,7 +358,12 @@
   const css = document.createElement('style');
   css.textContent = `.otr-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.otr-sel{min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--surface,#fff);color:var(--ink);font:inherit}
   .otr-k{grid-template-columns:repeat(5,minmax(0,1fr))}.otr-k .kpi{display:flex;flex-direction:column}.otr-d{font-size:12px;margin-top:2px}.otr-d.up{color:#A33A2F}.otr-d.down{color:#1D6B3F}
-  .otr-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin:12px 0}.otr-c{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .otr-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin:12px 0;align-items:stretch}.otr-col{display:flex;flex-direction:column;gap:12px;min-width:0}.otr-col>.otr-c:last-child{flex:1}.otr-fill{display:flex;flex-direction:column}
+  .otr-ins{margin:0 0 4px;padding-left:18px;font-size:13.5px;color:var(--ink);line-height:1.6}.otr-cap{font-size:12px;color:var(--muted);margin:4px 0 0}
+  .otr-hw{overflow-x:auto}.otr-heat{border-collapse:separate;border-spacing:2px;font-size:11px;width:100%}.otr-heat th{font-weight:500;color:var(--muted);padding:2px}.otr-heat td{height:24px;min-width:22px;text-align:center;border-radius:4px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);font-variant-numeric:tabular-nums}
+  .otr-mt{width:100%;border-collapse:collapse;font-size:12.5px;color:var(--ink)}.otr-mt th{text-align:left;color:var(--muted);font-weight:500;padding:5px;border-bottom:1px solid var(--line)}.otr-mt td{padding:5px;border-bottom:1px solid var(--line)}.otr-mt .r{text-align:right}
+  .otr-clock{display:block;width:min(100%,260px);margin:4px auto 8px}.otr-clock .ring{fill:color-mix(in srgb,var(--ink) 4%,transparent)}.otr-clock .hole{fill:var(--surface,#fff)}.otr-clock path{fill:color-mix(in srgb,var(--brand) 55%,var(--surface,#fff))}.otr-clock path.pk{fill:var(--brand)}.otr-clock text{font-size:10px;fill:var(--muted);text-anchor:middle}.otr-clock .c1{font-size:15px;font-weight:700;fill:var(--ink)}.otr-clock .c2{font-size:9.5px}
+  .otr-fc{list-style:none;margin:0;padding:0;display:grid;gap:6px}.otr-fc li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;color:var(--ink)}.otr-fc span:last-child{color:var(--muted);white-space:nowrap}.otr-c{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
   .otr-c h3{font-size:14px;margin:12px 0 8px;color:var(--ink)}.otr-c h3:first-child{margin-top:0}
   .otr-bar{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:13px;color:var(--ink)}.otr-bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .otr-tr{height:10px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}.otr-tr i{display:block;height:100%;background:var(--brand);border-radius:6px}.otr-bv{white-space:nowrap;font-variant-numeric:tabular-nums}.otr-bv small{color:var(--muted)}
