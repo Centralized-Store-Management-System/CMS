@@ -10,6 +10,13 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: ฟอร์มเพิ่ม/แก้พนักงานเลือกเป็นขั้นตามผังองค์กร (9 ธ.ค. 2569 · Claude Opus)
+- เจ้าของร้าน: "Logic ผิดตั้งแต่สร้างพนักงาน" → 1 สังกัด → 2 Role (Manager / Assistant Manager / Staff) → 3 ชื่อตำแหน่ง → 4 สาขา (เฉพาะพนักงานร้าน)
+- `org-structure.js` 1.1.0 `steps()`: 3 ช่องแทนรายการยาว (ช่องตำแหน่งเดิมซ่อนไว้ เป็นค่าที่บันทึกจริง) · Role/ตำแหน่งที่มีตัวเลือกเดียวเลือกให้เอง · เปลี่ยนสังกัดต้องเลือก Role ใหม่
+  ขั้นสาขาโผล่เฉพาะตำแหน่งขอบเขต "ตามสังกัด" (Back Office ล้างสาขาประจำ) · "ดูแลสาขาเพิ่ม" เฉพาะ Manager / Back Office · สังกัด "ผู้บริหาร" = Final Verifier
+  พนักงานใหม่ (ไม่ได้มาจากผู้สมัคร) เริ่มว่าง (เดิมตั้ง บาริสต้า ให้) · บันทึกไม่ได้ถ้ายังไม่ครบ / พนักงานร้านไม่มีสาขา
+- test `org_structure_test.py` (29)
+
 ## แก้: ระบบ IT ทุกหน้าให้ตรงโครงสร้างองค์กร (9 ธ.ค. 2569 · Claude Opus)
 - ไล่ทุกหน้าในแอป Owner: Status · AI Analysis · Daily History · Performance · Permissions & Links (People · Code Dependencies · AI Network) · IT Control Center · Sign-in Methods · Devices
   หน้าที่เกี่ยวกับคน/สิทธิ์ต้องแก้ 2 หน้า ที่เหลือไม่เกี่ยว (ไฟล์ / ความเร็ว / วิธีเข้าระบบ / อุปกรณ์) · ข้อตรวจ ORG_* ขึ้นใน AI Analysis / AI Network แล้ว (ผ่าน it-monitor)

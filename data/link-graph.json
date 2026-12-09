@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T15:53:18.349Z",
+ "generated_at": "2026-12-09T16:06:22.632Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2569,7 +2569,7 @@
    "from": "index.html",
    "to": "js/org-structure.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "modules/finance/finance-uat.html",
