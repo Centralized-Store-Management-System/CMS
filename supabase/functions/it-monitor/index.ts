@@ -70,7 +70,9 @@ async function runMonitor() {
         (select count(*) from cron.job where jobname='backoffice-tick' and active)::int as backoffice_cron_active,
         (select max(start_time) from cron.job_run_details where jobid=(select jobid from cron.job where jobname='backoffice-tick' limit 1)) as backoffice_cron_last_at,
         (select status from cron.job_run_details where jobid=(select jobid from cron.job where jobname='backoffice-tick' limit 1) order by start_time desc limit 1) as backoffice_cron_last_status,
-        (select count(*) from cron.job_run_details where jobid=(select jobid from cron.job where jobname='backoffice-tick' limit 1) and start_time > now()-interval '24 hours' and status <> 'succeeded')::int as backoffice_cron_failures_24h
+        (select count(*) from cron.job_run_details where jobid=(select jobid from cron.job where jobname='backoffice-tick' limit 1) and start_time > now()-interval '24 hours' and status <> 'succeeded')::int as backoffice_cron_failures_24h,
+        -- ตัวซิงก์สิทธิ์อัตโนมัติ + ตัวกวาดข้อมูลข้ามระบบ (private.iam_auto_cycle ทุกนาที — migration 20261209_iam_auto_propagate)
+        (select row_to_json(s) from (select last_run_at, last_change_at, last_error, findings, findings_at, last_result->'changes' as last_changes from public.iam_sync_state where id=1) s) as iam
     `;
     const supa = safeJson(data.supa_it) as Record<string, unknown>;
     const order = safeJson(data.order_it) as Record<string, unknown>;
@@ -98,6 +100,11 @@ async function runMonitor() {
     if (ssoFailures > 0) add("warning","ORDER_SSO_FAILURES","พบการเข้า Order SSO ไม่สำเร็จ",ssoFailures+" ครั้งใน 24 ชั่วโมง","ตรวจ ORDER_SSO_LOG และสิทธิ์บัญชี");
     if (Number(data.stale_orders) > 0) add("warning","STALE_ORDERS","พบออเดอร์ค้างนาน",Number(data.stale_orders)+" ออเดอร์ค้างเกิน 90 นาที","ตรวจหน้า Live Orders และสถานะออเดอร์");
     if (!data.hr_private_bucket_ready) add("info","HR_BUCKET_NOT_INITIALIZED","พื้นที่เอกสาร HR ยังไม่ถูกสร้าง","จะสร้าง Private Bucket เมื่อมีการอัปโหลดเอกสาร HR ครั้งแรก","ไม่ต้องดำเนินการจนกว่าจะเริ่มใช้งานเอกสาร HR");
+    // สิทธิ์/ข้อมูลข้ามระบบ: ตัวซิงก์ทำงานไหม + สิ่งที่ตัวกวาดเจอ (ที่แก้อัตโนมัติไม่ได้)
+    const iam = (data.iam || {}) as { last_run_at?: string; last_change_at?: string; findings?: Finding[]; last_changes?: unknown[] };
+    const iamAge = ageMinutes(iam.last_run_at);
+    if (iamAge === null || iamAge > 5) add("critical","IAM_SYNC_STALE","ตัวซิงก์สิทธิ์อัตโนมัติหยุดทำงาน",iamAge === null ? "ยังไม่เคยทำงาน" : "ทำงานล่าสุด "+iamAge.toFixed(1)+" นาทีที่แล้ว","ตรวจ pg_cron job iam-auto-sync — ระหว่างนี้แก้ตำแหน่ง/พนักงานแล้วสิทธิ์จะยังไม่ตามไปทุกที่");
+    for (const x of (Array.isArray(iam.findings) ? iam.findings : [])) add(x.level, x.code, x.title, x.detail, x.action);
     // ระบบไม่ใช้อีเมลแล้ว (รหัสเปิดใช้งานจาก Owner/HR + ลืม PIN ทาง LINE — 61_LineReset.gs) จึงไม่เตือนเรื่อง Resend อีก
     if (!findings.length) add("info","ALL_CLEAR","ไม่พบความผิดปกติจากการตรวจพื้นฐาน","Cron, Supabase heartbeat, Order heartbeat และ outbox ปกติ","ติดตามรอบตรวจอัตโนมัติต่อเนื่อง");
     const critical = findings.filter(x=>x.level==="critical").length;
@@ -119,6 +126,9 @@ async function runMonitor() {
       orderSyncErrors: syncErrors,
       orderSsoFailures24h: ssoFailures,
       hrPrivateBucketReady: Boolean(data.hr_private_bucket_ready),
+      iamSyncAgeMinutes: iamAge === null ? null : Number(iamAge.toFixed(1)),
+      iamLastChangeAt: iam.last_change_at || null,
+      iamLastChanges: Array.isArray(iam.last_changes) ? iam.last_changes.slice(0, 20) : [],
     };
     const [saved] = await tx`insert into public.it_monitor_runs (risk_score,status,findings,metrics)
       values (${risk},${status},${JSON.stringify(findings)}::jsonb,${JSON.stringify(metrics)}::jsonb)

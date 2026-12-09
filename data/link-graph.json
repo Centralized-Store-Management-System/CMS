@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T04:14:19.472Z",
+ "generated_at": "2026-12-09T05:07:48.426Z",
  "rules": [
   {
    "code": "script-missing",
@@ -81,8 +81,8 @@
   "pages": 7,
   "scripts": 130,
   "functions": 14,
-  "tables": 65,
-  "edges": 351,
+  "tables": 66,
+  "edges": 352,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -1626,6 +1626,14 @@
    "issues": 0,
    "kind": "table",
    "label": "public.iam_sync_outbox",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.iam_sync_state",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.iam_sync_state",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -3298,6 +3306,11 @@
   {
    "from": "fn:it-monitor",
    "to": "tbl:public.branches",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-monitor",
+   "to": "tbl:public.iam_sync_state",
    "kind": "sql"
   },
   {
