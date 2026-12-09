@@ -93,24 +93,88 @@
     if (!ds.length) return '';
     const n = p => (S.t.employees || []).filter(e => e.status !== 'ลาออก' && PP() && (PP().posOfEmp(e) || {}).id === p.id).length;
     const miss = [], bad = act.filter(p => !special(p) && (!deptOf(p) || !LV[p.level]));
+    const add = (d, lv) => `<button class="org-add" data-a="orgNewPos:${esc(d.id)}:${lv}" aria-label="เพิ่มตำแหน่ง ${esc(d.name)} ${LV[lv]}">+ เพิ่ม</button>`;
     const rows = ds.map(d => {
       const mine = act.filter(p => p.department_id === d.id);
       const lines = ORDER.map(lv => {
-        const ps = mine.filter(p => p.level === lv);
-        if (!ps.length && lv === 'Supervisory') return '';
-        if (!ps.length) miss.push(d.name + ' ขาด ' + LV[lv]);
-        return `<div class="org-lv"><span class="pr-badge ${lv === 'Management' ? 'mgr' : lv === 'Supervisory' ? 'asst' : 'staff'}">${LV[lv]}</span><span class="org-pos">${ps.length ? ps.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)} <span class="muted">${n(p)} คน</span></button>`).join('') : '<span class="pr-warn">ยังไม่มีตำแหน่ง</span>'}</span></div>`;
+        const ps = mine.filter(p => p.level === lv && !special(p));
+        if (!ps.length && lv !== 'Supervisory') miss.push(d.name + ' ขาด ' + LV[lv]);
+        const empty = lv === 'Supervisory' ? '<span class="muted">ไม่บังคับ</span>' : '<span class="pr-warn">ยังไม่มีตำแหน่ง</span>';
+        return `<div class="org-lv${!ps.length && lv === 'Supervisory' ? ' opt' : ''}"><span class="pr-badge ${lv === 'Management' ? 'mgr' : lv === 'Supervisory' ? 'asst' : 'staff'}">${LV[lv]}</span><span class="org-pos">${ps.length ? ps.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)} <span class="muted">${n(p)} คน</span></button>`).join('') : empty}${add(d, lv)}</span></div>`;
       }).join('');
       const sp = mine.filter(p => special(p));
-      return `<section class="org-dept"><b>${esc(d.name)}</b>${lines}${sp.length ? `<div class="org-lv"><span class="pr-badge sp">พิเศษ</span><span class="org-pos">${sp.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)}</button>`).join('')}</span></div>` : ''}</section>`;
+      const people = mine.reduce((t, p) => t + n(p), 0);
+      return `<section class="org-dept"><div class="org-dh"><b>${esc(d.name)}</b><span class="muted">${mine.length} ตำแหน่ง · ${people} คน</span></div>${lines}${sp.length ? `<div class="org-lv"><span class="pr-badge sp">พิเศษ</span><span class="org-pos">${sp.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)} <span class="muted">${n(p)} คน</span></button>`).join('')}</span></div>` : ''}</section>`;
     }).join('');
-    const warn = (miss.length || bad.length) ? `<div class="pr-check warn">${miss.length ? `<b>แผนกที่ยังไม่ครบ:</b> ${miss.map(esc).join(' · ')}<br>` : ''}${bad.length ? `<b>ตำแหน่งที่ยังไม่ระบุแผนก/Role:</b> ${bad.map(p => esc(p.name_th)).join(', ')} — กดแก้ไขแล้วเลือกให้ครบ<br>` : ''}<span class="muted">Role = Manager / Assistant Manager / Staff · ชื่อตำแหน่ง = งานที่ทำ (บาริสต้า, Accounting …) · สิทธิ์ตั้งที่ Settings › Permissions › Role</span></div>` : '';
-    return `<h3 class="h3">โครงสร้างองค์กร (แผนก · Role · ตำแหน่ง)</h3>${warn}<div class="org-grid">${rows}</div>`;
+    const warn = (miss.length || bad.length) ? `<div class="pr-check warn">${miss.length ? `<b>แผนกที่ยังไม่ครบ:</b> ${miss.map(esc).join(' · ')} — กด "+ เพิ่ม" ในแถวนั้นได้เลย<br>` : ''}${bad.length ? `<b>ตำแหน่งที่ยังไม่ระบุแผนก/Role:</b> ${bad.map(p => esc(p.name_th)).join(', ')} — กดแก้ไขแล้วเลือกให้ครบ` : ''}</div>` : '<div class="pr-check ok"><b>ทุกแผนกมีตำแหน่งครบทั้ง Manager และ Staff</b></div>';
+    return `${warn}<div class="org-grid">${rows}</div>`;
   }
+  /* HR › Positions: ผังองค์กรเป็นรายการหลัก (เจ้าของร้าน 9 ธ.ค. 2569 "แก้หน้านี้ด้วย")
+   * เดิม: ผังด้านบน + รายการตำแหน่งยาวซ้ำด้านล่าง + คำอธิบายเก่า "ตำแหน่ง = แม่แบบสิทธิ์ ตั้ง Role สิทธิ์เมนูที่ตำแหน่ง"
+   * ใหม่: หัวข้อ + ปุ่มเดิม → คำอธิบายลำดับ แผนก → Role → ตำแหน่ง → สถานะซิงก์เดิม → ผัง (เพิ่มตำแหน่งได้ในแถว Role) → รายการทั้งหมดพับไว้ */
   const hm = typeof modBy === 'function' && modBy('hr'), psub = hm && (hm.subs || []).find(s => s.key === 'positions');
   if (psub && !psub.__org) {
     const v0 = psub.view; psub.__org = 1;
-    psub.view = function () { const h = v0.apply(this, arguments); let o = ''; try { o = orgChart(); } catch (e) { console.warn('org-structure', e); } return o + h; };
+    psub.view = function () {
+      const h = v0.apply(this, arguments);
+      try {
+        const t = document.createElement('template'); t.innerHTML = h;
+        const h2 = t.content.querySelector('.h2');
+        if (!h2) return h;                                           // กำลังโหลด / โหลดไม่ได้ → แสดงของเดิม
+        const btns = [...h2.querySelectorAll('button')].map(b => b.outerHTML).join('');
+        h2.remove();
+        [...t.content.querySelectorAll('p.note')].filter(p => /แม่แบบสิทธิ์/.test(p.textContent)).forEach(p => p.remove());
+        const list = [...t.content.querySelectorAll('.group')].find(g => g.querySelector('[data-a^="position:"]'));
+        const all = posList(), off = all.filter(p => p.status === 'inactive').length;
+        let more = '';
+        if (list) { more = `<details class="org-all"><summary>รายการตำแหน่งทั้งหมด ${all.length} ตำแหน่ง${off ? ' (ปิดใช้งาน ' + off + ')' : ''}</summary>${list.outerHTML}</details>`; list.remove(); }
+        return `<div class="h2">โครงสร้างองค์กร<span class="spacer"></span>${btns}</div>
+          <p class="note">1 แผนก → 2 Role (Manager / Assistant Manager / Staff) → 3 ชื่อตำแหน่ง (งานที่ทำ) · สิทธิ์ใช้งานตั้งตาม Role ของแผนกที่ Settings › Permissions › Role · เลือกตำแหน่งให้พนักงานที่ Employees แล้วบัญชีผู้ใช้ปรับตามเองภายใน 1 นาที</p>
+          ${t.innerHTML.replace('Role และสิทธิ์ของทุกคนตรงตามตำแหน่งแล้ว', 'กลุ่มระบบและสิทธิ์ของทุกคนตรงตาม Role ของตำแหน่งแล้ว')}${orgChart()}${more}`;
+      } catch (e) { console.warn('org-structure', e); return h; }
+    };
+  }
+  /* "+ เพิ่ม" ในแถว Role → ฟอร์มสร้างตำแหน่งที่เลือกแผนก + Role ไว้ให้ (สิทธิ์ใส่ตาม Role ของแผนกเอง) */
+  function newPosIn(arg) {
+    const [dep, lv] = String(arg).split(':');
+    if (typeof openPosition !== 'function') return;
+    openPosition();
+    const sh = [...document.querySelectorAll('.sheet')].pop(); if (!sh) return;
+    const set = (k, v) => { const el = sh.querySelector(`select[data-k="${k}"]`); if (el && [...el.options].some(o => o.value === v)) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } };
+    set('department_id', dep); set('level', lv);
+    const nm = sh.querySelector('input[data-k="name_th"]'); if (nm) nm.focus();
+  }
+  if (hm) {
+    hm.acts = hm.acts || {};
+    hm.acts.orgNewPos = arg => { try { newPosIn(arg); } catch (e) { toast(e.message); } };
+    if (typeof ACT === 'object') ACT.orgNewPos = hm.acts.orgNewPos;   // ACT ถูกคัดลอกตอน defMod แล้ว ต้องใส่เองด้วย
+  }
+
+  // ---------- 2b. Users: บอกแผนก · Role · ตำแหน่ง แทนป้าย "สิทธิ์เฉพาะคน" ----------
+  /* สิทธิ์ของบัญชีที่ผูกพนักงาน = Role ของแผนก (+ สิทธิ์เพิ่มรายคนจาก Staff Request) — ป้ายเดิม "สิทธิ์เฉพาะคน" ทำให้เข้าใจว่าตั้งรายคน
+   * ป้าย Role หลัก (HR / Staff …) คือกลุ่มระบบ — ใส่คำอธิบายไว้ใน title */
+  if (typeof userRow === 'function') {
+    const ur0 = userRow;
+    userRow = function (u) {
+      let h = ur0.apply(this, arguments);
+      try {
+        const e = u.empId && typeof empById === 'function' ? empById(u.empId) : null;
+        const p = e && PP() ? PP().posOfEmp(e) : null, t = tmplOf(p);
+        if (!p || !t || !t.set) return h;
+        const own = String(u.perms || '').split(',').map(x => x.trim()).filter(Boolean);
+        const extra = own.filter(k => !t.perms.includes(k) && !(window.LOCAL_PERMS && window.LOCAL_PERMS.has(k)));
+        const permChip = `<span class="chip" title="สิทธิ์ตาม Role ของแผนก (Settings › Permissions › Role)">สิทธิ์ตาม Role${extra.length ? ' + เพิ่มรายคน ' + extra.length : ''}</span>`;
+        h = h.replace('<span class="chip warn">สิทธิ์เฉพาะคน</span>', permChip);
+        const lv = LV[p.level], cls = p.level === 'Management' ? 'mgr' : p.level === 'Supervisory' ? 'asst' : 'staff';
+        const roleChip = special(p) ? '<span class="chip org-rc sp">ตำแหน่งพิเศษ</span>' : lv ? `<span class="chip org-rc ${cls}" title="Role ในแผนก">${esc((deptOf(p) || {}).name || '')} · ${lv}</span>` : '<span class="chip warn">ตำแหน่งยังไม่ระบุ Role</span>';
+        const mc = `<span class="chip mc">${esc(p.name_th)}</span>`;
+        h = h.includes(mc) ? h.replace(mc, roleChip + mc) : h;
+        h = h.replace(/<span class="chip">([^<]*)<\/span>/, (m, x) => `<span class="chip" title="กลุ่มระบบ (ใครเห็นรายชื่อใคร) — ตั้งตามตำแหน่ง">กลุ่ม ${x}</span>`);
+      } catch (_) { }
+      return h;
+    };
+    const mu = typeof modBy === 'function' && modBy('users');
+    if (mu) mu.desc = 'บัญชีผู้ใช้ของพนักงาน · สิทธิ์ตาม Role ของแผนก (ตามตำแหน่ง) · สาขา และ LINE ของแต่ละคน';
   }
 
   // ---------- 3. ฟอร์มพนักงาน ----------
@@ -286,6 +350,6 @@
   }
 
   if (!document.querySelector('link[href*="org-structure.css"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.1.0'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.2.0'; document.head.appendChild(l);
   }
 })();

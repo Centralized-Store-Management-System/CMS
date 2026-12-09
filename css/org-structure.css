@@ -19,3 +19,13 @@
 .org-step{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
 .org-step select{width:100%}
 @media (max-width:640px){.org-steps-row{grid-template-columns:1fr}}
+/* HR › Positions: ผังเป็นรายการหลัก */
+.org-dh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.org-lv.opt .pr-badge{opacity:.7}
+.org-add{border:1px dashed var(--line);background:transparent;color:var(--brand,#1F6B4A);border-radius:9px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.org-add:hover{border-color:var(--brand,#1F6B4A);background:color-mix(in srgb,var(--brand,#1F6B4A) 6%,transparent)}
+.org-all{margin:4px 0 18px}
+.org-all>summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--ink)}
+.pr-check.ok{border-color:#A9D3B8;background:#EAF6EE;color:#14532D}
+/* Users: ป้าย Role ในแผนก */
+.chip.org-rc.mgr{background:#E6F0FA;color:#1F4E79}.chip.org-rc.asst{background:#F1EAFB;color:#4B2A7A}.chip.org-rc.staff{background:#EEF2EF;color:#33443B}.chip.org-rc.sp{background:#FBEFD9;color:#6B4208}
