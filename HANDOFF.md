@@ -10,6 +10,10 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: หน้าแรกแอป Owner (2 ปุ่ม) ใน Theme Forest รูปไม่สวย (9 ธ.ค. 2569 · Claude Opus)
+- เดิม `.oc-big:first-of-type` ตรงทั้งสองปุ่ม (a กับ button คนละแท็ก) → ภาพหน้าร้านเล็กซ้อนข้อความทั้งสองการ์ด · การ์ด IT ตัวหนังสือเทาบนพื้นเข้มอ่านไม่ออก
+- ใหม่ตามบอร์ดออกแบบ: การ์ดจัดการร้านพื้นเขียวเข้ม + ภาพหน้าร้าน (`assets/forest/storecard.svg`) · การ์ด IT พื้นขาว + ภาพเซิร์ฟเวอร์/โล่ (`itcard.svg`) · ข้อความชิดซ้าย ภาพอยู่ล่างไม่ทับข้อความ · มือถือเรียง 1 คอลัมน์ · theme-forest 1.0.1
+
 ## แก้: IT Control Center บันทึก Theme Forest ไม่ได้ (error 500) (9 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: ตาราง `it_control_settings` มี check constraint รับแค่ classic/prototype/owner (Edge Function รับแล้ว แต่ฐานข้อมูลปฏิเสธ) → migration `20261209_it_control_theme_forest.sql` (ขึ้นระบบแล้ว)
 - `js/app-scope.js` 1.0.4: เลือก "forest" ให้แอป Owner = ใช้ชุด forest_owner อัตโนมัติ (และกลับกัน) · test เพิ่มใน theme_forest_test.py
