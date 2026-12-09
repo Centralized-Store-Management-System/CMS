@@ -17,16 +17,18 @@ test('calculates WHT on pre-VAT base', () => {
   assert.equal(result.grand_total,1040);
 });
 
+// ตัวเลขชุดเดิมผิด (0.08+0.05+0.05 = 0.18 ไม่ใช่ 0.24) จึงไม่ผ่านมาตั้งแต่ 21 พ.ย. — ไม่มีใครเห็นเพราะยังไม่ได้รันใน CI
+// ชุดนี้แยกได้จริงว่าปัดรายบรรทัด: 0.07 × 7% = 0.0049 → 0.00 ต่อบรรทัด (ถ้ารวมก่อนปัด 0.21 × 7% = 0.0147 → 0.01)
 test('rounds tax per line before summing', () => {
   const result = FinanceCalculations.calculate([
-    {description:'A',quantity:1,unit_price:0.08},
-    {description:'B',quantity:1,unit_price:0.05},
-    {description:'C',quantity:1,unit_price:0.05},
+    {description:'A',quantity:1,unit_price:0.07},
+    {description:'B',quantity:1,unit_price:0.07},
+    {description:'C',quantity:1,unit_price:0.07},
   ],7,3);
-  assert.equal(result.subtotal,0.24);
-  assert.equal(result.vat_total,0.03);
+  assert.equal(result.subtotal,0.21);
+  assert.equal(result.vat_total,0);
   assert.equal(result.wht_total,0);
-  assert.equal(result.grand_total,0.27);
+  assert.equal(result.grand_total,0.21);
 });
 
 test('supports zero-rated VAT and no withholding', () => {

@@ -1,0 +1,22 @@
+# ชุดทดสอบถดถอย — ต้องผ่านก่อน merge ทุกครั้ง (คู่กับ link-check)
+# เจ้าของร้านเจอ (9 ธ.ค. 2569): แก้เมนูหนึ่งแล้วอีกเมนูพัง / บั๊กเดิมกลับมา เพราะชุดทดสอบรันอยู่แค่ในเครื่องคนแก้
+# รายการชุดทดสอบอยู่ใน tools/run-tests.sh — แก้บั๊กใหม่ให้เพิ่มชุดทดสอบไว้ที่นั่น
+name: regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: ติดตั้ง Playwright
+        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - name: รันชุดทดสอบทั้งหมด
+        run: bash tools/run-tests.sh

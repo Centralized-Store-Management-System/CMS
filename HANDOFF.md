@@ -10,6 +10,12 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ซิงก์อัตโนมัติทุกนาที + ตัวกวาดข้อมูล + ชุดทดสอบก่อน merge (9 ธ.ค. 2569 · Claude Opus)
+- เจ้าของร้าน: แก้ทีละเมนู / ต้องไล่ตรวจเอง · ต้นเหตุ: (1) ซิงก์ตำแหน่ง→บัญชี/Finance อยู่ใน `hr-position-perms.js` ทำงานเฉพาะตอน HR/Owner เปิดหน้า (2) ไม่มีตัวกวาดข้อมูลข้ามระบบ (3) ชุดทดสอบรันแค่ในเครื่อง CI มีแค่ link-check
+- (1) `private.iam_propagate()` + pg_cron `iam-auto-sync` ทุกนาที (ขึ้นระบบแล้ว) — กติกาเดียวกับหน้าเว็บ + พนักงาน→บัญชี (Role/สาขา/ลาออก=ปิด) + ปิด Finance ของบัญชีที่ปิด · บันทึกการเปลี่ยนใน `iam_audit_log` (actor `system:auto-sync`) · ทดสอบแบบ rollback: Don→ผู้จัดการ, JJ ลาออก, Chacha ย้ายสาขา → ได้ครบ รอบสองไม่มีอะไรเปลี่ยน
+- (2) `private.iam_sweep()` 11 ข้อตรวจ (ไม่มีบัญชี / ไม่ผูกตำแหน่ง / ตำแหน่งไม่ตั้งสิทธิ์ / บัญชีลอย / บัญชีปิดแต่ยังเข้าระบบออเดอร์ได้ / มีสิทธิ์ออเดอร์แต่เข้าไม่ได้ / สาขาไม่มีจริง / พนักงานสาขาไม่มีสาขา / BO มีสาขา / Role ไม่รู้จัก / รหัสซ้ำ) + ตัวซิงก์หยุด → `it-monitor` (Owner › IT Monitor) · ตอนนี้ไม่พบปัญหา
+- (3) `tools/run-tests.sh` + `.github/workflows/regression.yml` · `tests/hr/role_contract_test.py` (Role ครบทุกรายการหน้าเว็บ) · link-check ขั้น 4ฉ (CMS_ROLES ของ hr-position-api) · แก้ตัวเลขชุดทดสอบ finance-calculations ที่ผิดมาตั้งแต่ 21 พ.ย.
+
 ## แก้: Statement ค่าใช้จ่าย เลือกช่วงแล้วไม่มีรายการ (9 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: กล่องสาขา ตัวเลือก "ทุกสาขา" / "ส่วนกลาง" ไม่ติด selected → เลือกส่วนกลางแล้วจอวาดใหม่ กล่องโชว์ "ทุกสาขา" แต่ยังกรองส่วนกลาง (เอกสารธ.ค. อยู่ B0001/B0002 → 0 รายการ) และเลือก "ทุกสาขา" ซ้ำไม่เกิด change
 - แก้ `modules/finance/js/fin-pages-statement.js` v1.0.1 (+ ตัดเวลาออกจากวันที่เอกสาร กันวันสุดท้ายของช่วงหลุด) · fin-core 1.3.3 · finance-embed 1.7.2 · test `tests/finance/statement_test.mjs`

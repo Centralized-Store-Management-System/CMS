@@ -384,6 +384,24 @@ if (existsSync(join(ROOT, CONTRACT_PATH))) {
   }
 }
 
+/* ---------- ขั้นที่ 4ฉ: รายการ Role ฝั่ง Edge Function ต้องครบตามสัญญา ----------
+ * บั๊กที่เคยเกิด (#138): เพิ่ม Final Verifier ที่หน้าเว็บ แต่ hr-position-api ยังรู้จักแค่ 4 Role → บันทึกตำแหน่ง "Role ไม่ถูกต้อง"
+ * ฝั่งหน้าเว็บตรวจตอนรันใน tests/hr/role_contract_test.py (รายการถูกเติมตอนโหลด เช่น role-verifier.js) */
+{
+  const C = existsSync(join(ROOT, 'data/role-contract.json')) ? JSON.parse(rd('data/role-contract.json')) : {};
+  const need = Object.keys(C.roles || {}).filter(r => r !== 'owner');
+  const LISTS = [['supabase/functions/hr-position-api/index.ts', /const CMS_ROLES\s*=\s*\[([^\]]*)\]/, 'CMS_ROLES']];
+  for (const [f, re, name] of LISTS) {
+    if (!existsSync(join(ROOT, f)) || !need.length) continue;
+    const m = rd(f).match(re);
+    if (!m) { issue({ key: 'rolelist|gone|' + f, code: 'role-list', level: 'warn', at: [f], title: 'หา ' + name + ' ไม่เจอ', detail: f + ' — ตัวตรวจหาไม่เจอ อาจเปลี่ยนชื่อ', fix: 'แก้ LISTS ใน tools/link-check.mjs ขั้น 4ฉ', where: f }); continue; }
+    const have = [...m[1].matchAll(/["']([a-z_]+)["']/g)].map(x => x[1]);
+    const miss = need.filter(r => !have.includes(r));
+    if (miss.length) issue({ key: 'rolelist|miss|' + f, code: 'role-list', level: 'error', at: [f], title: name + ' ขาด Role: ' + miss.join(', '),
+      detail: f + ' — บันทึก/รับข้อมูลที่ใช้ Role นี้จะถูกปฏิเสธ', fix: 'เพิ่ม Role ใน ' + name + ' แล้ว deploy ฟังก์ชันใหม่', where: f });
+  }
+}
+
 /* ---------- ขั้นที่ 5: ที่อยู่ API ต้องมาจาก config ---------- */
 const CONFIG_OK = new Set(['js/config.js', 'modules/finance/js/fin-config.js', 'tools/link-check.mjs']);
 for (const f of [...jsFiles, ...htmlFiles]) {

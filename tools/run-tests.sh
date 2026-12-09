@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ชุดทดสอบถดถอย (regression) — รันก่อน merge ทุกครั้งผ่าน GitHub Actions (.github/workflows/regression.yml)
+# ทุกบั๊กที่แก้ต้องมีชุดทดสอบ แล้วเพิ่มชื่อไว้ในรายการด้านล่าง → แก้เมนูหนึ่งแล้วไปทำอีกเมนูพัง จะถูกจับก่อน merge
+# รันในเครื่อง: bash tools/run-tests.sh   (ต้องมี python3 + playwright chromium + node)
+set -u
+cd "$(dirname "$0")/.."
+PIDS=()
+start() { "$@" >/dev/null 2>&1 & PIDS+=($!); }
+cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done; }
+trap cleanup EXIT
+start python3 tests/hr/mock.py                 # backoffice จำลอง :8798
+start python3 tests/applock/mock_auth.py       # auth จำลอง :8797
+start python3 -m http.server 8767              # หน้าเว็บ :8767
+sleep 2
+
+PY_TESTS=(
+  tests/hr/role_groups_test.py      # กลุ่มพนักงาน ทุก Role × ทุกหน้า (ใครเห็นใคร)
+  tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
+  tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office
+  tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
+  tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
+  tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
+  tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
+  tests/applock/menu_backoffice_test.py
+)
+NODE_TESTS=(
+  tests/finance/statement_test.mjs
+  tests/finance/finance-calculations.test.cjs
+)
+fail=0; summary=()
+for t in "${PY_TESTS[@]}"; do
+  out=$(timeout 300 python3 "$t" 2>&1); code=$?
+  bad=$(printf '%s\n' "$out" | grep -c '^✗')
+  last=$(printf '%s\n' "$out" | grep -E 'ผ่าน [0-9]+ / [0-9]+' | tail -1)
+  if [ $code -ne 0 ] || [ "$bad" -gt 0 ] || [ -z "$last" ]; then fail=1; summary+=("✗ $t  ($last)"); printf '%s\n' "$out" | grep -E '^✗|Error|Traceback' | head -10
+  else summary+=("✓ $t  ($last)"); fi
+done
+for t in "${NODE_TESTS[@]}"; do
+  if out=$(timeout 120 node "$t" 2>&1); then summary+=("✓ $t"); else fail=1; summary+=("✗ $t"); printf '%s\n' "$out" | tail -10; fi
+done
+printf '\n%s\n' "${summary[@]}"
+[ $fail -eq 0 ] && echo "ผ่านทุกชุด" || echo "มีชุดที่ไม่ผ่าน — ห้าม merge จนกว่าจะแก้"
+exit $fail
