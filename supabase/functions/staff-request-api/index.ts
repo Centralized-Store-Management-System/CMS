@@ -97,11 +97,13 @@ function skipOwn(r: Req, a: Actor, why: string) {
 }
 type Flow = { type: string; label_en: string; label_th: string; grp: string; steps: Step[]; attach: string; attach_hint: string; enabled: boolean };
 async function flows(): Promise<Flow[]> { return await sql!`select type, label_en, label_th, grp, steps, attach, attach_hint, enabled from public.staff_request_flows where grp <> 'meta' order by grp, type` as unknown as Flow[]; }
-async function permCatalog(): Promise<Array<[string, string]>> {
-  const r = await sql!`select steps from public.staff_request_flows where type = '__perms'`;
-  const list = (r[0]?.steps || []) as Array<[string, string]>;
+// รายการหน้าจอที่ขอได้ = สิทธิ์ของเซิร์ฟเวอร์ ตัดรายการ "เฉพาะ Owner" (ช่องที่ 3 = true เช่น dash / pnl / settings)
+// เซิร์ฟเวอร์ไม่ให้สิทธิ์เหล่านี้กับบัญชีอื่นแม้อยู่ในช่องสิทธิ์ → ถ้าให้ขอได้ อนุมัติแล้วเมนูก็ไม่ขึ้น (เจอจริง 9 ธ.ค. 2569: ขอ P&L)
+function catalogOf(raw: unknown): Array<[string, string]> {
+  const list = ((Array.isArray(raw) ? raw : []) as Array<[string, string, boolean?]>).filter(p => Array.isArray(p) && !p[2]).map(p => [String(p[0]), String(p[1])] as [string, string]);
   return list.some(p => p[0] === "reqadmin") ? list : [...list, ["reqadmin", "Staff Request Settings"]];
 }
+async function permCatalog() { return catalogOf((await sql!`select steps from public.staff_request_flows where type = '__perms'`)[0]?.steps); }
 async function branches() { return (await sheetRows("สาขา")).filter(b => String(b.status || "เปิด") !== "ปิด").map(b => ({ code: String(b.code || b.id), name: String(b.name || b.code) })); }
 
 // ยื่นแทน: เรื่องที่ยื่นแทนได้ · ใครยื่นแทนใครได้ (Manager = ลูกน้องสาขาที่ดูแล · HR / Admin / Owner = ทุกคน)
@@ -315,7 +317,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
   throw new HttpError(400, "ไม่รู้จักคำสั่ง");
 }
 
-export { canAct, exact, skipOwn, stepLabel };
+export { canAct, catalogOf, exact, skipOwn, stepLabel };
 export type { Actor, Req, Step };
 // ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
 if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {

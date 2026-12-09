@@ -1,5 +1,5 @@
 // ลำดับอนุมัติ Staff Request: ใครอนุมัติขั้นไหนได้ + การข้ามขั้นอัตโนมัติ (SR_TEST=1 deno run --allow-env tests/staff-request/flow_test.ts)
-import { canAct, skipOwn, type Actor, type Req } from "../../supabase/functions/staff-request-api/index.ts";
+import { canAct, catalogOf, skipOwn, type Actor, type Req } from "../../supabase/functions/staff-request-api/index.ts";
 const A = (role: string, access: string[] | "*", ref = role): Actor => ({ kind: "user", ref, name: role, role, uid: ref, empId: "E-" + ref, branch: Array.isArray(access) ? access[0] || "" : "", access, perms: [], admin: role === "owner" || role === "admin" });
 const R = (type: string, chain: Array<[string, string]>, extra: Partial<Req> = {}): Req => ({ id: "x", no: "SR", type, emp_id: "E1", emp_name: "n", user_id: "u", requester_ref: "e:E1", branch: "B0001", payload: { toBranch: "B0002" }, attachments: [], chain: chain.map(([role, scope]) => ({ role, scope })), step: 0, status: "pending", history: [], apply_result: null, apply_at: null, created_at: "", updated_at: "", ...extra });
 let fail = 0, total = 0; const ok = (n: string, c: boolean) => { total++; console.log((c ? "✓ " : "✗ ") + n); if (!c) fail++; };
@@ -23,5 +23,8 @@ ok("Owner อนุมัติแทนได้ แต่ไม่ถูกน
 // HR อนุมัติขั้น HR แล้วขั้นถัดไปเป็น HR อีก → ต่อเนื่อง
 const r3 = R("cert_salary", [["hr", "all"], ["hr", "all"], ["verifier", "all"]], { step: 1 }); skipOwn(r3, hr, "approver");
 ok("ผู้อนุมัติคนเดิมในขั้นถัดไป → อนุมัติต่อเนื่อง หยุดที่ Final Verifier", r3.step === 2);
+// หน้าจอ "เฉพาะ Owner" (dash / pnl / settings) ขอไม่ได้ — เซิร์ฟเวอร์ไม่ให้สิทธิ์นี้กับบัญชีอื่น อนุมัติแล้วเมนูก็ไม่ขึ้น
+const cat = catalogOf([["dash", "Dashboard", true], ["pnl", "P&L", true], ["settings", "Settings", true], ["hr", "HR", false], ["stock", "Inventory"]]).map(p => p[0]);
+ok("รายการที่ขอได้ไม่มีหน้าจอเฉพาะ Owner", !cat.includes("pnl") && !cat.includes("dash") && !cat.includes("settings") && cat.includes("hr") && cat.includes("stock") && cat.includes("reqadmin"));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);
