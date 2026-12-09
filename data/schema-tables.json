@@ -1,6 +1,6 @@
 {
  "note": "รายชื่อตาราง มุมมอง และฟังก์ชันจริงใน Postgres · ใช้ให้ tools/link-check.mjs ตรวจว่า SQL ใน repo อ้างของที่มีอยู่จริง · อัปเดตเมื่อ schema เปลี่ยน",
- "generated_at": "2026-11-23T00:42:00Z",
+ "generated_at": "2026-12-09T11:00:00Z",
  "project": "ytxbnqosenolojifeikf",
  "tables": [
   "backoffice.books",
@@ -61,6 +61,7 @@
   "public.iam_sync_outbox",
   "public.iam_sync_receipts",
   "public.iam_sync_state",
+  "public.iam_user_grants",
   "public.import_history",
   "public.it_control_audit",
   "public.it_control_settings",
@@ -97,7 +98,9 @@
   "public.products",
   "public.staff",
   "public.staff_position_history",
-  "public.staff_push_subscriptions"
+  "public.staff_push_subscriptions",
+  "public.staff_request_flows",
+  "public.staff_requests"
  ],
  "routines": [
   "finance.delete_document_file_storage_object",
@@ -116,10 +119,17 @@
   "finance.reject_payment_event_mutation",
   "finance.set_journal_line_company",
   "finance.touch_updated_at",
+  "private.bkk_today",
   "private.bo_cell",
+  "private.bo_col",
   "private.iam_auto_cycle",
   "private.iam_propagate",
   "private.iam_sweep",
+  "private.sr_apply_due",
+  "private.sr_findings",
+  "private.sr_grants_sync",
+  "private.sr_role_default",
+  "private.sr_with_grants",
   "public.audit_staff_position_change",
   "public.create_liff_order",
   "public.enqueue_staff_position_sync",

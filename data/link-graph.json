@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T09:02:21.340Z",
+ "generated_at": "2026-12-09T10:34:44.365Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 130,
-  "functions": 14,
-  "tables": 66,
-  "edges": 352,
+  "scripts": 132,
+  "functions": 15,
+  "tables": 68,
+  "edges": 374,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -203,6 +203,15 @@
    "kind": "fn",
    "label": "Role / สิทธิ์เริ่มต้น (เว็บ ↔ เซิร์ฟเวอร์)",
    "layer": "สัญญาระหว่างสองฝั่ง"
+  },
+  {
+   "id": "fn:staff-request-api",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "staff-request-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/staff-request-api/index.ts"
   },
   {
    "id": "contract:groups",
@@ -1021,6 +1030,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/staff-request.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/staff-request.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/supa-ui.js",
    "status": "ok",
    "issues": 0,
@@ -1306,6 +1323,14 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/it-ops-orchestrator/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/staff-request-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1835,6 +1860,22 @@
    "kind": "table",
    "label": "public.staff_push_subscriptions",
    "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.staff_request_flows",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.staff_request_flows",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.staff_requests",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.staff_requests",
+   "layer": "ฐานข้อมูล"
   }
  ],
  "edges": [
@@ -1963,6 +2004,12 @@
    "to": "js/clock-swap.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/staff-request.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "clock.html",
@@ -2428,6 +2475,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/staff-request.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/supa-ui.js",
    "kind": "script",
    "note": "v=4.7.6"
@@ -2436,7 +2489,7 @@
    "from": "index.html",
    "to": "js/menu-arrange.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.2.1"
   },
   {
    "from": "index.html",
@@ -3629,6 +3682,101 @@
    "kind": "sql"
   },
   {
+   "from": "fn:staff-request-api",
+   "to": "supabase/functions/staff-request-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.hr_positions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_audit_log",
+   "kind": "sql"
+  },
+  {
    "from": "js/app-scope.js",
    "to": "fn:it-control-center",
    "kind": "call"
@@ -3701,6 +3849,11 @@
   {
    "from": "js/positions-sync.js",
    "to": "fn:hr-position-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/staff-request.js",
+   "to": "fn:staff-request-api",
    "kind": "call"
   },
   {

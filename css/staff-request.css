@@ -1,0 +1,57 @@
+/* Staff Request (js/staff-request.js) — สไตล์ของโมดูลนี้เท่านั้น ใช้ตัวแปรสีของ Theme (--brand, --ink, --line, --surface …) จึงเข้ากับทุก Theme */
+.nav a.sr-main::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;opacity:.6;transform:rotate(45deg);transition:transform .15s;flex:none}
+.nav a.sr-main[aria-expanded="true"]::after{transform:rotate(-135deg)}
+.nav a.sr-main .dot{margin-left:auto}.nav a.sr-main .dot+*{margin-left:8px}
+.sr-subnav{margin:2px 0 10px 26px;padding-left:10px;border-left:2px solid color-mix(in srgb,currentColor 22%,transparent);display:flex;flex-direction:column}
+.sr-subnav-h{display:block;margin:10px 0 3px 10px;font-size:11px;opacity:.65;letter-spacing:.3px}
+.side .nav .sr-subnav a{display:flex;align-items:center;gap:8px;min-height:0;margin:1px 0;padding:6px 10px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:500}
+.side .nav .sr-subnav a:not([aria-current]):hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.side .nav .sr-subnav a[aria-current="page"]{background:color-mix(in srgb,currentColor 16%,transparent);font-weight:700}
+.sr-n{margin-left:auto;background:var(--bad,#C0392B);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:700}
+/* มือถือ: เมนูย่อยบนสุดของหน้า */
+.sr-mnav{margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
+.sr-mnav>summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;align-items:center}
+.sr-mnav>summary::-webkit-details-marker{display:none}
+.sr-mnav>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.sr-mnav[open]>summary::after{transform:rotate(-135deg)}
+.sr-mnav>nav{display:flex;flex-direction:column;padding:0 8px 10px;border-top:1px solid var(--line)}
+.sr-mnav-h{margin:10px 8px 2px;font-size:11.5px;color:var(--muted)}
+.sr-mnav a{display:flex;align-items:center;padding:10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14.5px}
+.sr-mnav a[aria-current="page"]{background:color-mix(in srgb,var(--brand) 12%,var(--surface,#fff));color:var(--brand);font-weight:600}
+@media (min-width:960px){.sr-mnav{display:none}}
+/* เนื้อหา */
+.sr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sr-head .h2{margin:0}.sr-head p{margin:2px 0 0}
+.sr-list{display:grid;gap:12px}
+.sr-card{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sr-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sr-top b{font-size:15.5px;color:var(--ink)}
+.sr-who{font-size:13.5px;margin-top:2px;color:var(--ink)}
+.sr-sum{margin:8px 0;color:var(--ink);font-size:14.5px}
+.sr-chain{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:0}
+.sr-chain li{font-size:12px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--muted);white-space:nowrap}
+.sr-chain li.ok{background:#E3F2E8;color:#1D6B3F}
+.sr-chain li.now{background:#FBEFD9;color:#8A560F;font-weight:600}
+.sr-chain li.back{background:#FBEFD9;color:#8A560F}
+.sr-chain li.bad{background:#FBE6E4;color:#A33A2F}
+.sr-note{margin:6px 0;padding:8px 10px;border-radius:10px;background:#FBEFD9;color:#5C3A08;font-size:13.5px}
+.sr-res{margin:6px 0;font-size:13.5px}.sr-res.ok{color:#1D6B3F}.sr-res.bad{color:#A33A2F}
+.sr-more{margin-top:6px}.sr-more>summary{cursor:pointer;color:var(--brand);font-size:13.5px;font-weight:600}
+.sr-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:4px 12px;margin:10px 0;font-size:14px}
+.sr-dl dt{color:var(--muted)}.sr-dl dd{margin:0;color:var(--ink);word-break:break-word}
+.sr-files{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sr-hist{list-style:none;margin:8px 0 0;padding:0 0 0 12px;border-left:2px solid var(--line);font-size:13px;color:var(--ink)}
+.sr-hist li{margin:0 0 6px}
+.sr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sr-empty{padding:28px 16px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+.sr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 16px}
+.sr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}
+.sr-tile b{font-size:14.5px}.sr-tile span{font-size:12.5px;color:var(--muted)}
+.sr-tile:hover{border-color:var(--brand)}
+/* แอปพนักงาน: ปุ่มแยก + หน้าต่างเต็มจอ */
+.sr-open{display:flex;width:100%;margin:12px 0 0;padding:12px 14px;text-align:left;border-radius:14px;min-height:0}
+.sr-open span{display:flex;flex-direction:column}.sr-open small{font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.sr-clock{position:fixed;inset:0;z-index:19;background:var(--bg,#F3F5F1);overflow:auto;-webkit-overflow-scrolling:touch}
+.sr-clock-body{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+.sr-clock-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg,#F3F5F1);padding:8px 0;z-index:1}
+.sr-clock-head h3{margin:0;font-size:20px;color:var(--ink)}

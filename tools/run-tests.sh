@@ -20,6 +20,7 @@ PY_TESTS=(
   tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
+  tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
@@ -37,6 +38,10 @@ for t in "${PY_TESTS[@]}"; do
   if [ $code -ne 0 ] || [ "$bad" -gt 0 ] || [ -z "$last" ]; then fail=1; summary+=("✗ $t  ($last)"); printf '%s\n' "$out" | grep -E '^✗|Error|Traceback' | head -10
   else summary+=("✓ $t  ($last)"); fi
 done
+# ลำดับอนุมัติ Staff Request (ฟังก์ชันจริงของ Edge Function) — รันเมื่อมี deno
+if command -v deno >/dev/null; then
+  if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+fi
 for t in "${NODE_TESTS[@]}"; do
   if out=$(timeout 120 node "$t" 2>&1); then summary+=("✓ $t"); else fail=1; summary+=("✗ $t"); printf '%s\n' "$out" | tail -10; fi
 done

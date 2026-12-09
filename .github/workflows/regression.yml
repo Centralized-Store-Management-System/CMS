@@ -16,6 +16,8 @@ jobs:
         with: { node-version: '20' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - uses: denoland/setup-deno@v2   # tests/staff-request/flow_test.ts (ลำดับอนุมัติของ Edge Function จริง)
+        with: { deno-version: v2.x }
       - name: ติดตั้ง Playwright
         run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
       - name: รันชุดทดสอบทั้งหมด
