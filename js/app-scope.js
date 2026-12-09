@@ -9,7 +9,10 @@
   var THEMES = {
     classic: [],
     prototype: ['css/prototype-theme.css?v=1.7.2', 'css/module-headers.css?v=1.0.4', 'css/prototype-fix.css?v=1.0.0'],
-    owner: ['css/owner-theme.css?v=1.0.0']
+    owner: ['css/owner-theme.css?v=1.0.0'],
+    // Forest & Roast (9 ธ.ค. 2569): ต่อท้ายชุดเดิม เปิดทีละ Scope ที่ IT Control Center
+    forest: ['css/prototype-theme.css?v=1.7.2', 'css/module-headers.css?v=1.0.4', 'css/prototype-fix.css?v=1.0.0', 'css/theme-forest.css?v=1.0.0'],
+    forest_owner: ['css/owner-theme.css?v=1.0.0', 'css/theme-forest.css?v=1.0.0']
   };
   var DEFAULTS = { owner: 'owner', backoffice: 'prototype', backoffice_owner: 'prototype', staff: 'classic' };
   var API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/it-control-center?public=1';
