@@ -214,11 +214,14 @@
     const scopeOpts = [['branch', 'สาขาของผู้ขอ'], ['all', 'ทุกสาขา'], ...(type === 'transfer' ? [['to_branch', 'สาขาปลายทาง']] : [])];
     const fields = [], data = { attach: f.attach, attach_hint: f.attach_hint, enabled: f.enabled !== false };
     for (let i = 0; i < 4; i++) { fields.push({ k: 'r' + i, label: 'ขั้นที่ ' + (i + 1), type: 'select', options: roleOpts, half: 1 }, { k: 's' + i, label: 'ขอบเขต', type: 'select', options: scopeOpts, half: 1 }); data['r' + i] = st[i] ? st[i].role : ''; data['s' + i] = st[i] ? st[i].scope : 'all'; }
+    // Access Request: เลือกหน้าจอที่เปิดให้ขอ (สิทธิ์ระดับระบบ เช่น User Management / System Admin ควรให้ผ่านตำแหน่งแทน)
+    if (type === 'access' && (SR.meta.allPerms || []).length) { fields.unshift({ k: 'allow', label: 'หน้าจอที่เปิดให้พนักงานขอ', type: 'multi', options: SR.meta.allPerms, help: 'ที่ไม่ได้เลือก = ไม่ขึ้นในฟอร์มขอ · Dashboard / P&L / Settings เป็นของ Owner เท่านั้น ไม่มีในรายการ' }); data.allow = (f.allow || SR.meta.allPerms.map(p => p[0])).join(','); }
     fields.push({ k: 'attach', label: 'เอกสารแนบ', type: 'select', options: [['none', 'ไม่ต้องแนบ'], ['optional', 'แนบได้ (ไม่บังคับ)'], ['required', 'ต้องแนบ']] }, { k: 'attach_hint', label: 'คำแนะนำเอกสาร' }, { k: 'enabled', label: 'เปิดให้ยื่นคำขอนี้', type: 'check' });
     openForm({ title: 'Approval Flow: ' + f.label_en, sub: 'Owner อนุมัติแทนได้ทุกขั้น · ขั้นที่ผู้ขอเป็นผู้อนุมัติเองจะข้ามอัตโนมัติ · เรื่องที่ยื่นไปแล้วใช้ลำดับเดิม', fields, data, saveLabel: 'บันทึก',
       onSave: async v => {
         const steps = [0, 1, 2, 3].map(i => ({ role: v['r' + i], scope: v['s' + i] || 'all' })).filter(s => s.role);
-        const j = await api('flows-save', { type, steps, attach: v.attach, attach_hint: v.attach_hint, enabled: !!v.enabled && v.enabled !== 'false' });
+        const j = await api('flows-save', { type, steps, attach: v.attach, attach_hint: v.attach_hint, enabled: !!v.enabled && v.enabled !== 'false', ...(type === 'access' && v.allow !== undefined ? { allow: String(v.allow || '').split(',').filter(Boolean) } : {}) });
+        loadMeta(true).then(rerender);
         SR.meta.flows = j.flows;
       } });
   }
@@ -274,7 +277,7 @@
       else if (p0 === 'type') { const f = flow(p1); h += head(f.label_en, f.label_th + ' · เรื่องที่คุณอยู่ในลำดับอนุมัติ') + listHTML('type:' + p1, { scope: 'type', type: p1 }, 'ยังไม่มีคำขอเรื่องนี้'); }
       else if (p0 === 'new') h += head('New Request', 'เลือกเรื่องที่ต้องการขอ') + newGrid();
       else if (p0 === 'mine') h += head('My Requests', 'คำขอที่คุณยื่น และสถานะล่าสุด') + listHTML('mine', { scope: 'mine' }, 'คุณยังไม่มีคำขอ — กด New Request');
-      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}</span></span></button>`).join('')}</div>`;
+      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}${f.type === 'access' && f.allow ? ' · เปิดให้ขอ ' + f.allow.length + ' หน้าจอ' : ''}</span></span></button>`).join('')}</div>`;
       else if (p0 === 'all' && m.me.admin) h += head('All Requests', 'ทุกเรื่องทุกสถานะ (Owner / IT)') + listHTML('all', { scope: 'all' }, 'ยังไม่มีคำขอ');
       else h += emptyBox('ไม่มีสิทธิ์ดูหน้านี้');
       return `<div class="sr-wrap">${h}</div>`;

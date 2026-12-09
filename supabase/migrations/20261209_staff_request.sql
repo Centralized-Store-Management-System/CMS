@@ -268,3 +268,8 @@ end $$;
 alter table public.staff_requests add column if not exists on_behalf_ref text not null default '';
 alter table public.staff_requests add column if not exists on_behalf_name text not null default '';
 create index if not exists staff_requests_req_idx on public.staff_requests (requester_ref, created_at desc);
+
+-- Access Request: Owner/IT เลือกเองว่าหน้าจอไหน "เปิดให้ขอ" (ค่าเริ่มต้นไม่รวมสิทธิ์ระดับระบบ users / admin / reqadmin — ให้ผ่านตำแหน่งโดย Owner/IT เท่านั้น)
+alter table public.staff_request_flows add column if not exists allow jsonb;
+update public.staff_request_flows set allow = '["hr","payroll","approve_time","approve_stock","time","schedule_edit","schedule_view","stock","sales","orders","catalog"]'::jsonb
+where type = 'access' and allow is null;

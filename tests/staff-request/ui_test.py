@@ -6,7 +6,7 @@ SUPA='https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 R=[]; ERR=[]
 def ok(n,c,x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ')+n, '' if c else x)
 FLOWS=[
- {'type':'access','label_en':'Access Request','label_th':'ขอสิทธิ์หน้าจอ','grp':'access','steps':[{'role':'manager','scope':'branch'},{'role':'owner','scope':'all'}],'attach':'none','attach_hint':'','enabled':True},
+ {'type':'access','label_en':'Access Request','label_th':'ขอสิทธิ์หน้าจอ','grp':'access','steps':[{'role':'manager','scope':'branch'},{'role':'owner','scope':'all'}],'attach':'none','attach_hint':'','enabled':True,'allow':None},
  {'type':'cert','label_en':'Employment Certificate','label_th':'หนังสือรับรองการทำงาน','grp':'docs','steps':[{'role':'hr','scope':'all'}],'attach':'none','attach_hint':'','enabled':True},
  {'type':'resign','label_en':'Resignation','label_th':'แจ้งลาออก','grp':'access','steps':[{'role':'manager','scope':'branch'},{'role':'hr','scope':'all'},{'role':'owner','scope':'all'}],'attach':'required','attach_hint':'แนบใบลาออก','enabled':True},
 ]
@@ -18,13 +18,14 @@ def fake(route):
     req=route.request; tok=req.headers.get('x-cms-session',''); kind=req.headers.get('x-cms-kind','')
     act=req.url.split('action=')[1].split('&')[0]; body=json.loads(req.post_data or '{}'); CALLS.append((act,body,kind))
     admin = tok=='tok_owner'; appr = ['access','cert','resign'] if tok in ('tok_owner','tok_hr') else []
-    if act=='meta': res={'me':{'name':'x','role':'owner','admin':admin,'empId':'E1' if tok!='tok_owner' else '','branch':'B0001'},'flows':FLOWS,'approverOf':appr,'inbox':1 if appr else 0,'byType':{'resign':1 if appr else 0},'perms':[['hr','HR บุคคล'],['reqadmin','Staff Request Settings']],'branches':[{'code':'B0001','name':'ตลาด'},{'code':'B0002','name':'เมือง'}],'today':'2026-12-09','team':[{'id':'E9','name':'Chacha','code':'H009','branch':'B0001'}] if tok in ('tok_owner','tok_hr','tok_mgrhr') else [],'onBehalfTypes':['resign','transfer','profile'],'obReasons':{'verbal':'พนักงานแจ้งด้วยวาจา','letter':'พนักงานส่งเอกสารมา','absent':'ขาดงานติดต่อกัน / ติดต่อไม่ได้'}}
+    if act=='meta': res={'me':{'name':'x','role':'owner','admin':admin,'empId':'E1' if tok!='tok_owner' else '','branch':'B0001'},'flows':FLOWS,'approverOf':appr,'inbox':1 if appr else 0,'byType':{'resign':1 if appr else 0},'perms':[['hr','HR บุคคล'],['stock','Inventory']],'allPerms':[['hr','HR บุคคล'],['stock','Inventory'],['users','User Management'],['admin','System Admin']] if admin else [],'branches':[{'code':'B0001','name':'ตลาด'},{'code':'B0002','name':'เมือง'}],'today':'2026-12-09','team':[{'id':'E9','name':'Chacha','code':'H009','branch':'B0001'}] if tok in ('tok_owner','tok_hr','tok_mgrhr') else [],'onBehalfTypes':['resign','transfer','profile'],'obReasons':{'verbal':'พนักงานแจ้งด้วยวาจา','letter':'พนักงานส่งเอกสารมา','absent':'ขาดงานติดต่อกัน / ติดต่อไม่ได้'}}
     elif act=='list': res={'rows':[ROW] if body.get('scope') in ('inbox','all','type') and appr else []}
     elif act=='upload': res={'file':{'path':'tmp/x/1.pdf','name':body['name'],'mime':body['mime'],'size':10}}
     elif act=='submit':
         if not body.get('attachments') and body.get('type')=='resign' and body.get('onBehalfReason')!='absent': return route.fulfill(status=400,body=json.dumps({'ok':False,'error':'ต้องแนบเอกสาร'}),headers={'access-control-allow-origin':'*','content-type':'application/json'})
         res={'row':{**ROW,'id':'2','mine':True,'canAct':False}}
     elif act=='decide': res={'row':{**ROW,'step':2}}
+    elif act=='flows-save': res={'flows':FLOWS}
     else: res={}
     route.fulfill(status=200,body=json.dumps({'ok':True,**res}),headers={'access-control-allow-origin':'*','content-type':'application/json'})
 def ctx(p, pkg='prototype', dev='pc'):
@@ -57,6 +58,12 @@ with sync_playwright() as p:
     ok('อนุมัติ → เรียก decide', any(a=='decide' and bd.get('decision')=='approve' for a,bd,_ in CALLS))
     pg.goto('http://localhost:8767/index.html#req/flow'); pg.wait_for_timeout(1200)
     ok('Owner เห็น Approval Flow', pg.locator('[data-a="srFlow:resign"]').count()==1)
+    pg.click('[data-a="srFlow:access"]'); pg.wait_for_timeout(500)
+    ok('Access Request: Owner เลือกหน้าจอที่เปิดให้ขอได้', pg.locator('.sheet [data-k="allow"] input').count()==4)
+    pg.locator('.sheet [data-k="allow"] input[value="admin"]').evaluate("e=>{e.checked=false}"); pg.locator('.sheet [data-k="allow"] input[value="users"]').evaluate("e=>{e.checked=false}")
+    pg.click('.sheet [data-act="save"]'); pg.wait_for_timeout(800)
+    fs=[bd for a,bd,_ in CALLS if a=='flows-save']
+    ok('บันทึกแล้วส่งรายการที่เปิดให้ขอ (ไม่มี users/admin)', fs and sorted(fs[-1].get('allow',[]))==['hr','stock'], fs)
     b.close()
     for tok,role in (('tok_hr','HR'),('tok_staff','Staff')):
         b,c=ctx(p); pg=login(c,tok,'#req'); pg.wait_for_timeout(1000); s=sub(pg)

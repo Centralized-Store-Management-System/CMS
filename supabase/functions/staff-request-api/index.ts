@@ -95,8 +95,8 @@ function skipOwn(r: Req, a: Actor, why: string) {
     r.step++;
   }
 }
-type Flow = { type: string; label_en: string; label_th: string; grp: string; steps: Step[]; attach: string; attach_hint: string; enabled: boolean };
-async function flows(): Promise<Flow[]> { return await sql!`select type, label_en, label_th, grp, steps, attach, attach_hint, enabled from public.staff_request_flows where grp <> 'meta' order by grp, type` as unknown as Flow[]; }
+type Flow = { type: string; label_en: string; label_th: string; grp: string; steps: Step[]; attach: string; attach_hint: string; enabled: boolean; allow: string[] | null };
+async function flows(): Promise<Flow[]> { return await sql!`select type, label_en, label_th, grp, steps, attach, attach_hint, enabled, allow from public.staff_request_flows where grp <> 'meta' order by grp, type` as unknown as Flow[]; }
 // รายการหน้าจอที่ขอได้ = สิทธิ์ของเซิร์ฟเวอร์ ตัดรายการ "เฉพาะ Owner" (ช่องที่ 3 = true เช่น dash / pnl / settings)
 // เซิร์ฟเวอร์ไม่ให้สิทธิ์เหล่านี้กับบัญชีอื่นแม้อยู่ในช่องสิทธิ์ → ถ้าให้ขอได้ อนุมัติแล้วเมนูก็ไม่ขึ้น (เจอจริง 9 ธ.ค. 2569: ขอ P&L)
 function catalogOf(raw: unknown): Array<[string, string]> {
@@ -104,6 +104,12 @@ function catalogOf(raw: unknown): Array<[string, string]> {
   return list.some(p => p[0] === "reqadmin") ? list : [...list, ["reqadmin", "Staff Request Settings"]];
 }
 async function permCatalog() { return catalogOf((await sql!`select steps from public.staff_request_flows where type = '__perms'`)[0]?.steps); }
+// หน้าจอที่เปิดให้ขอ = รายการทั้งหมด ∩ ที่ Owner/IT เลือกไว้ใน Approval Flow ของ Access Request (ว่าง = ทุกรายการ)
+async function requestable() {
+  const all = await permCatalog(), f = (await sql!`select allow from public.staff_request_flows where type = 'access'`)[0];
+  const allow = Array.isArray(f?.allow) ? f.allow as string[] : null;
+  return allow ? all.filter(p => allow.includes(p[0])) : all;
+}
 async function branches() { return (await sheetRows("สาขา")).filter(b => String(b.status || "เปิด") !== "ปิด").map(b => ({ code: String(b.code || b.id), name: String(b.name || b.code) })); }
 
 // ยื่นแทน: เรื่องที่ยื่นแทนได้ · ใครยื่นแทนใครได้ (Manager = ลูกน้องสาขาที่ดูแล · HR / Admin / Owner = ทุกคน)
@@ -132,8 +138,10 @@ function visible(r: Req, a: Actor) {
 async function validate(type: string, p: Record<string, unknown>, a: Actor) {
   const o: Record<string, unknown> = { reason: clip(p.reason) };
   if (type === "access") {
-    const cat = (await permCatalog()).map(x => x[0]);
-    const perms = (Array.isArray(p.perms) ? p.perms : []).map(String).filter(x => cat.includes(x) && !a.perms.includes(x));
+    const cat = (await requestable()).map(x => x[0]);
+    const asked = (Array.isArray(p.perms) ? p.perms : []).map(String);
+    if (asked.some(x => !cat.includes(x))) throw new HttpError(400, "มีหน้าจอที่ไม่เปิดให้ขอ — ให้ Owner/IT กำหนดผ่านตำแหน่งแทน");
+    const perms = asked.filter(x => !a.perms.includes(x));
     if (!perms.length) throw new HttpError(400, "เลือกหน้าจอที่ต้องการอย่างน้อย 1 รายการ (ที่ยังไม่มีสิทธิ์)");
     if (!a.uid && a.role !== "owner") throw new HttpError(400, "ยังไม่มีบัญชีหลังร้าน ให้ HR สร้างบัญชีก่อนขอสิทธิ์หน้าจอ");
     const until = clip(p.until, 10);
@@ -192,7 +200,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const approverOf = fl.filter(f => a.admin || f.steps.some(s => s.role === a.role || (s.role === "admin" && a.role === "admin"))).map(f => f.type);
     return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch }, flows: fl, approverOf,
       inbox: inbox.length, byType: Object.fromEntries(fl.map(f => [f.type, inbox.filter(r => r.type === f.type).length])),
-      perms: await permCatalog(), branches: await branches(), today: today(), team: await team(a), onBehalfTypes: ON_BEHALF, obReasons: OB_REASON };
+      perms: await requestable(), allPerms: a.admin ? await permCatalog() : [], branches: await branches(), today: today(), team: await team(a), onBehalfTypes: ON_BEHALF, obReasons: OB_REASON };
   }
   if (act === "list") {
     const scope = String(b.scope || "inbox"), type = clip(b.type, 20);
@@ -309,9 +317,12 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     if (!steps.length || steps.some(s => !ROLES.includes(s.role) || !SCOPES.includes(s.scope))) throw new HttpError(400, "ลำดับอนุมัติไม่ถูกต้อง");
     if (steps.some(s => s.scope === "to_branch") && type !== "transfer") throw new HttpError(400, "สาขาปลายทาง ใช้ได้เฉพาะคำขอย้ายสาขา");
     const attach = ["none", "optional", "required"].includes(String(b.attach)) ? String(b.attach) : "none";
-    const n = await sql!`update public.staff_request_flows set steps = ${sql!.json(steps as never)}, attach = ${attach}, attach_hint = ${clip(b.attach_hint, 200)}, enabled = ${b.enabled !== false}, updated_by = ${a.name}, updated_at = now() where type = ${type} and grp <> 'meta' returning type`;
+    const all = (await permCatalog()).map(p => p[0]);
+    const allow = type === "access" && Array.isArray(b.allow) ? (b.allow as unknown[]).map(String).filter(x => all.includes(x)) : null;
+    if (type === "access" && allow && !allow.length) throw new HttpError(400, "เปิดให้ขออย่างน้อย 1 หน้าจอ (หรือปิดเรื่องนี้แทน)");
+    const n = await sql!`update public.staff_request_flows set steps = ${sql!.json(steps as never)}, attach = ${attach}, allow = ${allow === null ? sql!`allow` : sql!.json(allow as never)}, attach_hint = ${clip(b.attach_hint, 200)}, enabled = ${b.enabled !== false}, updated_by = ${a.name}, updated_at = now() where type = ${type} and grp <> 'meta' returning type`;
     if (!n.length) throw new HttpError(404, "ไม่พบประเภทคำขอ");
-    await sql!`insert into public.iam_audit_log(actor_ref, action_key, target_type, target_id, after_state) values (${a.ref}, 'staff_request.flow_save', 'flow', ${type}, ${sql!.json({ steps, attach } as never)})`.catch(() => {});
+    await sql!`insert into public.iam_audit_log(actor_ref, action_key, target_type, target_id, after_state) values (${a.ref}, 'staff_request.flow_save', 'flow', ${type}, ${sql!.json({ steps, attach, allow } as never)})`.catch(() => {});
     return { flows: await flows() };
   }
   throw new HttpError(400, "ไม่รู้จักคำสั่ง");
