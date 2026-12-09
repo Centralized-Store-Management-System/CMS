@@ -12,7 +12,8 @@ const ITN_APP_INFO = {
   finance: { route: 'modules/finance/finance.html', source: 'modules/finance/finance.html', desc: 'Finance module' },
   accounting: { route: 'modules/finance/finance.html', source: 'modules/finance/finance.html', desc: 'Accounting inside Finance module' },
   hr: { route: 'index.html#hr', source: 'js/mod-hr.js · js/hr-documents.js', desc: 'Human Resources module' },
-  payroll: { route: 'index.html#pay', source: 'js/mod-payroll.js', desc: 'Payroll module' },
+  payroll: { route: 'index.html#pay', source: 'js/mod-payroll.js · js/ot-report.js (OT Report / Manage OT)', desc: 'Payroll module + OT Report' },
+  staff_request: { route: 'index.html#req', source: 'js/staff-request.js · staff-request-api Edge Function', desc: 'Staff Request (คำขอพนักงาน + ลำดับอนุมัติ)' },
   inventory: { route: 'index.html#stock', source: 'js/mod-stock.js', desc: 'Inventory / Stock module' },
   orders: { route: 'https://cafe-order-web-admin-portal.github.io/Line-Order/orders.html', source: 'cafe-order-web-admin-portal/Line-Order', desc: 'LINE Order Web Admin Portal' },
   schedule: { route: 'index.html#sched', source: 'js/mod-schedule.js · clock.html', desc: 'Schedule / Time Clock module' },
@@ -21,7 +22,7 @@ const ITN_APP_INFO = {
 };
 const ITN_DOMAINS = [
   { key:'finance', label:'FINANCE', apps:['finance','accounting','payroll'] },
-  { key:'hr', label:'HR', apps:['hr','payroll','schedule'] },
+  { key:'hr', label:'HR', apps:['hr','payroll','schedule','staff_request'] },
   { key:'it', label:'IT ADVANCE', apps:[] },
   { key:'shop', label:'MGR SHOP', apps:['backoffice','inventory','schedule','orders'] },
   { key:'line-order', label:'LINE ORDER', apps:['orders','line','liff'] }

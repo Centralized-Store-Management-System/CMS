@@ -1,6 +1,6 @@
 {
  "note": "เมนูของเว็บหลังร้าน (index.html) สำหรับให้แอป Owner ใช้ · สร้างด้วย tools/mod-manifest.mjs · แก้ไฟล์ mod-*.js แล้วต้องสร้างใหม่",
- "generated_at": "2026-12-09T10:34:44.041Z",
+ "generated_at": "2026-12-09T13:52:49.987Z",
  "nav": [
   [
    "",
@@ -233,7 +233,27 @@
     "payroll"
    ],
    "desc": "คิดจากเวลาทำงาน OT ขาด ลา สาย",
-   "subs": []
+   "subs": [
+    {
+     "key": "run",
+     "label": "Payroll",
+     "perm": []
+    },
+    {
+     "key": "ot",
+     "label": "OT Report",
+     "perm": [
+      "payroll"
+     ]
+    },
+    {
+     "key": "otm",
+     "label": "Manage OT",
+     "perm": [
+      "payroll"
+     ]
+    }
+   ]
   },
   {
    "key": "req",

@@ -24,6 +24,8 @@ PY_TESTS=(
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
   tests/hr/group_dept_test.py       # HR / Users จัดกลุ่มตามแผนก + สลับกลับได้ + พนักงานไม่หาย
   tests/hr/ot_report_test.py        # Payroll › OT Report: ตัวเลขตรงหน้าเงินเดือน ข้อเตือนกฎหมาย Excel/PDF สิทธิ์
+  tests/hr/ot_manage_test.py        # Manage OT: แก้/ลบ/เพิ่ม อ้างอิงเวลางานจริง ปิดงวดแล้วแก้ไม่ได้ เงินเดือนใช้ค่าใหม่
+  tests/hr/link_perms_test.py       # Permissions & Links อ่านสิทธิ์เฉพาะคน (ตำแหน่ง / Staff Request) ถูกต้อง
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป

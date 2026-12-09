@@ -53,7 +53,7 @@ async function requireOwner(token: string) {
 
 const DOMAIN_DEFINITIONS = [
   { key: "finance", label: "FINANCE", labelTh: "การเงินและบัญชี", departmentCodes: ["FINANCE", "FINANCE_ACCOUNTING"], departmentTerms: ["finance", "บัญชี"], appKeys: ["finance", "accounting", "payroll"] },
-  { key: "hr", label: "HR", labelTh: "ทรัพยากรบุคคล", departmentCodes: ["HR", "HUMAN_RESOURCES"], departmentTerms: ["human resources", "ทรัพยากรบุคคล", "hr"], appKeys: ["hr", "payroll", "schedule"] },
+  { key: "hr", label: "HR", labelTh: "ทรัพยากรบุคคล", departmentCodes: ["HR", "HUMAN_RESOURCES"], departmentTerms: ["human resources", "ทรัพยากรบุคคล", "hr"], appKeys: ["hr", "payroll", "schedule", "staff_request"] },
   { key: "it", label: "IT ADVANCE", labelTh: "เทคโนโลยีและระบบ", departmentCodes: ["IT", "IT_ADVANCE", "TECHNOLOGY"], departmentTerms: ["technology", "information technology", "ไอที"], appKeys: [] },
   { key: "shop", label: "MGR SHOP", labelTh: "บริหารสาขา", departmentCodes: ["OPERATIONS", "MGR_SHOP", "SHOP_OPERATIONS"], departmentTerms: ["operations", "shop", "สาขา", "ปฏิบัติการ"], appKeys: ["backoffice", "inventory", "schedule", "orders"] },
   { key: "line-order", label: "LINE ORDER", labelTh: "ระบบสั่งซื้อออนไลน์", departmentCodes: ["LINE_ORDER", "DIGITAL_ORDER"], departmentTerms: ["line order", "digital order", "order"], appKeys: ["orders", "line", "liff"] },

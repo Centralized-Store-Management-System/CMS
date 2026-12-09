@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8767/index.html#hr/emp'); pg.wait_for_timeout(3500)   # โหลดตำแหน่ง (แผนก)
     pg.goto('http://localhost:8767/index.html#pay/ot'); pg.wait_for_timeout(1500); pg.evaluate(SEED_OT); pg.wait_for_timeout(800)
     tabs=pg.evaluate("[...document.querySelectorAll('#view nav.tabs a')].map(a=>a.textContent.trim())")
-    ok('Payroll มีแท็บย่อย Payroll | OT Report', tabs==['Payroll','OT Report'], tabs)
+    ok('Payroll มีแท็บย่อย Payroll | OT Report | Manage OT', tabs==['Payroll','OT Report','Manage OT'], tabs)
     want=pg.evaluate("Math.round(calcPayroll(S.month).reduce((s,r)=>s+num(r.otMin),0)/60*100)/100")
     pay=pg.evaluate("Math.round(calcPayroll(S.month).reduce((s,r)=>s+num(r.otPay),0)*100)/100")
     k=pg.inner_text('.otr-k')
