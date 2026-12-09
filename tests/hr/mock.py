@@ -32,6 +32,9 @@ def upsert(t, rows):
         if t=='employees':   # เซิร์ฟเวอร์: Role พนักงานเปลี่ยน → บัญชีที่ผูกเปลี่ยนตาม + ล้างสิทธิ์เฉพาะคน
             for u in DB['users']:
                 if u.get('empId')==r['id'] and r.get('role') and r['role']!=u['role'] and r['role']!='owner': u['role']=r['role']; u['perms']=''
+        if t=='users' and 'perms' in r:   # เซิร์ฟเวอร์จริงตัดสิทธิ์ที่ไม่รู้จักทิ้ง (เช่น reqadmin ของ Staff Request — ฐานข้อมูลใส่ให้เอง)
+            r['perms']=','.join(x for x in str(r.get('perms') or '').split(',') if x and x!='reqadmin')
+            if i>=0: arr[i]['perms']=r['perms']
         if t=='users' and r.get('empId'):
             for e in DB['employees']:
                 if e['id']==r['empId'] and r.get('role'): e['role']=r['role']

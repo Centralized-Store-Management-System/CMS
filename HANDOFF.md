@@ -10,6 +10,21 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: Staff Request — คำขอของพนักงานพร้อมลำดับอนุมัติ (9 ธ.ค. 2569 · Claude Opus · PR #145)
+- เมนู Staff Request (People ต่อจาก Time Attendance) กดขยายมีเมนูย่อยภาษาอังกฤษ · แอปพนักงานมีปุ่ม Staff Request แยกจากแท็บเดิม · กติกาทั้งหมดดู AGENTS.md หัวข้อ Staff Request
+- 6 เรื่อง: Access Request (Manager → Owner) · Employment Certificate (HR) · Salary Certificate (HR → Final Verifier) · Personal Info Update (HR, แนบได้) · Branch Transfer (Manager เดิม → Manager ปลายทาง → HR) · Resignation (Manager → HR → Owner, ต้องแนบใบลาออก ยกเว้นยื่นแทนกรณีขาดงาน)
+- ยื่นแทนได้ (Manager/HR/Admin/Owner) · Access Request ขอได้เฉพาะหน้าจอที่เปิดให้ (ค่าเริ่มต้น 11 หน้าจองานประจำ ไม่รวม User Management / System Admin / Staff Request Settings / หน้าจอเฉพาะ Owner)
+- อนุมัติครบ ระบบทำผลเอง: เพิ่มสิทธิ์ (มีวันหมดอายุได้) · ย้ายสาขาในวันที่มีผล · ลาออกวันถัดจากวันสุดท้าย → ปิดบัญชี/ถอน Finance/ถอนสิทธิ์เพิ่ม · แก้ข้อมูลพนักงาน (เฉพาะช่องที่อนุญาต) · หนังสือรับรองพิมพ์/PDF
+- ขึ้นระบบแล้ว: migration `20261209_staff_request.sql` · Edge Function `staff-request-api` (ดู data/deploy-state.json) · ค้าง 48 ชม./ทำผลไม่สำเร็จ = IT Monitor
+- ทดสอบ: `tests/staff-request/ui_test.py` · `perm_loop_test.py` · `flow_test.ts` (deno) · ทดสอบทำผลกับข้อมูลจริงแบบ rollback แล้ว
+- **ยังไม่ได้ทำ: แจ้งเตือน LINE ทุกขั้น** — ต้องเพิ่มใน .gs ของเซิร์ฟเวอร์ backoffice (อ่าน `public.staff_requests` ที่เปลี่ยนสถานะ แล้วส่งหาผู้อนุมัติขั้นถัดไป/ผู้ขอ) · ตอนนี้แจ้งด้วยตัวเลขบนเมนู
+- เคยพลาด: ขอ P&L (เฉพาะ Owner) ได้ → อนุมัติแล้วเมนูไม่ขึ้น → ปิดแล้ว + ถอนคืน
+
+## แก้: สร้างตำแหน่งแล้ว "กำลังบันทึก" ไม่หยุด (9 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: ตำแหน่งมีสิทธิ์ `reqadmin` ที่เซิร์ฟเวอร์ backoffice ไม่รู้จัก → บันทึกบัญชีแล้วเซิร์ฟเวอร์ตัดทิ้ง → `hr-position-perms.js` เห็นว่ายังไม่ตรง → บันทึกซ้ำทุก 0.9 วิ (และ iam_propagate ใส่กลับทุกนาที)
+- แก้: `hr-position-perms.js` 1.5.1 ไม่เทียบสิทธิ์ใน `window.LOCAL_PERMS` · `staff-request-api` อ่าน `reqadmin` จากฐานข้อมูลด้วย · mock.py ตัด `reqadmin` เหมือนเซิร์ฟเวอร์จริง · test `perm_loop_test.py` (ก่อนแก้ 6 ครั้งใน 9 วิ → หลังแก้ ≤ 1)
+- ทางถาวร: ให้อีก Account เพิ่ม `reqadmin` ใน permList ของเซิร์ฟเวอร์ (.gs) แล้วเอาออกจาก LOCAL_PERMS
+
 ## แก้: ตัวหนังสืออ่านไม่ออก/ชิดขอบหลายจุด + ตัวกวาดหน้าตาอัตโนมัติ (9 ธ.ค. 2569 · Claude Opus)
 - ตัวเลือกหลายข้อ (`.days` — แจ้งเตือน LINE, สิทธิ์เมนูในฟอร์มผู้ใช้): app.css ให้ตัวหนังสือขาวเมื่อเลือก แต่ prototype/owner/forest เปลี่ยนพื้นเป็นเขียวอ่อน → ขาวบนเขียวอ่อน + ไม่มี padding ตัวหนังสือชนเส้น
   แก้ใน `prototype-theme.css` 1.7.3, `owner-theme.css` 1.0.1, `theme-forest.css` 1.0.2 (ไม่แตะ app.css)
