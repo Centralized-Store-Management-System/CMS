@@ -10,6 +10,10 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: Statement ค่าใช้จ่าย เลือกช่วงแล้วไม่มีรายการ (9 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: กล่องสาขา ตัวเลือก "ทุกสาขา" / "ส่วนกลาง" ไม่ติด selected → เลือกส่วนกลางแล้วจอวาดใหม่ กล่องโชว์ "ทุกสาขา" แต่ยังกรองส่วนกลาง (เอกสารธ.ค. อยู่ B0001/B0002 → 0 รายการ) และเลือก "ทุกสาขา" ซ้ำไม่เกิด change
+- แก้ `modules/finance/js/fin-pages-statement.js` v1.0.1 (+ ตัดเวลาออกจากวันที่เอกสาร กันวันสุดท้ายของช่วงหลุด) · fin-core 1.3.3 · finance-embed 1.7.2 · test `tests/finance/statement_test.mjs`
+
 ## แก้: บันทึกตำแหน่ง Final Verifier ไม่ได้ "Role ไม่ถูกต้อง" (9 ธ.ค. 2569 · Claude Opus)
 - `hr-position-api` มี `CMS_ROLES` ไม่มี `verifier` (หน้าเว็บมีตั้งแต่เพิ่ม Final Verifier) → ทุกทางที่บันทึกตำแหน่งที่ Role = verifier พัง:
   ตารางสิทธิ์เมนูตามตำแหน่ง · ฟอร์มตำแหน่ง · ชุดสิทธิ์ตามแผนก/ระดับ (ใช้ save-template ตัวเดียวกัน)

@@ -153,7 +153,7 @@
     'js/fin-pages-flow.js?v=1.1.0': ['expflow'],
     'js/fin-pages-wht.js?v=1.0.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.0': ['export'],
-    'js/fin-pages-statement.js?v=1.0.0': ['statement'],
+    'js/fin-pages-statement.js?v=1.0.1': ['statement'],
   };
   const loaded = {};
   function loadFor(key) {
