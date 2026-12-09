@@ -10,6 +10,11 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: บันทึกตำแหน่ง Final Verifier ไม่ได้ "Role ไม่ถูกต้อง" (9 ธ.ค. 2569 · Claude Opus)
+- `hr-position-api` มี `CMS_ROLES` ไม่มี `verifier` (หน้าเว็บมีตั้งแต่เพิ่ม Final Verifier) → ทุกทางที่บันทึกตำแหน่งที่ Role = verifier พัง:
+  ตารางสิทธิ์เมนูตามตำแหน่ง · ฟอร์มตำแหน่ง · ชุดสิทธิ์ตามแผนก/ระดับ (ใช้ save-template ตัวเดียวกัน)
+- เพิ่ม `verifier` + ให้ตั้ง Role นี้ได้เฉพาะ Owner (แบบเดียวกับ admin) · deploy ฟังก์ชันชี้ SHA ใหม่แล้ว
+
 ## ชุดสิทธิ์ตาม "แผนก × ระดับ" — ใช้ได้ทุกแผนก รวมแผนกใหม่ (9 ธ.ค. 2569 · Claude Opus)
 - ใหม่ `js/level-presets.js` (Settings › Permissions ต่อท้าย): แต่ละแผนก × Staff/Supervisory/Management ตั้ง Role + สิทธิ์เมนู
   เก็บ `settings.levelPresets` (JSON, key = `department_code`) · ค่าเริ่มต้นในโค้ด: OPERATIONS (MGR Shop) = ตรงกับบาริสต้า/ผู้ช่วย/ผู้จัดการร้าน · HR · Finance/IT Advance ว่างให้ Owner ตั้ง
