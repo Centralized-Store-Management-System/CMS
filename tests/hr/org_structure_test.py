@@ -24,6 +24,12 @@ with sync_playwright() as p:
     ops=txt(pg,'.org-dept:nth-child(1)')
     ok('ผังแสดง Role → ชื่อตำแหน่ง (Manager / Assistant Manager / Staff)', all(k in ops for k in ['Manager','ผู้จัดการร้าน','Assistant Manager','ผู้ช่วยผู้จัดการ','Staff','บาริสต้า']), ops)
     ok('Final Verifier = ตำแหน่งพิเศษ ไม่ถูกนับว่าขาด Role', 'พิเศษ' in txt(pg,'.org-dept:nth-child(3)') and 'Final Verifier' not in w)
+    ok('หน้า Positions: หัวข้อเป็นโครงสร้างองค์กร + ปุ่มเพิ่มตำแหน่ง/แผนกอยู่ด้านบน', 'โครงสร้างองค์กร' in txt(pg,'#view .h2') and pg.locator('#view .h2 [data-a="newPosition"]').count()==1)
+    ok('เลิกคำอธิบายเก่า "ตำแหน่ง = แม่แบบสิทธิ์"', 'แม่แบบสิทธิ์' not in pg.inner_text('#view'))
+    ok('รายการตำแหน่งยาวพับไว้ ไม่ซ้ำกับผัง', pg.locator('#view details.org-all').count()==1 and not pg.locator('#view details.org-all .row').first.is_visible())
+    pg.click(f'[data-a="orgNewPos:{D["FIN"]}:Management"]'); pg.wait_for_timeout(500)
+    ok('"+ เพิ่ม" ในแถว Finance › Manager → ฟอร์มเลือกแผนก + Role ไว้ให้', pg.locator('.sheet select[data-k="department_id"]').input_value()==D['FIN'] and pg.locator('.sheet select[data-k="level"]').input_value()=='Management')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # สร้างตำแหน่งใหม่: ต้องเลือกแผนก + Role
     pg.click('[data-a="newPosition"]'); pg.wait_for_timeout(500)
     sh='.sheet'
@@ -77,6 +83,9 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape')
     # ฟอร์มบัญชีผู้ใช้
     pg.goto('http://localhost:8767/index.html#users'); pg.wait_for_timeout(2500)
+    row=txt(pg,'.row[data-a="user:U11"]')
+    ok('Users: ป้าย แผนก · Role + ตำแหน่ง', 'MGR Shop · Staff' in row and 'บาริสต้า' in row, row)
+    ok('Users: "สิทธิ์เฉพาะคน" → "สิทธิ์ตาม Role"', 'สิทธิ์เฉพาะคน' not in row and 'สิทธิ์ตาม Role' in row, row)
     pg.click('.row[data-a="user:U11"]'); pg.wait_for_timeout(600)
     ur=pg.locator('.sheet select[data-k="role"]')
     ok('บัญชีผูกพนักงาน: กลุ่มระบบล็อกตามตำแหน่ง', ur.is_disabled() and ur.input_value()=='staff')
