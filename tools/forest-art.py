@@ -85,9 +85,37 @@ EMPTY = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><ellips
 <path d="M62 40c0-8 6-8 6-16M76 40c0-8 6-8 6-16" fill="none" stroke="#B8742A" stroke-width="3" stroke-linecap="round"/>
 <g transform="translate(120 44) rotate(20)" fill="#D49A4E"><path d="M0 0c-9-5-11-16-3-24 9 3 12 14 3 24z"/></g></svg>
 '''
+
+# การ์ดหน้าแรกแอป Owner (พื้นโปร่ง วางมุมขวาล่างของการ์ด)
+STORECARD = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+<ellipse cx="270" cy="292" rx="230" ry="10" fill="#000" fill-opacity=".18"/>
+<rect x="80" y="110" width="360" height="180" fill="#F1EADF"/>
+<rect x="68" y="92" width="384" height="20" rx="5" fill="#0A2E22"/>
+<path d="M68 112h384l-12 36H80z" fill="#1F6B4A"/>
+<path d="M80 148q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0q18 14 36 0" fill="#D49A4E"/>
+<rect x="104" y="176" width="180" height="114" rx="6" fill="#203E33"/><rect x="113" y="185" width="162" height="62" rx="4" fill="#FCE9C8" fill-opacity=".9"/><path d="M113 233h162v14H113z" fill="#7A4A2A"/>
+<rect x="130" y="203" width="20" height="30" rx="3" fill="#0E3B2C"/><rect x="160" y="211" width="16" height="22" rx="3" fill="#B8742A"/><rect x="226" y="199" width="36" height="34" rx="4" fill="#55615A"/>
+<rect x="306" y="176" width="74" height="114" rx="6" fill="#0E3B2C"/><circle cx="366" cy="236" r="4" fill="#D49A4E"/>
+<rect x="392" y="184" width="40" height="56" rx="5" fill="#203E33"/><rect x="398" y="190" width="28" height="44" rx="3" fill="#FCE9C8" fill-opacity=".75"/>
+<rect x="190" y="64" width="140" height="22" rx="5" fill="#0A2E22"/><path d="M252 70h14v6a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" fill="#F1EADF"/>
+<path d="M50 290c-6-40 8-66 26-74-2 34-10 56-26 74z" fill="#4E7A2C"/><path d="M56 290c12-30 32-38 46-38-10 22-26 34-46 38z" fill="#6E9A47"/><rect x="34" y="262" width="34" height="28" rx="4" fill="#7A4A2A"/>
+<path d="M458 290c-6-36 6-60 22-68-2 30-10 50-22 68z" fill="#4E7A2C"/><rect x="442" y="264" width="30" height="26" rx="4" fill="#7A4A2A"/>
+</svg>
+'''
+ITCARD = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+<ellipse cx="250" cy="290" rx="210" ry="10" fill="#0E3B2C" fill-opacity=".08"/>
+<rect x="70" y="60" width="250" height="62" rx="12" fill="#E3ECF6"/><rect x="70" y="136" width="250" height="62" rx="12" fill="#E3ECF6"/><rect x="70" y="212" width="250" height="62" rx="12" fill="#E3ECF6"/>
+<circle cx="102" cy="91" r="8" fill="#25744A"/><circle cx="102" cy="167" r="8" fill="#25744A"/><circle cx="102" cy="243" r="8" fill="#B8742A"/>
+<rect x="128" y="85" width="130" height="12" rx="6" fill="#2F5D8F" fill-opacity=".35"/><rect x="128" y="161" width="100" height="12" rx="6" fill="#2F5D8F" fill-opacity=".35"/><rect x="128" y="237" width="150" height="12" rx="6" fill="#2F5D8F" fill-opacity=".35"/>
+<path d="M370 96 312 120v44c0 37 25 63 58 75 33-12 58-38 58-75v-44z" fill="#0E3B2C"/>
+<path d="m344 166 18 18 36-36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="430" cy="80" r="7" fill="#D49A4E"/><circle cx="300" cy="40" r="5" fill="#2F5D8F" fill-opacity=".4"/>
+</svg>
+'''
+
 os.makedirs(os.path.join(OUT, 'headers'), exist_ok=True)
 for k, (ic, d, l) in MOD.items():
     open(os.path.join(OUT, 'headers', k + '.svg'), 'w').write(header(k, ic, d, l))
-for name, svg in [('storefront', STORE), ('cafe', CAFE), ('lock', LOCK), ('logo', LOGO), ('empty', EMPTY)]:
+for name, svg in [('storefront', STORE), ('cafe', CAFE), ('lock', LOCK), ('logo', LOGO), ('empty', EMPTY), ('storecard', STORECARD), ('itcard', ITCARD)]:
     open(os.path.join(OUT, name + '.svg'), 'w').write(svg)
-print('เขียน', len(MOD) + 5, 'ไฟล์ใน assets/forest/')
+print('เขียน', len(MOD) + 7, 'ไฟล์ใน assets/forest/')

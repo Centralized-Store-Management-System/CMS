@@ -135,9 +135,28 @@ html #owner-lock .ol-dots i.on{background:var(--crema)!important;border-color:va
 html #owner-lock .ol-pad button{background:rgba(255,255,255,.1)!important;border:0!important;box-shadow:none!important;font-family:var(--display)!important;font-weight:500!important}
 html #owner-lock .ol-pad button.ol-x{background:transparent!important}
 html #owner-lock .ol-msg{color:#F3C98B!important}
-.oc-big{border-radius:28px!important;box-shadow:var(--shadow)!important;background-image:none!important}
-.oc-land .oc-big:first-of-type,.oc-big:first-child{background:var(--brand) url("../assets/forest/storefront.svg") right bottom/70% auto no-repeat!important;color:#fff!important;border:0!important}
-.oc-big:first-child *{color:inherit}
+/* หน้าแรก 2 ปุ่ม (js/owner.js .oc-land) — ตามบอร์ดออกแบบ: การ์ดใหญ่ ข้อความชิดซ้าย ภาพประกอบมุมขวาล่าง */
+html .oc-land{background:#F3F5F1!important;background-image:none!important;color:var(--ink)!important}
+html .oc-land .oc-land-head b{color:var(--brand)!important;font-family:var(--display)!important}
+html .oc-land .oc-land-head small{color:var(--muted)!important}
+html .oc-land .oc-land-menu{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px!important;width:min(1000px,100%)!important;max-width:none!important}
+html .oc-land .oc-big{position:relative!important;overflow:hidden!important;min-height:300px!important;padding:32px 32px 176px!important;border-radius:28px!important;text-align:left!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:12px!important;background-image:none!important;box-shadow:0 1px 2px rgba(14,59,44,.06),0 14px 34px rgba(14,59,44,.1)!important;transition:transform .15s}
+html .oc-land .oc-big:hover{transform:translateY(-3px)}
+html .oc-land .oc-big:after{content:""!important;position:absolute;right:0;bottom:0;width:66%;height:168px;background:right bottom/contain no-repeat;pointer-events:none}
+html .oc-land .oc-big b{font:600 30px/1.2 var(--display)!important;position:relative;z-index:1}
+html .oc-land .oc-big small{max-width:100%;font-size:15px!important;line-height:1.6!important;position:relative;z-index:1}
+html .oc-land .oc-big .ic{width:56px!important;height:56px!important;border-radius:16px!important;border:0!important;position:relative;z-index:1}
+html .oc-land a.oc-big{background:var(--brand)!important;color:#FFFFFF!important;border:0!important}
+html .oc-land a.oc-big small{color:#CFE0D5!important}
+html .oc-land a.oc-big .ic{background:rgba(255,255,255,.12)!important;color:#FFFFFF!important}
+html .oc-land a.oc-big:after{background-image:url("../assets/forest/storecard.svg")}
+html .oc-land button.oc-big{background:#FFFFFF!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html .oc-land button.oc-big b{color:var(--brand)!important}
+html .oc-land button.oc-big small{color:var(--muted)!important}
+html .oc-land button.oc-big .ic{background:#E3ECF6!important;color:#2F5D8F!important}
+html .oc-land button.oc-big:after{background-image:url("../assets/forest/itcard.svg")}
+html .oc-land [data-pwa]{background:#FFFFFF!important;color:var(--brand)!important;border:1px solid var(--line)!important}
+@media(max-width:720px){html .oc-land .oc-land-menu{grid-template-columns:1fr!important}html .oc-land .oc-big{min-height:0!important;padding:22px 22px 130px!important;gap:8px!important}html .oc-land .oc-big b{font-size:24px!important}html .oc-land .oc-big .ic{width:48px!important;height:48px!important}html .oc-land .oc-big:after{width:62%;height:124px}}
 .oc-big .ic{border-radius:16px!important}
 @media(min-width:960px){.oc-side{background:var(--side)!important}}
 .oc-side a[aria-current="page"]{background:#FFFFFF!important;color:var(--brand)!important;box-shadow:none!important}
