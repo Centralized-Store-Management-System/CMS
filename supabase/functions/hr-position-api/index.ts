@@ -38,7 +38,7 @@ async function actor(token: string): Promise<Who> {
 }
 
 // ---------- แม่แบบสิทธิ์ ----------
-const CMS_ROLES = ["admin", "hr", "manager", "staff"];
+const CMS_ROLES = ["admin", "hr", "manager", "staff", "verifier"];   // verifier = Final Verifier (ผู้บริหารสูงสุด) — เดิมขาด ทำให้บันทึกตำแหน่ง Final Verifier ไม่ได้ ("Role ไม่ถูกต้อง")
 const FIN_ROLES = ["approver", "manager", "staff", "verifier", "accountant", "viewer"];
 const ROLE_FIN: Record<string, string> = { verifier: "verifier" };   // Role หลังร้าน → บทบาท Finance (เฉพาะ Role ที่ไม่มีตำแหน่ง)
 const FIN_BASIC = ["manager", "staff", "viewer"];   // Admin/HR ให้ได้เฉพาะบทบาทพื้นฐาน · ผู้อนุมัติ/ผู้ตรวจ/บัญชี = Owner เท่านั้น (แยกหน้าที่)
@@ -68,6 +68,7 @@ function checkTemplate(who: Who, old: TmplCore, next: TmplCore) {
   if (next.finance && !FIN_ROLES.includes(next.finance)) throw new HttpError(400, "บทบาท Finance ไม่ถูกต้อง");
   if (who.role === "owner") return;
   if (next.role !== old.role && next.role === "admin" && who.role !== "admin") throw new HttpError(403, "เฉพาะ Owner / Admin ให้ Role Admin ได้");
+  if (next.role !== old.role && next.role === "verifier") throw new HttpError(403, "เฉพาะ Owner ให้ Role Final Verifier ได้");
   if (next.finance !== old.finance && next.finance && !FIN_BASIC.includes(next.finance)) throw new HttpError(403, "บทบาท Finance ระดับผู้อนุมัติ/ผู้ตรวจ/บัญชี กำหนดได้เฉพาะ Owner");
   if (who.role !== "admin") {
     const extra = next.perms.filter(p => !old.perms.includes(p) && !who.perms.includes(p));
