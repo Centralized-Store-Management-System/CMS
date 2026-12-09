@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T14:21:36.383Z",
+ "generated_at": "2026-12-09T15:00:33.039Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 134,
+  "scripts": 135,
   "functions": 15,
   "tables": 68,
-  "edges": 377,
+  "edges": 378,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -907,6 +907,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/payslip-pdf.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/perm-roles.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/perm-roles.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2540,6 +2548,12 @@
   {
    "from": "index.html",
    "to": "js/applock-menu.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/perm-roles.js",
    "kind": "script",
    "note": "v=1.0.0"
   },

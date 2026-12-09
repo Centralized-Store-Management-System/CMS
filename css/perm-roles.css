@@ -1,0 +1,44 @@
+/* Settings › Permissions แบบ Role (js/perm-roles.js) — สไตล์ของโมดูลนี้เท่านั้น ใช้ตัวแปรสีของ Theme จึงเข้ากับทุก Theme */
+.pr-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.pr-check{border-radius:14px;padding:12px 16px;margin:0 0 14px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink)}
+.pr-check.warn{border-color:#E2B866;background:#FFF6E3;color:#4A2E06}
+.pr-check.ok{border-color:#A9D3B8;background:#EAF6EE;color:#14532D}
+.pr-check ul{margin:6px 0 6px 18px;padding:0}
+.pr-check .muted{color:inherit;opacity:.8}
+.pr-list{display:grid;gap:12px}
+.pr-dept{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.pr-dh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.pr-dh b{font-size:16px;color:var(--ink)}
+.pr-lv{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pr-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.pr-badge{flex:none;min-width:76px;text-align:center;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px}
+.pr-badge.mgr{background:#E6F0FA;color:#1F4E79}
+.pr-badge.staff{background:#EEF2EF;color:#33443B}
+.pr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pr-chip{font-size:12.5px;padding:3px 9px;border-radius:8px;background:#E2EFE7;color:#14532D}
+.pr-chip.sens{background:#FBEFD9;color:#6B4208}
+.pr-pos{font-size:13.5px;color:var(--ink)}
+.pr-warn{color:#8A3A10;font-weight:600}
+.pr-other{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13.5px}
+.pr-owner{margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.pr-ed{display:flex;flex-direction:column;gap:4px}
+.pr-area{border:0;border-bottom:1px solid var(--line);margin:0;padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;justify-content:space-between}
+.pr-area legend{float:left;display:flex;flex-direction:column;gap:2px;padding:0;max-width:60%}
+.pr-area legend b{color:var(--ink)}
+.pr-area legend .muted{font-size:12.5px}
+.pr-seg{display:flex;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:11px;padding:3px;gap:3px;margin-left:auto}
+.pr-seg label{position:relative;display:flex}
+.pr-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pr-seg span{min-height:36px;min-width:72px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:8px;font-size:13.5px;color:var(--ink);white-space:nowrap}
+.pr-seg input:checked+span{background:var(--surface,#fff);color:var(--brand,#1F6B4A);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pr-seg input:focus-visible+span{outline:2px solid var(--brand,#1F6B4A);outline-offset:1px}
+.pr-prev{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--brand,#1F6B4A) 8%,var(--surface,#fff));display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.pr-who{max-width:420px}
+.pr-person{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;align-items:start}
+.pr-pcard,.pr-eff{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.pr-kv{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+.pr-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px;background:#7C8B83}
+.pr-dot.role{background:#1F6B4A}.pr-dot.extra{background:#C27A1E}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.pr-person{grid-template-columns:1fr}.pr-lv{flex-wrap:wrap}.pr-area legend{max-width:100%}.pr-seg{margin-left:0}}
+.pr-area legend .pr-chip{align-self:flex-start}
