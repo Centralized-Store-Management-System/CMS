@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: Payroll › OT Report (9 ธ.ค. 2569 · Claude Opus)
+- `js/ot-report.js` (ไฟล์ใหม่ ไม่แก้ mod-payroll.js): เพิ่มแท็บย่อย Payroll | OT Report · สิทธิ์ = ผู้มีสิทธิ์ `payroll` (ขอบเขตพนักงานตาม empInScope: Manager เห็นสาขาตัวเอง)
+- ตัวกรอง เดือน / ไตรมาส / ตั้งแต่ต้นปี · แผนก · สถานะ · เทียบช่วงก่อน · Dashboard: OT รวม ค่า OT คนที่มี OT %ต่อค่าแรง รออนุมัติ · กราฟ แผนก/สาขา/แนวโน้ม/Top 10/วันในสัปดาห์
+- ข้อเตือน: OT เกิน 36 ชม./สัปดาห์ · อัตรา OT คงที่ต่ำกว่า 1.5 เท่า · อนุมัติลดชั่วโมง · ค้างอนุมัติเกิน 3 วัน · ตารางรายคนจัดตามแผนก กดดูรายการรายครั้ง
+- ตัวเลขมาจาก `calcPayroll()` ตัวเดียวกับหน้าเงินเดือน · แผนกจาก `window.deptOfEmp` (group-by-dept.js 1.0.1)
+- Export ผ่าน `ReportExport.R['pay/ot']`: Excel 4 แผ่น (สรุปแผนก/รายคน/รายครั้ง/ข้อเตือน) ยอดรวมเป็นสูตร SUM (`sheet.sumCols` ใหม่ใน report-export.js 1.1.2) · PDF A4 แนวนอน "เอกสารลับ" + ช่องลงนาม HR
+- payslip-pdf.js 1.0.1: ปุ่มสลิปขึ้นเฉพาะแท็บ Payroll · test `tests/hr/ot_report_test.py` (ในเครื่องที่ออกเน็ตไม่ได้ ตั้ง EXCELJS_LOCAL)
+
 ## ใหม่: จัดกลุ่มรายชื่อตามแผนก (9 ธ.ค. 2569 · Claude Opus)
 - `js/group-by-dept.js` (ไฟล์ใหม่ ห่อ view เดิม ไม่แก้ mod-hr.js / mod-users.js): HR › Employees สลับ "แผนก | สาขา" · System › Users สลับ "แผนก | รายชื่อ" · ค่าเริ่มต้น = แผนก · จำค่าในเครื่อง
 - แผนก = แผนกของตำแหน่ง (HR › Positions) · ไม่มีตำแหน่ง = "ไม่ระบุแผนก" ท้ายสุด · Users ที่ไม่ผูกพนักงาน = "บัญชีระบบ" · จัดตามแผนกแล้วแถวพนักงานมีป้ายสาขา (เมื่อมีหลายสาขา)

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T13:09:38.120Z",
+ "generated_at": "2026-12-09T13:35:37.725Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 133,
+  "scripts": 134,
   "functions": 15,
   "tables": 68,
-  "edges": 376,
+  "edges": 377,
   "errors": 0,
   "warns": 1,
   "debt": 22,
@@ -803,6 +803,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/order-link.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/ot-report.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/ot-report.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2491,7 +2499,7 @@
    "from": "index.html",
    "to": "js/group-by-dept.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -2509,11 +2517,17 @@
    "from": "index.html",
    "to": "js/report-export.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "index.html",
    "to": "js/payslip-pdf.js",
+   "kind": "script",
+   "note": "v=1.0.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/ot-report.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
