@@ -29,7 +29,11 @@
   const permsOfUser = u => {
     if (!u) return [];
     if (u.role === 'owner') return (S.permList || []).map(x => x[0]);
-    try { const p = JSON.parse(u.perms || 'null'); if (Array.isArray(p) && p.length) return p; } catch (_) { /* ใช้สิทธิ์ตามระดับ */ }
+    // ช่องสิทธิ์เฉพาะคนเก็บเป็น "a,b,c" (ซิงก์ตามตำแหน่ง / สิทธิ์เพิ่มจาก Staff Request เขียนแบบนี้) — เดิมอ่านเฉพาะ JSON
+    // ทำให้คนที่มีสิทธิ์เฉพาะคนถูกแสดงตามค่าเริ่มต้นของระดับแทน (หน้านี้บอกสิทธิ์ผิดจากที่ใช้ได้จริง)
+    if (Array.isArray(u.perms) && u.perms.length) return u.perms.map(String);
+    const raw = String(u.perms || '').trim();
+    if (raw) { try { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p.map(String); } catch (_) { const l = raw.split(',').map(x => x.trim()).filter(Boolean); if (l.length) return l; } }
     const byRole = typeof currentPerms === 'function' ? currentPerms() : {};
     return byRole[u.role] || [];
   };
@@ -292,6 +296,8 @@
       const need = (m.perm || []).filter(k => k !== '*');
       if (live && canSee(m, perms, role)) { add(true, m.label); return; }
       if (role && !canSee(m, want, role)) { byDesign(m.label); return; }           // ไม่เคยตั้งใจให้ระดับนี้เข้า
+      // บัญชีที่มีสิทธิ์เฉพาะคน (ตามตำแหน่ง / อนุมัติจาก Staff Request) = ตั้งใจกำหนดรายคน → ไม่ใช่ "ระดับตั้งค่าผิด" และไม่เสนอปุ่มแก้ทั้งระดับ
+      if (live && u && String(u.perms || '').trim() && role !== 'owner') { out.push({ ok: false, design: true, name: m.label, why: 'ไม่อยู่ในสิทธิ์เฉพาะคนของบัญชีนี้ (ตามตำแหน่ง / Staff Request) — เพิ่มที่ HR › Positions หรือยื่น Access Request' }); return; }
       add(false, m.label, !u || !live ? b.why : 'ระดับ ' + roleName(role) + ' ควรมีสิทธิ์ ' + need.join(' / ') + ' แต่ถูกตั้งค่าไว้ว่าไม่มี',
         !u || !live ? b.fix : (need.length && role && role !== 'owner'
           ? { do: 'perm:' + need[0] + ':' + role, doLabel: 'คืนสิทธิ์ ' + need[0] + ' ให้ระดับ ' + roleName(role), doNote: 'ทุกบัญชีระดับ ' + roleName(role) + ' จะเห็นเมนู ' + m.label + ' (มีผลตอนเข้าสู่ระบบครั้งถัดไป) · เป็นค่าที่ฝั่งเซิร์ฟเวอร์ตั้งไว้ให้ระดับนี้อยู่แล้ว' } : null));

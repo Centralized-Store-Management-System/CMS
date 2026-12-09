@@ -10,6 +10,15 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: Payroll › Manage OT + ตรวจความเชื่อมโยงเมนูใหม่ทั้งระบบ (9 ธ.ค. 2569 · Claude Opus)
+- **Manage OT** (แท็บที่ 3 ของ Payroll, `js/ot-report.js` 1.1.0): แก้ไข / ลบ / เพิ่มคำขอ OT · ตรวจกับเวลางานจริงทุกครั้ง (กะตอนลงเวลา → ตารางงาน/รูปแบบกะ, เวลาเข้า-ออก) · ปัดนาทีลงทีละ 15 เหมือนแอปพนักงาน · ต่ำกว่า OT ขั้นต่ำ = เตือน
+  ซ้อนกับ OT อื่น = บันทึกไม่ได้ · ไม่ตรงเวลางาน + อนุมัติ = ต้องติ๊กยืนยัน · เดือนปิดงวด/Data Lock = แก้ไม่ได้ · ทุกการแก้บันทึกชื่อผู้แก้ใน decideNote · OT Report มีปุ่มแก้ไขในรายการรายครั้ง + ข้อเตือน OT ไม่ตรงเวลางาน
+- ฐานข้อมูล (migration `20261209_ot_sync_checks.sql`, ขึ้นระบบแล้ว): `private.ot_findings()` OT อนุมัติแล้ว 45 วันที่ไม่ตรงเวลางาน → IT Monitor · `private.sr_housekeep()` ยกเลิก Staff Request ค้างของคนที่ลาออก/ถูกลบ · ทะเบียนแอป `staff_request` (AI Intelligence Network ใต้ HR)
+  ตอนเปิดใช้เจอจริง 3 รายการ (ข้อมูลทดสอบ 15/20 พ.ย.: OT เลยเวลาออกงาน / ทับกะ)
+- Permissions & Links (`link-web.js` 2.5.3): เดิมอ่านสิทธิ์เฉพาะคนเฉพาะแบบ JSON → คนที่มีสิทธิ์ตามตำแหน่ง/Staff Request ถูกแสดงตามค่าเริ่มต้นของระดับ (ผิด) · แก้ให้อ่าน "a,b,c" + ไม่เสนอปุ่มคืนสิทธิ์ทั้งระดับเมื่อเป็นสิทธิ์เฉพาะคน
+- `it-network.js` 1.1.1 + Edge Function `it-intelligence-network`: เพิ่ม Staff Request ใต้ HR · Payroll ระบุ OT Report · `data/mod-manifest.json` มี Staff Request + แท็บ Payroll ใหม่
+- test: `ot_manage_test.py` · `link_perms_test.py`
+
 ## ใหม่: Payroll › OT Report (9 ธ.ค. 2569 · Claude Opus)
 - `js/ot-report.js` (ไฟล์ใหม่ ไม่แก้ mod-payroll.js): เพิ่มแท็บย่อย Payroll | OT Report · สิทธิ์ = ผู้มีสิทธิ์ `payroll` (ขอบเขตพนักงานตาม empInScope: Manager เห็นสาขาตัวเอง)
 - ตัวกรอง เดือน / ไตรมาส / ตั้งแต่ต้นปี · แผนก · สถานะ · เทียบช่วงก่อน · Dashboard: OT รวม ค่า OT คนที่มี OT %ต่อค่าแรง รออนุมัติ · กราฟ แผนก/สาขา/แนวโน้ม/Top 10/วันในสัปดาห์

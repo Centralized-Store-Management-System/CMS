@@ -66,6 +66,8 @@
     }
     const cut = approved.filter(r => r.ok < r.ask);
     if (cut.length) alerts.push({ lv: 'info', t: `อนุมัติลดชั่วโมง ${cut.length} ครั้ง (ขอ ${hfmt(sum(cut, 'ask'))} ชม. · อนุมัติ ${hfmt(sum(cut, 'ok'))} ชม.)` });
+    const off = approved.filter(r => r.src === 'คำขอ OT').filter(r => { const x = (S.t.otreq || []).find(o => o.id === r.id); return x && workCheck(x.empId, x.date, x.startTime, x.endTime, x.id).warns.length; });
+    if (off.length) alerts.push({ lv: 'warn', t: `OT ที่อนุมัติแล้ว ${off.length} รายการ เวลาไม่ตรงกับเวลางาน (ทับกะ / เลยเวลาออกงาน / ไม่มีเวลาเข้า-ออก) — ตรวจที่แท็บ Manage OT` });
     const stale = all.filter(r => r.status === 'รออนุมัติ' && r.date < addDaysStr(today(), -3));
     if (stale.length) alerts.push({ lv: 'warn', t: `คำขอ OT ค้างอนุมัติเกิน 3 วัน ${stale.length} เรื่อง — ถ้าเลยรอบปิดงวดจะไม่ถูกคิดเงินในเดือนนั้น` });
     return { ms, p, rows, all, shown, approved, tot, dept: by('dept'), branch: by('br'), trend, wd, alerts, depts: [...new Set(Object.values(per).map(x => deptOf(x.e)))].sort() };
@@ -105,7 +107,7 @@
     // ตารางรายคน จัดกลุ่มตามแผนก + ยอดรวมแผนก · กดแถว = รายการรายครั้ง
     const groups = {}; d.rows.forEach(x => (groups[x.dept] = groups[x.dept] || []).push(x));
     const order = d.dept.map(([k]) => k).filter(k => groups[k]);
-    const recRows = x => { const l = x.recs.filter(r => f.status === 'all' || r.status === f.status); return l.length ? `<tr class="otr-sub"><td colspan="8"><table class="otr-in"><tr><th>วันที่</th><th>เวลา</th><th>ที่มา</th><th class="r">ขอ (ชม.)</th><th class="r">อนุมัติ (ชม.)</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th><th>ผู้อนุมัติ</th></tr>${l.map(r => `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${esc(r.time)}</td><td>${esc(r.src)}</td><td class="r">${hfmt(r.ask)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(r.ok) : '–'}</td><td><span class="chip ${r.status === 'อนุมัติ' ? 'ok' : r.status === 'ไม่อนุมัติ' ? 'bad' : 'warn'}">${esc(r.status)}</span></td><td>${esc([r.reason, r.note].filter(Boolean).join(' · '))}</td><td>${esc(r.by)}</td></tr>`).join('')}</table></td></tr>` : `<tr class="otr-sub"><td colspan="8" class="muted">ไม่มีรายการตามสถานะที่เลือก</td></tr>`; };
+    const recRows = x => { const l = x.recs.filter(r => f.status === 'all' || r.status === f.status); return l.length ? `<tr class="otr-sub"><td colspan="8"><table class="otr-in"><tr><th>วันที่</th><th>เวลา</th><th>ที่มา</th><th class="r">ขอ (ชม.)</th><th class="r">อนุมัติ (ชม.)</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th><th>ผู้อนุมัติ</th><th></th></tr>${l.map(r => `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${esc(r.time)}</td><td>${esc(r.src)}</td><td class="r">${hfmt(r.ask)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(r.ok) : '–'}</td><td><span class="chip ${r.status === 'อนุมัติ' ? 'ok' : r.status === 'ไม่อนุมัติ' ? 'bad' : 'warn'}">${esc(r.status)}</span></td><td>${esc([r.reason, r.note].filter(Boolean).join(' · '))}</td><td>${esc(r.by)}</td><td>${r.src === 'คำขอ OT' && !closedFor(r.empId, r.date) ? `<button class="btn sm" data-a="otEdit:${esc(r.id)}">แก้ไข</button>` : ''}</td></tr>`).join('')}</table></td></tr>` : `<tr class="otr-sub"><td colspan="8" class="muted">ไม่มีรายการตามสถานะที่เลือก</td></tr>`; };
     h += `<h3 class="h3">รายละเอียดรายคน <span class="muted">กดชื่อเพื่อดูรายการรายครั้ง</span></h3><div class="group otr-tw"><table class="otr-t"><thead><tr><th>พนักงาน</th><th class="mh">ตำแหน่ง</th><th class="mh">สาขา</th><th class="r">ครั้ง</th><th class="r">ขอ (ชม.)</th><th class="r">อนุมัติ (ชม.)</th><th class="r">ค่า OT (บาท)</th><th class="r">เฉลี่ย/ชม.</th></tr></thead><tbody>
       ${order.map(k => `<tr class="otr-dh"><td colspan="8">${esc(k)}</td></tr>${groups[k].map(x => `<tr class="otr-r" data-a="otOpen:${esc(x.e.id)}" aria-expanded="${f.open === x.e.id}"><td><b>${esc(x.e.code || '')}</b> ${esc(shortName(x.e))}</td><td class="mh">${esc(x.e.position || '')}</td><td class="mh">${esc(x.br)}</td><td class="r">${x.n}</td><td class="r">${hfmt(x.ask)}</td><td class="r">${hfmt(x.min)}</td><td class="r">${bfmt(x.pay)}</td><td class="r">${x.min ? bfmt(x.pay / H(x.min)) : '–'}</td></tr>${f.open === x.e.id ? recRows(x) : ''}`).join('')}
         <tr class="otr-st"><td>รวม ${esc(k)}</td><td class="mh"></td><td class="mh"></td><td class="r">${sum(groups[k], 'n')}</td><td class="r">${hfmt(sum(groups[k], 'ask'))}</td><td class="r">${hfmt(sum(groups[k], 'min'))}</td><td class="r">${bfmt(sum(groups[k], 'pay'))}</td><td></td></tr>`).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">ไม่มี OT ในช่วงนี้</td></tr>'}
@@ -148,9 +150,127 @@
   }
   if (window.ReportExport && ReportExport.R) ReportExport.R['pay/ot'] = report;
 
+
+  /* ================= Manage OT: แก้ไข / ลบ / เพิ่ม OT (เจ้าของร้านขอ 9 ธ.ค. 2569: บางรายการผิดพลาด) =================
+   * - แก้เฉพาะคำขอ OT (otreq) · OT จากเวลาเข้า-ออก แก้ที่ Time Attendance
+   * - ตรวจกับเวลางานจริงทุกครั้ง: กะตามตาราง (planOf) + เวลาเข้า-ออก (attendance) ของพนักงานวันนั้น
+   *   OT ทับเวลากะ / เลยเวลาออกงาน / ไม่มีเวลาเข้า-ออก = เตือน ต้องติ๊กยืนยันก่อนบันทึก "อนุมัติ"
+   * - เดือนที่ปิดงวดเงินเดือนแล้ว หรือ Data Lock = แก้/ลบไม่ได้ (ตัวเลขในสลิปต้องตรงกับที่จ่ายจริง)
+   * - บันทึกผ่าน DB.upsertMany / DB.remove ตัวเดิม → หน้าเงินเดือน / อนุมัติ / รายงาน เห็นค่าใหม่ทันที */
+  const tmin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const span = (a, b) => { const x = tmin(a), y = tmin(b); if (x == null || y == null) return 0; return y > x ? y - x : y + 1440 - x; };   // ข้ามเที่ยงคืนได้
+  const closedFor = (empId, date) => {
+    const m = String(date || '').slice(0, 7);
+    if (typeof frozenMonth === 'function' && frozenMonth(m)) return 'เดือน' + thMonth(m) + ' ล็อกข้อมูลแล้ว (Data Lock)';
+    if ((S.t.payroll || []).some(p => p.period === m && p.empId === empId && p.status === 'ปิดงวดแล้ว')) return 'เงินเดือน' + thMonth(m) + ' ของพนักงานคนนี้ปิดงวดแล้ว — เปิดงวดที่หน้า Payroll ก่อนจึงแก้ได้';
+    return '';
+  };
+  function workCheck(empId, date, start, end, skipId) {
+    const e = empById(empId), out = { warns: [], att: null, plan: null, mins: Math.floor(span(start, end) / 15) * 15 };   // ปัดลงทีละ 15 นาที เหมือนแอปพนักงาน (clock.js otMinOf)
+    if (!e || !date) return out;
+    out.att = (S.t.attendance || []).find(a => a.empId === empId && a.date === date && a.inTime) || null;
+    // กะของวันนั้น: ใช้ที่บันทึกไว้ตอนลงเวลาก่อน (เหมือนตัวตรวจฝั่งฐานข้อมูล ot_findings) · ไม่มี = ตารางงาน/รูปแบบกะ (planOf)
+    if (out.att && out.att.planStart && out.att.planEnd) out.plan = { name: 'กะตอนลงเวลา', start: out.att.planStart, end: out.att.planEnd, off: false };
+    else { try { out.plan = planOf(e, date); } catch (_) { out.plan = null; } }
+    const s = tmin(start), en = tmin(end), endAbs = s != null && en != null ? (en > s ? en : en + 1440) : null;
+    if (!out.mins) out.warns.push('ระบุเวลาเริ่ม–สิ้นสุด OT ให้ถูกต้อง');
+    if (out.mins > 12 * 60) out.warns.push('OT ยาวเกิน 12 ชม. ในครั้งเดียว — ตรวจเวลาอีกครั้ง');
+    const minOT = (S.settings || {}).otMinMinutes === '' || (S.settings || {}).otMinMinutes == null ? 30 : num(S.settings.otMinMinutes);
+    if (out.mins && out.mins < minOT) out.warns.push(`OT ${out.mins} นาที ต่ำกว่า OT ขั้นต่ำที่นับ ${minOT} นาที (Settings)`);
+    if (out.plan && !out.plan.off && out.plan.end && s != null) {
+      const ps = tmin(out.plan.start), pe = tmin(out.plan.end);
+      if (ps != null && pe != null && s < pe && endAbs > ps) out.warns.push(`OT ทับเวลากะตามตาราง (${out.plan.start}–${out.plan.end}) — OT ควรเริ่มหลังเลิกกะ`);
+    }
+    if (!out.att) out.warns.push('ไม่พบเวลาเข้า-ออกงานของพนักงานวันนี้ — ตรวจว่ามาทำงานจริง');
+    else if (out.att.outTime && endAbs != null) {
+      const o = tmin(out.att.outTime), oAbs = o != null && tmin(out.att.inTime) != null && o < tmin(out.att.inTime) ? o + 1440 : o;
+      if (oAbs != null && endAbs > oAbs + 5) out.warns.push(`OT สิ้นสุด ${end} หลังเวลาออกงานจริง ${out.att.outTime}`);
+    } else if (out.att && !out.att.outTime && date < today()) out.warns.push('พนักงานยังไม่ได้ลงเวลาออกงานวันนี้ — ตรวจเวลาออกจริงก่อน');
+    const dup = (S.t.otreq || []).filter(r => r.id !== skipId && r.empId === empId && r.date === date && r.status !== 'ไม่อนุมัติ').find(r => { const a = tmin(r.startTime), b = tmin(r.endTime); return a != null && b != null && s != null && s < (b > a ? b : b + 1440) && endAbs > a; });
+    if (dup) out.warns.push(`ซ้อนกับ OT อีกรายการ (${dup.startTime}–${dup.endTime} · ${dup.status})`);
+    return out;
+  }
+  const workBox = (w, e) => `<div class="otm-wk"><b>เวลางานของ ${esc(e ? shortName(e) : '')} วันนั้น</b><span>กะตามตาราง: ${w.plan ? (w.plan.off ? 'วันหยุด' : esc(`${w.plan.name || ''} ${w.plan.start || ''}–${w.plan.end || ''}`)) : '–'}</span><span>เข้า–ออกจริง: ${w.att ? esc(`${w.att.inTime || '–'} – ${w.att.outTime || 'ยังไม่ออก'}`) : 'ไม่มีบันทึก'}</span><span>OT ที่กรอก: ${w.mins ? hfmt(w.mins) + ' ชม.' : '–'}</span>${w.warns.length ? `<ul>${w.warns.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<em>ตรงกับเวลางาน</em>'}</div>`;
+  function scopedEmps() { const ms = monthsOf(S.month, 'y'); const ids = new Set(); ms.slice(-1).forEach(m => calcPayroll(m).forEach(r => ids.add(r.emp.id))); return (S.t.employees || []).filter(e => ids.has(e.id)); }
+  function openOT(id) {
+    const r0 = id ? (S.t.otreq || []).find(x => x.id === id) : null;
+    if (id && !r0) return toast('ไม่พบรายการ (อาจถูกลบไปแล้ว)');
+    const lockMsg = r0 && closedFor(r0.empId, r0.date);
+    const emps = scopedEmps();
+    const data = r0 ? { empId: r0.empId, date: r0.date, startTime: r0.startTime, endTime: r0.endTime, otOk: r0.otOk !== '' && r0.otOk != null ? r0.otOk : '', status: r0.status || 'รออนุมัติ', reason: r0.reason || '', decideNote: r0.decideNote || '', confirm: false }
+      : { empId: '', date: today(), startTime: '', endTime: '', otOk: '', status: 'อนุมัติ', reason: '', decideNote: '', confirm: false };
+    const fields = [
+      { k: 'empId', label: 'พนักงาน', type: 'select', req: 1, options: [['', 'เลือกพนักงาน'], ...emps.map(e => [e.id, `${e.code || ''} ${shortName(e)} · ${deptOf(e)}`])] },
+      { k: 'date', label: 'วันที่', type: 'date', req: 1, half: 1 }, { k: 'status', label: 'สถานะ', type: 'select', half: 1, options: [['รออนุมัติ', 'รออนุมัติ'], ['อนุมัติ', 'อนุมัติ'], ['ไม่อนุมัติ', 'ไม่อนุมัติ']] },
+      { k: 'startTime', label: 'เริ่ม OT', type: 'time', req: 1, half: 1 }, { k: 'endTime', label: 'สิ้นสุด OT', type: 'time', req: 1, half: 1 },
+      { k: 'otOk', label: 'นาทีที่อนุมัติ (ว่าง = เท่าที่ขอ)', type: 'number', half: 1 }, { k: 'reason', label: 'เหตุผล OT', half: 1 },
+      { k: 'decideNote', label: 'หมายเหตุการแก้ไข (พนักงานเห็น)', type: 'textarea', rows: 2, req: id ? 1 : 0 },
+      { k: 'confirm', label: 'ยืนยันบันทึก แม้เวลา OT ไม่ตรงกับเวลางานด้านบน', type: 'check' }
+    ];
+    const live = sh => {
+      const g = k => { const el = sh.querySelector(`[data-k="${k}"]`); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; };
+      const w = workCheck(g('empId'), g('date'), g('startTime'), g('endTime'), id);
+      let box = sh.querySelector('.otm-wk-host'); if (!box) { box = document.createElement('div'); box.className = 'otm-wk-host'; const f = sh.querySelector('.form'); if (f) f.after(box); }
+      box.innerHTML = g('empId') && g('date') ? workBox(w, empById(g('empId'))) : '';
+      const c = sh.querySelector('[data-k="confirm"]'); if (c) c.closest('.field').hidden = !w.warns.length;
+      const lk = closedFor(g('empId'), g('date')); const sv = sh.querySelector('[data-act="save"]'); if (sv) { sv.disabled = !!lk; sv.title = lk; }
+      if (lk) box.insertAdjacentHTML('afterbegin', `<p class="otr-al bad">${esc(lk)}</p>`);
+    };
+    openForm({
+      title: id ? 'แก้ไข OT' : 'เพิ่ม OT', sub: id ? `${esc(shortName(empById(r0.empId) || {}))} · ขอเมื่อ ${esc(String(r0.createdAt || '').slice(0, 10) || '–')} · ทุกการแก้ไขบันทึกชื่อผู้แก้` : 'บันทึก OT ย้อนหลังแทนพนักงาน (เช่น ลืมขอในแอป)',
+      fields, data, live, saveLabel: 'บันทึก', savedMsg: id ? 'แก้ไข OT แล้ว' : 'เพิ่ม OT แล้ว',
+      onDelete: id && !lockMsg ? async () => { await DB.remove('otreq', id); } : null,
+      onSave: async v => {
+        const lk = closedFor(v.empId, v.date); if (lk) throw new Error(lk);
+        const w = workCheck(v.empId, v.date, v.startTime, v.endTime, id);
+        if (!w.mins) throw new Error('ระบุเวลาเริ่ม–สิ้นสุด OT ให้ถูกต้อง');
+        const hard = w.warns.filter(x => /ซ้อนกับ OT/.test(x));
+        if (hard.length) throw new Error(hard[0]);
+        if (w.warns.length && v.status === 'อนุมัติ' && !(v.confirm === true || v.confirm === 'true')) throw new Error('เวลา OT ไม่ตรงกับเวลางาน: ' + w.warns[0] + ' — ติ๊ก "ยืนยันบันทึก" ถ้าตรวจแล้วถูกต้อง');
+        const ok = v.otOk === '' || v.otOk == null ? '' : Math.max(0, Math.min(num(v.otOk), w.mins));
+        const now = new Date().toISOString(), who = (S.me && S.me.name) || '';
+        const e = empById(v.empId) || {};
+        const stamp = `${id ? 'แก้ไข' : 'บันทึก'}โดย ${who} ${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}`;
+        const row = { ...(r0 || {}), id: id || ('ot_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), empId: v.empId, branch: (r0 && r0.branch) || (w.plan && w.plan.branch) || e.branch || '',
+          date: v.date, startTime: v.startTime, endTime: v.endTime, minutes: w.mins, otOk: ok, reason: v.reason || '', status: v.status,
+          decideNote: [String(v.decideNote || '').trim(), stamp].filter(Boolean).join(' · '), updatedAt: now };
+        if (!r0) { row.by = who; row.createdAt = now; }
+        if (!r0 || r0.status !== v.status || String(r0.otOk ?? '') !== String(ok)) { row.decidedBy = who; row.decidedAt = now; }
+        await DB.upsertMany('otreq', [row]);
+      }
+    });
+  }
+  function manageView() {
+    const f = F(); f.q = f.q || '';
+    const ms = monthsOf(S.month, f.period), first = ms[0] + '-01', last = ms[ms.length - 1] + '-31';
+    const ids = new Set(); ms.forEach(m => calcPayroll(m).forEach(r => ids.add(r.emp.id)));
+    const q = f.q.trim().toLowerCase();
+    const ms_ = f.mstatus || 'all';   // ตัวกรองสถานะของหน้านี้แยกจาก OT Report (ค่าเริ่มต้น = ทุกสถานะ)
+    const list = (S.t.otreq || []).filter(r => r.date >= first && r.date <= last && ids.has(r.empId) && (ms_ === 'all' || (r.status || 'รออนุมัติ') === ms_))
+      .filter(r => { const e = empById(r.empId) || {}; return (!f.dept || deptOf(e) === f.dept) && (!q || [e.code, shortName(e), fullName(e), r.reason].join(' ').toLowerCase().includes(q)); })
+      .sort((a, b) => b.date.localeCompare(a.date) || String(a.startTime).localeCompare(String(b.startTime)));
+    const depts = [...new Set((S.t.employees || []).filter(e => ids.has(e.id)).map(deptOf))].sort();
+    const sel = (k, opts, v) => `<select class="otr-sel" data-otf="${k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+    const rows = list.map(r => {
+      const e = empById(r.empId) || {}, w = workCheck(r.empId, r.date, r.startTime, r.endTime, r.id), lk = closedFor(r.empId, r.date);
+      const okm = r.status === 'อนุมัติ' ? okMin(r) : 0;
+      return `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${esc(e.code || '')}</b> ${esc(shortName(e))}<small class="muted"> · ${esc(deptOf(e))}</small></td><td>${esc([r.startTime, r.endTime].filter(Boolean).join('–'))}</td><td class="r">${hfmt(r.minutes)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(okm) : '–'}</td>
+        <td><span class="chip ${r.status === 'อนุมัติ' ? 'ok' : r.status === 'ไม่อนุมัติ' ? 'bad' : 'warn'}">${esc(r.status || 'รออนุมัติ')}</span></td>
+        <td>${w.warns.length ? `<span class="chip warn" title="${esc(w.warns.join(' · '))}">ตรวจเวลา ${w.warns.length}</span>` : '<span class="chip ok">ตรงเวลางาน</span>'}</td>
+        <td class="r">${lk ? `<span class="chip" title="${esc(lk)}">ปิดงวด/ล็อก</span>` : `<button class="btn sm" data-a="otEdit:${esc(r.id)}">แก้ไข / ลบ</button>`}</td></tr>`;
+    }).join('');
+    const bad = list.filter(r => workCheck(r.empId, r.date, r.startTime, r.endTime, r.id).warns.length).length;
+    return `<div class="otr"><div class="otr-f">${sel('period', [['m', 'เดือนนี้'], ['q', 'ไตรมาส (3 เดือน)'], ['y', 'ตั้งแต่ต้นปี']], f.period)}${sel('dept', [['', 'ทุกแผนก'], ...depts.map(x => [x, x])], f.dept)}${sel('mstatus', [['all', 'ทุกสถานะ'], ['อนุมัติ', 'อนุมัติแล้ว'], ['รออนุมัติ', 'รออนุมัติ'], ['ไม่อนุมัติ', 'ไม่อนุมัติ']], f.mstatus || 'all')}
+      <input class="otr-sel" type="search" placeholder="ค้นหาชื่อ / รหัส / เหตุผล" value="${esc(f.q)}" data-otq><span class="grow"></span><button class="btn primary" data-a="otEdit:">+ เพิ่ม OT</button></div>
+      ${bad ? `<p class="otr-al warn">มี ${bad} รายการที่เวลา OT ไม่ตรงกับเวลางาน (กะตามตาราง / เวลาเข้า-ออกจริง) — กด "แก้ไข / ลบ" เพื่อดูรายละเอียด</p>` : ''}
+      <div class="group otr-tw"><table class="otr-t"><thead><tr><th>วันที่</th><th>พนักงาน</th><th>เวลา OT</th><th class="r">ขอ (ชม.)</th><th class="r">อนุมัติ (ชม.)</th><th>สถานะ</th><th>ตรวจกับเวลางาน</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">ไม่มีรายการ OT ตามตัวกรอง</td></tr>'}</tbody></table></div>
+      <p class="note">แก้ไข / ลบได้เฉพาะคำขอ OT · OT จากเวลาเข้า-ออก แก้ที่ Time Attendance · เดือนที่ปิดงวดเงินเดือนหรือล็อกข้อมูลแล้วแก้ไม่ได้ · ทุกการแก้ไขบันทึกชื่อผู้แก้ในหมายเหตุ และหน้าเงินเดือน / อนุมัติ / OT Report ใช้ค่าใหม่ทันที</p></div>`;
+  }
+
   /* ---------- แท็บย่อยของ Payroll ---------- */
-  mPay.subs = [{ key: 'run', label: 'Payroll', view: mPay.view, month: true }, { key: 'ot', label: 'OT Report', view, month: true, perm: ['payroll'] }];
-  if (typeof ACT === 'object') ACT.otOpen = id => { const f = F(); f.open = f.open === id ? '' : id; App.render(); };
+  mPay.subs = [{ key: 'run', label: 'Payroll', view: mPay.view, month: true }, { key: 'ot', label: 'OT Report', view, month: true, perm: ['payroll'] }, { key: 'otm', label: 'Manage OT', view: manageView, month: true, perm: ['payroll'] }];
+  if (typeof ACT === 'object') { ACT.otOpen = id => { const f = F(); f.open = f.open === id ? '' : id; App.render(); }; ACT.otEdit = id => openOT(id || ''); }
+  let qt = 0; document.addEventListener('input', e => { const s = e.target.closest && e.target.closest('[data-otq]'); if (!s) return; clearTimeout(qt); qt = setTimeout(() => { F().q = s.value; App.render(); const n = document.querySelector('[data-otq]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
   document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-otf]'); if (!s) return; const f = F(); f[s.dataset.otf] = s.value; f.open = ''; App.render(); });
 
   const css = document.createElement('style');
@@ -166,6 +286,7 @@
   .otr-t td{padding:10px;border-bottom:1px solid var(--line)}.otr-t .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.otr-dh td{background:color-mix(in srgb,var(--brand) 8%,var(--surface,#fff));font-weight:700;color:var(--ink)}
   .otr-r{cursor:pointer}.otr-r:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}.otr-st td{font-weight:600;background:color-mix(in srgb,var(--ink) 3%,transparent)}.otr-t tfoot td{font-weight:700;border-top:2px solid var(--brand)}
   .otr-in{width:100%;border-collapse:collapse;font-size:12.5px}.otr-in th,.otr-in td{padding:6px 8px;border-bottom:1px dashed var(--line)}.otr-sub>td{background:color-mix(in srgb,var(--ink) 2%,transparent);padding:4px 10px 10px}
+  .otm-wk{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--brand) 5%,var(--surface,#fff));display:grid;gap:3px;font-size:13.5px;color:var(--ink)}.otm-wk ul{margin:4px 0 0;padding-left:18px;color:#8A560F}.otm-wk em{color:#1D6B3F;font-style:normal}
   @media(max-width:900px){.otr-k{grid-template-columns:repeat(2,minmax(0,1fr))}.otr-g{grid-template-columns:1fr}}
   @media(max-width:640px){.otr-t .mh{display:none}.otr-t th,.otr-t td{padding:8px 6px}.otr-in td,.otr-in th{white-space:nowrap}.otr-bar{grid-template-columns:72px minmax(0,1fr) auto}}`;
   document.head.appendChild(css);
