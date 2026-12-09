@@ -23,6 +23,7 @@
 - ขึ้นระบบแล้ว: migration `20261209_staff_request.sql` · Edge Function `staff-request-api` (ดู data/deploy-state.json) · ค้าง 48 ชม./ทำผลไม่สำเร็จ = IT Monitor
 - ทดสอบ: `tests/staff-request/ui_test.py` · `perm_loop_test.py` · `flow_test.ts` (deno) · ทดสอบทำผลกับข้อมูลจริงแบบ rollback แล้ว
 - **ยังไม่ได้ทำ: แจ้งเตือน LINE ทุกขั้น** — ต้องเพิ่มใน .gs ของเซิร์ฟเวอร์ backoffice (อ่าน `public.staff_requests` ที่เปลี่ยนสถานะ แล้วส่งหาผู้อนุมัติขั้นถัดไป/ผู้ขอ) · ตอนนี้แจ้งด้วยตัวเลขบนเมนู
+- บัญชีที่ไม่ผูกพนักงาน (Owner) ไม่มี New Request / My Requests → เหลือ "Submit on Behalf" (เฉพาะเรื่องที่ยื่นแทนได้ ต้องเลือกพนักงาน) · ดูเรื่องที่ยื่นแทนใน All Requests
 - เคยพลาด: ขอ P&L (เฉพาะ Owner) ได้ → อนุมัติแล้วเมนูไม่ขึ้น → ปิดแล้ว + ถอนคืน
 
 ## แก้: สร้างตำแหน่งแล้ว "กำลังบันทึก" ไม่หยุด (9 ธ.ค. 2569 · Claude Opus)
