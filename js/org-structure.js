@@ -57,15 +57,80 @@
     const lb = el.id && sh.querySelector(`label[for="${el.id}"]`); if (lb) lb.textContent = text;
     if (help) { const f = el.closest('.field'); const h = f && f.querySelector('.help'); if (h) h.textContent = help; else if (f) f.insertAdjacentHTML('beforeend', `<span class="help">${esc(help)}</span>`); }
   };
+  /* ฟอร์มเพิ่ม/แก้ตำแหน่ง = แบบเดียวกับฟอร์มพนักงาน (เจ้าของร้าน 9 ธ.ค. 2569 "ใช้หลักแบบฟอร์มเพิ่มพนักงาน")
+   *   ตำแหน่ง = รายการชื่องานใต้ แผนก · Role (สร้างครั้งเดียว) · พนักงานเลือกจากรายการนี้
+   *   1 แผนก → 2 Role → 3 ชื่อตำแหน่ง → 4 ทำงานที่ไหน (ประจำสาขา / ส่วนกลาง) · หน้าที่ · สถานะ
+   *   ของเทคนิค (รหัสตำแหน่ง · กลุ่มระบบ · บทบาท Finance · สิทธิ์เมนู) ตั้งให้เองตาม Role ของแผนก → พับไว้ใน "ตั้งค่าขั้นสูง"
+   *   รหัสตำแหน่งสร้างจากชื่ออังกฤษ (หรือ แผนก_Role_ลำดับ) — แก้เองได้ในขั้นสูง */
+  const fieldOf = (sh, k) => { const el = sh.querySelector(`[data-k="${k}"]`); return el && el.closest('.field'); };
+  function codeFrom(sh) {
+    const en = (sh.querySelector('[data-k="name_en"]') || {}).value || '';
+    let c = en.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24);
+    if (c.length < 2) {
+      const d = deptList().find(x => x.id === (sh.querySelector('[data-k="department_id"]') || {}).value);
+      const lv = (sh.querySelector('[data-k="level"]') || {}).value;
+      const base = ((d && d.department_code) || 'POS').slice(0, 12) + '_' + ({ Management: 'MGR', Supervisory: 'ASST', Staff: 'STAFF' }[lv] || 'POS');
+      let n = 1; while (posList().some(p => p.position_code === base + '_' + n)) n++;
+      c = base + '_' + n;
+    }
+    return c;
+  }
+  function reshapePos(sh, isNew) {
+    const form = sh && sh.querySelector('.form'); if (!form || form.dataset.orgShaped) return;
+    form.dataset.orgShaped = '1';
+    const F = k => fieldOf(sh, k);
+    // ลำดับ: แผนก · Role · ชื่อตำแหน่ง · ชื่ออังกฤษ · ทำงานที่ไหน · สถานะ · หน้าที่
+    ['department_id', 'level', 'name_th', 'name_en', 't_scope', 'status', 'description'].map(F).filter(Boolean).forEach(f => form.appendChild(f));
+    relabel(sh, 'name_en', 'ชื่อตำแหน่ง (อังกฤษ)', 'ใช้สร้างรหัสตำแหน่งให้อัตโนมัติ');
+    relabel(sh, 't_scope', '4 · ทำงานที่ไหน', 'ประจำสาขา = พนักงานร้าน (ต้องเลือกสาขาตอนเพิ่มพนักงาน) · ส่วนกลาง = HR / Finance / IT ไม่มีสาขาประจำ');
+    const sc = sh.querySelector('select[data-k="t_scope"]');
+    if (sc) [...sc.options].forEach(o => { if (o.value === 'assigned') o.text = 'ประจำสาขา (พนักงานร้าน)'; if (o.value === 'all') o.text = 'ส่วนกลาง (ไม่มีสาขาประจำ)'; });
+    // ของเทคนิค → พับไว้
+    const adv = document.createElement('details'); adv.className = 'org-adv';
+    adv.innerHTML = '<summary>ตั้งค่าขั้นสูง — รหัสตำแหน่ง · กลุ่มระบบ · บทบาท Finance · สิทธิ์เมนู <span class="muted">(ตั้งให้เองตาม Role ของแผนก)</span></summary><div class="form org-adv-in"></div>';
+    const inner = adv.querySelector('.org-adv-in');
+    ['position_code', 't_role', 't_fin', 't_perms'].map(F).filter(Boolean).forEach(f => inner.appendChild(f));
+    form.after(adv);
+    const sum = document.createElement('div'); sum.className = 'org-pos-sum'; sum.setAttribute('aria-live', 'polite'); adv.before(sum);
+    const code = sh.querySelector('input[data-k="position_code"]');
+    let autoCode = isNew || !code || !code.value;
+    if (code) code.addEventListener('input', () => { autoCode = false; });
+    const dS = sh.querySelector('select[data-k="department_id"]'), lS = sh.querySelector('select[data-k="level"]');
+    // ทำงานที่ไหน: ตำแหน่งใหม่ตั้งตามตำแหน่งอื่นในแผนกเดียวกัน (MGR Shop = ประจำสาขา · HR/Finance = ส่วนกลาง)
+    const guessScope = () => {
+      if (!isNew || !sc || !dS) return;
+      const ts = posList().filter(p => p.department_id === dS.value && p.status !== 'inactive').map(tmplOf).filter(t => t && t.set);
+      if (!ts.length) return;
+      const all = ts.filter(t => t.scope === 'all').length;
+      const want = all * 2 >= ts.length ? 'all' : 'assigned';
+      if ([...sc.options].some(o => o.value === want)) sc.value = want;
+    };
+    const upd = () => {
+      if (autoCode && code) code.value = codeFrom(sh);
+      const d = dS && deptList().find(x => x.id === dS.value), lv = lS && lS.value;
+      const nm = (sh.querySelector('[data-k="name_th"]') || {}).value || '';
+      const c = window.PermRoles && d && lv ? window.PermRoles.roleOf(d.id, lv) : null;
+      const menus = c ? c.perms.map(k => { const p = (S.permList || []).find(x => x[0] === k); return p ? String(p[1]).split(' — ')[0] : k; }) : [];
+      sum.innerHTML = d && lv && LV[lv]
+        ? `<b>${esc(d.name)} › ${LV[lv]} › ${esc(nm || 'ชื่อตำแหน่ง')}</b><span>สิทธิ์ตาม Role ของแผนก: ${menus.length ? esc(menus.join(' · ')) : 'ยังไม่ได้ตั้ง (เห็นเฉพาะของตัวเอง) — ตั้งที่ Settings › Permissions › Role'}</span>`
+        : '<span class="muted">เลือกแผนก และ Role — ระบบใส่กลุ่มระบบ สิทธิ์ และรหัสตำแหน่งให้เอง</span>';
+    };
+    if (dS) dS.addEventListener('change', () => { guessScope(); upd(); });
+    sh.addEventListener('input', upd); sh.addEventListener('change', upd);
+    if (isNew) guessScope();
+    upd();
+  }
   if (typeof openPosition === 'function') {
     const op0 = openPosition;
-    openPosition = function () {
+    openPosition = function (id) {
       const r = op0.apply(this, arguments);
       try {
         const sh = [...document.querySelectorAll('.sheet')].pop();
-        relabel(sh, 'department_id', 'แผนก *');
-        relabel(sh, 'level', 'Role (ระดับในแผนก) *', 'Manager / Assistant Manager / Staff — ทุกแผนกต้องมี Manager และ Staff · เลือกแล้วระบบใส่กลุ่มระบบและสิทธิ์ตาม Role ของแผนกให้');
+        relabel(sh, 'department_id', '1 · แผนก *');
+        relabel(sh, 'level', '2 · Role *', 'Manager / Assistant Manager / Staff');
+        relabel(sh, 'name_th', '3 · ชื่อตำแหน่ง *');
         relabel(sh, 't_role', 'กลุ่มระบบ (ใครเห็นรายชื่อใคร)');
+        reshapePos(sh, !id);
       } catch (e) { console.warn('org-structure', e); }
       return r;
     };
@@ -372,6 +437,6 @@
   }
 
   if (!document.querySelector('link[href*="org-structure.css"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.2.0'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/org-structure.css?v=1.3.0'; document.head.appendChild(l);
   }
 })();
