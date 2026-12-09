@@ -68,6 +68,10 @@
   const FIN_TH = { approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'ผู้ตรวจสุดท้าย', accountant: 'บัญชี', viewer: 'ดูอย่างเดียว' };
   const permName = k => ((S.permList || []).find(p => p[0] === k) || [k, k])[1];
   const sortJoin = a => a.slice().sort().join(',');
+  /* สิทธิ์ที่เซิร์ฟเวอร์ backoffice ไม่รู้จัก (บันทึกผ่านหน้าเว็บแล้วถูกตัดทิ้ง) — ซิงก์ฝั่งฐานข้อมูล (iam_propagate) เป็นผู้ใส่ให้
+   * ไม่เอามาเทียบ ไม่งั้นหน้าเว็บเขียนซ้ำไม่หยุด ("กำลังบันทึก" ค้าง 9 ธ.ค. 2569: ตำแหน่งที่มี Staff Request Settings) */
+  const LOCAL = () => window.LOCAL_PERMS || (window.LOCAL_PERMS = new Set(['reqadmin']));
+  const srv = a => a.filter(k => !LOCAL().has(k));
   const ready = () => HR_POSITION_LOADED && !HR_POSITION_ERROR && PERM.length > 0;
   const fixable = u => u && u.empId && !u.master && u.role !== 'owner' && u.status !== 'disabled';
 
@@ -88,7 +92,7 @@
     const hasAll = String(u.branchAccess || '').split(',').map(x => x.trim()).includes('*');
     const needScope = wantAll && !hasAll;
     const changed = u.role !== role
-      || sortJoin(String(u.perms || '').split(',').filter(Boolean)) !== sortJoin(t.perms)
+      || sortJoin(srv(String(u.perms || '').split(',').filter(Boolean))) !== sortJoin(srv(t.perms))
       || needScope;
     if (!changed) return null;
     const out = { role, perms, pos: p };

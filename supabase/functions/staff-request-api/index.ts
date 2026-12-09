@@ -58,7 +58,11 @@ async function actor(req: Request): Promise<Actor> {
     let empId = "", branch = String(me.branch || ""), access: string[] | "*" = role === "owner" ? "*" : [];
     if (uid) {
       const u = (await sheetRows("ผู้ใช้ระบบ (Users)", "and vals->>0 = $2", [uid]))[0];
-      if (u) { empId = u.empId; branch = u.branch || branch; const a = splitList(u.branchAccess); access = a.includes("*") ? "*" : [...new Set([u.branch, ...a].filter(Boolean))]; }
+      if (u) {
+        empId = u.empId; branch = u.branch || branch; const a = splitList(u.branchAccess); access = a.includes("*") ? "*" : [...new Set([u.branch, ...a].filter(Boolean))];
+        // สิทธิ์ที่เซิร์ฟเวอร์ backoffice ไม่รู้จัก (reqadmin) อาจไม่มาใน bootstrap → อ่านจากช่องสิทธิ์ในฐานข้อมูลด้วย
+        splitList(u.perms).forEach(x => { if (!perms.includes(x)) perms.push(x); });
+      }
     }
     if (me.scope === "*" || role === "verifier") access = "*";
     return { kind, ref: role === "owner" ? "owner" : "u:" + (uid || me.code), name: String(me.name || me.code || role), role, uid, empId, branch, access, perms, admin: role === "owner" || role === "admin" || perms.includes("reqadmin") };

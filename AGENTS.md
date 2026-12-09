@@ -56,6 +56,19 @@
 - **ตัวกวาด** `private.iam_sweep()` เก็บผลใน `public.iam_sync_state.findings` → แสดงใน Owner › IT Monitor (`it-monitor`) · สิ่งที่แก้อัตโนมัติไม่ได้ให้เพิ่มเป็นข้อตรวจที่นี่
 - **แก้บั๊กทุกครั้งต้องเพิ่มชุดทดสอบ** แล้วใส่ชื่อใน `tools/run-tests.sh` — GitHub Actions `regression` รันทุก PR ต้องผ่านก่อน merge (คู่กับ `link-check`)
 
+## Staff Request (คำขอของพนักงาน · เจ้าของร้านกำหนด 9 ธ.ค. 2569)
+- เมนู **Staff Request** (ชื่อเมนูภาษาอังกฤษ) กลุ่ม People ต่อจาก Time Attendance กดขยายมีเมนูย่อย: Pending My Approval · By Type · New Request · My Requests · Settings (Approval Flow, All Requests)
+  ไฟล์ `js/staff-request.js` + `css/staff-request.css` ใช้ทั้งหลังร้าน (index.html) และแอปพนักงาน (clock.html: ปุ่มแยกจากแท็บที่ใช้ทุกวัน)
+- **Settings เห็นเฉพาะ Owner · Admin (IT) · ผู้มีสิทธิ์ `reqadmin`** (Staff Request Settings) · ผู้อนุมัติเห็น By Type เฉพาะเรื่องที่ตัวเองอยู่ในลำดับ
+- ข้อมูล: `public.staff_requests` / `staff_request_flows` / `iam_user_grants` ผ่าน Edge Function `staff-request-api` เท่านั้น (RLS ไม่มี policy) · ไฟล์แนบ bucket `staff-requests` (private)
+- **ลำดับอนุมัติอยู่ในตาราง ห้ามเขียนตายตัว** (แก้ที่ Approval Flow) · Owner อนุมัติแทนได้ทุกขั้น · ขั้นที่ผู้ขอเป็นผู้อนุมัติเองข้ามอัตโนมัติ · เจ้าของเรื่องอนุมัติเรื่องตัวเองไม่ได้
+- **ยื่นแทน** (`ON_BEHALF`): Resignation · Branch Transfer · Personal Info Update · Manager = เฉพาะ Staff ในสาขาที่ดูแล · HR/Admin/Owner = ทุกคน · ต้องมีเหตุผล + หมายเหตุ · `requester_ref` = ผู้ยื่นจริง, `emp_id` = เจ้าของเรื่อง
+- อนุมัติครบ → `private.sr_apply_due()` ในรอบ `iam-auto-sync` · ย้ายสาขาในวันที่มีผล · **ลาออก = วันถัดจากวันทำงานวันสุดท้าย** → บัญชีปิด + ถอนบทบาท Finance + ถอนสิทธิ์เพิ่มรายคน
+- **สิทธิ์เพิ่มรายคน** `iam_user_grants` ถูกรวมใน `iam_propagate` ผ่าน `sr_with_grants` (ห้ามเอาออก ไม่งั้นสิทธิ์ที่อนุมัติหายใน 1 นาที) · หมดอายุ = ถอนเอง
+- **Access Request ขอได้เฉพาะหน้าจอที่ Owner/IT เปิดให้** (`staff_request_flows.allow`) · หน้าจอ "เฉพาะ Owner" (permList ช่องที่ 3 = true: Dashboard / P&L / Settings) ขอไม่ได้เลย — เซิร์ฟเวอร์ไม่ให้สิทธิ์นี้กับบัญชีอื่น
+- `reqadmin` เซิร์ฟเวอร์ backoffice ยังไม่รู้จัก (บันทึกผ่านหน้าเว็บแล้วถูกตัด) → อยู่ใน `window.LOCAL_PERMS` ให้ `hr-position-perms.js` ไม่เอามาเทียบ · ฐานข้อมูลใส่ให้เอง
+- ประเภทใหม่: แถวใน `staff_request_flows` + validate ใน `staff-request-api` + ผลใน `sr_apply_due` + ฟอร์มใน `fieldsOf()` + ชุดทดสอบ
+
 ## กติกาการแก้
 - **สถานะล่าสุด / งานค้าง: `HANDOFF.md`** — อ่านต่อจากไฟล์นี้ และอัปเดตเมื่อส่งงาน
 - ข้อความ UI ใหม่ห้ามอ้าง Google Sheet / Apps Script (ระบบอยู่ Supabase แล้ว) · ค่าเริ่มต้นสิทธิ์ต้องตรงกันทั้ง `js/mod-settings.js` และเซิร์ฟเวอร์
