@@ -148,7 +148,7 @@
     // ยื่นแทน: Manager (ลูกน้องสาขาตัวเอง) / HR / Admin / Owner · เฉพาะเรื่องลาออก ย้ายสาขา แก้ข้อมูล
     const ob = !old && (m.team || []).length && (m.onBehalfTypes || []).includes(type);
     const obFields = ob ? [
-      { k: 'forEmp', label: 'ยื่นในนามของ', type: 'select', req: m.me.empId ? 0 : 1, options: [['', m.me.empId ? 'ตัวฉันเอง' : 'เลือกพนักงาน'], ...m.team.map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + (t.branch ? ' · ' + branchLabel(t.branch) : '')])] },
+      { k: 'forEmp', label: 'ยื่นในนามของ', type: 'select', req: m.me.empId ? 0 : 1, options: [...(m.me.empId ? [['', 'ตัวฉันเอง']] : []), ...m.team.map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + (t.branch ? ' · ' + branchLabel(t.branch) : '')])] },
       { k: 'obReason', label: 'เหตุผลที่ยื่นแทน', type: 'select', options: [['', 'เลือก'], ...Object.entries(m.obReasons || {})] },
       { k: 'obNote', label: 'หมายเหตุการยื่นแทน', type: 'textarea', rows: 2, help: 'เช่น แจ้งเมื่อไร · ขาดงานตั้งแต่วันที่ · ติดต่อครั้งสุดท้ายเมื่อไร' }] : [];
     const att = f.attach !== 'none' ? `<div class="field"><label for="sr-files">เอกสารแนบ<span id="sr-att-req">${f.attach === 'required' ? ' *' : ' (ถ้ามี)'}</span></label><input type="file" id="sr-files" multiple accept="image/*,application/pdf"><span class="help">${e_(f.attach_hint || 'รูปถ่ายหรือ PDF ไม่เกิน 8 MB ต่อไฟล์')}</span></div>` : '';

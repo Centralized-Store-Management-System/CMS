@@ -273,6 +273,9 @@
     return out;
   }
   const workBox = (w, e) => `<div class="otm-wk"><b>เวลางานของ ${esc(e ? shortName(e) : '')} วันนั้น</b><span>กะตามตาราง: ${w.plan ? (w.plan.off ? 'วันหยุด' : esc(`${w.plan.name || ''} ${w.plan.start || ''}–${w.plan.end || ''}`)) : '–'}</span><span>เข้า–ออกจริง: ${w.att ? esc(`${w.att.inTime || '–'} – ${w.att.outTime || 'ยังไม่ออก'}`) : 'ไม่มีบันทึก'}</span><span>OT ที่กรอก: ${w.mins ? hfmt(w.mins) + ' ชม.' : '–'}</span>${w.warns.length ? `<ul>${w.warns.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<em>ตรงกับเวลางาน</em>'}</div>`;
+  // ชื่อในรายการ: รหัส ชื่อเล่น — ตำแหน่ง (แผนก) · เดิมโชว์แค่แผนก ทำให้เข้าใจผิดว่าเป็นตำแหน่ง
+  const posName = e => { const p = typeof HR_POSITIONS !== 'undefined' && Array.isArray(HR_POSITIONS) ? HR_POSITIONS.find(x => (e.positionId && x.id === e.positionId) || (e.positionCode && x.position_code === e.positionCode)) : null; return (p && p.name_th) || e.position || ''; };
+  const empLabel = e => { const d = deptOf(e), ps = posName(e); return `${e.code || ''} ${shortName(e)}${ps ? ' — ' + ps : ''}${d && d !== NONE ? ' (แผนก ' + d + ')' : ''}`.trim(); };
   function scopedEmps() { const ms = monthsOf(S.month, 'y'); const ids = new Set(); ms.slice(-1).forEach(m => calcPayroll(m).forEach(r => ids.add(r.emp.id))); return (S.t.employees || []).filter(e => ids.has(e.id)); }
   function openOT(id) {
     const r0 = id ? (S.t.otreq || []).find(x => x.id === id) : null;
@@ -282,7 +285,7 @@
     const data = r0 ? { empId: r0.empId, date: r0.date, startTime: r0.startTime, endTime: r0.endTime, otOk: r0.otOk !== '' && r0.otOk != null ? r0.otOk : '', status: r0.status || 'รออนุมัติ', reason: r0.reason || '', decideNote: r0.decideNote || '', confirm: false }
       : { empId: '', date: today(), startTime: '', endTime: '', otOk: '', status: 'อนุมัติ', reason: '', decideNote: '', confirm: false };
     const fields = [
-      { k: 'empId', label: 'พนักงาน', type: 'select', req: 1, options: [['', 'เลือกพนักงาน'], ...emps.map(e => [e.id, `${e.code || ''} ${shortName(e)} · ${deptOf(e)}`])] },
+      { k: 'empId', label: 'พนักงาน', type: 'select', req: 1, options: emps.map(e => [e.id, empLabel(e)]) },   // req → ฟอร์มใส่ "เลือก" ให้เอง (เดิมซ้ำ 2 บรรทัด)
       { k: 'date', label: 'วันที่', type: 'date', req: 1, half: 1 }, { k: 'status', label: 'สถานะ', type: 'select', half: 1, options: [['รออนุมัติ', 'รออนุมัติ'], ['อนุมัติ', 'อนุมัติ'], ['ไม่อนุมัติ', 'ไม่อนุมัติ']] },
       { k: 'startTime', label: 'เริ่ม OT', type: 'time', req: 1, half: 1 }, { k: 'endTime', label: 'สิ้นสุด OT', type: 'time', req: 1, half: 1 },
       { k: 'otOk', label: 'นาทีที่อนุมัติ (ว่าง = เท่าที่ขอ)', type: 'number', half: 1 }, { k: 'reason', label: 'เหตุผล OT', half: 1 },
@@ -336,7 +339,7 @@
     const rows = list.map(r => {
       const e = empById(r.empId) || {}, w = workCheck(r.empId, r.date, r.startTime, r.endTime, r.id), lk = closedFor(r.empId, r.date);
       const okm = r.status === 'อนุมัติ' ? okMin(r) : 0;
-      return `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${esc(e.code || '')}</b> ${esc(shortName(e))}<small class="muted"> · ${esc(deptOf(e))}</small></td><td>${esc([r.startTime, r.endTime].filter(Boolean).join('–'))}</td><td class="r">${hfmt(r.minutes)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(okm) : '–'}</td>
+      return `<tr><td>${thDate(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${esc(e.code || '')}</b> ${esc(shortName(e))}<small class="muted"> · ${esc([posName(e), deptOf(e) !== NONE ? 'แผนก ' + deptOf(e) : ''].filter(Boolean).join(' · '))}</small></td><td>${esc([r.startTime, r.endTime].filter(Boolean).join('–'))}</td><td class="r">${hfmt(r.minutes)}</td><td class="r">${r.status === 'อนุมัติ' ? hfmt(okm) : '–'}</td>
         <td><span class="chip ${r.status === 'อนุมัติ' ? 'ok' : r.status === 'ไม่อนุมัติ' ? 'bad' : 'warn'}">${esc(r.status || 'รออนุมัติ')}</span></td>
         <td>${w.warns.length ? `<span class="chip warn" title="${esc(w.warns.join(' · '))}">ตรวจเวลา ${w.warns.length}</span>` : '<span class="chip ok">ตรงเวลางาน</span>'}</td>
         <td class="r">${lk ? `<span class="chip" title="${esc(lk)}">ปิดงวด/ล็อก</span>` : `<button class="btn sm" data-a="otEdit:${esc(r.id)}">แก้ไข / ลบ</button>`}</td></tr>`;

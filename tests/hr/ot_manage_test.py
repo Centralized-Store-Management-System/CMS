@@ -50,6 +50,8 @@ with sync_playwright() as p:
     ok('นาทีปัดลงทีละ 15 (16:00–18:52 = 2.75 ชม.)', '2.75 ชม.' in pg.inner_text('.otm-wk'), pg.inner_text('.otm-wk')); pg.click('.sheet [data-act="cancel"]')
     # เพิ่ม OT ซ้อนรายการเดิม → บันทึกไม่ได้
     pg.click('[data-a="otEdit:"]'); pg.wait_for_timeout(400)
+    opts=pg.evaluate("[...document.querySelectorAll('.sheet [data-k=\"empId\"] option')].map(o=>o.textContent)")
+    ok('รายการพนักงาน: ตัวเลือกว่างมีบรรทัดเดียว + แสดงตำแหน่ง', sum(1 for o in opts if o.startswith('เลือก'))==1 and any('E002 หญิง — บาริสต้า' in o for o in opts), opts)
     pg.select_option('.sheet [data-k="empId"]','E2'); pg.fill('.sheet [data-k="date"]', pg.evaluate("S.month+'-05'")); pg.fill('.sheet [data-k="startTime"]','17:00'); pg.fill('.sheet [data-k="endTime"]','18:00')
     pg.click('.sheet [data-k="confirm"]') if pg.locator('.sheet [data-k="confirm"]').is_visible() else None
     pg.click('.sheet [data-act="save"]'); pg.wait_for_timeout(400)
