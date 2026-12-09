@@ -243,13 +243,28 @@
   }
 
   // ---------- 3. ฟอร์มพนักงาน ----------
+  /* กลุ่มระบบในฟอร์มพนักงาน/ผู้ใช้: ตั้งตามตำแหน่ง → ซ่อนช่อง เหลือข้อความบอก (เดิมเป็นดรอปลิสต์ที่กดได้แต่แก้ไม่ได้ และมี Owner ให้เลือก = งง)
+   * กลุ่มที่ตำแหน่งกำหนดแต่ไม่มีในรายการ (เช่น admin ของ IT) → เพิ่มตัวเลือกให้ตรงกับตำแหน่ง ไม่ปล่อยค่าเดิม (เคยค้างเป็น Owner)
+   * ไม่มีตำแหน่ง/แม่แบบ → แสดงช่องให้เลือกเอง แต่ไม่มี Owner (ยกเว้นแก้คนที่เป็น Owner อยู่แล้ว) */
+  const GROUP_SHORT = { staff: 'Staff (สาขา)', manager: 'Manager (สาขา)', hr: 'HR (Back Office)', admin: 'Admin (Back Office)', verifier: 'Final Verifier (ผู้บริหาร)', owner: 'Owner' };
+  function groupField(sh, roleSel, locked, note) {
+    const f = roleSel.closest('.field'); if (!f) return;
+    f.style.display = locked ? 'none' : '';
+    roleSel.disabled = !!locked; roleSel.title = locked ? 'ตั้งตาม Role ของตำแหน่ง' : '';
+    const init = roleSel.dataset.orgInit || (roleSel.dataset.orgInit = roleSel.value || '-');
+    if (init !== 'owner') [...roleSel.options].filter(o => o.value === 'owner').forEach(o => o.remove());
+    let t = sh.querySelector('.org-group-note');
+    if (!t) { t = document.createElement('span'); t.className = 'help org-group-note'; const ef = sh.querySelector('[data-k="empId"]'); const box = sh.querySelector('.org-steps') || (ef && ef.closest('.field')) || f; box.appendChild(t); }
+    t.textContent = locked ? 'กลุ่มระบบ: ' + (GROUP_SHORT[roleSel.value] || roleSel.value) + ' — ตั้งตามตำแหน่ง' : (note || '');
+  }
   function lockGroup(sh, roleSel, p, fallback) {
     const t = tmplOf(p);
     const want = t && t.role ? t.role : (fallback || '');
-    if (want && [...roleSel.options].some(o => o.value === want)) {
+    if (want && want !== 'owner') {
+      if (![...roleSel.options].some(o => o.value === want)) roleSel.add(new Option(GROUP_SHORT[want] || want, want));
       if (roleSel.value !== want) { roleSel.value = want; roleSel.dispatchEvent(new Event('change', { bubbles: true })); }
-      roleSel.disabled = true; roleSel.title = 'ตั้งตาม Role ของตำแหน่ง';
-    } else { roleSel.disabled = false; roleSel.title = ''; }
+      groupField(sh, roleSel, true);
+    } else groupField(sh, roleSel, false, p ? 'ตำแหน่ง ' + p.name_th + ' ยังไม่ได้ตั้งกลุ่มระบบ — เลือกเอง หรือแก้ที่ HR › Positions' : '');
   }
   function enhanceEmp(fresh) {
     const sh = [...document.querySelectorAll('.sheet')].pop();
@@ -282,8 +297,8 @@
       const p = posList().find(x => x.name_th === sel.value);
       if (info) info.textContent = p ? orgText(p) : (sel.value ? 'ตำแหน่งนี้ไม่มีในทะเบียน — เลือกใหม่จากรายการ' : 'ไม่มีตำแหน่ง: ใช้ได้เฉพาะ Final Verifier (ผู้บริหาร)');
       if (p) lockGroup(sh, roleSel, p);
-      else if (!sel.value && [...roleSel.options].some(o => o.value === 'verifier')) { if (roleSel.value !== 'verifier') { roleSel.value = 'verifier'; roleSel.dispatchEvent(new Event('change', { bubbles: true })); } roleSel.disabled = true; }
-      else { roleSel.disabled = false; roleSel.title = ''; }
+      else if (!sel.value && [...roleSel.options].some(o => o.value === 'verifier')) { if (roleSel.value !== 'verifier') { roleSel.value = 'verifier'; roleSel.dispatchEvent(new Event('change', { bubbles: true })); } groupField(sh, roleSel, true); }
+      else groupField(sh, roleSel, false);
     };
     sel.addEventListener('change', sync);
     sync();
@@ -417,7 +432,7 @@
         relabel(sh, 'role', 'กลุ่มระบบ (ตามพนักงาน)');
       } else {
         if (info) info.textContent = 'ไม่ผูกพนักงาน = บัญชีระบบ ตั้งกลุ่มระบบเองได้';
-        roleSel.disabled = false; roleSel.title = '';
+        groupField(sh, roleSel, false);
         relabel(sh, 'role', 'กลุ่มระบบ');
       }
       if (permsBox) {
