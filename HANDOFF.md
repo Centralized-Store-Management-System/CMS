@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: โครงสร้างองค์กร แผนก → Role → ตำแหน่ง → พนักงาน → บัญชีผู้ใช้ (9 ธ.ค. 2569 · Claude Opus)
+- ตรวจข้อมูลจริงแล้ว: พนักงาน 7 คน ตำแหน่ง/กลุ่มระบบ/บัญชีตรงกันทุกคน (Final Verifier ไม่มีตำแหน่งตามกติกา) · บัญชีทุกบัญชีผูกพนักงาน
+- ที่ยังขาด (ต้องให้ HR สร้างตำแหน่ง): **Finance ไม่มี Manager / Staff** (Accounting ปิดใช้งานอยู่) · **IT Advance ไม่มีตำแหน่งเลย** → ขึ้นใน IT Monitor (ORG_DEPT_INCOMPLETE)
+- `js/org-structure.js` + `css/org-structure.css` (ใหม่): ป้าย Role = Manager / Assistant Manager / Staff · บังคับแผนก + Role ตอนบันทึกตำแหน่ง (wrap `hrPositionRequest`) · ผังองค์กรบน HR › Positions
+  ฟอร์มพนักงาน: ตำแหน่งจัดกลุ่ม "แผนก · Role" + บอกแผนก/Role/กลุ่มระบบ · กลุ่มระบบล็อกตามตำแหน่ง (ไม่มีตำแหน่ง = Final Verifier) · ฟอร์มผู้ใช้ที่ผูกพนักงาน: กลุ่มระบบ + สิทธิ์ล็อก
+- `js/perm-roles.js` 1.0.1: Assistant Manager แยกแถว (ไม่บังคับ) ไม่รวมกับ Manager แล้ว · `PermRoles.roleOf()` ให้ฟอร์มตำแหน่งใส่สิทธิ์ชุดเดียวกับหน้า Role · `hr-position-perms.js` 1.5.2: ป้าย "Role:" → "กลุ่มระบบ:"
+- migration `20261209_org_structure_findings.sql` (ขึ้นระบบแล้ว) · test `org_structure_test.py` (20) · `perm_roles_test.py` (25)
+
 ## ใหม่: Settings › Permissions แบบ Role ต่อแผนก (9 ธ.ค. 2569 · Claude Opus)
 - เจ้าของร้านกำหนด: **ทุกแผนกมี 2 ระดับ Manager / Staff** · ระดับไม่ได้ให้สิทธิ์ระบบออเดอร์เอง (เปิดหมวดออเดอร์เมื่อจำเป็นเท่านั้น)
 - `js/perm-roles.js` + `css/perm-roles.css` (ไฟล์ใหม่ ห่อ view ของ Settings › Permissions): แท็บ **Role** · **ตรวจสิทธิ์รายคน** · **ตั้งค่าขั้นสูง** (หน้าเดิมทั้งหมด ไม่ลบ)

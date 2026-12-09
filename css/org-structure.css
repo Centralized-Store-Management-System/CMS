@@ -1,0 +1,14 @@
+/* ผังองค์กร HR › Positions (js/org-structure.js) — ใช้ตัวแปรสีของ Theme · ป้าย Role ใช้คลาส pr-badge จาก perm-roles.css (ใส่ซ้ำไว้เผื่อหน้านั้นยังไม่โหลด) */
+.org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:0 0 18px}
+.org-dept{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.org-dept>b{font-size:15.5px}
+.org-lv{display:flex;gap:10px;align-items:flex-start}
+.org-pos{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.org-p{border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);border-radius:9px;padding:4px 10px;font:inherit;font-size:13.5px;cursor:pointer;min-height:32px}
+.org-p:hover{border-color:var(--brand,#1F6B4A)}
+.org-info{display:block}
+.pr-badge{flex:none;min-width:76px;text-align:center;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px}
+.pr-badge.mgr{background:#E6F0FA;color:#1F4E79}.pr-badge.asst{background:#F1EAFB;color:#4B2A7A}.pr-badge.staff{background:#EEF2EF;color:#33443B}.pr-badge.sp{background:#FBEFD9;color:#6B4208}
+.pr-check{border-radius:14px;padding:12px 16px;margin:0 0 14px;border:1px solid #E2B866;background:#FFF6E3;color:#4A2E06}
+.pr-check .muted{color:inherit;opacity:.8}
+.pr-warn{color:#8A3A10;font-weight:600}

@@ -56,10 +56,13 @@
 - **ตัวกวาด** `private.iam_sweep()` เก็บผลใน `public.iam_sync_state.findings` → แสดงใน Owner › IT Monitor (`it-monitor`) · สิ่งที่แก้อัตโนมัติไม่ได้ให้เพิ่มเป็นข้อตรวจที่นี่
 - **แก้บั๊กทุกครั้งต้องเพิ่มชุดทดสอบ** แล้วใส่ชื่อใน `tools/run-tests.sh` — GitHub Actions `regression` รันทุก PR ต้องผ่านก่อน merge (คู่กับ `link-check`)
 
-## สิทธิ์ = Role ของแผนก (เจ้าของร้านกำหนด 9 ธ.ค. 2569)
-- **ทุกแผนกมี 2 ระดับ: Manager / Staff** · ตั้งที่ Settings › Permissions แท็บ Role (`js/perm-roles.js`) ที่เดียว → ทุกตำแหน่งในระดับนั้นใช้ตาม
-- ระดับ Supervisory เดิมนับเป็น Manager · ตำแหน่งนอกระดับ (Final Verifier) ตั้งที่ตำแหน่ง · ระดับไม่ผูกระบบออเดอร์ (เปิดหมวดออเดอร์เมื่อจำเป็น)
-- เปลี่ยนสิทธิ์คนเดียว = ย้ายตำแหน่ง หรือ Staff Request (สิทธิ์เพิ่มรายคน) — ไม่ตั้งสิทธิ์รายคนถาวร · หน้าเดิมอยู่ในแท็บ "ตั้งค่าขั้นสูง"
+## โครงสร้างองค์กร + สิทธิ์ = Role ของแผนก (เจ้าของร้านกำหนด 9 ธ.ค. 2569)
+- **คำจำกัดความ (ห้ามปนกัน):** Role = ระดับในแผนก **Manager · Assistant Manager · Staff** (`hr_positions.level` = Management / Supervisory / Staff) · ชื่อตำแหน่ง = งานที่ทำ (บาริสต้า, Accounting, Programmer …) · กลุ่มระบบ = รหัส staff/manager/hr/admin/verifier เดิม (ใครเห็นใคร) ตั้งตาม Role ของแผนก
+- **ทุกแผนกต้องมี Manager และ Staff** (Assistant Manager ไม่บังคับ) · ทุกตำแหน่งต้องมีแผนก + Role (บังคับตอนบันทึก) · ตำแหน่งพิเศษ = กลุ่มระบบ verifier (Final Verifier) ไม่ต้องมี Role
+- สายข้อมูลเดียว: แผนก → Role → ตำแหน่ง → พนักงาน (เลือกตำแหน่ง กลุ่มระบบล็อกตาม) → บัญชีผู้ใช้ (ผูกพนักงาน กลุ่มระบบ + สิทธิ์ล็อกตาม) · พนักงานไม่มีคอลัมน์แผนก — แผนกมาจากตำแหน่งเสมอ
+- ไฟล์: `js/org-structure.js` (ฟอร์มตำแหน่ง/พนักงาน/ผู้ใช้ + ผังองค์กรใน HR › Positions) · `js/perm-roles.js` (Settings › Permissions แท็บ Role ที่เดียว → ทุกตำแหน่งใน Role นั้นใช้ตาม)
+- ฐานข้อมูล: `private.org_findings()` (แผนกขาด Manager/Staff · ตำแหน่งไม่ระบุแผนก/Role) ใน `iam_auto_cycle` → IT Monitor
+- เปลี่ยนสิทธิ์คนเดียว = ย้ายตำแหน่ง หรือ Staff Request (สิทธิ์เพิ่มรายคน) — ไม่ตั้งสิทธิ์รายคนถาวร · ระดับไม่ผูกระบบออเดอร์ (เปิดหมวดออเดอร์เมื่อจำเป็น) · หน้าเดิมอยู่ในแท็บ "ตั้งค่าขั้นสูง"
 
 ## Staff Request (คำขอของพนักงาน · เจ้าของร้านกำหนด 9 ธ.ค. 2569)
 - เมนู **Staff Request** (ชื่อเมนูภาษาอังกฤษ) กลุ่ม People ต่อจาก Time Attendance กดขยายมีเมนูย่อย: Pending My Approval · By Type · New Request · My Requests · Settings (Approval Flow, All Requests)

@@ -1,5 +1,5 @@
 # Settings › Permissions แบบ Role: ทุกแผนกมี Manager + Staff · ตรวจโครงสร้าง · แก้ Role แล้วตำแหน่งในระดับนั้นเปลี่ยนตาม
-# · ตำแหน่งระดับ Supervisory นับเป็น Manager · ตำแหน่งพิเศษไม่ถูกแตะ · ข้อมูลอ่อนไหวต้องยืนยัน · หน้าเดิมยังอยู่ในตั้งค่าขั้นสูง
+# · Supervisory = Assistant Manager (ไม่บังคับ) · ตำแหน่งพิเศษไม่ถูกแตะ · ข้อมูลอ่อนไหวต้องยืนยัน · หน้าเดิมยังอยู่ในตั้งค่าขั้นสูง
 import json, urllib.request
 from playwright.sync_api import sync_playwright
 SUPA='https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
@@ -59,9 +59,10 @@ with sync_playwright() as p:
     ok('ตรวจโครงสร้าง: Finance ขาด Manager + Staff', 'Finance' in chk and 'Manager และ Staff' in chk, chk)
     ok('ตรวจโครงสร้าง: IT Advance ขาด', 'IT Advance' in chk, chk)
     ok('ตรวจโครงสร้าง: HR / MGR Shop ครบ ไม่ขึ้นเตือน', 'HR —' not in chk and 'MGR Shop' not in chk, chk)
-    ok('ทุกแผนกมี 2 แถว Manager + Staff', pg.locator('.pr-dept').count()==4 and pg.locator('.pr-lv').count()==8)
+    ok('ทุกแผนกมี 3 แถว Manager / Assistant Manager / Staff', pg.locator('.pr-dept').count()==4 and pg.locator('.pr-lv').count()==12)
     ops=txt(pg,'.pr-dept[aria-label="MGR Shop"]')
-    ok('Supervisory นับเป็น Manager', 'ผู้ช่วยผู้จัดการ' in ops.split('Staff')[0], ops)
+    ok('Supervisory = Assistant Manager แยกแถว', 'ผู้ช่วยผู้จัดการ' in txt(pg,'.pr-dept[aria-label="MGR Shop"] .pr-lv:nth-of-type(3)') or 'ผู้ช่วยผู้จัดการ' in ops.split('Assistant Manager')[1].split('Staff')[0], ops)
+    ok('Assistant Manager ไม่บังคับ: แผนกที่ไม่มี ไม่ขึ้นเตือนแดง', 'ไม่บังคับ' in txt(pg,'.pr-dept[aria-label="HR"]'))
     ok('Final Verifier = ตำแหน่งพิเศษ', 'Final Verifier' in txt(pg,'.pr-dept[aria-label="Finance"] .pr-other'))
     hr=txt(pg,'.pr-dept[aria-label="HR"]')
     ok('HR Staff: ค่าที่ใช้อยู่จริงของตำแหน่ง (มีเงินเดือน) ไม่ใช่ค่าเริ่มต้นเก่า', 'ไม่ตรง Role' not in hr, hr)
@@ -83,7 +84,7 @@ with sync_playwright() as p:
     ok('เพิ่มสิทธิ์อ่อนไหว: แตะครั้งแรกยังไม่บันทึก', not [x for x in POSTS if x.get('action')=='save-template'] and pg.locator('.sheet').count()==1)
     pg.click('.sheet [data-x="save"]'); pg.wait_for_timeout(1500)
     ids=sorted(x['position_id'] for x in POSTS if x.get('action')=='save-template')
-    ok('แตะยืนยัน → ปรับผู้จัดการร้าน + ผู้ช่วยผู้จัดการ (Supervisory) ไม่แตะบาริสต้า', ids==sorted([pid(1),pid(3)]), ids)
+    ok('แตะยืนยัน → ปรับเฉพาะผู้จัดการร้าน (ไม่แตะผู้ช่วยผู้จัดการ / บาริสต้า)', ids==[pid(1)], ids)
     ok('ไม่แตะ Final Verifier ตลอด', pid(6) not in [x.get('position_id') for x in POSTS])
     # ตรวจสิทธิ์รายคน
     pg.click('[data-a="prTab:check"]'); pg.wait_for_timeout(600)
