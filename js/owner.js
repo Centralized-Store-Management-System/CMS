@@ -54,6 +54,7 @@ function ocLogin(msg) {
       await ocItCheck(r, r && r.token);
       if (!ocCan(r)) { API.call('logout', { t: r.token }).catch(() => {}); $('#oc-err').textContent = 'แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)'; return; }
       S.token = r.token; OC.me = r; SS.set(OC.tok, r.token); LS.set('amz.lastCode', code);
+      if (!SS.get('amz.tok')) SS.set('amz.tok', r.token);   // หน้าแรก › จัดการร้าน ใช้ session นี้ต่อ ไม่ต้องเข้าระบบซ้ำ
       if (typeof OWNER_PWA_LOCK !== 'undefined' && r.role === 'owner') await OWNER_PWA_LOCK.enroll(r.token);   // รหัสปลดล็อก 6 หลักของแอป Owner เป็นของ Owner เท่านั้น
       const af = OC.after; OC.after = '';
       if (af === '__land') return ocLanding();   // แอป: ครั้งแรก → ตั้งรหัสแล้วกลับหน้าหลัก
@@ -94,7 +95,7 @@ function ocShell(main) {
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
     <div class="who">${esc(OC.me.name)} · ${esc(OC.me.roleName || OC.me.role)}<br><button class="btn sm" id="oc-out" style="margin-top:8px">ออกจากระบบ</button></div></aside>
     <main class="oc-main" id="oc-main">${main}</main></div>`;
-  $('#oc-out').onclick = $('#oc-out2').onclick = () => { API.call('logout', { t: S.token }).catch(() => {}); if (typeof OWNER_PWA_LOCK !== 'undefined') OWNER_PWA_LOCK.logout(); S.token = ''; OC.me = null; SS.set(OC.tok, ''); ocLanding('ออกจากระบบแล้ว'); };
+  $('#oc-out').onclick = $('#oc-out2').onclick = () => { API.call('logout', { t: S.token }).catch(() => {}); if (typeof OWNER_PWA_LOCK !== 'undefined') OWNER_PWA_LOCK.logout(); if (SS.get('amz.tok') === S.token) SS.set('amz.tok', ''); S.token = ''; OC.me = null; SS.set(OC.tok, ''); ocLanding('ออกจากระบบแล้ว'); };
   function ocNav([k, l, ic, sh]) { if (!k) return `<h5 class="oc-navgroup">${esc(l)}</h5>`; return `<a href="#${k}" data-oc="${k}"${OC.view === k ? ' aria-current="page"' : ''}>${icon(ic)}<span class="l">${esc(l)}</span><span class="sh">${esc(sh)}</span></a>`; }
 }
 async function ocGo(view) {
@@ -374,8 +375,9 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   const want = location.hash.slice(1);
   const app = typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.standalone();
   if (!S.token && app && OWNER_PWA_LOCK.needSetup()) { OC.after = '__land'; return ocLogin('ครั้งแรกบนเครื่องนี้: เข้าสู่ระบบ แล้วตั้งรหัส 6 หลัก ครั้งต่อไปใช้รหัสอย่างเดียว'); }
-  // IT Manager กด "เข้าสู่ระบบ IT" จากหลังร้าน: ใช้ session หลังร้านเดิม (แท็บเดียวกัน) ไม่ต้องเข้าระบบซ้ำ — ต้องผ่านเซิร์ฟเวอร์ (it-monitor ?access=1) ก่อน · Owner ใช้ขั้นตอนเดิม
-  if (!S.token && SS.get('amz.tok')) { try { const t = SS.get('amz.tok'), me = await API.call('me', { t }); if (me && me.role === 'admin' && await ocItCheck(me, t)) { S.token = t; SS.set(OC.tok, t); OC.me = me; return ocGo(want && want !== 'home' ? want : 'ai'); } } catch (e) { /* ใช้ขั้นตอนเดิม */ } }
+  // กด "เข้าสู่ระบบ IT" จากหลังร้าน (10 ธ.ค. 2569): ยังอยู่ใน session หลังร้าน (แท็บเดียวกัน) → เข้าระบบ IT เลย ไม่ผ่านหน้าแรก/ไม่ถามรหัสซ้ำ
+  // Owner → System Health · IT Manager (เซิร์ฟเวอร์ยืนยัน it-monitor ?access=1) → AI Analysis · บัญชีอื่น/หมดอายุ → ขั้นตอนเดิม
+  if (!S.token && SS.get('amz.tok')) { try { const t = SS.get('amz.tok'), me = await API.call('me', { t }); if (me && (me.role === 'owner' || (me.role === 'admin' && await ocItCheck(me, t)))) { S.token = t; SS.set(OC.tok, t); OC.me = me; return ocGo(want && want !== 'home' ? want : (me.role === 'owner' ? 'it' : 'ai')); } } catch (e) { /* ใช้ขั้นตอนเดิม */ } }
   if (!S.token) { if (want && want !== 'home') { OC.after = want; return ocLogin(); } return ocLanding(); }   // หน้าหลักไม่ต้องเข้าระบบ
   try { const me = await API.call('me', { t: S.token }); await ocItCheck(me, S.token); if (!ocCan(me)) return ocLanding('แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager'); OC.me = me; if (app && !want) return ocLanding(); ocGo(want || (me.role === 'owner' ? 'dash' : 'ai')); }
   catch (e) { S.token = ''; SS.set(OC.tok, ''); ocLanding(e.code === 'SESSION' ? 'หมดเวลาการใช้งาน กดเมนูเพื่อเข้าสู่ระบบใหม่' : e.message); }

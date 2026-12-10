@@ -31,7 +31,7 @@ PY_TESTS=(
   tests/hr/it_org_test.py           # ระบบ IT › Permissions & Links: Role ในแผนก แยกจากกลุ่มระบบ · ไม่เดาจากรหัสตำแหน่ง · แอป Owner อ่านแม่แบบได้
   tests/applock/lock_overlay_test.py # หน้ารหัสปลดล็อก: ปิดดรอปลิสต์ที่เปิดค้าง + หน้าข้างหลังกดไม่ได้ (บั๊กรายการลอยทะลุ)
   tests/applock/it_manager_app_test.py # ระบบ IT สำหรับ IT Manager: เข้าได้ตามเซิร์ฟเวอร์ · เมนูของ Owner ไม่โผล่ · admin อื่น/พนักงานเข้าไม่ได้
-  tests/applock/it_manager_entry_test.py # ทางเข้า IT Manager: จากหลังร้านไม่ต้องเข้าระบบซ้ำ · เปิด AI Analysis · เมนูซ้ายครบ · Owner/admin อื่นขั้นตอนเดิม
+  tests/applock/it_entry_session_test.py # ทางเข้าระบบ IT: ยังอยู่ใน session หลังร้าน → เข้าเลย (Owner → System Health · IT → AI Analysis) · session ใช้ร่วมกับหลังร้าน · admin อื่นขั้นตอนเดิม
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป

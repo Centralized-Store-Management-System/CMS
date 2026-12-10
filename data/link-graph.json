@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T03:02:35.517Z",
+ "generated_at": "2026-12-10T03:12:29.585Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2701,7 +2701,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.1"
+   "note": "v=5.3.2"
   },
   {
    "from": "owner.html",
