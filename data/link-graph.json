@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T04:31:50.347Z",
+ "generated_at": "2026-12-10T04:34:21.342Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 15,
   "tables": 68,
   "edges": 389,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 18,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -206,8 +206,8 @@
   },
   {
    "id": "fn:staff-request-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1367,8 +1367,8 @@
   },
   {
    "id": "supabase/functions/staff-request-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -4018,20 +4018,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-drift|staff-request-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:staff-request-api",
-    "supabase/functions/staff-request-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/staff-request-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 5 เมื่อ 2026-12-09) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/staff-request-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
