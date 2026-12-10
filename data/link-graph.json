@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T06:48:43.633Z",
+ "generated_at": "2026-12-10T06:52:14.390Z",
  "rules": [
   {
    "code": "script-missing",
@@ -85,7 +85,7 @@
   "edges": 392,
   "errors": 0,
   "warns": 1,
-  "debt": 18,
+  "debt": 16,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -135,8 +135,8 @@
   },
   {
    "id": "fn:hr-position-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-position-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -180,8 +180,8 @@
   },
   {
    "id": "fn:it-control-center",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-control-center",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -2634,7 +2634,7 @@
    "from": "index.html",
    "to": "js/salary-privacy.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.1.1"
   },
   {
    "from": "modules/finance/finance-uat.html",
@@ -4261,7 +4261,7 @@
     "fn:backoffice"
    ],
    "title": "ฟังก์ชันที่รันอยู่แต่ไม่มีซอร์สใน repo",
-   "detail": "backoffice (deployed version 14) ไม่มีโฟลเดอร์ supabase/functions/backoffice · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
+   "detail": "backoffice (deployed version 15) ไม่มีโฟลเดอร์ supabase/functions/backoffice · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
    "fix": "นำซอร์สที่ deploy อยู่กลับเข้า repo แล้วบันทึกลายเซ็นใน data/deploy-state.json",
    "where": "data/deploy-state.json",
    "baselined": true
@@ -4290,32 +4290,6 @@
    "detail": "ลายเซ็นของ hr-documents ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
    "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
    "where": "supabase/functions/hr-documents/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|hr-position-api",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:hr-position-api"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ hr-position-api ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/hr-position-api/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|it-control-center",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:it-control-center"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ it-control-center ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/it-control-center/index.ts",
    "baselined": true
   },
   {
