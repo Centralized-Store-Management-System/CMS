@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T08:20:12.077Z",
+ "generated_at": "2026-12-10T08:21:47.671Z",
  "rules": [
   {
    "code": "script-missing",
@@ -84,7 +84,7 @@
   "tables": 69,
   "edges": 406,
   "errors": 1,
-  "warns": 2,
+  "warns": 1,
   "debt": 16,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -225,8 +225,8 @@
   },
   {
    "id": "fn:recruit-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "recruit-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -4217,19 +4217,6 @@
    "title": "SQL อ้างตารางที่ไม่มีอยู่จริง",
    "detail": "supabase/functions/recruit-api/index.ts อ้างถึง public.job_applications แต่ไม่พบตารางนี้ใน schema (data/schema-tables.json)",
    "fix": "แก้ชื่อตาราง หรือถ้าเพิ่งสร้างตารางใหม่ ให้อัปเดต data/schema-tables.json",
-   "where": "supabase/functions/recruit-api/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-unregistered|recruit-api",
-   "code": "fn-unregistered",
-   "level": "warn",
-   "at": [
-    "fn:recruit-api"
-   ],
-   "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน recruit-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp recruit-api",
    "where": "supabase/functions/recruit-api/index.ts",
    "baselined": false
   },

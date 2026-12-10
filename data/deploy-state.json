@@ -119,6 +119,15 @@
       "verified": true,
       "pinned_sha": "d5084f1aedbd03c6def58eec4a82f56e8a813c3c",
       "note": "ปิดใช้งาน (ตอบ 410) · เจ้าของอนุมัติ 10 ธ.ค. 2569 · โค้ดเดิม archived.ts.txt"
+    },
+    "recruit-api": {
+      "in_repo": true,
+      "sha256": "69398ce2592fa6d2066b2170e1ebbb19c64c54e0d96f625279afce1dc0cef7ab",
+      "version": 1,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "c36a612a11a3287692f1e02300eda6d2475eb96d",
+      "note": "ใบสมัครงานออนไลน์ · ทดสอบสด: form 200 (สาขา/ตำแหน่งจริง) · apply กรอกเร็วเกิน 400 · ช่องดักบอต ตอบสำเร็จไม่บันทึก · detail ไม่มี session 401 · applicant_insert ทดสอบ rollback ผ่าน"
     }
   }
 }
