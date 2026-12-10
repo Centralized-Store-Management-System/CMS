@@ -10,6 +10,12 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: IT Manager กด "เข้าสู่ระบบ IT" แล้วไม่เห็นเมนู (10 ธ.ค. 2569 · Claude Opus)
+- เดิม: ปุ่มในหลังร้านพาไปหน้าแรก Owner → ต้องเข้าระบบซ้ำ → ไปหน้า Daily History (เซิร์ฟเวอร์ยังเป็นของ Owner) · ไม่มีเมนู AI Analysis ที่ IT ใช้ได้จริง
+- ตอนนี้ (`owner.js` 5.3.1): มี session หลังร้าน + เซิร์ฟเวอร์ตอบ access=it → เข้า IT Console ทันที เปิด AI Analysis · เมนูซ้ายมี AI Analysis · หน้าแรก › ระบบ IT ก็ไป AI Analysis
+  หน้าที่เซิร์ฟเวอร์ยังเป็นของ Owner (รอ cms-server-src PR #3) ขึ้นข้อความชัด + ปุ่มไป AI Analysis · Owner / admin อื่น = ขั้นตอนเดิม
+- test: `tests/applock/it_manager_entry_test.py` (10)
+
 ## ใหม่: ระบบ IT สำหรับ IT Manager — ตรวจ/ซ่อมได้ ของ Owner ยังเป็นของ Owner (10 ธ.ค. 2569 · Claude Opus)
 - ใครเข้าได้: Owner + บัญชีที่ผูกพนักงานตำแหน่ง **Role Manager ของแผนก IT** (`private.it_access(uid)` = 'it' · ตอนนี้ 1 บัญชี) · admin อื่น/พนักงานเข้าไม่ได้
 - Edge Function ที่เปิดให้ IT Manager (deploy ปัก `aa665c3`): it-monitor (`?access=1` บอกสิทธิ์) · it-intelligence-network · it-ai-ops · it-ops-control-center · it-ops-orchestrator
