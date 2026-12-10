@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T01:30:49.172Z",
+ "generated_at": "2026-12-10T02:10:40.012Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,10 +82,10 @@
   "scripts": 136,
   "functions": 15,
   "tables": 68,
-  "edges": 384,
+  "edges": 387,
   "errors": 0,
   "warns": 1,
-  "debt": 22,
+  "debt": 18,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -144,8 +144,8 @@
   },
   {
    "id": "fn:it-ai-ops",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-ai-ops",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -171,8 +171,8 @@
   },
   {
    "id": "fn:it-monitor",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-monitor",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -180,8 +180,8 @@
   },
   {
    "id": "fn:it-ops-control-center",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-ops-control-center",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -189,8 +189,8 @@
   },
   {
    "id": "fn:it-ops-orchestrator",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-ops-orchestrator",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -2347,7 +2347,7 @@
    "from": "index.html",
    "to": "js/owner-back.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.6.0"
   },
   {
    "from": "index.html",
@@ -2701,7 +2701,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.2.1"
+   "note": "v=5.3.0"
   },
   {
    "from": "owner.html",
@@ -2737,7 +2737,7 @@
    "from": "owner.html",
    "to": "js/owner-device-center.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "owner.html",
@@ -3709,6 +3709,11 @@
   },
   {
    "from": "fn:it-ops-orchestrator",
+   "to": "tbl:public.it_ops_action_queue",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-ops-orchestrator",
    "to": "tbl:public.it_ops_audit",
    "kind": "sql"
   },
@@ -3928,8 +3933,18 @@
    "kind": "call"
   },
   {
+   "from": "js/owner-back.js",
+   "to": "fn:it-monitor",
+   "kind": "call"
+  },
+  {
    "from": "js/owner-device-center.js",
    "to": "fn:it-control-center",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner.js",
+   "to": "fn:it-monitor",
    "kind": "call"
   },
   {
@@ -4206,19 +4221,6 @@
    "baselined": true
   },
   {
-   "key": "fn-unverified|it-ai-ops",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:it-ai-ops"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ it-ai-ops ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/it-ai-ops/index.ts",
-   "baselined": true
-  },
-  {
    "key": "fn-unverified|it-control-center",
    "code": "fn-unverified",
    "level": "warn",
@@ -4229,45 +4231,6 @@
    "detail": "ลายเซ็นของ it-control-center ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
    "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
    "where": "supabase/functions/it-control-center/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|it-monitor",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:it-monitor"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ it-monitor ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/it-monitor/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|it-ops-control-center",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:it-ops-control-center"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ it-ops-control-center ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/it-ops-control-center/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|it-ops-orchestrator",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:it-ops-orchestrator"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ it-ops-orchestrator ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/it-ops-orchestrator/index.ts",
    "baselined": true
   },
   {

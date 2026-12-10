@@ -13,7 +13,7 @@ async function ocItCheck(me, token) {
   OC.it = false;
   if (!me || me.role !== 'admin' || !token) return false;
   try {
-    const r = await fetch('https://ytxbnqosenolojifeikf.supabase.co/functions/v1/it-monitor?access=1', { headers: { 'x-cms-session': token }, cache: 'no-store' });
+    const r = await fetch(String(AMZ_API).replace(/\/[^/]+$/, '/it-monitor') + '?access=1', { headers: { 'x-cms-session': token }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     OC.it = !!(r.ok && j && j.access === 'it');
   } catch (_) { OC.it = false; }

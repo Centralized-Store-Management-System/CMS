@@ -42,6 +42,7 @@
   **ส่วนอื่นของระบบยังเป็นภาษาไทยตามเดิม** กติกานี้ใช้เฉพาะชื่อเมนูในแอป Owner/IT
 - **สาขาอยู่ที่ Settings › Branches ที่เดียว** — เอาออกจากแอป Owner แล้ว (`owner-branches.js` ไม่ได้โหลดใน `owner.html`)
   ปุ่ม "เพิ่มสาขา" มีที่เดียวใน `js/mod-settings.js` · อย่าเพิ่มเมนูสาขาในแอป Owner อีกถ้ายังสร้างสาขาที่นั่นไม่ได้
+- **ระบบ IT เปิดให้ IT Manager** (Role Manager แผนก IT · `private.it_access`) ตรวจ/ซ่อมได้ · IT Control Center / Sign-in Methods / Devices / ลบบัญชี / อนุมัติที่ต้องให้ Owner = Owner เท่านั้น (เช็กฝั่งเซิร์ฟเวอร์เสมอ ไม่ใช่แค่ซ่อนเมนู)
 - **แอป Owner หน้าแรกมีแค่ 2 ปุ่ม: "จัดการร้าน" และ "ระบบ IT"** (`js/owner-landing.js` ตัดปุ่มอื่นทิ้ง) — อย่าเพิ่มปุ่มหน้าแรก
   ระบบออเดอร์เข้าทางเมนู Order System ในจัดการร้าน · สาขาอยู่ที่ Settings › Branches (ไม่ใช่ระบบ IT แล้ว ดูข้อด้านบน)
 - ระบบ IT ส่วนเติม `58_ITPlus.gs`: อนุมัติค้าง (ซ่อม `apRemind`), ตารางงาน, HR, Supabase (props `SUPA_IT`), อีเมล, Google เดิม (props `LEGACY_LOG`, คำขอที่มี `__via=google`), LINE OA ต่อสาขา

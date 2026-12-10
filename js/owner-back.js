@@ -12,7 +12,7 @@
     if (typeof S === 'undefined' || !S.me || S.me.role !== 'admin' || !S.token) return false;
     if (IT.tok === S.token) return IT.ok;
     IT.tok = S.token; IT.ok = null;
-    fetch('https://ytxbnqosenolojifeikf.supabase.co/functions/v1/it-monitor?access=1', { headers: { 'x-cms-session': S.token }, cache: 'no-store' })
+    fetch(String(AMZ_API).replace(/\/[^/]+$/, '/it-monitor') + '?access=1', { headers: { 'x-cms-session': S.token }, cache: 'no-store' })
       .then(r => r.json().then(j => !!(r.ok && j && j.access === 'it')).catch(() => false)).catch(() => false)
       .then(ok => { if (IT.tok === S.token) { IT.ok = ok; put(); } });
     return null;
