@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T06:52:14.390Z",
+ "generated_at": "2026-12-10T08:22:07.112Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 7,
-  "scripts": 140,
-  "functions": 18,
-  "tables": 68,
-  "edges": 392,
+  "pages": 8,
+  "scripts": 143,
+  "functions": 19,
+  "tables": 69,
+  "edges": 406,
   "errors": 0,
   "warns": 1,
   "debt": 16,
@@ -224,6 +224,15 @@
    "file": "supabase/functions/it-ops-orchestrator/index.ts"
   },
   {
+   "id": "fn:recruit-api",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "recruit-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/recruit-api/index.ts"
+  },
+  {
    "id": "contract:roles",
    "status": "ok",
    "issues": 0,
@@ -247,6 +256,14 @@
    "kind": "fn",
    "label": "กลุ่มพนักงาน (ผู้บริหาร · Back Office · สาขา)",
    "layer": "สัญญาระหว่างสองฝั่ง"
+  },
+  {
+   "id": "apply.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "apply.html",
+   "layer": "หน้าเว็บ / แอป"
   },
   {
    "id": "clock.html",
@@ -358,6 +375,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/applock-menu.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/apply.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/apply.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1001,6 +1026,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/recruit-online.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/recruit-online.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/report-export.js",
    "status": "ok",
    "issues": 0,
@@ -1414,6 +1447,14 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/it-ops-orchestrator/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/recruit-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/recruit-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1905,6 +1946,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:public.job_applications",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.job_applications",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:public.orders",
    "status": "ok",
    "issues": 0,
@@ -1970,6 +2019,18 @@
   }
  ],
  "edges": [
+  {
+   "from": "apply.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
+  },
+  {
+   "from": "apply.html",
+   "to": "js/apply.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
   {
    "from": "clock.html",
    "to": "js/app-scope.js",
@@ -2635,6 +2696,12 @@
    "to": "js/salary-privacy.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/recruit-online.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "modules/finance/finance-uat.html",
@@ -3848,6 +3915,51 @@
    "kind": "sql"
   },
   {
+   "from": "fn:recruit-api",
+   "to": "supabase/functions/recruit-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.job_applications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.hr_positions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.org_departments",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.hr_positions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.job_applications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.job_applications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:recruit-api",
+   "to": "tbl:public.job_applications",
+   "kind": "sql"
+  },
+  {
    "from": "fn:staff-request-api",
    "to": "supabase/functions/staff-request-api/index.ts",
    "kind": "source"
@@ -3958,6 +4070,11 @@
    "kind": "call"
   },
   {
+   "from": "js/apply.js",
+   "to": "fn:recruit-api",
+   "kind": "call"
+  },
+  {
    "from": "js/finance-embed.js",
    "to": "fn:finance-api",
    "kind": "call"
@@ -4035,6 +4152,11 @@
   {
    "from": "js/positions-sync.js",
    "to": "fn:hr-position-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/recruit-online.js",
+   "to": "fn:recruit-api",
    "kind": "call"
   },
   {
