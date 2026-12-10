@@ -7,7 +7,9 @@ const ORIGINS=new Set(["https://centralized-store-management.github.io","https:/
 class HttpError extends Error{status:number;constructor(status:number,message:string){super(message);this.status=status;}}
 const reply=(x:unknown,s=200,o="")=>new Response(JSON.stringify(x),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store, private","vary":"Origin",...(o?{"access-control-allow-origin":o,"access-control-allow-headers":"content-type, x-cms-session","access-control-allow-methods":"GET, POST, OPTIONS"}:{})}});
 function parse(t:string){try{return JSON.parse(t)}catch(_){const a=t.indexOf("("),b=t.lastIndexOf(")");if(a<0||b<=a)throw new HttpError(401,"Owner session ไม่ถูกต้อง");return JSON.parse(t.slice(a+1,b));}}
-async function owner(token:string){if(!token||token.length>4096)throw new HttpError(401,"กรุณาเข้าสู่ระบบ Owner ใหม่");const u=new URL(SUPABASE_URL+"/functions/v1/backoffice");u.searchParams.set("action","bootstrap");u.searchParams.set("t",token);u.searchParams.set("callback","_it_ops_control_auth");u.searchParams.set("_",String(Date.now()));const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new HttpError(401,"Session หมดอายุ");const p=parse(await r.text()),b=p.data||p;if(!b.me||b.me.role!=="owner")throw new HttpError(403,"เฉพาะ Owner เท่านั้น");return String(b.me.username||b.me.code||"owner"); /* ไม่เก็บอีเมลลง audit */}
+/* ระบบ IT: Owner หรือ Role Manager ของแผนก IT (private.it_access) · งานที่ต้องให้ Owner อนุมัติยังเป็นของ Owner (เช็กที่จุดอนุมัติ) · 10 ธ.ค. 2569 */
+async function itAllowed(me:any):Promise<"owner"|"it"|"">{if(!me)return"";if(me.role==="owner")return"owner";const uid=String(me.uid||"");if(!uid||!sql)return"";const [r]=await sql`select private.it_access(${uid}) as a`;return r&&r.a==="it"?"it":""}
+async function owner(token:string){if(!token||token.length>4096)throw new HttpError(401,"กรุณาเข้าสู่ระบบ Owner ใหม่");const u=new URL(SUPABASE_URL+"/functions/v1/backoffice");u.searchParams.set("action","bootstrap");u.searchParams.set("t",token);u.searchParams.set("callback","_it_ops_control_auth");u.searchParams.set("_",String(Date.now()));const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new HttpError(401,"Session หมดอายุ");const p=parse(await r.text()),b=p.data||p;const acc=await itAllowed(b.me);if(!acc)throw new HttpError(403,"เฉพาะ Owner หรือ IT Manager เท่านั้น");return{actor:String(b.me.username||b.me.code||acc),isOwner:acc==="owner"}; /* ไม่เก็บอีเมลลง audit */}
 const arr=(v:any)=>typeof v==="string"?JSON.parse(v):v;
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"";
@@ -15,7 +17,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return reply({ok:true},200,origin);
  try{
   if(!sql)throw new HttpError(503,"Database unavailable");
-  const actor=await owner(req.headers.get("x-cms-session")||"");
+  const acc=await owner(req.headers.get("x-cms-session")||""),actor=acc.actor;
   if(req.method==="GET"){
    const [alerts,plans,governance,tests,forecasts,anomalies]=await Promise.all([
     sql`select id,alert_key,source_type,source_id,severity,title,message,status,acknowledged_by,acknowledged_at,resolved_at,escalation_level,created_at from public.it_ops_alerts order by created_at desc limit 50`,
@@ -51,6 +53,7 @@ Deno.serve(async(req:Request)=>{
    return reply({ok:true,item:row,note:"เสนอแผนเท่านั้น ยังไม่มีการดำเนินการกับ Production"},200,origin);
   }
   if(type==="approve_recovery"){
+   if(!acc.isOwner)throw new HttpError(403,"อนุมัติแผนกู้คืนได้เฉพาะ Owner — IT เสนอแผนได้ แต่อนุมัติไม่ได้");
    const id=Number(b.id);if(!Number.isSafeInteger(id)||id<1)throw new HttpError(400,"ID ไม่ถูกต้อง");
    const rows=await sql`update public.it_ops_recovery_plans set status='owner_approved',approved_by=${actor},approved_at=now(),updated_at=now() where id=${id} and status='proposed' and expires_at>now() and requires_owner_approval=true returning id,status,approved_by,approved_at`;
    if(!rows.length)throw new HttpError(409,"แผนไม่อยู่ในสถานะเสนออนุมัติหรือหมดอายุ");

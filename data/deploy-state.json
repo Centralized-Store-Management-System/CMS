@@ -23,10 +23,12 @@
       "verified": false
     },
     "it-ai-ops": {
-      "sha256": "e9f3005309cf6dc6aeefd6344efd5e264bc7b6fbd906222b05ca9232dbe40e94",
-      "version": 5,
-      "deployed_at": "2026-11-22",
-      "verified": false
+      "sha256": "8d441b8630fe58e4fc765772e90610b6e873fdac0c07c6543e62363578b5811f",
+      "version": 6,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
+      "note": "deploy v6 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "it-control-center": {
       "sha256": "5bf19668d29ca66e9f971e2928b15d1df10d0eba045ac1972d9d9dd44179a0d0",
@@ -35,30 +37,36 @@
       "verified": false
     },
     "it-intelligence-network": {
-      "sha256": "6df7c8215424c8269fddf66b5687bec29f58bdc41fca62e2924619b523ff219b",
-      "version": 5,
-      "deployed_at": "2026-12-09",
+      "sha256": "4f0b1d26aed1ff94467c06d52766731b28db966c207776c3e4c53feb46b235d0",
+      "version": 6,
+      "deployed_at": "2026-12-10",
       "verified": true,
-      "pinned_sha": "bea3ba8956c0dc5c1189d6891cf9e918b006b4aa",
-      "note": "deploy v5 · บุคลากรจากพนักงาน CMS (ไม่ใช่ public.staff ของ Line-Order) · หัวหน้าแผนก = Role Manager · ทดสอบสด: session ผิด → 403"
+      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
+      "note": "deploy v6 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "it-monitor": {
-      "sha256": "5e1a2e910b36182aa8fad743757193567fd5bd2e04aabd76f90646b68a76cdc7",
-      "version": 6,
-      "deployed_at": "2026-11-22",
-      "verified": false
+      "sha256": "282c3e76afdfee3965286861c491f4774add0edb79edb3dde999ec1af937691c",
+      "version": 8,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
+      "note": "deploy v8 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "it-ops-control-center": {
-      "sha256": "11552ca54152cc0fead20d1de25d5d4c9f84b1b5390ea10edc4518a11fcd680c",
-      "version": 5,
-      "deployed_at": "2026-11-22",
-      "verified": false
+      "sha256": "29f14719132a17a37b36518a0ef1df1206d255ac9e5eeee87a8654c4809ac07c",
+      "version": 6,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
+      "note": "deploy v6 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "it-ops-orchestrator": {
-      "sha256": "92aefc1504292d829766966e2969a80e080b287aff46cd89fbdcd6db0dcca118",
-      "version": 10,
-      "deployed_at": "2026-11-22",
-      "verified": false
+      "sha256": "66f57032ccc5bb00fcf37b6d4eb1d68f59d765568dc8984a499d1e51c578dd51",
+      "version": 11,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
+      "note": "deploy v11 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "backoffice": {
       "in_repo": false,

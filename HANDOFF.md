@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: ระบบ IT สำหรับ IT Manager — ตรวจ/ซ่อมได้ ของ Owner ยังเป็นของ Owner (10 ธ.ค. 2569 · Claude Opus)
+- ใครเข้าได้: Owner + บัญชีที่ผูกพนักงานตำแหน่ง **Role Manager ของแผนก IT** (`private.it_access(uid)` = 'it' · ตอนนี้ 1 บัญชี) · admin อื่น/พนักงานเข้าไม่ได้
+- Edge Function ที่เปิดให้ IT Manager (deploy ปัก `aa665c3`): it-monitor (`?access=1` บอกสิทธิ์) · it-intelligence-network · it-ai-ops · it-ops-control-center · it-ops-orchestrator
+  อนุมัติแผนกู้คืน / รายการ `requires_owner_approval` = Owner เท่านั้น · **it-control-center (IT Control Center) ไม่เปลี่ยน = Owner**
+- หน้าเว็บ: `owner.js` 5.3.0 (ถามเซิร์ฟเวอร์ก่อนเข้า · ซ่อน IT Control Center / Sign-in Methods / Devices · เปิดผ่าน hash ก็เด้งไป AI Analysis · หัว IT Console) · `owner-device-center.js` 1.0.1 · `owner-back.js` 4.6.0 (ลิงก์เข้าระบบ IT ในหลังร้าน)
+- **ค้าง**: System Health / Daily History / Performance / events ใช้ gas `itApi_` (Owner อย่างเดียว) → ต้องเข้ารหัส `cms-server-src` PR #3 (`72_ITManager.gs`: admin ใช้ได้เฉพาะ status/dash/heal/healAll/perf/events) ลง `server/gas.enc` โดยบัญชีที่มี CODE_KEY · ระหว่างนี้หน้าเหล่านี้ขึ้น "เฉพาะ Owner" สำหรับ IT Manager
+- test: `tests/applock/it_manager_app_test.py` (11) · ตรวจหลัง deploy: session ผิด → 403 ทั้ง 5 ตัว · `iam_propagate(false)` 0 รายการ · `iam_sweep` ว่าง
+
 ## ตรวจหลัง PR #162 (ถอดดรอปลิสต์กลุ่มระบบ) — สิทธิ์ · การเชื่อมโยง · บั๊ก (10 ธ.ค. 2569 · Claude Opus)
 - สิทธิ์/การเชื่อมโยง: `iam_propagate(false)` ไม่มีรายการค้าง (0) · พนักงาน 7 คน ตำแหน่ง/กลุ่มระบบ/บัญชีตรงกันครบ · ค่าในช่องที่ซ่อนยังถูกบันทึก (ช่อง disabled ยังส่งค่า)
   กลุ่มระบบ admin ของพนักงาน (IT Manager) ฐานข้อมูลรู้จักอยู่แล้ว (iam_sweep: ไม่ใช่ Role แปลก · นับเป็น Back Office) · `iam_propagate` ไม่ตั้ง Role พนักงานจาก admin (emp_roles) → หน้าเว็บตั้งให้ตอนบันทึก ไม่วน

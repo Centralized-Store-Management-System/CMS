@@ -78,6 +78,7 @@
   // แทรกเมนูเองเหมือน owner-branches.js: วางต่อจาก "สาขา" ถ้ายังไม่มีก็ต่อจาก IT Control Center
   new MutationObserver(() => {
     if (typeof OC === 'undefined' || !OC.me) return;
+    if (OC.me.role !== 'owner') return;   // อุปกรณ์เป็นของ Owner คนเดียว — IT Manager ไม่เห็นเมนูนี้ (owner.js OC_OWNER_ONLY · เซิร์ฟเวอร์ 72_ITManager)
     const side = document.querySelector('.oc-side');
     if (side && !side.querySelector('a[data-oc="devices"]')) {
       const link = `<a href="#devices" data-oc="devices"${OC.view === 'devices' ? ' aria-current="page"' : ''}>${icon('admin')}<span class="l">อุปกรณ์</span><span class="sh">อุปกรณ์</span></a>`;

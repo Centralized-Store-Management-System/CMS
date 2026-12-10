@@ -1,11 +1,24 @@
-/* Owner Console (owner.html) — สำหรับบัญชี Owner เท่านั้น (พนักงานทุกระดับใช้แอปพนักงาน)
+/* Owner Console (owner.html) — บัญชี Owner + Role Manager ของแผนก IT (ตรวจและซ่อม · เมนู OC_OWNER_ONLY เป็นของ Owner) พนักงานอื่นใช้แอปพนักงาน
  * เมนู: 1) ระบบเข้าร้าน  2) Super Advance IT (ภาพรวม/ซ่อม · ความเร็ว · เหตุการณ์ · วิธีเข้าระบบ) — ฝั่ง Google: 42_SuperIT.gs */
 'use strict';
 const OC = { tok: 'amz.it.tok', me: null, view: 'home', status: null, perf: null, events: null, auth: null, branches: [], busy: false, timer: 0 };
 const ocDot = s => `<span class="oc-dot ${s}"></span>`;
 const ocChip = s => `<span class="chip ${s === 'ok' ? 'ok' : s === 'warn' ? 'warn' : 'bad'}">${s === 'ok' ? 'ปกติ' : s === 'warn' ? 'ควรดู' : 'ผิดปกติ'}</span>`;
 const ocCall = (op, x = {}) => API.call('it', { t: S.token, op, ...x });
-const ocCan = me => !!me && me.role === 'owner';   // แอป Owner: บัญชี Owner เท่านั้น
+const ocCan = me => !!me && (me.role === 'owner' || (me.role === 'admin' && OC.it === true));   // แอป Owner: Owner + Role Manager ของแผนก IT (10 ธ.ค. 2569)
+/* IT Manager: ถามเซิร์ฟเวอร์ (it-monitor ?access=1 → private.it_access) ไม่เดาจากหน้าเว็บ · หน้าเว็บใช้ซ่อนเมนู ทุก Edge Function ตรวจซ้ำเอง */
+const OC_OWNER_ONLY = ['control', 'auth', 'devices'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
+const ocIsOwner = () => !!(OC.me && OC.me.role === 'owner');
+async function ocItCheck(me, token) {
+  OC.it = false;
+  if (!me || me.role !== 'admin' || !token) return false;
+  try {
+    const r = await fetch(String(AMZ_API).replace(/\/[^/]+$/, '/it-monitor') + '?access=1', { headers: { 'x-cms-session': token }, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    OC.it = !!(r.ok && j && j.access === 'it');
+  } catch (_) { OC.it = false; }
+  return OC.it;
+}
 
 /** หน้าหลัก (ยังไม่ต้องเข้าระบบ): จัดการร้าน / ระบบ IT — กดแล้วจึงใส่รหัส */
 function ocLanding(msg) {
@@ -27,7 +40,7 @@ function ocLogin(msg) {
   S.token = ''; OC.me = null; SS.set(OC.tok, '');
   $('#root').innerHTML = `<section class="login"><div class="login-card">
     <div class="brand"><span class="logo">${icon('cup')}</span><span><b>ระบบ IT</b><small>Super Advance IT</small></span></div>
-    <h2>เข้าสู่ระบบ</h2><p class="muted" style="margin-top:0">สำหรับบัญชี Owner เท่านั้น</p>
+    <h2>เข้าสู่ระบบ</h2><p class="muted" style="margin-top:0">สำหรับบัญชี Owner และ IT Manager</p>
     <div class="form"><div class="field"><label for="oc-code">ชื่อผู้ใช้</label><input id="oc-code" autocomplete="username" value="${esc(LS.get('amz.lastCode', '') || '')}"></div>
     <div class="field"><label for="oc-pin">PIN</label><input id="oc-pin" type="password" inputmode="numeric" autocomplete="current-password"></div></div>
     <p class="err" id="oc-err" role="alert">${esc(msg || '')}</p>
@@ -38,13 +51,14 @@ function ocLogin(msg) {
     if (!code || !pin) { $('#oc-err').textContent = 'ใส่ชื่อผู้ใช้และ PIN'; return; }
     try {
       const r = await busy($('#oc-go'), () => API.call('login', { code, pin, from: 'Owner Console' }), 'กำลังเข้าสู่ระบบ…');
-      if (!ocCan(r)) { API.call('logout', { t: r.token }).catch(() => {}); $('#oc-err').textContent = 'แอปนี้ใช้ได้เฉพาะบัญชี Owner · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)'; return; }
+      await ocItCheck(r, r && r.token);
+      if (!ocCan(r)) { API.call('logout', { t: r.token }).catch(() => {}); $('#oc-err').textContent = 'แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)'; return; }
       S.token = r.token; OC.me = r; SS.set(OC.tok, r.token); LS.set('amz.lastCode', code);
-      if (typeof OWNER_PWA_LOCK !== 'undefined') await OWNER_PWA_LOCK.enroll(r.token);
+      if (typeof OWNER_PWA_LOCK !== 'undefined' && r.role === 'owner') await OWNER_PWA_LOCK.enroll(r.token);   // รหัสปลดล็อก 6 หลักของแอป Owner เป็นของ Owner เท่านั้น
       const af = OC.after; OC.after = '';
       if (af === '__land') return ocLanding();   // แอป: ครั้งแรก → ตั้งรหัสแล้วกลับหน้าหลัก
       if (af === '__shop') { SS.set('amz.tok', r.token); location.href = 'index.html?from=owner'; return; }
-      ocGo(af || 'dash');
+      ocGo(af || (r.role === 'owner' ? 'dash' : 'ai'));
     } catch (e) { const el = $('#oc-err'); if (el) el.textContent = e.message; }
   };
   $('#oc-go').onclick = go; $('#oc-pin').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -73,8 +87,9 @@ function ocShell(main) {
     ['auth', 'Sign-in Methods', 'users', 'Sign-in'],
     ['devices', 'Devices', 'admin', 'Devices'],
   ];
+  if (!ocIsOwner()) { for (let i = nav.length - 1; i >= 0; i--) { if (OC_OWNER_ONLY.includes(nav[i][0])) nav.splice(i, 1); } for (let i = nav.length - 1; i >= 0; i--) { if (!nav[i][0] && (!nav[i + 1] || !nav[i + 1][0])) nav.splice(i, 1); } }   // IT: ไม่เห็นเมนูของ Owner
   const cur = nav.find(n => n[0] === OC.view) || (typeof OC_TABS_PARENT === 'function' && OC_TABS_PARENT(OC.view)) || nav.find(n => n[0]);
-  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>Owner Console</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>Owner Console</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
+  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>Owner Console</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
     <div class="who">${esc(OC.me.name)} · ${esc(OC.me.roleName || OC.me.role)}<br><button class="btn sm" id="oc-out" style="margin-top:8px">ออกจากระบบ</button></div></aside>
     <main class="oc-main" id="oc-main">${main}</main></div>`;
@@ -82,6 +97,7 @@ function ocShell(main) {
   function ocNav([k, l, ic, sh]) { if (!k) return `<h5 class="oc-navgroup">${esc(l)}</h5>`; return `<a href="#${k}" data-oc="${k}"${OC.view === k ? ' aria-current="page"' : ''}>${icon(ic)}<span class="l">${esc(l)}</span><span class="sh">${esc(sh)}</span></a>`; }
 }
 async function ocGo(view) {
+  if (!ocIsOwner() && OC_OWNER_ONLY.includes(view)) view = 'ai';   // IT เปิดหน้าของ Owner ผ่านลิงก์ไม่ได้
   OC.view = view; clearInterval(OC.timer);
   if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
   ocShell('<p class="loading">กำลังโหลด…</p>');
@@ -357,6 +373,6 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   const app = typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.standalone();
   if (!S.token && app && OWNER_PWA_LOCK.needSetup()) { OC.after = '__land'; return ocLogin('ครั้งแรกบนเครื่องนี้: เข้าสู่ระบบ แล้วตั้งรหัส 6 หลัก ครั้งต่อไปใช้รหัสอย่างเดียว'); }
   if (!S.token) { if (want && want !== 'home') { OC.after = want; return ocLogin(); } return ocLanding(); }   // หน้าหลักไม่ต้องเข้าระบบ
-  try { const me = await API.call('me', { t: S.token }); if (!ocCan(me)) return ocLanding('แอปนี้ใช้ได้เฉพาะบัญชี Owner'); OC.me = me; if (app && !want) return ocLanding(); ocGo(want || 'dash'); }
+  try { const me = await API.call('me', { t: S.token }); await ocItCheck(me, S.token); if (!ocCan(me)) return ocLanding('แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager'); OC.me = me; if (app && !want) return ocLanding(); ocGo(want || (me.role === 'owner' ? 'dash' : 'ai')); }
   catch (e) { S.token = ''; SS.set(OC.tok, ''); ocLanding(e.code === 'SESSION' ? 'หมดเวลาการใช้งาน กดเมนูเพื่อเข้าสู่ระบบใหม่' : e.message); }
 })();

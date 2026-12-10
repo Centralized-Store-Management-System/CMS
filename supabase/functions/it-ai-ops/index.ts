@@ -1,3 +1,6 @@
+import postgres from "npm:postgres@3.4.5";
+const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
+const sql = DB_URL ? postgres(DB_URL, { max: 1, idle_timeout: 10, connect_timeout: 10 }) : null;   // ใช้ตรวจสิทธิ์ IT Manager เท่านั้น
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const BACKOFFICE_URL = SUPABASE_URL + "/functions/v1/backoffice";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
@@ -19,6 +22,15 @@ function parseJsonp(text: string) {
   if (a < 0 || b <= a) throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ");
   try { return JSON.parse(t.slice(a + 1, b)); } catch (_) { throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ"); }
 }
+/* ระบบ IT: Owner หรือ Role Manager ของแผนก IT (private.it_access — ตัดสินจากบัญชี → พนักงาน → ตำแหน่ง → แผนก ทุกครั้ง) · 10 ธ.ค. 2569 */
+async function itAllowed(me: any): Promise<"owner" | "it" | ""> {
+  if (!me) return "";
+  if (me.role === "owner") return "owner";
+  const uid = String(me.uid || "");
+  if (!uid || !sql) return "";
+  const [r] = await sql`select private.it_access(${uid}) as a`;
+  return r && r.a === "it" ? "it" : "";
+}
 async function requireOwner(token: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบ Owner ใหม่");
   const u = new URL(BACKOFFICE_URL);
@@ -27,7 +39,7 @@ async function requireOwner(token: string) {
   const r = await fetch(u, { cache: "no-store" });
   if (!r.ok) throw new HttpError(401, "Session หมดอายุ กรุณาเข้าสู่ระบบ Owner ใหม่");
   const parsed = parseJsonp(await r.text()), boot = parsed.data || parsed;
-  if (!boot.me || boot.me.role !== "owner") throw new HttpError(403, "เฉพาะ Owner เท่านั้นที่ใช้ AI IT Assistant ได้");
+  if (!(await itAllowed(boot.me))) throw new HttpError(403, "เฉพาะ Owner หรือ IT Manager เท่านั้นที่ใช้ AI IT Assistant ได้");
 }
 function cleanContext(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};

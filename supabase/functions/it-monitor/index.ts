@@ -31,6 +31,15 @@ function parseJsonp(text: string) {
   if (a < 0 || b <= a) throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ");
   try { return JSON.parse(t.slice(a + 1, b)); } catch (_) { throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ"); }
 }
+/* ระบบ IT: Owner หรือ Role Manager ของแผนก IT (private.it_access — ตัดสินจากบัญชี → พนักงาน → ตำแหน่ง → แผนก ทุกครั้ง) · 10 ธ.ค. 2569 */
+async function itAllowed(me: any): Promise<"owner" | "it" | ""> {
+  if (!me) return "";
+  if (me.role === "owner") return "owner";
+  const uid = String(me.uid || "");
+  if (!uid || !sql) return "";
+  const [r] = await sql`select private.it_access(${uid}) as a`;
+  return r && r.a === "it" ? "it" : "";
+}
 async function requireOwner(token: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบ Owner ใหม่");
   const u = new URL(BACKOFFICE_URL);
@@ -42,7 +51,9 @@ async function requireOwner(token: string) {
   if (!r.ok) throw new HttpError(401, "Session หมดอายุ กรุณาเข้าสู่ระบบ Owner ใหม่");
   const parsed = parseJsonp(await r.text());
   const boot = parsed.data || parsed;
-  if (!boot.me || boot.me.role !== "owner") throw new HttpError(403, "เฉพาะ Owner เท่านั้นที่เข้าถึง AI Monitoring ได้");
+  const acc = await itAllowed(boot.me);
+  if (!acc) throw new HttpError(403, "เฉพาะ Owner หรือ IT Manager เท่านั้นที่เข้าถึง AI Monitoring ได้");
+  return acc;
 }
 function safeJson(v: unknown) {
   if (typeof v !== "string") return v || {};
@@ -164,7 +175,9 @@ Deno.serve(async (req: Request) => {
     }
     if (req.method === "GET") {
       const token = req.headers.get("x-cms-session") || "";
-      await requireOwner(token);
+      const acc = await requireOwner(token);
+      // แอป Owner ถามก่อนเปิดเมนู: บัญชีนี้เข้าระบบ IT ได้ไหม (owner / it) — หน้าเว็บใช้ซ่อนเมนู เซิร์ฟเวอร์ทุกตัวตรวจซ้ำเอง
+      if (new URL(req.url).searchParams.get("access") === "1") return response({ ok: true, access: acc }, 200, origin);
       return response({ok:true,latest:await latestRun()},200,origin);
     }
     throw new HttpError(405,"Method not allowed");
