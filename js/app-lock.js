@@ -13,7 +13,10 @@
   const optIn = (() => { try { return localStorage.getItem('amz.applock.on') === '1'; } catch (e) { return false; } })();
   const isApp = forced || optIn || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const fromOwner = (() => { try { return sessionStorage.getItem('amz.fromOwner') === '1' || /[?&]from=owner/.test(location.search); } catch (e) { return false; } })();
-  if (!isApp || fromOwner || /[?&](lt|liff)=/.test(location.search)) return;   // เปิดจากแอป Owner: ไม่ใช้รหัสปลดล็อก
+  // ฝังในหลังร้าน (หน้าต่างลงเวลา · clock-embed.js): หน้าแม่ปลดล็อกแล้ว ไม่ต้องใส่รหัสซ้ำ (เจ้าของร้านเจอ 10 ธ.ค. 2569)
+  //   ข้ามเฉพาะเมื่อหน้าแม่เป็นเว็บเดียวกันจริง — เว็บอื่นเอาไปฝังจะอ่าน origin ไม่ได้ (throw) → ล็อกตามปกติ
+  const embedded = (() => { try { return !!window.AMZ_EMBED && window.parent !== window && window.parent.location.origin === location.origin; } catch (e) { return false; } })();
+  if (!isApp || fromOwner || embedded || /[?&](lt|liff)=/.test(location.search)) return;   // เปิดจากแอป Owner: ไม่ใช้รหัสปลดล็อก
   window.AMZ_APP = true;   // ให้หน้าลงเวลารู้ว่าเปิดในแอป (clock-ux.js)
   const clockPage = typeof enterMe === 'function' && typeof C !== 'undefined';
   const dev = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
