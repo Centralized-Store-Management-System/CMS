@@ -1,0 +1,84 @@
+import postgres from "npm:postgres@3.4.5";
+const db = postgres(Deno.env.get("SUPABASE_DB_URL") || "", { max: 5, idle_timeout: 10, connect_timeout: 10 });
+const AUTH_API = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "") + "/functions/v1/backoffice";
+const ORIGINS = new Set(["https://centralized-store-management.github.io","https://centralized-store-management-system.github.io"]);
+class HttpError extends Error { status:number; constructor(status:number,message:string){super(message);this.status=status;} }
+const cors=(o:string)=>o?{"access-control-allow-origin":o,"access-control-allow-headers":"content-type,x-cms-session","access-control-allow-methods":"POST,OPTIONS","vary":"Origin"}:{};
+const reply=(x:unknown,s=200,o="")=>new Response(JSON.stringify(x),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...cors(o)}});
+function parse(t:string){try{return JSON.parse(t)}catch{const a=t.indexOf("("),b=t.lastIndexOf(")");if(a<0||b<=a)throw new HttpError(401,"Session ไม่ถูกต้อง");return JSON.parse(t.slice(a+1,b));}}
+async function actor(token:string){
+ if(!token||token.length>4096)throw new HttpError(401,"กรุณาเข้าสู่ระบบใหม่");
+ const u=new URL(AUTH_API);u.searchParams.set("action","bootstrap");u.searchParams.set("t",token);u.searchParams.set("callback","_iam_worker_auth");
+ const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new HttpError(401,"Session หมดอายุ");
+ const p=parse(await r.text()),me=(p.data||p).me;if(!me)throw new HttpError(401,"ไม่พบผู้ใช้");
+ if(!["owner","admin"].includes(me.role))throw new HttpError(403,"เฉพาะ Owner / IT Admin เท่านั้น");
+ return String(me.name||me.code||me.role);
+}
+Deno.serve(async(req)=>{
+ const origin=req.headers.get("origin")||"";
+ if(origin&&!ORIGINS.has(origin))return reply({ok:false,error:"origin_not_allowed"},403,origin);
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors(origin)});
+ try{
+  if(req.method!=="POST")throw new HttpError(405,"Method not allowed");
+  const who=await actor(req.headers.get("x-cms-session")||"");
+  const body=await req.json().catch(()=>({}));
+  const limit=Math.max(1,Math.min(50,Number(body.limit)||25));
+  const events=await db.begin(async tx=>{
+   const rows=await tx`select * from public.iam_sync_outbox
+    where status in ('pending','failed') and coalesce(next_attempt_at,now())<=now()
+    order by created_at asc for update skip locked limit ${limit}`;
+   const claimed=[];
+   for(const e of rows){
+    await tx`update public.iam_sync_outbox set status='processing',locked_at=now(),locked_by=${who} where id=${e.id}`;
+    claimed.push(e);
+   }
+   return claimed;
+  });
+  const results=[];
+  for(const e of events){
+   try{
+    const payload=e.payload||{};
+    let result="accepted",details:Record<string,unknown>={};
+    if(e.aggregate_type==="staff"){
+      const staffId=String(payload.staff_id||e.aggregate_id);
+      const [s]=await db`select id,position_id,role,is_active,cms_ref from public.staff where id=${staffId}::uuid`;
+      if(!s){result="stale_staff_event";details={reason:"staff_record_not_found"};}
+      else{
+       const eventPosition=payload.position_id||null;
+       if(String(s.position_id||"")!==String(eventPosition||"")){result="superseded";details={current_position_id:s.position_id,event_position_id:eventPosition};}
+       else {details={staff_id:s.id,position_id:s.position_id,identity_preserved:true,role:s.role,is_active:s.is_active};}
+      }
+    }else if(e.aggregate_type==="hr_position"){
+      const [p]=await db`select id,position_code,status,version from public.hr_positions where id=${e.aggregate_id}::uuid`;
+      if(!p){result="stale_position_event";details={reason:"position_not_found"};}
+      else {details={position_id:p.id,position_code:p.position_code,status:p.status,version:p.version};}
+    }else{
+      throw new Error("unsupported aggregate_type: "+e.aggregate_type);
+    }
+    await db.begin(async tx=>{
+      await tx`insert into public.iam_sync_receipts(outbox_id,event_key,event_type,aggregate_type,aggregate_id,result,details)
+       values(${e.id},${e.event_key},${e.event_type},${e.aggregate_type},${e.aggregate_id},${result},${tx.json(details)})
+       on conflict(outbox_id) do nothing`;
+      await tx`update public.iam_sync_outbox set status='processed',processed_at=now(),delivered_at=now(),locked_at=null,locked_by=null,last_error=null where id=${e.id}`;
+      await tx`insert into public.iam_audit_log(actor_ref,action_key,target_type,target_id,after_state)
+       values(${who},'iam.outbox.processed','outbox',${e.id},${tx.json({result,details})})`;
+    });
+    results.push({id:e.id,status:"processed",result});
+   }catch(err){
+    const message=String((err as Error)?.message||err).slice(0,1000);
+    const [updated]=await db`update public.iam_sync_outbox set attempt_count=attempt_count+1,
+      status=case when attempt_count+1>=8 then 'dead_letter' else 'failed' end,
+      next_attempt_at=now()+make_interval(secs=>least(3600,power(2,least(attempt_count+1,10))::int*15)),
+      locked_at=null,locked_by=null,last_error=${message} where id=${e.id} returning status,attempt_count`;
+    results.push({id:e.id,status:updated?.status||"failed",error:message});
+   }
+  }
+  const [counts]=await db`select count(*) filter(where status='pending')::int pending,
+   count(*) filter(where status='processing')::int processing,
+   count(*) filter(where status='failed')::int failed,
+   count(*) filter(where status='dead_letter')::int dead_letter,
+   count(*) filter(where status='processed')::int processed from public.iam_sync_outbox`;
+  return reply({ok:true,actor:who,claimed:events.length,results,counts,
+   note:"Worker records verified identity/position sync receipts. Privilege grants remain disabled until active permission mappings and server-side enforcement are configured."},200,origin);
+ }catch(e){const status=e instanceof HttpError?e.status:500;if(status===500)console.error("iam-sync-worker",e);return reply({ok:false,error:e instanceof Error?e.message:"เกิดข้อผิดพลาด"},status,origin);}
+});
