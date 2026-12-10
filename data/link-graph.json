@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T06:40:53.827Z",
+ "generated_at": "2026-12-10T06:41:10.448Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 18,
   "tables": 68,
   "edges": 389,
-  "errors": 2,
+  "errors": 0,
   "warns": 4,
   "debt": 16,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -135,8 +135,8 @@
   },
   {
    "id": "fn:hr-position-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-position-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -180,8 +180,8 @@
   },
   {
    "id": "fn:it-control-center",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "it-control-center",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1338,8 +1338,8 @@
   },
   {
    "id": "supabase/functions/hr-position-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/hr-position-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1354,8 +1354,8 @@
   },
   {
    "id": "supabase/functions/it-control-center/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/it-control-center/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -4045,34 +4045,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-drift|hr-position-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:hr-position-api",
-    "supabase/functions/hr-position-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/hr-position-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 8 เมื่อ 2026-11-22) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/hr-position-api/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-drift|it-control-center",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:it-control-center",
-    "supabase/functions/it-control-center/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/it-control-center/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 6 เมื่อ 2026-11-22) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/it-control-center/index.ts",
-   "baselined": false
-  },
   {
    "key": "fn-missing-in-repo|iam-authorize",
    "code": "fn-missing-in-repo",
