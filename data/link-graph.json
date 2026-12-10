@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T08:21:47.671Z",
+ "generated_at": "2026-12-10T08:22:07.112Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 19,
   "tables": 69,
   "edges": 406,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 16,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -1451,8 +1451,8 @@
   },
   {
    "id": "supabase/functions/recruit-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/recruit-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1947,8 +1947,8 @@
   },
   {
    "id": "tbl:public.job_applications",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "table",
    "label": "public.job_applications",
    "layer": "ฐานข้อมูล"
@@ -4206,20 +4206,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "sql-unknown-table|public.job_applications",
-   "code": "sql-unknown-table",
-   "level": "error",
-   "at": [
-    "tbl:public.job_applications",
-    "supabase/functions/recruit-api/index.ts"
-   ],
-   "title": "SQL อ้างตารางที่ไม่มีอยู่จริง",
-   "detail": "supabase/functions/recruit-api/index.ts อ้างถึง public.job_applications แต่ไม่พบตารางนี้ใน schema (data/schema-tables.json)",
-   "fix": "แก้ชื่อตาราง หรือถ้าเพิ่งสร้างตารางใหม่ ให้อัปเดต data/schema-tables.json",
-   "where": "supabase/functions/recruit-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
