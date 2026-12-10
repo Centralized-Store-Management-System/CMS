@@ -17,6 +17,7 @@ PY_TESTS=(
   tests/hr/salary_privacy_test.py   # เงินเดือนเห็นเฉพาะของตัวเอง + Owner: XXXX ทุกหน้า · ฟอร์มแก้ไม่ได้ · ไม่ส่ง XXXX ทับของจริง · พนักงานใหม่ใส่ได้
   tests/hr/role_groups_test.py      # กลุ่มพนักงาน ทุก Role × ทุกหน้า (ใครเห็นใคร)
   tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
+  tests/hr/today_status_test.py     # วันนี้ของสาขา: เลิกกะไม่ลงเวลา = ทั้งกะ · ลงเข้าหลังเลิกกะ = ผิดปกติ · ลืมลงออก
   tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office
   tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR

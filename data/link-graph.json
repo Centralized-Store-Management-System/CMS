@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T10:42:14.814Z",
+ "generated_at": "2026-12-10T11:35:34.959Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 146,
+  "scripts": 147,
   "functions": 20,
   "tables": 79,
-  "edges": 458,
+  "edges": 459,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -1192,6 +1192,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/toast-ux.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/today-status.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/today-status.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2460,7 +2468,7 @@
    "from": "index.html",
    "to": "js/mod-today.js",
    "kind": "script",
-   "note": "v=4.5.6"
+   "note": "v=4.5.7"
   },
   {
    "from": "index.html",
@@ -2713,6 +2721,12 @@
    "to": "js/today-verifier.js",
    "kind": "script",
    "note": "v=1.0.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/today-status.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
