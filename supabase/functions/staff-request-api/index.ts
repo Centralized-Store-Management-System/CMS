@@ -143,7 +143,7 @@ function view(r: Req, a: Actor) {
 function salReady(r: Req, a: Actor) {
   const res = (r.apply_result || {}) as Record<string, unknown>;
   return ["salary_view", "salary_export"].includes(r.type) && r.status === "done" && (r.requester_ref === a.ref || a.role === "owner")
-    && String(res.until || "") > new Date().toISOString() && !(r.type === "salary_export" && res.used === true);
+    && Date.parse(String(res.until || "")) > Date.now() && !(r.type === "salary_export" && res.used === true);
 }
 function visible(r: Req, a: Actor) {
   if (isSal(r.type)) return r.requester_ref === a.ref || a.role === "owner" || r.chain.some(s => canAct(a, r, s));

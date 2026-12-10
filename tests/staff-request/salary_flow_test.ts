@@ -15,11 +15,13 @@ const r3 = R("salary_adjust"); skipOwn(r3, hrs, "requester");
 ok("HR Staff ยื่น → เริ่มที่ HR Manager", r3.step === 0);
 ok("เห็นคำขอ: ผู้ขอ · HR Manager · Owner", visible(r, hrs) && visible(r, hrm) && visible(r, own));
 ok("ไม่เห็นคำขอ: IT (admin) · ผู้มีสิทธิ์ reqadmin · Manager สาขา", !visible(r, it) && !visible(r, ra) && !visible(r, mgr));
-const later = new Date(Date.now() + 3600e3).toISOString(), past = new Date(Date.now() - 60e3).toISOString();
+const bkk = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 19) + "+07:00";   // รูปแบบเดียวกับที่ฐานข้อมูลเขียน (เวลาไทย)
+const later = bkk(Date.now() + 3600e3), past = bkk(Date.now() - 60e3), soon = bkk(Date.now() - 3 * 3600e3);
 const v = R("salary_view", { status: "done", apply_result: { until: later, used: false } });
 ok("อนุมัติครบ: ผู้ขอดูได้", salReady(v, hrs));
 ok("คนอื่น (HR Manager ที่อนุมัติ / IT) เปิดข้อมูลแทนไม่ได้", !salReady(v, hrm) && !salReady(v, it));
 ok("หมดเวลา 24 ชม. แล้วดูไม่ได้", !salReady({ ...v, apply_result: { until: past } }, hrs));
+ok("หมดเวลาแล้ว 3 ชม. (เวลาไทย +07:00) ต้องดูไม่ได้ — ไม่เทียบแบบข้อความ", !salReady({ ...v, apply_result: { until: soon } }, hrs));
 ok("ยังไม่อนุมัติครบ ดูไม่ได้", !salReady({ ...v, status: "approved" }, hrs));
 const x = R("salary_export", { status: "done", apply_result: { until: later, used: false } });
 ok("export: ใช้ได้ครั้งเดียว", salReady(x, hrs) && !salReady({ ...x, apply_result: { until: later, used: true } }, hrs));
