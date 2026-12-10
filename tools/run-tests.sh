@@ -22,6 +22,7 @@ PY_TESTS=(
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
   tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
+  tests/security/csp_test.py        # CSP ทุกหน้า: หน้าจอหลักไม่ถูกบล็อก · สคริปต์โดเมนแปลก/object ถูกบล็อก
   tests/recruit/ui_test.py   # ใบสมัครงานออนไลน์: apply.html ส่งข้อมูลครบ (ไม่มีเลขบัตร/บัญชี) · HR ลิงก์+QR · ใบสมัครเต็ม · รับเข้าทำงานเติมข้อมูล
   tests/staff-request/salary_ui_test.py  # Salary (HR): เฉพาะ HR เห็น · ฟอร์มปรับ/ดู/export · ดูได้/CSV ครั้งเดียวหลังอนุมัติ
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
