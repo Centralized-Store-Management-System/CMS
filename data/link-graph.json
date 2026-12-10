@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T08:38:53.404Z",
+ "generated_at": "2026-12-10T08:44:56.056Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2701,7 +2701,7 @@
    "from": "index.html",
    "to": "js/recruit-online.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
   },
   {
    "from": "modules/finance/finance-uat.html",

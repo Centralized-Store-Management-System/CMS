@@ -36,7 +36,7 @@
     sh.querySelector('[data-ra="close"]').onclick = () => closeSheet();
     sh.querySelector('[data-ra="print"]').onclick = () => printApp(a);
   }
-  // พิมพ์ / บันทึก PDF: เปิดเป็นเอกสาร A4 ในแท็บใหม่แล้วสั่งพิมพ์ (iPad / iPhone สั่งพิมพ์จากหน้าต่างซ้อนไม่ได้ → แท็บใหม่ใช้ได้ทุกเครื่อง · เลือก "บันทึกเป็น PDF" ในหน้าพิมพ์)
+  // พิมพ์ / บันทึก PDF: เปิดเป็นเอกสาร A4 ในแท็บใหม่แล้วสั่งพิมพ์ · มีปุ่ม "ปิด" (แอปที่ติดตั้งบน iPad ไม่มีปุ่มปิดแท็บให้) (iPad / iPhone สั่งพิมพ์จากหน้าต่างซ้อนไม่ได้ → แท็บใหม่ใช้ได้ทุกเครื่อง · เลือก "บันทึกเป็น PDF" ในหน้าพิมพ์)
   function printApp(a) {
     const w = window.open('', '_blank');   // ต้องเปิดทันทีตอนกด ไม่งั้นเบราว์เซอร์บล็อก
     if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาตป๊อปอัปแล้วลองอีกครั้ง'); return; }
@@ -46,14 +46,14 @@
       h1{font-size:20px;margin:0}.muted{color:#555;font-size:12px}.h2{font-weight:700;color:#1f4d3a;margin:14px 0 4px;font-size:14px}
       .group{border:1px solid #ccc;border-radius:6px}.row{display:flex;gap:12px;padding:6px 10px;border-top:1px solid #e5e5e5}.row:first-child{border-top:0}
       .main{display:flex;gap:12px;width:100%}.main .s{width:34%;color:#555;flex:none}.main .t{white-space:pre-line}.ra-head{display:none}.btnbar{margin:16px 0}
-      .btnbar button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#1f4d3a;color:#fff}@media print{.btnbar{display:none}}`;
+      .btnbar button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#1f4d3a;color:#fff}.btnbar .close{background:#fff;color:#1f4d3a;border:1px solid #1f4d3a;margin-left:8px}@media print{.btnbar{display:none}}`;
     const body = html(a).replace(/<div class="ra-head">[\s\S]*?<\/div><\/div>/, '');
     w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ใบสมัครงาน ${esc(name)}</title><style>${css}</style></head><body>
-      <div class="btnbar"><button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>
+      <div class="btnbar"><button onclick="window.print()">พิมพ์ / บันทึก PDF</button> <button class="close" onclick="closeDoc()">ปิด</button></div>
       <div class="top">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ''}<div><h1>ใบสมัครงาน · ${esc(name)}${d.nickname ? ' (' + esc(d.nickname) + ')' : ''}</h1>
       <div class="muted">สมัคร ${esc(new Date(a.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))} · เลขอ้างอิง ${esc(String(a.id).slice(-6).toUpperCase())}${d.under18 ? ' · อายุต่ำกว่า 18 ปี' : ''}</div></div></div>
-      ${body}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+      ${body}<script>function closeDoc(){window.close();setTimeout(function(){if(!window.closed){if(history.length>1)history.back();else document.body.innerHTML='<p style="padding:24px">ปิดหน้านี้ได้เลย (ปัดขึ้น / กดปุ่มย้อนกลับ)</p>'}},300)}window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
     w.document.close();
   }
   async function showLink() {
