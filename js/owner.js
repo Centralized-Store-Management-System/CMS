@@ -58,7 +58,7 @@ function ocLogin(msg) {
       const af = OC.after; OC.after = '';
       if (af === '__land') return ocLanding();   // แอป: ครั้งแรก → ตั้งรหัสแล้วกลับหน้าหลัก
       if (af === '__shop') { SS.set('amz.tok', r.token); location.href = 'index.html?from=owner'; return; }
-      ocGo(af || (r.role === 'owner' ? 'dash' : 'ai'));
+      ocGo(r.role === 'owner' ? (af || 'dash') : (af && af !== 'dash' ? af : 'ai'));   // IT Manager: ปุ่ม "ระบบ IT" หน้าแรก → AI Analysis
     } catch (e) { const el = $('#oc-err'); if (el) el.textContent = e.message; }
   };
   $('#oc-go').onclick = go; $('#oc-pin').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -87,9 +87,10 @@ function ocShell(main) {
     ['auth', 'Sign-in Methods', 'users', 'Sign-in'],
     ['devices', 'Devices', 'admin', 'Devices'],
   ];
+  if (!ocIsOwner()) nav.splice(nav.findIndex(n => n[0] === 'it'), 0, ['ai', 'AI Analysis', 'admin', 'AI']);   // IT Manager: หน้าแรกคือ AI Analysis (เซิร์ฟเวอร์ Edge Function เปิดให้แล้ว) ต้องมีทางเข้าที่เมนูซ้าย
   if (!ocIsOwner()) { for (let i = nav.length - 1; i >= 0; i--) { if (OC_OWNER_ONLY.includes(nav[i][0])) nav.splice(i, 1); } for (let i = nav.length - 1; i >= 0; i--) { if (!nav[i][0] && (!nav[i + 1] || !nav[i + 1][0])) nav.splice(i, 1); } }   // IT: ไม่เห็นเมนูของ Owner
   const cur = nav.find(n => n[0] === OC.view) || (typeof OC_TABS_PARENT === 'function' && OC_TABS_PARENT(OC.view)) || nav.find(n => n[0]);
-  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>Owner Console</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
+  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
     <div class="who">${esc(OC.me.name)} · ${esc(OC.me.roleName || OC.me.role)}<br><button class="btn sm" id="oc-out" style="margin-top:8px">ออกจากระบบ</button></div></aside>
     <main class="oc-main" id="oc-main">${main}</main></div>`;
@@ -156,7 +157,8 @@ async function ocGo(view) {
       return;
     }
     if (e.code === 'PERM') {
-      ocMain(`<p class="status bad">บัญชีนี้ไม่มีสิทธิ์ดำเนินการในเมนูนี้ กรุณาตรวจสอบสิทธิ์กับผู้ดูแลระบบ</p>`);
+      ocMain(ocIsOwner() ? `<p class="status bad">บัญชีนี้ไม่มีสิทธิ์ดำเนินการในเมนูนี้ กรุณาตรวจสอบสิทธิ์กับผู้ดูแลระบบ</p>`
+        : `<div class="status bad"><b>หน้านี้ยังเปิดให้ IT Manager ไม่ได้</b><p>ฝั่งเซิร์ฟเวอร์ยังไม่ได้อัปเดต (รอ Owner เปิดใช้) · ตรวจระบบได้ที่ AI Analysis</p><a class="btn primary" href="#ai" data-oc="ai">ไปหน้า AI Analysis</a></div>`);
       return;
     }
     ocMain(`<p class="status bad">${esc(e.message)}</p>`);
@@ -327,7 +329,7 @@ document.addEventListener('click', async e => {
     return ocLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบเพื่อทำงานต่อ');
   }
   const land = e.target.closest('[data-land]');
-  if (land) { e.preventDefault(); if (OC.me) return ocGo('dash'); if (typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.active()) { if (await OWNER_PWA_LOCK.restore()) { try { OC.me = await API.call('me', { t: S.token }); return ocGo('dash'); } catch (x) { /* */ } } return; } OC.after = 'dash'; return ocLogin(); }
+  if (land) { e.preventDefault(); if (OC.me) return ocGo(ocIsOwner() ? 'dash' : 'ai'); if (typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.active()) { if (await OWNER_PWA_LOCK.restore()) { try { OC.me = await API.call('me', { t: S.token }); return ocGo('dash'); } catch (x) { /* */ } } return; } OC.after = 'dash'; return ocLogin(); }
   const dd = e.target.closest('[data-dday]'); if (dd) { OC.dsel = dd.dataset.dday; return ocMain(ocDash()); }
   const dm = e.target.closest('[data-dmenu]'); if (dm) { OC.dmenu = dm.dataset.dmenu; return ocMain(ocDash()); }
   if (e.target.closest('[data-dall]')) { OC.dall = !OC.dall; return ocMain(ocDash()); }
@@ -372,6 +374,8 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   const want = location.hash.slice(1);
   const app = typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.standalone();
   if (!S.token && app && OWNER_PWA_LOCK.needSetup()) { OC.after = '__land'; return ocLogin('ครั้งแรกบนเครื่องนี้: เข้าสู่ระบบ แล้วตั้งรหัส 6 หลัก ครั้งต่อไปใช้รหัสอย่างเดียว'); }
+  // IT Manager กด "เข้าสู่ระบบ IT" จากหลังร้าน: ใช้ session หลังร้านเดิม (แท็บเดียวกัน) ไม่ต้องเข้าระบบซ้ำ — ต้องผ่านเซิร์ฟเวอร์ (it-monitor ?access=1) ก่อน · Owner ใช้ขั้นตอนเดิม
+  if (!S.token && SS.get('amz.tok')) { try { const t = SS.get('amz.tok'), me = await API.call('me', { t }); if (me && me.role === 'admin' && await ocItCheck(me, t)) { S.token = t; SS.set(OC.tok, t); OC.me = me; return ocGo(want && want !== 'home' ? want : 'ai'); } } catch (e) { /* ใช้ขั้นตอนเดิม */ } }
   if (!S.token) { if (want && want !== 'home') { OC.after = want; return ocLogin(); } return ocLanding(); }   // หน้าหลักไม่ต้องเข้าระบบ
   try { const me = await API.call('me', { t: S.token }); await ocItCheck(me, S.token); if (!ocCan(me)) return ocLanding('แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager'); OC.me = me; if (app && !want) return ocLanding(); ocGo(want || (me.role === 'owner' ? 'dash' : 'ai')); }
   catch (e) { S.token = ''; SS.set(OC.tok, ''); ocLanding(e.code === 'SESSION' ? 'หมดเวลาการใช้งาน กดเมนูเพื่อเข้าสู่ระบบใหม่' : e.message); }
