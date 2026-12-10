@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T14:23:52.442Z",
+ "generated_at": "2026-12-10T15:32:05.898Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 148,
+  "scripts": 149,
   "functions": 20,
   "tables": 79,
-  "edges": 460,
+  "edges": 463,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -488,6 +488,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/core.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/doc-close.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/doc-close.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2198,6 +2206,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/doc-close.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/role-groups.js",
    "kind": "script",
    "note": "v=1.0.1"
@@ -2345,6 +2359,12 @@
    "to": "js/core.js",
    "kind": "script",
    "note": "v=4.7.6"
+  },
+  {
+   "from": "index.html",
+   "to": "js/doc-close.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2903,6 +2923,12 @@
    "to": "js/core.js",
    "kind": "script",
    "note": "v=4.7.6"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/doc-close.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
