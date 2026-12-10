@@ -40,6 +40,7 @@ PY_TESTS=(
   tests/applock/it_entry_session_test.py # ทางเข้าระบบ IT: ยังอยู่ใน session หลังร้าน → เข้าเลย (Owner → System Health · IT → AI Analysis) · session ใช้ร่วมกับหลังร้าน · admin อื่นขั้นตอนเดิม
   tests/hr/theme_contrast_test.py   # กวาดทุกหน้า: ตัวหนังสือสีกลืนพื้น / ล้นกรอบ (Theme forest + prototype)
   tests/applock/owner_font_test.py  # แอป Owner / ระบบ IT ใช้ฟอนต์เดียวกับหลังร้าน (ตาม System › Design)
+  tests/applock/clock_embed_lock_test.py  # หน้าต่างลงเวลาในหลังร้าน ไม่ถามรหัส 6 หลักซ้ำ · เปิดตรงยังล็อก
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
   tests/applock/menu_backoffice_test.py
