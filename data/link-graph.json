@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T11:35:34.959Z",
+ "generated_at": "2026-12-10T13:05:32.634Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 147,
+  "scripts": 148,
   "functions": 20,
   "tables": 79,
-  "edges": 459,
+  "edges": 460,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -936,6 +936,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-fold.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-font-sync.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-font-sync.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2880,6 +2888,12 @@
   },
   {
    "from": "owner.html",
+   "to": "js/owner-font-sync.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
    "to": "js/config.js",
    "kind": "script",
    "note": "v=4.6.1"
@@ -2954,13 +2968,13 @@
    "from": "owner.html",
    "to": "js/it-network.js",
    "kind": "script",
-   "note": "v=1.1.2"
+   "note": "v=1.1.3"
   },
   {
    "from": "owner.html",
    "to": "js/it-linkmap.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.2.1"
   },
   {
    "from": "owner.html",
@@ -3044,13 +3058,13 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.5.4"
+   "note": "v=2.5.5"
   },
   {
    "from": "owner.html",
    "to": "js/web-host-owner.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.1.1"
   },
   {
    "from": "fn:backoffice",

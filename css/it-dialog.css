@@ -3,7 +3,7 @@
 .it-dialog{width:min(100%,390px);max-height:min(78dvh,620px);overflow:auto;background:#fff;border:1px solid #e0ebe4;border-radius:22px;padding:22px;box-shadow:0 20px 64px rgba(5,35,23,.22);color:#173d2e;animation:itDialogCard .2s cubic-bezier(.2,.8,.2,1)}
 .it-dialog-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#e5f3eb;color:#08734d;font-size:22px;font-weight:700;margin-bottom:13px}
 .it-dialog-mark.danger{background:#fff0ed;color:#bd493b}
-.it-dialog h2{font:600 19px/1.35 'Prompt','IBM Plex Sans Thai',sans-serif;margin:0 0 8px;color:#103f2e}
+.it-dialog h2{font:600 19px/1.35 var(--display);margin:0 0 8px;color:#103f2e}
 .it-dialog-message{font:400 15px/1.6 'IBM Plex Sans Thai',sans-serif;margin:0;color:#344b40;white-space:pre-line}
 .it-dialog-detail{font:400 12px/1.55 'IBM Plex Sans Thai',sans-serif;margin:10px 0 0;padding:10px 12px;background:#f3f7f4;border-radius:11px;color:#718278}
 .it-dialog-input{box-sizing:border-box;width:100%;min-height:44px;margin-top:14px;border:1px solid #cddbd2;border-radius:11px;padding:9px 12px;font:15px 'IBM Plex Sans Thai',sans-serif;color:#173d2e;background:#fbfdfb;outline:none}

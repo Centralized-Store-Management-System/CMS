@@ -2,6 +2,12 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## แก้: ฟอนต์หน้า IT (แอป Owner) = หลังร้าน (10 ธ.ค. 2569 ค่ำ · Claude Opus)
+- เดิม `owner-theme.css` ตั้ง `--font` = IBM Plex Sans Thai ตายตัว → หลังร้านเลือกแบบ B (Anuphan + หัวข้อ Prompt) แต่หน้า IT ยังเป็น IBM Plex
+- `js/owner-font-sync.js` (wrap `applyTheme` · โหลดเฉพาะ owner.html): ตั้ง `--font` / `--display` ตามที่ร้านเลือกใน System › Design (แบบ B = ค่าเดียวกับ theme-b.css · แบบเดิม = ฟอนต์ที่เลือก) — **อย่าเขียนชื่อฟอนต์ตายตัวในหน้า IT ใช้ `var(--font)` / `var(--display)`**
+- เลิกเขียน Prompt / sans-serif / monospace ตายตัวใน `it-network.js` `it-linkmap.js` `link-web.js` `web-host-owner.js` `css/it-dialog.css`
+- test: `tests/applock/owner_font_test.py` (12)
+
 ## แก้: สถานะ "วันนี้ของสาขา" (10 ธ.ค. 2569 ค่ำ · Claude Opus)
 - `js/today-status.js` (wrap `todayRoster`) + `mod-today.js` นับหัวข้อใหม่: เลิกกะแล้วไม่ลงเวลา = "ไม่ลงเวลาทั้งกะ (ขาดงาน?)" · ลงเข้าหลังเลิกกะ = "เวลาผิดปกติ" (เดิมขึ้นสาย 596 นาที + นับว่ามาแล้ว) · เลิกกะ 30 นาทีแล้วไม่ลงออก = เตือน · ระหว่างกะบอกว่าเลยเวลาเข้ากี่นาที
 - ยังไม่ทำ (ฝั่งเซิร์ฟเวอร์ gas): หน้าลงเวลายังรับ "ลงเวลาเข้า" หลังเลิกกะ และคิด lateMin ทั้งก้อน → ควรถามว่าจะลงเวลาออก/ขอแก้เวลา และไม่นับเป็นสาย
