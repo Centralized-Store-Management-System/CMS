@@ -48,6 +48,8 @@
     "public.customers",
     "public.hr_employee_document_audit",
     "public.hr_employee_documents",
+    "public.hr_form_history",
+    "public.hr_form_settings",
     "public.hr_position_audit",
     "public.hr_positions",
     "public.iam_applications",

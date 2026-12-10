@@ -23,6 +23,7 @@ PY_TESTS=(
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
   tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
   tests/security/csp_test.py        # CSP ทุกหน้า: หน้าจอหลักไม่ถูกบล็อก · สคริปต์โดเมนแปลก/object ถูกบล็อก
+  tests/onboard/ui_test.py          # เอกสารรับเข้าทำงาน: พิมพ์ใบสมัคร/สัญญา/ข้อบังคับ · แนบฉบับเซ็น · ฉบับข้อบังคับ · สิทธิ์
   tests/recruit/ui_test.py   # ใบสมัครงานออนไลน์: apply.html ส่งข้อมูลครบ (ไม่มีเลขบัตร/บัญชี) · HR ลิงก์+QR · ใบสมัครเต็ม · รับเข้าทำงานเติมข้อมูล
   tests/staff-request/salary_ui_test.py  # Salary (HR): เฉพาะ HR เห็น · ฟอร์มปรับ/ดู/export · ดูได้/CSV ครั้งเดียวหลังอนุมัติ
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
@@ -58,6 +59,7 @@ if command -v deno >/dev/null; then
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/salary_flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/salary_flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/salary_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(RA_TEST=1 timeout 120 deno run --allow-env --quiet tests/recruit/clean_test.ts 2>&1); then summary+=("✓ tests/recruit/clean_test.ts"); else fail=1; summary+=("✗ tests/recruit/clean_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(HF_TEST=1 timeout 120 deno run --allow-env --quiet tests/onboard/forms_test.ts 2>&1); then summary+=("✓ tests/onboard/forms_test.ts"); else fail=1; summary+=("✗ tests/onboard/forms_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --quiet tests/security/backoffice_test.ts 2>&1); then summary+=("✓ tests/security/backoffice_test.ts"); else fail=1; summary+=("✗ tests/security/backoffice_test.ts"); printf '%s\n' "$out" | tail -10; fi
 fi
 for t in "${NODE_TESTS[@]}"; do
