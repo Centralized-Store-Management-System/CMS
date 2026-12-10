@@ -18,6 +18,7 @@ PY_TESTS=(
   tests/hr/role_groups_test.py      # กลุ่มพนักงาน ทุก Role × ทุกหน้า (ใครเห็นใคร)
   tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
   tests/hr/backoffice_label_test.py # คนไม่สังกัดสาขา = "Back Office" (บัญชียังใช้ "ส่วนกลาง")
+  tests/hr/doc_close_test.py        # หน้าเอกสารที่เปิดหน้าต่างใหม่มีปุ่ม "ปิด ✕" (แอปมือถือไม่มีแถบเบราว์เซอร์)
   tests/hr/today_status_test.py     # วันนี้ของสาขา: เลิกกะไม่ลงเวลา = ทั้งกะ · ลงเข้าหลังเลิกกะ = ผิดปกติ · ลืมลงออก
   tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office
   tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
