@@ -86,6 +86,13 @@
   ปรับเงินเดือนมีผลในวันที่กำหนด (`sr_apply_due` + audit `salary.adjust`) · ดู 24 ชม. / export ครั้งเดียว ผ่าน `staff-request-api?action=salary-data` เท่านั้น (audit `salary.view` / `salary.export`)
 - ประเภทใหม่: แถวใน `staff_request_flows` + validate ใน `staff-request-api` + ผลใน `sr_apply_due` + ฟอร์มใน `fieldsOf()` + ชุดทดสอบ
 
+## ใบสมัครงานออนไลน์ (10 ธ.ค. 2569)
+- หน้าสาธารณะ `apply.html` + `js/apply.js` (เบา ไม่โหลดระบบหลังร้าน) → Edge Function `recruit-api` (`form` / `apply` / `detail`)
+- ใบสมัครเต็ม `public.job_applications` (ผ่าน Edge Function เท่านั้น) + สรุป 1 แถวลงชีต "ผู้สมัคร" ด้วย `private.applicant_insert` (ช่องทาง "สมัครออนไลน์") · รูป/เรซูเม่ bucket `job-applications` (private)
+- **ไม่ถามเลขบัตรประชาชน / บัญชีธนาคาร / ศาสนา / สุขภาพ ตอนสมัคร** (เก็บเท่าที่จำเป็นตาม PDPA · ถามตอนรับเข้าทำงาน) · อายุต่ำกว่า 15 ปีสมัครไม่ได้ · ต่ำกว่า 18 ปีติดธงให้ HR
+- กันสแปม: ช่องดักบอต · เวลากรอก ≥ 8 วิ · 3 ครั้ง/ชม. 6 ครั้ง/วัน ต่อเครือข่าย (เก็บแค่ hash) · ข้อความยินยอม PDPA มีเวอร์ชัน (`CONSENT_VERSION`) — แก้ข้อความ = เปลี่ยนเวอร์ชัน
+- ฝั่ง HR `js/recruit-online.js`: ปุ่ม "ลิงก์สมัครงาน" (QR) · "ดูใบสมัครเต็ม" + พิมพ์ · "รับเข้าทำงาน" เติมข้อมูลลงโปรไฟล์ · ตำแหน่งที่รับสมัคร = ตำแหน่งแผนกหน้าร้าน (OPER*) ระดับ Staff / Assistant
+
 ## กติกาการแก้
 - **สถานะล่าสุด / งานค้าง: `HANDOFF.md`** — อ่านต่อจากไฟล์นี้ และอัปเดตเมื่อส่งงาน
 - ข้อความ UI ใหม่ห้ามอ้าง Google Sheet / Apps Script (ระบบอยู่ Supabase แล้ว) · ค่าเริ่มต้นสิทธิ์ต้องตรงกันทั้ง `js/mod-settings.js` และเซิร์ฟเวอร์
