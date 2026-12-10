@@ -47,7 +47,7 @@
     rows.forEach(r => {
       const e = typeof empById === 'function' ? empById(r.dataset.a.slice(4)) : null;
       const d = deptOf(e);
-      if (multi && e) { const ch = r.querySelector('.chips'); if (ch) ch.insertAdjacentHTML('afterbegin', `<span class="chip br">${esc(typeof branchName === 'function' ? branchName(e.branch) : e.branch || 'ส่วนกลาง')}</span>`); }
+      if (multi && e) { const ch = r.querySelector('.chips'); if (ch) ch.insertAdjacentHTML('afterbegin', `<span class="chip br">${esc(typeof branchName === 'function' ? branchName(e.branch) : e.branch || 'Back Office')}</span>`); }
       if (e && e.status === 'ลาออก') r.dataset.gone = '1';
       (by[d] = by[d] || []).push(r);
     });

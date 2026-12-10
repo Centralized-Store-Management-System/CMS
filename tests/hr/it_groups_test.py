@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8767/css/app.css'); pg.evaluate("sessionStorage.setItem('amz.tok','tok_owner')"); pg.goto('http://localhost:8767/index.html#today'); pg.wait_for_timeout(3000)
     pg.add_script_tag(url='http://localhost:8767/js/link-web.js?t=1'); pg.wait_for_timeout(300)
     V=lambda id: pg.evaluate(f"(()=>{{ACT.wbKind('emp'); ACT.wbPick('{id}'); const d=document.createElement('div'); d.innerHTML=modBy('web').view(); return d.innerText}})()")
-    t=V('E9'); ok('Chacha (HR): สาขา = ส่วนกลาง (Back Office) ไม่ใช่ข้อมูลขาด', 'ส่วนกลาง (Back Office)' in t and 'ยังไม่ได้ระบุสาขา' not in t, t[:400])
+    t=V('E9'); ok('Chacha (HR): สาขา = Back Office ไม่ใช่ข้อมูลขาด', 'Back Office — ไม่สังกัดสาขา' in t and 'ส่วนกลาง' not in t and 'ยังไม่ได้ระบุสาขา' not in t, t[:400])
     ok('Chacha: แสดงกลุ่ม Back Office', 'Back Office · ลงเวลา' in t, t[:400])
     t=V('E8'); ok('Final: ไม่สังกัดสาขา (ผู้บริหารสูงสุด)', 'ไม่สังกัดสาขา (ผู้บริหารสูงสุด)' in t and 'ยังไม่ได้ระบุสาขา' not in t, t[:400])
     pg.evaluate("S.t.schedule=[{date:S.month+'-05',empId:'E8',branch:'',shift:'BO'}]")
