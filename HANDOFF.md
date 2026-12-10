@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ตรวจสุขภาพทั้งระบบ (10 ธ.ค. 2569 บ่าย · Claude Opus)
+- หน้าเว็บ main: regression 22 ชุด + Staff Request (deno) 2 ชุด ผ่านทั้งหมด · link-check ผิดพลาด 0
+- ฟังก์ชันที่หลายไฟล์ wrap ซ้อน (openForm 4 ไฟล์ · Calc.payroll 2 · DB.upsertMany 2 · openEmp 2 · userRow 2) ต่อกันถูกลำดับ · แก้: salary-privacy ส่งตัวเลือกที่ 3 ของ DB.upsertMany ต่อให้ fast.js (1.1.1)
+- เซิร์ฟเวอร์: รวม cms-server-src PR #2 + #3 + #4 ในเครื่อง → build ผ่าน · test 12 ชุดผ่าน (order-position จับเวลา บางครั้งช้าเกิน 4 วิ ไม่เกี่ยว) → เข้ารหัสพร้อมกันได้ ไม่ทับกัน
+- ฐานข้อมูล: cron 6 งานทำงานปกติ ไม่มีล้มใน 1 ชม. · iam_propagate ค้าง 0 · ข้อตรวจค้าง 2: OT ไม่ตรงเวลางาน 3 รายการ (พ.ย.) · IT Advance ยังไม่มีตำแหน่ง Staff
+- deploy-state: บันทึก it-control-center v6 · finance-api v16 · hr-position-api v8 · backoffice v15 ตามของจริง (โค้ดที่รันตรงกับ main)
+- **ไม่ได้แตะ / ต้องให้เจ้าของตัดสิน**: Edge Function iam-authorize / iam-sync-worker / iam-admin-api ไม่มีซอร์สใน repo และไม่มีหน้าไหนเรียก · ฟังก์ชันฝั่ง Line-Order (audit_staff_position_change, enqueue_staff_position_sync, update_order_status) advisor เตือนว่าเรียกได้จากภายนอก — เป็นของ Line-Order
+
 ## เปลี่ยน: เงินเดือนเห็นตามกลุ่ม + Back Office เงินเดือนตายตัว (10 ธ.ค. 2569 · Claude Opus)
 - แทนกติกา "เห็นเฉพาะของตัวเอง": สาขา = HR ทุกคน + Owner · Back Office = HR Manager + Owner · เจ้าตัวเห็นของตัวเองเสมอ · Manager สาขาไม่เห็นของลูกน้อง
 - Back Office: ไม่คิด OT / ทำงานวันหยุด / เงินได้อื่น · ยังหักขาด/ลาไม่รับค่าจ้าง/สาย/ประกันสังคม/ภาษี
