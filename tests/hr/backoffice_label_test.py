@@ -1,0 +1,28 @@
+# คำว่า "ส่วนกลาง" (คนไม่สังกัดสาขา) → "Back Office" ทุกจอเรื่องคน · บัญชี/Finance ยังใช้ "ส่วนกลาง" (เจ้าของร้านเลือก 10 ธ.ค. 2569)
+exec(open(__file__.replace('backoffice_label_test.py', 'ui_test.py')).read().split("urllib.request.urlopen('http://127.0.0.1:8798/reset')")[0])
+import os, re
+urllib.request.urlopen('http://127.0.0.1:8798/reset')
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
+src = lambda f: open(os.path.join(ROOT, f), encoding='utf-8').read()
+# เรื่องคน: ไม่มีข้อความ UI "ส่วนกลาง" เหลือ (ตัดคอมเมนต์ทิ้งก่อนตรวจ)
+def ui_str(s): return re.findall(r"'[^'\n]*ส่วนกลาง[^'\n]*'|`[^`]*ส่วนกลาง[^`]*`|\"[^\"\n]*ส่วนกลาง[^\"\n]*\"", re.sub(r'/\*[\s\S]*?\*/|(?<![:\'"])//[^\n]*', '', s))
+PEOPLE = ['js/core.js', 'js/mod-dash.js', 'js/payslip-pdf.js', 'js/staff-request.js', 'js/org-structure.js', 'js/mod-payroll.js', 'js/mod-hr.js', 'js/ot-report.js', 'js/group-by-dept.js', 'js/link-web.js']
+left = {f: ui_str(src(f)) for f in PEOPLE if ui_str(src(f))}
+ok('จอเรื่องคน (HR · Payroll · สลิป · OT · Today · Staff Request · ตำแหน่ง · ระบบ IT) ไม่มีคำว่า "ส่วนกลาง"', not left, left)
+ok('บัญชี/Finance ยังใช้ "ส่วนกลาง" (คำบัญชี: ค่าใช้จ่ายส่วนกลาง ปันส่วน)', 'ส่วนกลาง' in src('js/mod-acct.js') and "'ส่วนกลาง'" in src('modules/finance/js/fin-branch.js') and "'ส่วนกลาง'" in src('js/report-export.js'))
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    c, pg = ctx(p, b, 'tok_owner', path='css/app.css')
+    c.route(SUPA + 'hr-position-api**', lambda r: r.fulfill(status=200, headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}, body='{"ok":true,"positions":[],"departments":[]}'))
+    pg.goto(BASE + 'index.html#hr/emp'); pg.wait_for_timeout(3500)
+    ok('branchName(ว่าง) = Back Office', pg.evaluate("branchName('')") == 'Back Office')
+    ok('branchName(สาขาจริง) ไม่เปลี่ยน', pg.evaluate("branchName(S.t.branches&&S.t.branches[0]?S.t.branches[0].code:'B0001')") not in ('Back Office', 'ส่วนกลาง'))
+    txt = pg.inner_text('#view')
+    nob = pg.evaluate("S.t.employees.some(e=>!String(e.branch||'').trim()&&e.status!=='ลาออก')")
+    ok('หน้า HR › พนักงาน (มีคนไม่สังกัดสาขา): ไม่มีคำว่า "ส่วนกลาง"', nob and 'ส่วนกลาง' not in txt, [nob, txt[:300]])
+    pg.goto(BASE + 'index.html#payroll'); pg.wait_for_timeout(2500)
+    ok('หน้า Payroll ไม่มีคำว่า "ส่วนกลาง"', 'ส่วนกลาง' not in pg.inner_text('#view'))
+    c.close(); b.close()
+ok('ไม่มี error', not ERR, ERR[:3])
+print(f'ผ่าน {sum(R)} / {len(R)}')
+if not all(R): raise SystemExit(1)

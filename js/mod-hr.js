@@ -129,7 +129,7 @@ function pEmp() {
   const list = S.t.employees.filter(e => typeof empInScope === 'function' ? empInScope(e, false, { exec: true }) : myEmp(e) && inBr(e.branch)).sort((a, b) => (a.status === 'ลาออก') - (b.status === 'ลาออก') || String(a.code || '').localeCompare(String(b.code || '')));
   // แยกกลุ่มตามสาขา + กลุ่ม "ส่วนกลาง" สำหรับตำแหน่งระดับบริษัทที่ไม่สังกัดสาขา (ไม่งั้นตกหล่นตอนมีหลายสาขา)
   const groups = !S.branch && multiBranch() ? [...myBranches().map(b => [b, list.filter(e => e.branch === b.code)]),
-    [{ name: 'ส่วนกลาง (ไม่สังกัดสาขา)' }, list.filter(e => !String(e.branch || '').trim())]].filter(g => g[1].length) : [[null, list]];
+    [{ name: 'Back Office (ไม่สังกัดสาขา)' }, list.filter(e => !String(e.branch || '').trim())]].filter(g => g[1].length) : [[null, list]];
   const bd0 = today(), bd1 = addDays(bd0, 1), key = d => String(d || '').slice(5, 10);
   const active = list.filter(e => e.status !== 'ลาออก' && e.birthDate);
   const b0 = active.filter(e => key(e.birthDate) === key(bd0));

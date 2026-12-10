@@ -48,10 +48,10 @@ const allBranch = () => S.me && S.me.scope === '*';
 const myBranches = () => S.t.branches.filter(b => allBranch() || (S.me && (S.me.scope || []).includes(b.code)));
 const openBranches = () => myBranches().filter(b => b.status !== 'ปิด');
 const branchBy = c => S.t.branches.find(b => b.code === c);
-const branchName = c => c ? ((branchBy(c) || {}).name || c) : 'ส่วนกลาง';
+const branchName = c => c ? ((branchBy(c) || {}).name || c) : 'Back Office';   // ไม่สังกัดสาขา (เดิม "ส่วนกลาง" · เจ้าของร้านขอ 10 ธ.ค. 2569 — บัญชี/Finance ยังใช้ "ส่วนกลาง")
 const multiBranch = () => myBranches().length > 1;
 /** แถวนี้อยู่ในสาขาที่กำลังดูไหม */
-/* สาขาว่าง = ส่วนกลาง (ไม่สังกัดสาขา) → เห็นได้จากทุกสาขา ตรงกับ branchName('') = 'ส่วนกลาง'
+/* สาขาว่าง = ส่วนกลาง (ไม่สังกัดสาขา) → เห็นได้จากทุกสาขา ตรงกับ branchName('') = 'Back Office'
    และ shiftsFor() ที่ถือว่ากะไม่ระบุสาขา = ใช้ได้ทุกสาขา · ถ้าไม่มีบรรทัด !c นี้
    คนระดับบริษัท (HR, Final Verifier) จะถูกกรองหายจาก HR, Payroll และหน้าอื่นเมื่อเลือกสาขาอยู่ */
 const inBr = c => !S.branch || !c || c === S.branch;

@@ -158,7 +158,7 @@
     // ยื่นแทน: Manager (ลูกน้องสาขาตัวเอง) / HR / Admin / Owner · เฉพาะเรื่องลาออก ย้ายสาขา แก้ข้อมูล
     const ob = !old && (m.team || []).length && (m.onBehalfTypes || []).includes(type);
     const obFields = ob ? [
-      { k: 'forEmp', label: 'ยื่นในนามของ', type: 'select', req: m.me.empId ? 0 : 1, options: [...(m.me.empId ? [['', 'ตัวฉันเอง']] : []), ...m.team.map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + ' · ' + (t.branch ? (/^สาขา/.test(branchLabel(t.branch)) ? '' : 'สาขา') + branchLabel(t.branch) : 'ส่วนกลาง')])] },
+      { k: 'forEmp', label: 'ยื่นในนามของ', type: 'select', req: m.me.empId ? 0 : 1, options: [...(m.me.empId ? [['', 'ตัวฉันเอง']] : []), ...m.team.map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + ' · ' + (t.branch ? (/^สาขา/.test(branchLabel(t.branch)) ? '' : 'สาขา') + branchLabel(t.branch) : 'Back Office')])] },
       { k: 'obReason', label: 'เหตุผลที่ยื่นแทน', type: 'select', options: [['', 'เลือก'], ...Object.entries(m.obReasons || {})] },
       { k: 'obNote', label: 'หมายเหตุการยื่นแทน', type: 'textarea', rows: 2, help: 'เช่น แจ้งเมื่อไร · ขาดงานตั้งแต่วันที่ · ติดต่อครั้งสุดท้ายเมื่อไร' }] : [];
     const att = f.attach !== 'none' ? `<div class="field"><label for="sr-files">เอกสารแนบ<span id="sr-att-req">${f.attach === 'required' ? ' *' : ' (ถ้ามี)'}</span></label><input type="file" id="sr-files" multiple accept="image/*,application/pdf"><span class="help">${e_(f.attach_hint || 'รูปถ่ายหรือ PDF ไม่เกิน 8 MB ต่อไฟล์')}</span></div>` : '';
@@ -221,7 +221,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'salary-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
       toast('ดาวน์โหลดแล้ว · ใช้สิทธิ์ export ครบแล้ว'); SR.rows = {}; refresh(); return;
     }
-    openSheet(`<h3>เงินเดือน (ดูได้ถึง ${e_(new Date(j.until).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))})</h3><div class="group">${j.rows.map(r => `<div class="row"><span class="main"><span class="t">${e_(r.nickname || r.name)} <span class="muted">${e_(r.code || '')}</span></span><span class="s">${e_(r.position || '')} · ${e_(r.branch ? branchLabel(r.branch) : 'ส่วนกลาง')}</span></span><b>${Number(r.rate || 0).toLocaleString('th-TH')} บาท <span class="muted">${e_(PT[r.payType] || '')}</span></b></div>`).join('')}</div><div class="actions"><span class="grow"></span><button class="btn primary" data-act="cancel">ปิด</button></div>`);
+    openSheet(`<h3>เงินเดือน (ดูได้ถึง ${e_(new Date(j.until).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))})</h3><div class="group">${j.rows.map(r => `<div class="row"><span class="main"><span class="t">${e_(r.nickname || r.name)} <span class="muted">${e_(r.code || '')}</span></span><span class="s">${e_(r.position || '')} · ${e_(r.branch ? branchLabel(r.branch) : 'Back Office')}</span></span><b>${Number(r.rate || 0).toLocaleString('th-TH')} บาท <span class="muted">${e_(PT[r.payType] || '')}</span></b></div>`).join('')}</div><div class="actions"><span class="grow"></span><button class="btn primary" data-act="cancel">ปิด</button></div>`);
     const btn = document.querySelector('.sheet [data-act="cancel"]'); if (btn) btn.onclick = () => closeSheet();
   }
   async function openFile(arg, w) {

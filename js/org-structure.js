@@ -82,9 +82,9 @@
     // ลำดับ: แผนก · Role · ชื่อตำแหน่ง · ชื่ออังกฤษ · ทำงานที่ไหน · สถานะ · หน้าที่
     ['department_id', 'level', 'name_th', 'name_en', 't_scope', 'status', 'description'].map(F).filter(Boolean).forEach(f => form.appendChild(f));
     relabel(sh, 'name_en', 'ชื่อตำแหน่ง (อังกฤษ)', 'ใช้สร้างรหัสตำแหน่งให้อัตโนมัติ');
-    relabel(sh, 't_scope', '4 · ทำงานที่ไหน', 'ประจำสาขา = พนักงานร้าน (ต้องเลือกสาขาตอนเพิ่มพนักงาน) · ส่วนกลาง = HR / Finance / IT ไม่มีสาขาประจำ');
+    relabel(sh, 't_scope', '4 · ทำงานที่ไหน', 'ประจำสาขา = พนักงานร้าน (ต้องเลือกสาขาตอนเพิ่มพนักงาน) · Back Office = HR / Finance / IT ไม่มีสาขาประจำ');
     const sc = sh.querySelector('select[data-k="t_scope"]');
-    if (sc) [...sc.options].forEach(o => { if (o.value === 'assigned') o.text = 'ประจำสาขา (พนักงานร้าน)'; if (o.value === 'all') o.text = 'ส่วนกลาง (ไม่มีสาขาประจำ)'; });
+    if (sc) [...sc.options].forEach(o => { if (o.value === 'assigned') o.text = 'ประจำสาขา (พนักงานร้าน)'; if (o.value === 'all') o.text = 'Back Office (ไม่มีสาขาประจำ)'; });
     // ของเทคนิค → พับไว้
     const adv = document.createElement('details'); adv.className = 'org-adv';
     adv.innerHTML = '<summary>ตั้งค่าขั้นสูง — รหัสตำแหน่ง · กลุ่มระบบ · บทบาท Finance · สิทธิ์เมนู <span class="muted">(ตั้งให้เองตาม Role ของแผนก)</span></summary><div class="form org-adv-in"></div>';

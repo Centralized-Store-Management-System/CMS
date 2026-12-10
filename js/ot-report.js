@@ -19,7 +19,7 @@
   const bfmt = v => num(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const okMin = r => r.otOk !== '' && r.otOk != null ? num(r.otOk) : num(r.minutes);
   const deptOf = e => (typeof window.deptOfEmp === 'function' ? window.deptOfEmp(e) : '') || NONE;
-  const brOf = e => (typeof empGroup === 'function' && e && empGroup(e) !== 'branch') || !e || !e.branch ? 'ส่วนกลาง' : branchName(e.branch);
+  const brOf = e => (typeof empGroup === 'function' && e && empGroup(e) !== 'branch') || !e || !e.branch ? 'Back Office' : branchName(e.branch);
   const weekKey = d => { const t = new Date(d + 'T00:00:00Z'), w = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - w); return t.toISOString().slice(0, 10); };   // วันจันทร์ของสัปดาห์
   const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   const WDF = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
@@ -275,7 +275,7 @@
   const workBox = (w, e) => `<div class="otm-wk"><b>เวลางานของ ${esc(e ? shortName(e) : '')} วันนั้น</b><span>กะตามตาราง: ${w.plan ? (w.plan.off ? 'วันหยุด' : esc(`${w.plan.name || ''} ${w.plan.start || ''}–${w.plan.end || ''}`)) : '–'}</span><span>เข้า–ออกจริง: ${w.att ? esc(`${w.att.inTime || '–'} – ${w.att.outTime || 'ยังไม่ออก'}`) : 'ไม่มีบันทึก'}</span><span>OT ที่กรอก: ${w.mins ? hfmt(w.mins) + ' ชม.' : '–'}</span>${w.warns.length ? `<ul>${w.warns.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<em>ตรงกับเวลางาน</em>'}</div>`;
   // ชื่อในรายการ: รหัส ชื่อเล่น — ตำแหน่ง (แผนก) · เดิมโชว์แค่แผนก ทำให้เข้าใจผิดว่าเป็นตำแหน่ง
   const posName = e => { const p = typeof HR_POSITIONS !== 'undefined' && Array.isArray(HR_POSITIONS) ? HR_POSITIONS.find(x => (e.positionId && x.id === e.positionId) || (e.positionCode && x.position_code === e.positionCode)) : null; return (p && p.name_th) || e.position || ''; };
-  const brLbl = e => { const b = brOf(e); return b === 'ส่วนกลาง' || /^สาขา/.test(b) ? b : 'สาขา' + b; };   // ส่วนกลาง = ไม่สังกัดสาขา (Back Office)
+  const brLbl = e => { const b = brOf(e); return b === 'Back Office' || /^สาขา/.test(b) ? b : 'สาขา' + b; };   // ส่วนกลาง = ไม่สังกัดสาขา (Back Office)
   const empLabel = e => { const d = deptOf(e), ps = posName(e); return `${e.code || ''} ${shortName(e)}${ps ? ' — ' + ps : ''}${d && d !== NONE ? ' (แผนก ' + d + ')' : ''} · ${brLbl(e)}`.trim(); };
   function scopedEmps() { const ms = monthsOf(S.month, 'y'); const ids = new Set(); ms.slice(-1).forEach(m => calcPayroll(m).forEach(r => ids.add(r.emp.id))); return (S.t.employees || []).filter(e => ids.has(e.id)); }
   function openOT(id) {

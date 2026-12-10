@@ -53,7 +53,7 @@
     const dedTotal = ded.reduce((s, x) => s + num(x[1]), 0);
     // ยอดรวมเงินได้ = รายได้ทุกรายการ (ก่อนหักขาด/สาย) — gross ในระบบหักขาด/สายไว้แล้ว จึงแสดงขาด/สายในฝั่งรายการหัก
     const earnTotal = earn.reduce((s, x) => s + num(x[1]), 0);
-    const M = rx.meta({ key: 'PAY', docNo: `PS-${period.replace('-', '')}-${e.code || r.empId}`, period: 'งวดเดือน' + thMonth(period), branch: e.branch ? branchName(e.branch) : 'ส่วนกลาง', lock: null }, period);
+    const M = rx.meta({ key: 'PAY', docNo: `PS-${period.replace('-', '')}-${e.code || r.empId}`, period: 'งวดเดือน' + thMonth(period), branch: e.branch ? branchName(e.branch) : 'Back Office', lock: null }, period);
     return `<div class="doc slip">
       ${rx.docHead(M, [['รหัสพนักงาน', e.code || '-']])}
       ${r.closed ? '' : '<div class="draft">ฉบับร่าง — งวดนี้ยังไม่ปิด ตัวเลขอาจเปลี่ยน</div>'}

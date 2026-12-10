@@ -96,7 +96,7 @@
       /* กลุ่มพนักงาน (js/role-groups.js): ผู้บริหาร/Back Office ไม่สังกัดสาขา = ถูกต้อง ไม่ใช่ข้อมูลขาด */
       const grp = typeof empGroup === 'function' ? empGroup(e) : '';
       if (grp) add(groupSpoke(e, grp));
-      if (grp && grp !== 'branch' && !String(e.branch || '').trim()) add({ label: 'สาขา', note: grp === 'exec' ? 'ไม่สังกัดสาขา (ผู้บริหารสูงสุด)' : 'ส่วนกลาง (Back Office) — ไม่สังกัดสาขา' });
+      if (grp && grp !== 'branch' && !String(e.branch || '').trim()) add({ label: 'สาขา', note: grp === 'exec' ? 'ไม่สังกัดสาขา (ผู้บริหารสูงสุด)' : 'Back Office — ไม่สังกัดสาขา' });
       else if (grp && grp !== 'branch') add({ status: 'warn', label: 'สาขา', note: 'กลุ่ม ' + GROUP_TH[grp] + ' แต่ตั้งสาขาประจำไว้ ' + branchName(e.branch), fix: 'Back Office/ผู้บริหารไม่ควรมีสาขาประจำ — ล้างช่องสาขาที่ HR › พนักงาน (ไปช่วยสาขาให้ใช้ตารางงาน)', href: go('#hr') });
       else add(typeof branchBy === 'function' && branchBy(e.branch)
         ? { label: 'สาขา', note: branchName(e.branch), to: { kind: 'branch', id: e.branch } }

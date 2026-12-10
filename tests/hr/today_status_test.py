@@ -34,7 +34,7 @@ with sync_playwright() as p:
       const p=planOf(e,T); S.t.attendance.push({id:'t1',empId:'E2',date:T,inTime:'23:59',lateMin:900}); S.rev++; App.render();})()""")
     pg.wait_for_timeout(1200); txt = pg.inner_text('#view')
     rows = pg.evaluate("todayRoster().map(r=>[r.e.id,r.k,r.st])")
-    ok('หน้า Today: ทุกแถวผ่าน today-status (มี k)', rows and all(x[1] for x in rows if not x[2].startswith(('ลา', 'หยุด', 'ไปช่วย', 'ส่วนกลาง'))), rows)
+    ok('หน้า Today: ทุกแถวผ่าน today-status (มี k)', rows and all(x[1] for x in rows if not x[2].startswith(('ลา', 'หยุด', 'ไปช่วย', 'ส่วนกลาง', 'Back Office'))), rows)
     ok('หน้า Today: E2 ลงเข้า 23:59 (หลังเลิกกะ) → แถวผิดปกติ + หัวข้อ "เวลาผิดปกติ 1"', any(x[0] == 'E2' and x[1] == 'odd' for x in rows) and 'เวลาผิดปกติ 1' in txt, [txt[:300], rows])
     c.close(); b.close()
 ok('ไม่มี error', not ERR, ERR[:3])
