@@ -21,12 +21,17 @@ const cors = (o: string): Record<string, string> => o ? { "access-control-allow-
 const reply = (x: unknown, s = 200, o = "") => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...cors(o) } });
 function jsonp(t: string) { try { return JSON.parse(t); } catch { const a = t.indexOf("("), b = t.lastIndexOf(")"); if (a < 0 || b <= a) throw new HttpError(401, "Session ไม่ถูกต้อง"); return JSON.parse(t.slice(a + 1, b)); } }
 const UUID = /^[0-9a-f-]{36}$/i, DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ROLES = ["manager", "hr", "verifier", "owner", "admin"], SCOPES = ["branch", "to_branch", "all"];
+const ROLES = ["manager", "hr", "hr_mgr", "verifier", "owner", "admin"], SCOPES = ["branch", "to_branch", "all"];
 const PROFILE_KEYS = ["phone", "address", "bank", "bankAcct", "emergency", "email", "nickname", "firstName", "lastName", "nameEn"];
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const clip = (v: unknown, n = 500) => String(v ?? "").trim().slice(0, n);
 
-type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean };
+type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean };
+// คำขอเรื่องเงินเดือน (10 ธ.ค. 2569): ยื่นได้เฉพาะ HR · อนุมัติ HR Manager → Owner · ข้อมูลเงินเดือนเห็นเฉพาะผู้ขอ/ผู้อนุมัติ/Owner (ไม่เปิดให้ IT / reqadmin)
+const SAL_TYPES = ["salary_adjust", "salary_view", "salary_export"], isSal = (t: string) => SAL_TYPES.includes(t);
+const PAY_TYPES = ["monthly", "daily", "hourly"];
+// HR Manager = Role Manager ของแผนก HR (private.hr_mgr) — กลุ่มระบบ hr เหมือนกับ HR Staff จึงต้องดูจากตำแหน่ง
+async function withHrMgr(a: Actor): Promise<Actor> { if (a.role === "hr" && a.empId) { const [r] = await sql!`select private.hr_mgr(${a.empId}) as m`; a.hrMgr = !!(r && r.m); } return a; }
 
 async function boCall(action: string, token: string) {
   const u = new URL(API); u.searchParams.set("action", action); u.searchParams.set("t", token); u.searchParams.set("callback", "_sr_auth");
@@ -65,7 +70,7 @@ async function actor(req: Request): Promise<Actor> {
       }
     }
     if (me.scope === "*" || role === "verifier") access = "*";
-    return { kind, ref: role === "owner" ? "owner" : "u:" + (uid || me.code), name: String(me.name || me.code || role), role, uid, empId, branch, access, perms, admin: role === "owner" || role === "admin" || perms.includes("reqadmin") };
+    return withHrMgr({ kind, ref: role === "owner" ? "owner" : "u:" + (uid || me.code), name: String(me.name || me.code || role), role, uid, empId, branch, access, perms, admin: role === "owner" || role === "admin" || perms.includes("reqadmin") });
   }
   const d = await boCall("my", token), emp = d.emp || d;
   const empId = String(emp.id || "");
@@ -73,7 +78,7 @@ async function actor(req: Request): Promise<Actor> {
   const e = (await sheetRows("พนักงาน", "and vals->>0 = $2", [empId]))[0] || {};
   const u = (await sheetRows("ผู้ใช้ระบบ (Users)", "and vals->>4 = $2 and coalesce(vals->>8,'') <> 'disabled'", [empId]))[0];
   const role = String(e.role || "staff");
-  return { kind, ref: "e:" + empId, name: String(e.nickname || e.firstName || emp.name || empId), role, uid: u ? u.id : "", empId, branch: String(e.branch || ""), access: [String(e.branch || "")], perms: [], admin: false };
+  return withHrMgr({ kind, ref: "e:" + empId, name: String(e.nickname || e.firstName || emp.name || empId), role, uid: u ? u.id : "", empId, branch: String(e.branch || ""), access: [String(e.branch || "")], perms: [], admin: false });
 }
 
 type Step = { role: string; scope: string };
@@ -82,12 +87,13 @@ function inScope(a: Actor, b: string) { return a.access === "*" || (!!b && a.acc
 function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
   if (a.role === "owner") return true;
   if (s.role === "owner") return false;
+  if (s.role === "hr_mgr") return a.role === "hr" && !!a.hrMgr;
   if (s.role === "admin" ? a.role !== "admin" : a.role !== s.role) return false;
   if (s.scope === "branch") return inScope(a, r.branch);
   if (s.scope === "to_branch") return inScope(a, String(r.payload.toBranch || ""));
   return true;
 }
-const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", verifier: "Final Verifier", owner: "Owner", admin: "Admin (IT)" };
+const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Final Verifier", owner: "Owner", admin: "Admin (IT)" };
 const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : "");
 const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
 // ตรงขั้นแบบไม่นับสิทธิ์อนุมัติแทนของ Owner (ใช้ตัดสินการข้ามขั้น)
@@ -132,9 +138,15 @@ function view(r: Req, a: Actor) {
   return { ...r, mine, canAct: !!cur && canAct(a, r, cur) && (!mine || a.role === "owner"),
     chainLabels: r.chain.map(stepLabel), current: cur ? stepLabel(cur) : "",
     canCancel: r.requester_ref === a.ref && ["pending", "returned"].includes(r.status), canResubmit: r.requester_ref === a.ref && r.status === "returned",
-    canReapply: a.admin && r.status === "approved" && !!r.apply_result };
+    canReapply: a.admin && r.status === "approved" && !!r.apply_result, salaryReady: salReady(r, a) };
+}
+function salReady(r: Req, a: Actor) {
+  const res = (r.apply_result || {}) as Record<string, unknown>;
+  return ["salary_view", "salary_export"].includes(r.type) && r.status === "done" && (r.requester_ref === a.ref || a.role === "owner")
+    && String(res.until || "") > new Date().toISOString() && !(r.type === "salary_export" && res.used === true);
 }
 function visible(r: Req, a: Actor) {
+  if (isSal(r.type)) return r.requester_ref === a.ref || a.role === "owner" || r.chain.some(s => canAct(a, r, s));
   if (a.admin || r.requester_ref === a.ref || (a.empId && r.emp_id === a.empId)) return true;
   return r.chain.some(s => canAct(a, r, s));
 }
@@ -165,6 +177,23 @@ async function validate(type: string, p: Record<string, unknown>, a: Actor) {
     if (to === a.branch) throw new HttpError(400, "สาขาปลายทางต้องไม่ใช่สาขาเดิม");
     if (!DATE.test(eff) || eff < today()) throw new HttpError(400, "วันที่มีผลต้องเป็นวันนี้หรือหลังจากนี้");
     Object.assign(o, { toBranch: to, fromBranch: a.branch, effectiveDate: eff });
+  } else if (isSal(type)) {
+    if (!o.reason) throw new HttpError(400, "ระบุเหตุผล");
+    const emps = (await sheetRows("พนักงาน")).filter(e => e.status !== "ลาออก" && e.role !== "owner");
+    if (type === "salary_adjust") {
+      const t = emps.find(e => e.id === clip(p.targetEmp, 60));
+      if (!t) throw new HttpError(400, "เลือกพนักงานที่จะปรับเงินเดือน");
+      if (t.id === a.empId) throw new HttpError(400, "ขอปรับเงินเดือนของตัวเองไม่ได้ — ให้หัวหน้าแผนกยื่นแทน");
+      const rate = Math.round((Number(p.newRate) || 0) * 100) / 100, pt = clip(p.payType, 10), eff = clip(p.effectiveDate, 10);
+      if (!(rate > 0 && rate <= 1e6)) throw new HttpError(400, "ใส่อัตราค่าจ้างใหม่ให้ถูกต้อง");
+      if (pt && !PAY_TYPES.includes(pt)) throw new HttpError(400, "รูปแบบค่าจ้างไม่ถูกต้อง");
+      if (!DATE.test(eff) || eff < today()) throw new HttpError(400, "วันที่มีผลต้องเป็นวันนี้หรือหลังจากนี้");
+      Object.assign(o, { targetEmp: t.id, targetName: String(t.nickname || t.firstName || t.code), targetCode: String(t.code || ""), newRate: rate, payType: pt, effectiveDate: eff });
+    } else {
+      const all = p.targets === "all", ids = all ? [] : (Array.isArray(p.targets) ? p.targets : []).map(String).filter(id => emps.some(e => e.id === id)).slice(0, 300);
+      if (!all && !ids.length) throw new HttpError(400, "เลือกพนักงานอย่างน้อย 1 คน หรือทั้งหมด");
+      Object.assign(o, { targets: all ? "all" : ids, targetNames: all ? "ทุกคน" : ids.map(id => { const e = emps.find(x => x.id === id)!; return String(e.nickname || e.firstName || e.code); }).join(", ").slice(0, 500) });
+    }
   } else if (type === "resign") {
     const last = clip(p.lastDay, 10);
     if (!DATE.test(last) || last < today()) throw new HttpError(400, "วันทำงานวันสุดท้ายต้องเป็นวันนี้หรือหลังจากนี้");
@@ -201,8 +230,9 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const inbox = (all as unknown as Req[]).filter(r => r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
     const fl = await flows();
     // เมนูแยกตามเรื่อง: เห็นเรื่องที่ตัวเองอยู่ในลำดับอนุมัติ (Owner/IT/reqadmin เห็นทุกเรื่อง)
-    const approverOf = fl.filter(f => a.admin || f.steps.some(s => s.role === a.role || (s.role === "admin" && a.role === "admin"))).map(f => f.type);
-    return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch }, flows: fl, approverOf,
+    const approverOf = fl.filter(f => (a.admin && (!isSal(f.type) || a.role === "owner")) || f.steps.some(s => s.role === a.role || (s.role === "admin" && a.role === "admin") || (s.role === "hr_mgr" && a.role === "hr" && a.hrMgr))).map(f => f.type);
+    const salaryTargets = a.role === "hr" ? (await sheetRows("พนักงาน")).filter(e => e.status !== "ลาออก" && e.role !== "owner" && e.id !== a.empId).map(e => ({ id: e.id, name: String(e.nickname || e.firstName || e.code), code: e.code, branch: e.branch })) : [];
+    return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch, hrMgr: !!a.hrMgr, salaryOK: a.role === "hr" }, flows: fl, approverOf, salaryTargets,
       inbox: inbox.length, byType: Object.fromEntries(fl.map(f => [f.type, inbox.filter(r => r.type === f.type).length])),
       perms: await requestable(), allPerms: a.admin ? await permCatalog() : [], branches: await branches(), today: today(), team: await team(a), onBehalfTypes: ON_BEHALF, obReasons: OB_REASON };
   }
@@ -212,7 +242,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     if (scope === "mine") rows = await sql!`select * from public.staff_requests where requester_ref = ${a.ref} or (${a.empId} <> '' and emp_id = ${a.empId}) order by created_at desc limit 200` as unknown as Req[];
     else rows = await sql!`select * from public.staff_requests where (${type} = '' or type = ${type}) order by (status = 'pending') desc, updated_at desc limit 500` as unknown as Req[];
     if (scope === "inbox") rows = rows.filter(r => r.status === "pending" && r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
-    else if (scope === "all") { if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request"); }
+    else if (scope === "all") { if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request"); rows = rows.filter(r => !isSal(r.type) || visible(r, a)); }
     else if (scope !== "mine") rows = rows.filter(r => visible(r, a));
     return { rows: rows.map(r => view(r, a)) };
   }
@@ -250,13 +280,14 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
       subj = { ...a, ref: "e:" + t.id, name: t.name, empId: t.id, branch: t.branch, uid: u ? u.id : "", role: "staff", perms: [] };
     }
     if (!subj.empId && type !== "access") throw new HttpError(400, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ขอได้เฉพาะสิทธิ์หน้าจอ");
+    if (isSal(type) && (a.role !== "hr" || ob)) throw new HttpError(403, "คำขอเรื่องเงินเดือนยื่นได้เฉพาะ HR");
     const payload = await validate(type, (b.payload || {}) as Record<string, unknown>, subj);
     if (ob) Object.assign(payload, { onBehalfReason: ob, onBehalfNote: clip(b.onBehalfNote, 500) });
     const attachments = cleanFiles(b.attachments, a);
     // ขาดงาน/ติดต่อไม่ได้ = ไม่มีใบลาออกให้แนบ → ใช้หมายเหตุแทน
     if (f.attach === "required" && !attachments.length && ob !== "absent") throw new HttpError(400, "ต้องแนบเอกสาร: " + f.attach_hint);
     const dup = await sql!`select no from public.staff_requests where (requester_ref = ${subj.ref} or (${subj.empId} <> '' and emp_id = ${subj.empId})) and type = ${type} and status in ('pending','returned') limit 1`;
-    if (dup.length && type !== "cert" && type !== "cert_salary") throw new HttpError(409, `มีคำขอเรื่องนี้ค้างอยู่แล้ว (${dup[0].no})`);
+    if (dup.length && type !== "cert" && type !== "cert_salary" && !isSal(type)) throw new HttpError(409, `มีคำขอเรื่องนี้ค้างอยู่แล้ว (${dup[0].no})`);
     const r: Req = { id: crypto.randomUUID(), no: newNo(), type, emp_id: subj.empId, emp_name: subj.name, user_id: subj.uid, requester_ref: a.ref, branch: subj.branch, payload, attachments,
       chain: f.steps, step: 0, status: "pending", history: [hist(a, "submitted", ob ? `ยื่นแทน ${subj.name} · ${OB_REASON[ob]} · ${clip(b.onBehalfNote, 300)}` : "")], apply_result: null,
       apply_at: String(payload.effectiveDate || payload.lastDay || "") || null, created_at: "", updated_at: "", on_behalf_ref: ob ? a.ref : "", on_behalf_name: ob ? a.name : "" };
@@ -311,9 +342,21 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const pos = e.positionId && UUID.test(e.positionId) ? (await sql!`select name_th, name_en from public.hr_positions where id = ${e.positionId}`)[0] : null;
     return { cert: { no: r.no, type: r.type, lang: r.payload.lang, purpose: r.payload.purpose, issuedAt: today(),
       name: `${e.firstName || ""} ${e.lastName || ""}`.trim() || r.emp_name, nameEn: e.nameEn || "", position: pos?.name_th || e.position || "", positionEn: pos?.name_en || "",
-      startDate: e.startDate || "", endDate: e.status === "ลาออก" ? e.endDate : "", payType: r.type === "cert_salary" ? e.payType : "", rate: r.type === "cert_salary" ? e.rate : "",
+      startDate: e.startDate || "", endDate: e.status === "ลาออก" ? e.endDate : "", payType: r.type === "cert_salary" ? e.payType : "", rate: r.type === "cert_salary" && (r.requester_ref === a.ref || (!!a.empId && r.emp_id === a.empId) || a.role === "owner") ? e.rate : "",
       company: set.companyName || set.shopName || "Café Amazon", companyAddress: set.companyAddress || "", companyTaxId: set.companyTaxId || "", companyPhone: set.companyPhone || "",
       signedBy: (r.history as Array<{ act: string; by: string }>).filter(h => h.act === "approved_step").map(h => h.by).pop() || "" } };
+  }
+  if (act === "salary-data") {
+    // ดู / export เงินเดือนหลังอนุมัติครบ: เฉพาะผู้ขอ (หรือ Owner) · ภายใน 24 ชม. · export ได้ครั้งเดียว · บันทึก audit ทุกครั้ง
+    const r = await load(String(b.id));
+    if (!["salary_view", "salary_export"].includes(r.type)) throw new HttpError(400, "ไม่ใช่คำขอดู/export เงินเดือน");
+    if (!salReady(r, a)) throw new HttpError(403, r.status !== "done" ? "คำขอยังไม่อนุมัติครบ" : "หมดเวลา หรือใช้สิทธิ์ไปแล้ว — ยื่นคำขอใหม่");
+    const ids = r.payload.targets === "all" ? null : (r.payload.targets as string[]);
+    const rows = (await sheetRows("พนักงาน")).filter(e => e.status !== "ลาออก" && e.role !== "owner" && (!ids || ids.includes(e.id)))
+      .map(e => ({ code: e.code, name: `${e.firstName || ""} ${e.lastName || ""}`.trim(), nickname: e.nickname, branch: e.branch, position: e.position, payType: e.payType, rate: e.rate }));
+    if (r.type === "salary_export") { r.apply_result = { ...(r.apply_result as Record<string, unknown>), used: true }; r.history.push(hist(a, "exported", rows.length + " คน")); await save(r); }
+    await sql!`insert into public.iam_audit_log(actor_ref, action_key, target_type, target_id, after_state) values (${a.ref}, ${r.type === "salary_export" ? "salary.export" : "salary.view"}, 'staff_request', ${r.no}, ${sql!.json({ count: rows.length } as never)})`.catch(() => {});
+    return { rows, until: (r.apply_result as Record<string, unknown>).until, export: r.type === "salary_export" };
   }
   if (act === "flows-save") {
     if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request");
@@ -332,7 +375,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
   throw new HttpError(400, "ไม่รู้จักคำสั่ง");
 }
 
-export { canAct, catalogOf, exact, skipOwn, stepLabel };
+export { canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal };
 export type { Actor, Req, Step };
 // ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
 if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {

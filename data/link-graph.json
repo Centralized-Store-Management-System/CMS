@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T04:13:48.750Z",
+ "generated_at": "2026-12-10T04:31:50.347Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,8 +82,8 @@
   "scripts": 137,
   "functions": 15,
   "tables": 68,
-  "edges": 388,
-  "errors": 0,
+  "edges": 389,
+  "errors": 1,
   "warns": 1,
   "debt": 18,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -206,8 +206,8 @@
   },
   {
    "id": "fn:staff-request-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1367,8 +1367,8 @@
   },
   {
    "id": "supabase/functions/staff-request-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2049,7 +2049,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.1.0"
   },
   {
    "from": "clock.html",
@@ -2517,7 +2517,7 @@
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -3873,6 +3873,11 @@
   },
   {
    "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_audit_log",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
    "to": "tbl:public.staff_request_flows",
    "kind": "sql"
   },
@@ -4013,6 +4018,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|staff-request-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:staff-request-api",
+    "supabase/functions/staff-request-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/staff-request-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 5 เมื่อ 2026-12-09) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/staff-request-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

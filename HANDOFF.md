@@ -10,6 +10,13 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## ใหม่: Staff Request › Salary (HR) — ขอปรับ / ขอดู / ขอ export เงินเดือน (10 ธ.ค. 2569 · Claude Opus)
+- ยื่นได้เฉพาะ HR · สาย HR Manager → Owner (HR Manager ยื่นเอง → ไป Owner เลย) · ปรับเงินเดือนของตัวเองไม่ได้
+- ปรับเงินเดือน: อนุมัติครบ → `sr_apply_due` เขียนอัตราใหม่ในวันที่มีผล + audit · ดูเงินเดือน 24 ชม. · export CSV ครั้งเดียวใน 24 ชม.
+- หนังสือรับรองเงินเดือน: ตัวเลขออกเฉพาะผู้ขอ/Owner (HR ที่อนุมัติไม่เห็นตัวเลข)
+- ไฟล์: migration `20261210_salary_requests.sql` · `staff-request-api` · `js/staff-request.js` 1.1.0
+- test: `tests/staff-request/salary_flow_test.ts` (13) · `tests/staff-request/salary_ui_test.py` (9)
+
 ## ใหม่: เงินเดือนเห็นเฉพาะของตัวเอง + Owner (10 ธ.ค. 2569 · Claude Opus)
 - หน้าเว็บ `js/salary-privacy.js` 1.0.0 (index.html) + `core.js` 4.7.5 (`fmt('XXXX')`): คนที่ไม่ใช่ Owner เห็นเงินเดือน/ยอดสลิปของคนอื่นเป็น XXXX (รายชื่อ HR, ฟอร์ม, Payroll, export ที่ใช้ข้อมูลเดียวกัน)
   ฟอร์มพนักงานเดิม: ช่องเงินเดือน XXXX แก้ไม่ได้ · บันทึกไม่ส่ง XXXX ไปทับของจริง · พนักงานใหม่ใส่ได้ · Payroll ของคนอื่น XXXX (เงินได้อื่นยังแก้ได้) · ปิดงวดแล้วเซิร์ฟเวอร์คิดยอดจริง
