@@ -11,7 +11,7 @@ const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getD
 const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const today = () => localDate(new Date());
 const addDays = Calc.addDays, daysIn = Calc.daysInMonth, toMin = Calc.toMin, minHM = Calc.minToHM;
-const fmt = n => Math.round(num(n)).toLocaleString('th-TH');
+const fmt = n => n === 'XXXX' ? 'XXXX' : Math.round(num(n)).toLocaleString('th-TH');   // XXXX = เงินเดือนที่ซ่อนไว้ (js/salary-privacy.js)
 const fmtQ = n => r2(num(n)).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 const fmtMoney = n => num(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const baht = n => fmt(n) + ' บาท';
