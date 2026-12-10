@@ -253,9 +253,12 @@
     roleSel.disabled = !!locked; roleSel.title = locked ? 'ตั้งตาม Role ของตำแหน่ง' : '';
     const init = roleSel.dataset.orgInit || (roleSel.dataset.orgInit = roleSel.value || '-');
     if (init !== 'owner') [...roleSel.options].filter(o => o.value === 'owner').forEach(o => o.remove());
+    /* ข้อความต้องอยู่นอกช่องที่ถูกซ่อน — ครั้งแรกที่เรียก กล่อง 3 ขั้น (.org-steps) ยังไม่ถูกสร้าง ข้อความเคยไปอยู่ในช่องกลุ่มระบบแล้วถูกซ่อนไปด้วย (บั๊ก 10 ธ.ค.) */
+    const ef = sh.querySelector('[data-k="empId"]'), box = sh.querySelector('.org-steps') || (ef && ef.closest('.field')) || f.parentElement;
     let t = sh.querySelector('.org-group-note');
-    if (!t) { t = document.createElement('span'); t.className = 'help org-group-note'; const ef = sh.querySelector('[data-k="empId"]'); const box = sh.querySelector('.org-steps') || (ef && ef.closest('.field')) || f; box.appendChild(t); }
-    t.textContent = locked ? 'กลุ่มระบบ: ' + (GROUP_SHORT[roleSel.value] || roleSel.value) + ' — ตั้งตามตำแหน่ง' : (note || '');
+    if (!t) { t = document.createElement('span'); t.className = 'help org-group-note'; t.setAttribute('aria-live', 'polite'); }
+    if (t.parentElement !== box) box.appendChild(t);
+    t.textContent = locked ? 'กลุ่มระบบ: ' + (GROUP_SHORT[roleSel.value] || roleSel.value) + ' — ตั้งตามตำแหน่ง' + (note ? ' · ' + note : '') : (note || '');
   }
   function lockGroup(sh, roleSel, p, fallback) {
     const t = tmplOf(p);
@@ -263,7 +266,8 @@
     if (want && want !== 'owner') {
       if (![...roleSel.options].some(o => o.value === want)) roleSel.add(new Option(GROUP_SHORT[want] || want, want));
       if (roleSel.value !== want) { roleSel.value = want; roleSel.dispatchEvent(new Event('change', { bubbles: true })); }
-      groupField(sh, roleSel, true);
+      const FIN = { manager: 'ผู้จัดการ', accountant: 'บัญชี', verifier: 'ผู้ตรวจสุดท้าย', approver: 'ผู้อนุมัติ', staff: 'พนักงาน', viewer: 'ดูอย่างเดียว' };
+      groupField(sh, roleSel, true, t && t.finance ? 'บทบาท Finance: ' + (FIN[t.finance] || t.finance) : '');   // ช่องเดิมที่ถูกซ่อนเคยบอกบทบาท Finance ไว้
     } else groupField(sh, roleSel, false, p ? 'ตำแหน่ง ' + p.name_th + ' ยังไม่ได้ตั้งกลุ่มระบบ — เลือกเอง หรือแก้ที่ HR › Positions' : '');
   }
   function enhanceEmp(fresh) {
@@ -322,6 +326,7 @@
       <label class="org-step"><span>3 · ชื่อตำแหน่ง</span><select data-org="pos" aria-label="ชื่อตำแหน่ง"></select></label></div>`;
     roleField.parentElement.insertBefore(box, roleField);
     const info = posField.querySelector('.org-info'); if (info) box.appendChild(info);
+    const gnote = sh.querySelector('.org-group-note'); if (gnote) box.appendChild(gnote);   // ข้อความกลุ่มระบบที่สร้างก่อนกล่องนี้ ย้ายมาไว้ใต้ 3 ขั้น
     posField.style.display = 'none';
     const dS = box.querySelector('[data-org="dept"]'), lS = box.querySelector('[data-org="lv"]'), pS = box.querySelector('[data-org="pos"]');
     const brSel = sh.querySelector('select[data-k="branch"]'), brField = brSel && brSel.closest('.field');
