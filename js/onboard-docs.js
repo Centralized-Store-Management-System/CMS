@@ -5,7 +5,8 @@
  * ค่าจ้างในสัญญา: ถ้าผู้พิมพ์ไม่มีสิทธิ์เห็นเงินเดือน (XXXX) เว้นช่องว่างให้เขียนมือ */
 (function () {
   'use strict';
-  const BASE = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/';
+  // ที่อยู่ฟังก์ชันมาจาก AMZ_API (js/config.js) ตามกติกา
+  const BASE = String(window.AMZ_API || '').replace(/\/backoffice[^/]*$/, '') + '/';
   const FORMS = BASE + 'hr-forms', DOCS = BASE + 'hr-documents';
   const KIND = {
     app: { label: 'ใบสมัครงาน (ลงนาม)', cat: 'other', title: 'ใบสมัครงานฉบับลงนาม' },

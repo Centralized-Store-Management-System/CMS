@@ -130,6 +130,15 @@
       "verified": true,
       "pinned_sha": "c36a612a11a3287692f1e02300eda6d2475eb96d",
       "note": "ใบสมัครงานออนไลน์ · ทดสอบสด: form 200 (สาขา/ตำแหน่งจริง) · apply กรอกเร็วเกิน 400 · ช่องดักบอต ตอบสำเร็จไม่บันทึก · detail ไม่มี session 401 · applicant_insert ทดสอบ rollback ผ่าน"
+    },
+    "hr-forms": {
+      "in_repo": true,
+      "sha256": "a221a68d5b9756dba7f39f3f2e89aba70988102412d61deeb429e99e90a37d65",
+      "version": 1,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "bbb41615712bc9957de2616b626090e75ff352c8",
+      "note": "แบบฟอร์มรับเข้าทำงาน: ข้อมูลนายจ้าง + ข้อบังคับการทำงาน (มีเลขฉบับ) · ทดสอบสด: ไม่มี session / session ปลอม / save โดยไม่เข้าระบบ = 401 ไม่บันทึก · anon ไม่มีสิทธิ์ตาราง"
     }
   }
 }
