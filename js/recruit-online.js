@@ -34,7 +34,27 @@
     openSheet(`${html(a)}<div class="actions"><button class="btn" data-ra="print">พิมพ์ / บันทึก PDF</button><span class="grow"></span><button class="btn primary" data-ra="close">ปิด</button></div>`);
     const sh = document.querySelector('.sheet');
     sh.querySelector('[data-ra="close"]').onclick = () => closeSheet();
-    sh.querySelector('[data-ra="print"]').onclick = () => { document.body.classList.add('ra-printing'); window.print(); setTimeout(() => document.body.classList.remove('ra-printing'), 500); };
+    sh.querySelector('[data-ra="print"]').onclick = () => printApp(a);
+  }
+  // พิมพ์ / บันทึก PDF: เปิดเป็นเอกสาร A4 ในแท็บใหม่แล้วสั่งพิมพ์ (iPad / iPhone สั่งพิมพ์จากหน้าต่างซ้อนไม่ได้ → แท็บใหม่ใช้ได้ทุกเครื่อง · เลือก "บันทึกเป็น PDF" ในหน้าพิมพ์)
+  function printApp(a) {
+    const w = window.open('', '_blank');   // ต้องเปิดทันทีตอนกด ไม่งั้นเบราว์เซอร์บล็อก
+    if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาตป๊อปอัปแล้วลองอีกครั้ง'); return; }
+    const d = a.data || {}, name = `${d.firstName || ''} ${d.lastName || ''}`.trim();
+    const css = `@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:13px/1.55 system-ui,-apple-system,"Noto Sans Thai",sans-serif;color:#111;margin:0;padding:18px}
+      .top{display:flex;gap:16px;align-items:center;border-bottom:2px solid #1f4d3a;padding-bottom:10px;margin-bottom:6px}.top img{width:90px;height:110px;object-fit:cover;border:1px solid #ccc}
+      h1{font-size:20px;margin:0}.muted{color:#555;font-size:12px}.h2{font-weight:700;color:#1f4d3a;margin:14px 0 4px;font-size:14px}
+      .group{border:1px solid #ccc;border-radius:6px}.row{display:flex;gap:12px;padding:6px 10px;border-top:1px solid #e5e5e5}.row:first-child{border-top:0}
+      .main{display:flex;gap:12px;width:100%}.main .s{width:34%;color:#555;flex:none}.main .t{white-space:pre-line}.ra-head{display:none}.btnbar{margin:16px 0}
+      .btnbar button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#1f4d3a;color:#fff}@media print{.btnbar{display:none}}`;
+    const body = html(a).replace(/<div class="ra-head">[\s\S]*?<\/div><\/div>/, '');
+    w.document.open();
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ใบสมัครงาน ${esc(name)}</title><style>${css}</style></head><body>
+      <div class="btnbar"><button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>
+      <div class="top">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ''}<div><h1>ใบสมัครงาน · ${esc(name)}${d.nickname ? ' (' + esc(d.nickname) + ')' : ''}</h1>
+      <div class="muted">สมัคร ${esc(new Date(a.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))} · เลขอ้างอิง ${esc(String(a.id).slice(-6).toUpperCase())}${d.under18 ? ' · อายุต่ำกว่า 18 ปี' : ''}</div></div></div>
+      ${body}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+    w.document.close();
   }
   async function showLink() {
     openSheet(`<h3>ลิงก์สมัครงาน</h3><p class="muted">ติด QR ที่หน้าร้าน หรือส่งลิงก์ใน LINE OA / Facebook · ใบสมัครเข้ามาที่หน้านี้เป็น "ใหม่"</p>
@@ -92,7 +112,6 @@
 
   const st = document.createElement('style');
   st.textContent = `.ra-head{display:flex;gap:14px;align-items:center;margin-bottom:6px}.ra-head img{width:76px;height:76px;border-radius:50%;object-fit:cover}.ra-head h3{margin:0}
-    .ra-url{width:100%;margin-bottom:12px}.ra-qr svg{width:220px;height:220px;display:block;margin:0 auto;background:#fff}.ra-print .row .t{white-space:pre-line}
-    @media print{body.ra-printing>*:not(.scrim){display:none!important}body.ra-printing .scrim{position:static!important;background:none!important;display:block!important}body.ra-printing .sheet .actions{display:none!important}body.ra-printing .sheet{position:static!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;transform:none!important;width:auto!important}}`;
+    .ra-url{width:100%;margin-bottom:12px}.ra-qr svg{width:220px;height:220px;display:block;margin:0 auto;background:#fff}.ra-print .row .t{white-space:pre-line}`;
   document.head.appendChild(st);
 })();
