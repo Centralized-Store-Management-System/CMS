@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T04:55:17.941Z",
+ "generated_at": "2026-12-10T06:48:43.633Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 137,
-  "functions": 15,
+  "scripts": 140,
+  "functions": 18,
   "tables": 68,
-  "edges": 389,
+  "edges": 392,
   "errors": 0,
   "warns": 1,
   "debt": 18,
@@ -141,6 +141,33 @@
    "label": "hr-position-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/hr-position-api/index.ts"
+  },
+  {
+   "id": "fn:iam-admin-api",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "iam-admin-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/iam-admin-api/index.ts"
+  },
+  {
+   "id": "fn:iam-authorize",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "iam-authorize",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/iam-authorize/index.ts"
+  },
+  {
+   "id": "fn:iam-sync-worker",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "iam-sync-worker",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/iam-sync-worker/index.ts"
   },
   {
    "id": "fn:it-ai-ops",
@@ -1315,6 +1342,30 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/hr-position-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-admin-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-admin-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-authorize/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-authorize/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-sync-worker/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-sync-worker/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3045,6 +3096,21 @@
    "from": "fn:hr-position-api",
    "to": "tbl:public.hr_position_audit",
    "kind": "sql"
+  },
+  {
+   "from": "fn:iam-admin-api",
+   "to": "supabase/functions/iam-admin-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:iam-authorize",
+   "to": "supabase/functions/iam-authorize/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:iam-sync-worker",
+   "to": "supabase/functions/iam-sync-worker/index.ts",
+   "kind": "source"
   },
   {
    "from": "fn:it-ai-ops",
