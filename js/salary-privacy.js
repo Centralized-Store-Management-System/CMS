@@ -66,7 +66,7 @@
   // 3) บันทึก: ค่า XXXX ไม่ถูกส่งไปทับของจริง · Back Office ไม่มีเงินได้อื่น
   if (typeof DB !== 'undefined' && DB.upsertMany) {
     const base = DB.upsertMany.bind(DB);
-    DB.upsertMany = function (table, rows) {
+    DB.upsertMany = function (table, rows, ...rest) {   // ส่งตัวเลือกอื่นต่อ (fast.js ใช้ opt.wait)
       if (table === 'employees' || table === 'payroll') {
         rows = (rows || []).map(r => {
           const o = { ...r };
@@ -81,7 +81,7 @@
           return o;
         });
       }
-      return base(table, rows);
+      return base(table, rows, ...rest);
     };
   }
 
