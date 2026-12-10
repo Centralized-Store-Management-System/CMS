@@ -1,7 +1,9 @@
 # กลุ่มพนักงาน (js/role-groups.js): ทุก Role × ทุกหน้า — ใครเห็นใคร
 # พนักงานทดสอบ: E1 Manager B0001 · E2/E3 Staff B0001 · E9 HR (ไม่มีสาขา) · E8 Final Verifier
 from playwright.sync_api import sync_playwright
-import json
+import json, urllib.request
+# เริ่มจากข้อมูลตั้งต้นเสมอ — ชุดก่อนหน้า (salary_privacy_test) เพิ่มพนักงานใหม่ไว้ใน mock ทำให้รายชื่อเกิน (แก้ 10 ธ.ค. 2569)
+urllib.request.urlopen('http://127.0.0.1:8798/reset')
 SUPA='https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 R=[]
 def ok(n,c,x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ')+n, '' if c else x)
