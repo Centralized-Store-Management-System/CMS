@@ -66,8 +66,8 @@ function pToday() {
       <div class="mystats"><span><b>${hrsShort(sum(mine, 'workMin'))}</b> เดือนนี้</span><span><b>${mine.filter(x => num(x.lateMin) > 0).length}</b> ครั้งที่สาย</span><span><b>${lvs}</b> ใบลารออนุมัติ</span></div></div>`;
   }
   if (can('time', 'approve_time') && typeof todayRoster === 'function') {
-    const R = todayRoster(), came = R.filter(r => r.cls === 'ok' || r.cls === 'warn').length, notyet = R.filter(r => r.cls === 'bad').length;
-    if (R.length) h += `<h3 class="h3">วันนี้ของสาขา <span class="chip ok">มาแล้ว ${came}</span> ${notyet ? `<span class="chip bad">ยังไม่ลงเวลา ${notyet}</span>` : ''}</h3><div class="group">${R.map(r => `<div class="row static">${avatar(r.e)}<span class="main"><span class="t">${esc(shortName(r.e))}</span><span class="s">${r.p.off ? 'วันหยุดตามตาราง' : `${esc(r.p.code || '')} ${esc(r.p.start)}–${esc(r.p.end)}`}</span></span><span class="chip ${r.cls}">${esc(r.st)}</span></div>`).join('')}</div>`;
+    const R = todayRoster(), came = R.filter(r => r.cls === 'ok' || r.cls === 'warn').length, notyet = R.filter(r => r.cls === 'bad' && !['absent', 'odd'].includes(r.k)).length, absent = R.filter(r => r.k === 'absent').length, odd = R.filter(r => r.k === 'odd').length;   // r.k จาก js/today-status.js
+    if (R.length) h += `<h3 class="h3">วันนี้ของสาขา <span class="chip ok">มาแล้ว ${came}</span> ${notyet ? `<span class="chip bad">ยังไม่ลงเวลา ${notyet}</span>` : ''}${absent ? ` <span class="chip bad">ไม่ลงเวลาทั้งกะ ${absent}</span>` : ''}${odd ? ` <span class="chip bad">เวลาผิดปกติ ${odd}</span>` : ''}</h3><div class="group">${R.map(r => `<div class="row static">${avatar(r.e)}<span class="main"><span class="t">${esc(shortName(r.e))}</span><span class="s">${r.p.off ? 'วันหยุดตามตาราง' : `${esc(r.p.code || '')} ${esc(r.p.start)}–${esc(r.p.end)}`}</span></span><span class="chip ${r.cls}">${esc(r.st)}</span></div>`).join('')}</div>`;
   }
   if (can('sales')) {
     const y = addDays(T, -1), ys = S.t.sales.filter(s => s.date === y && inBr(s.branch));
