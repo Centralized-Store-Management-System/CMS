@@ -50,6 +50,7 @@
     mode = m; code = ''; unlocked = false;
     let el = document.getElementById('applock');
     if (!el) { el = document.createElement('div'); el.id = 'applock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ปลดล็อกแอป'); document.body.appendChild(el); }
+    try { const a = document.activeElement; if (a && a !== document.body && !el.contains(a) && typeof a.blur === 'function') a.blur(); } catch (_) { /* */ }   // ปิดดรอปลิสต์/คีย์บอร์ดที่เปิดค้าง ไม่ให้ลอยทะลุหน้ารหัส (10 ธ.ค. 2569)
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'forget', '0', 'back'];
     const profile = d.photo ? `<img src="${h(d.photo)}" alt="รูปโปรไฟล์">` : `<span class="al-initial">${h(String(d.name || d.username || 'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase())}</span>`;
     el.innerHTML = `<div class="al-logo">${profile}</div><div class="al-hi">สวัสดี ${h(d.name || d.username)}</div><div class="al-sub">ใส่รหัสปลดล็อกแอป 6 หลัก</div>

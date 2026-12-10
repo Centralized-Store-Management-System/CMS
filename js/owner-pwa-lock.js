@@ -89,10 +89,18 @@ const OWNER_PWA_LOCK = (() => {
   ].join('');
   document.head.appendChild(st);
 
+  /* บั๊ก 10 ธ.ค. 2569: ล็อกขึ้นตอนเปิดดรอปลิสต์ในฟอร์ม (เช่น กลุ่มระบบในฟอร์มพนักงาน) → รายการของ iPad ลอยทะลุหน้ารหัส
+   * ปิดตัวเลือก/คีย์บอร์ดที่เปิดค้าง (blur) และทำให้หน้าข้างหลังกด/โฟกัสไม่ได้ (inert) จนกว่าจะปลดล็อก · ฟอร์มที่กรอกค้างไม่หาย */
+  function freezeBehind(el) {
+    try { const a = document.activeElement; if (a && a !== document.body && !el.contains(a) && typeof a.blur === 'function') a.blur(); } catch (_) { /* */ }
+    [...document.body.children].forEach(c => { if (c !== el && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !c.hasAttribute('inert')) { c.setAttribute('inert', ''); c.dataset.olInert = '1'; } });
+  }
+  function unfreeze() { document.querySelectorAll('[data-ol-inert]').forEach(c => { c.removeAttribute('inert'); delete c.dataset.olInert; }); }
   /** แสดงหน้ารหัส: onCode(code) คืน true = ปิด, ข้อความ = แสดงแล้วให้ใส่ใหม่ · alt = ปุ่มล่าง [ข้อความ, fn] */
   function pad({ title, sub, msg, left, alt, onCode }) {
     let el = document.getElementById('owner-lock');
     if (!el) { el = document.createElement('div'); el.id = 'owner-lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+    freezeBehind(el);
     let code = '', working = false;
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'L', '0', 'del'];
     el.innerHTML = `<div class="ol-mark">CA</div><div class="ol-t">${h(title)}</div><div class="ol-s">${h(sub || '')}</div>
@@ -124,7 +132,7 @@ const OWNER_PWA_LOCK = (() => {
     return ctl;
   }
   document.addEventListener('keydown', e => { const el = document.getElementById('owner-lock'); if (el && el._key) el._key(e); });
-  const close = () => { const el = document.getElementById('owner-lock'); if (el) el.remove(); };
+  const close = () => { const el = document.getElementById('owner-lock'); if (el) el.remove(); unfreeze(); };
 
   /* ---------- ถามรหัสแล้วถอดกุญแจในเครื่อง (ไม่ต้องใช้เน็ต) ---------- */
   function askUnlock(msg, opts = {}) {
@@ -315,5 +323,5 @@ const OWNER_PWA_LOCK = (() => {
     if (!ok && !hasVault()) { try { localStorage.removeItem(OPT); } catch (_) { /* */ } }
     return ok;
   }
-  return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout, optIn, mobile };
+  return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout, optIn, mobile, freezeBehind, unfreeze };
 })();
