@@ -57,6 +57,7 @@ if command -v deno >/dev/null; then
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/salary_flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/salary_flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/salary_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(RA_TEST=1 timeout 120 deno run --allow-env --quiet tests/recruit/clean_test.ts 2>&1); then summary+=("✓ tests/recruit/clean_test.ts"); else fail=1; summary+=("✗ tests/recruit/clean_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(timeout 120 deno run --allow-env --quiet tests/security/backoffice_test.ts 2>&1); then summary+=("✓ tests/security/backoffice_test.ts"); else fail=1; summary+=("✗ tests/security/backoffice_test.ts"); printf '%s\n' "$out" | tail -10; fi
 fi
 for t in "${NODE_TESTS[@]}"; do
   if out=$(timeout 120 node "$t" 2>&1); then summary+=("✓ $t"); else fail=1; summary+=("✗ $t"); printf '%s\n' "$out" | tail -10; fi

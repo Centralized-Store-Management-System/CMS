@@ -3,6 +3,11 @@
 // - POST (หน้าเว็บ / LINE webhook / ฟอร์มหน้า LINE) → doPost เดิม
 // - หน้า HTML (ยืนยันจากการ์ด LINE) → ส่งเป็น JSON ให้ line.html บน GitHub Pages แสดง (Supabase ไม่ให้ส่ง HTML ตรง)
 // - ?__cron=1 (จาก pg_cron ทุกนาที) → รันงานตั้งเวลาเหมือน ScriptApp triggers
+// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ยังปัก ac379f7
+// ความปลอดภัยรอบ 1 (10 ธ.ค. 2569):
+//   · LINE webhook ตรวจลายเซ็น x-line-signature ด้วย LINE_CHANNEL_SECRETS (Edge Function secret · คั่น , ได้หลาย OA) — ผิด = ปฏิเสธ + บันทึก
+//     ยังไม่ตั้ง secret = ทำงานเหมือนเดิม แต่บันทึกว่า "ยังไม่ตรวจ" ให้ IT Monitor เตือน
+//   · เข้าระบบ (action=login) ผิด → บันทึก public.security_login_fails (เก็บแค่ hash เครือข่าย) · ผิด ≥ 20 ครั้ง/15 นาที จากเครือข่ายเดียว = บล็อกชั่วคราว
 import postgres from 'npm:postgres@3.4.5';
 import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@ac379f700b202502532fc0ad76e5b223a4a25147/server/runtime.js';
 import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@ac379f700b202502532fc0ad76e5b223a4a25147/server/store-pg.js';
@@ -10,6 +15,7 @@ import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-managem
 import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
+import { lineSigOk, parseSecrets, ipHash as ipHashOf, loginFailed, LOGIN_BLOCK } from './security.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/backoffice';
@@ -52,6 +58,20 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const respond = (body: string, type: string, status = 200) => new Response(body, { status, headers: { ...CORS, 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store' } });
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const later = (p: Promise<unknown>) => { const q = p.catch(e => console.error('background', e)); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
+
+/* ---------- ความปลอดภัยรอบ 1 ---------- */
+const LINE_SECRETS = parseSecrets(Deno.env.get('LINE_CHANNEL_SECRETS'));
+let lineModeAt = 0;
+async function lineUnverified() {   // บันทึกไม่เกินชั่วโมงละครั้ง
+  if (Date.now() - lineModeAt < 3600e3) return; lineModeAt = Date.now();
+  await store.sql`insert into public.security_state (k, v, at) values ('line_sig_mode', '{"mode":"unverified"}'::jsonb, now()) on conflict (k) do update set v = excluded.v, at = now()`;
+}
+const ipHash = (req: Request) => ipHashOf(req.headers.get('x-forwarded-for'), String(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '').slice(-12));
+async function loginBlocked(ih: string) {
+  const [r] = await store.sql`select count(*)::int n from public.security_login_fails where ip_hash = ${ih} and at > now() - interval '15 minutes'`;
+  return r.n >= LOGIN_BLOCK;
+}
+const jsonp = (cb: string | null, obj: unknown) => cb && /^[A-Za-z_$][\w$]*$/.test(cb) ? respond(cb + '(' + JSON.stringify(obj) + ')', 'application/javascript') : respond(JSON.stringify(obj), 'application/json');
 
 /** งานตั้งเวลา: ถึงเวลาหรือยัง (เวลาไทย) */
 function due(t: { fn: string; spec: Record<string, unknown>; last_run: string | null }, now: Date) {
@@ -215,12 +235,22 @@ Deno.serve(async (req: Request) => {
     const body = req.method === 'POST' ? await req.text() : '';
     const e = gasEvent(req.url, req.method, body, req.headers.get('content-type') || '');
     const fmtPage = e.parameter.__fmt === 'page';
-    // LINE webhook: ตอบ LINE ทันที (LINE รอแค่ ~1-2 วินาที) แล้วประมวลผลข้อความต่อเบื้องหลัง
+    // LINE webhook: ตรวจลายเซ็นก่อน (ถ้าตั้ง secret แล้ว) → ตอบ LINE ทันที (LINE รอแค่ ~1-2 วินาที) แล้วประมวลผลข้อความต่อเบื้องหลัง
     if (req.method === 'POST' && body.indexOf('"destination"') >= 0 && body.indexOf('"events"') >= 0) {
+      if (LINE_SECRETS.length) {
+        if (!lineSigOk(body, req.headers.get('x-line-signature') || '', LINE_SECRETS)) {
+          later(store.sql`insert into public.security_events (kind, detail) values ('line_sig_fail', ${JSON.stringify({ ip: ipHash(req), len: body.length })}::text::jsonb)`);
+          return respond('invalid signature', 'text/plain', 401);
+        }
+      } else later(lineUnverified());
       later((async () => { const R0 = await runtime(); const r0 = await R0.run((g: { fn(n: string): (e: unknown) => unknown }) => g.fn('doPost')(e)); if (r0.error) console.error('line webhook', r0.error); })());
       return respond('OK', 'text/plain');
     }
     if (url.searchParams.get('__ping') === '1') return respond(JSON.stringify({ ok: true, deno: Deno.version.deno, fn: typeof Function }), 'application/json');
+    // เข้าระบบ: เครือข่ายที่ใส่ผิดถี่ = บล็อกชั่วคราว (ไม่ผ่านตัวรันเลย)
+    const isLogin = e.parameter.action === 'login';
+    const ih = isLogin ? ipHash(req) : '';
+    if (isLogin) { let blocked = false; try { blocked = await loginBlocked(ih); } catch (_) { /* ฐานข้อมูลช้า: ไม่บล็อก */ } if (blocked) return jsonp(url.searchParams.get('callback'), { ok: false, error: 'ใส่รหัสผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่' }); }
     const R = await runtime();
     const r = await R.run((g: { fn(n: string): (e: unknown) => unknown }) => g.fn(req.method === 'POST' ? 'doPost' : 'doGet')(e));
     if (r.error) throw r.error;
@@ -230,6 +260,7 @@ Deno.serve(async (req: Request) => {
       return new Response(null, { status: 302, headers: { ...CORS, location: PAGE_URL + url.search } });
     }
     const content = out && out.content !== undefined ? out.content : JSON.stringify(out ?? null);
+    if (isLogin && loginFailed(content)) later(store.sql`insert into public.security_login_fails (ip_hash, who, app) values (${ih}, ${String(e.parameter.code || '').slice(0, 60)}, ${String(e.parameter.from || '').slice(0, 30)})`);
     const job = /"job":"(j[0-9a-f]{32})"/.exec(content);
     if (job) later(R.run((g: { fn(n: string): (id: string) => unknown }) => g.fn('runJob_')(job[1])));   // ทำงานเบื้องหลังต่อทันที
     return respond(content, (out && out.mime) || 'application/json');

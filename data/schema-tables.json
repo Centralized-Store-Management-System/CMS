@@ -97,6 +97,9 @@
     "public.product_option_product_options",
     "public.product_options",
     "public.products",
+    "public.security_events",
+    "public.security_login_fails",
+    "public.security_state",
     "public.staff",
     "public.staff_position_history",
     "public.staff_push_subscriptions",
@@ -120,12 +123,15 @@
     "finance.reject_payment_event_mutation",
     "finance.set_journal_line_company",
     "finance.touch_updated_at",
+    "private.applicant_insert",
     "private.bkk_today",
     "private.bo_cell",
     "private.bo_col",
     "private.iam_auto_cycle",
     "private.iam_propagate",
     "private.iam_sweep",
+    "private.security_findings",
+    "private.security_priv_users",
     "private.sr_apply_due",
     "private.sr_findings",
     "private.sr_grants_sync",
@@ -139,7 +145,6 @@
     "public.log_initial_order_status",
     "public.record_liff_customer_location",
     "public.rls_auto_enable",
-    "public.update_order_status",
-    "private.applicant_insert"
+    "public.update_order_status"
   ]
 }
