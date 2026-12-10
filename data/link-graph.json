@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T09:44:49.465Z",
+ "generated_at": "2026-12-10T10:42:14.814Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 144,
-  "functions": 19,
-  "tables": 77,
-  "edges": 449,
+  "scripts": 146,
+  "functions": 20,
+  "tables": 79,
+  "edges": 458,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -132,6 +132,15 @@
    "label": "hr-documents",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/hr-documents/index.ts"
+  },
+  {
+   "id": "fn:hr-forms",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "hr-forms",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/hr-forms/index.ts"
   },
   {
    "id": "fn:hr-position-api",
@@ -842,6 +851,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/onboard-docs.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/onboard-docs.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/onereg.js",
    "status": "ok",
    "issues": 0,
@@ -1378,6 +1395,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "supabase/functions/hr-forms/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/hr-forms/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "supabase/functions/hr-position-api/index.ts",
    "status": "ok",
    "issues": 0,
@@ -1743,6 +1768,22 @@
    "issues": 0,
    "kind": "table",
    "label": "public.hr_employee_documents",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.hr_form_history",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.hr_form_history",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.hr_form_settings",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.hr_form_settings",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2776,6 +2817,12 @@
    "note": "v=1.0.2"
   },
   {
+   "from": "index.html",
+   "to": "js/onboard-docs.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "modules/finance/finance-uat.html",
    "to": "modules/finance/js/finance-uat.js",
    "kind": "script",
@@ -3229,6 +3276,36 @@
   {
    "from": "fn:hr-documents",
    "to": "tbl:public.hr_employee_document_audit",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "supabase/functions/hr-forms/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "tbl:public.hr_form_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "tbl:public.hr_form_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "tbl:public.hr_form_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "tbl:public.hr_form_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-forms",
+   "to": "tbl:public.hr_form_history",
    "kind": "sql"
   },
   {
@@ -4414,6 +4491,16 @@
   {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/onboard-docs.js",
+   "to": "fn:hr-documents",
+   "kind": "call"
+  },
+  {
+   "from": "js/onboard-docs.js",
+   "to": "fn:hr-forms",
    "kind": "call"
   },
   {
