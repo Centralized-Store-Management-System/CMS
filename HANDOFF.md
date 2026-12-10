@@ -7,8 +7,8 @@
 - ไฟล์: `apply.html` · `js/apply.js` · `js/recruit-online.js` 1.0.0 · Edge Function `recruit-api` · migration `20261210_job_applications.sql`
 - ยังไม่ทำ: แจ้ง HR / Manager ทาง LINE เมื่อมีใบสมัครใหม่ (ต้องทำฝั่ง gas) · ลบข้อมูลผู้สมัครที่ไม่ผ่านอัตโนมัติเมื่อครบ 1 ปี · ใบสมัคร PDF เข้าแฟ้มพนักงานอัตโนมัติ
 - ข้อความยินยอม PDPA ร่างโดย AI — ควรให้ทนายตรวจ
-- แก้ 10 ธ.ค. บ่าย: พิมพ์ / PDF เปิดเอกสาร A4 ในแท็บใหม่ (iPad สั่งพิมพ์จากหน้าต่างซ้อนไม่ได้) · หน้า apply.html เอาคำว่า Café Amazon ออก (ยังไม่เปิดร้านจริง)
-- test: `tests/recruit/clean_test.ts` (14) · `tests/recruit/ui_test.py` (14)
+- แก้ 10 ธ.ค. บ่าย: พิมพ์ / PDF เปิดเอกสาร A4 ในแท็บใหม่ (iPad สั่งพิมพ์จากหน้าต่างซ้อนไม่ได้) + ปุ่ม "ปิด" (แอปที่ติดตั้งบน iPad ไม่มีปุ่มปิดแท็บ) · หน้า apply.html เอาคำว่า Café Amazon ออก (ยังไม่เปิดร้านจริง)
+- test: `tests/recruit/clean_test.ts` (14) · `tests/recruit/ui_test.py` (16)
 
 ## ทำตามที่เจ้าของอนุมัติ 3 เรื่อง (10 ธ.ค. 2569 บ่าย · Claude Opus)
 - **เข้ารหัสเซิร์ฟเวอร์**: รวม cms-server-src PR #2 + #3 + #4 เป็น **PR #5** (`release/2026-12-10`) — merge #5 แล้วเข้ารหัสครั้งเดียว (ขั้นตอนอยู่ใน PR) · ยังต้องใช้บัญชีที่มี CODE_KEY
