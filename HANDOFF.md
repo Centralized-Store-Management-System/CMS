@@ -2,6 +2,14 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: ความปลอดภัยรอบ 1 (10 ธ.ค. 2569 เย็น · Claude Opus)
+- ฐานข้อมูล (apply แล้ว): migration `20261210_security_r1.sql` (+ แก้ `security_r1_fix_ambiguous`) · ปิดสิทธิ์ 6 ตาราง · ตาราง `security_login_fails` / `security_events` / `security_state` · `private.security_findings()` ต่อท้าย `iam_auto_cycle`
+- `backoffice` v16 (deploy แล้ว · ทดสอบสด: ping 200 · login ปกติ · ล็อกอินผิดถูกบันทึก · cron เดินปกติ) · ย้อนกลับ v15 เดิม = deploy import ปัก `a954f4f`
+- CSP ทุกหน้า (6 หน้า) · สำรองรายวัน `db-backup.yml` (รอเจ้าของตั้ง secrets + สร้าง repo ส่วนตัว)
+- **เจ้าของต้องทำ:** ตั้ง Edge Function secret `LINE_CHANNEL_SECRETS` (Channel secret จาก LINE Developers) · ตั้ง 4 secrets ของ backup · เปิด 2FA GitHub / Supabase / LINE / Google
+- ยังไม่ทำ: แจ้ง Owner ทาง LINE เมื่อมีเหตุ (ยังไม่มี LINE id ของ Owner ใน props) · ล็อกบัญชีพนักงานรายคนฝั่ง gas (ตอนนี้บล็อกตามเครือข่าย)
+- test: `tests/security/backoffice_test.ts` (10) · `tests/security/csp_test.py` (17)
+
 ## ใหม่: ใบสมัครงานออนไลน์ (10 ธ.ค. 2569 · Claude Opus)
 - ผู้สมัครกรอกที่ `apply.html` (ลิงก์/QR จาก HR › Recruitment › ลิงก์สมัครงาน) → เข้า Recruitment เป็น "ใหม่" ช่องทาง "สมัครออนไลน์" → ขั้นตอนเดิม (นัดสัมภาษณ์ / รับเข้าทำงาน)
 - ไฟล์: `apply.html` · `js/apply.js` · `js/recruit-online.js` 1.0.0 · Edge Function `recruit-api` · migration `20261210_job_applications.sql`

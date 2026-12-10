@@ -93,6 +93,16 @@
 - กันสแปม: ช่องดักบอต · เวลากรอก ≥ 8 วิ · 3 ครั้ง/ชม. 6 ครั้ง/วัน ต่อเครือข่าย (เก็บแค่ hash) · ข้อความยินยอม PDPA มีเวอร์ชัน (`CONSENT_VERSION`) — แก้ข้อความ = เปลี่ยนเวอร์ชัน
 - ฝั่ง HR `js/recruit-online.js`: ปุ่ม "ลิงก์สมัครงาน" (QR) · "ดูใบสมัครเต็ม" + พิมพ์ · "รับเข้าทำงาน" เติมข้อมูลลงโปรไฟล์ · ตำแหน่งที่รับสมัคร = ตำแหน่งแผนกหน้าร้าน (OPER*) ระดับ Staff / Assistant
 
+## ความปลอดภัย (รอบ 1 · 10 ธ.ค. 2569)
+- **CSP ทุกหน้า html** (`<meta http-equiv="Content-Security-Policy">`): สคริปต์โหลดได้เฉพาะเว็บตัวเอง · *.supabase.co · cdnjs · cdn.jsdelivr.net · LINE (line-scdn, liff) · script.google(usercontent) · ห้าม object/embed · base-uri self
+  **ใช้ไลบรารีจากโดเมนใหม่ = เพิ่มในทุกหน้า** แล้วรัน `tests/security/csp_test.py` · หน้า html ใหม่ต้องใส่ CSP เดียวกัน
+- Edge Function **`backoffice` ซอร์สอยู่ใน repo แล้ว** (`supabase/functions/backoffice/index.ts` + `security.ts`) · deploy = import บรรทัดเดียวจาก jsDelivr ปัก SHA (ดู `data/deploy-state.json`) · `server/*.js` ยังปัก ac379f7
+  - LINE webhook ตรวจลายเซ็น `x-line-signature` ด้วย secret `LINE_CHANNEL_SECRETS` (Edge Function secret · คั่น `,` ได้หลาย OA) · ยังไม่ตั้ง = ทำงานเหมือนเดิมแต่ IT Monitor เตือน `SEC_LINE_UNVERIFIED`
+  - เข้าระบบผิด → `public.security_login_fails` (เก็บแค่ hash เครือข่าย) · ผิด ≥ 20 ครั้ง / 15 นาที จากเครือข่ายเดียว = บล็อกชั่วคราว (ไม่ผ่านตัวรัน)
+- ข้อตรวจ `private.security_findings()` ใน `iam_auto_cycle` → IT Monitor: `SEC_LOGIN_BRUTE` · `SEC_LOGIN_TARGET` · `SEC_PRIV_CHANGE` (เพิ่ม/ลด Admin · Owner · สิทธิ์ users/settings) · `SEC_LINE_FORGED` · `SEC_LINE_UNVERIFIED` · `SEC_TABLE_GRANT` (anon เขียนตารางได้โดยไม่มี policy) · `SEC_APPLY_SPAM` · `SEC_CRON_FAIL` · เก็บ 90 วัน
+- ตารางที่ใช้ผ่าน Edge Function เท่านั้น ปิดสิทธิ์ anon/authenticated แล้ว (`iam_*`, `staff_request*`, `staff_position_history`) — ตารางใหม่แบบนี้ให้ revoke ด้วย
+- สำรองฐานข้อมูลรายวัน `.github/workflows/db-backup.yml` → เข้ารหัส → Release ใน repo ส่วนตัว (เก็บ 30 วัน) · secrets: `BACKUP_DB_URL` `BACKUP_PASSPHRASE` `BACKUP_REPO` `BACKUP_TOKEN`
+
 ## กติกาการแก้
 - **สถานะล่าสุด / งานค้าง: `HANDOFF.md`** — อ่านต่อจากไฟล์นี้ และอัปเดตเมื่อส่งงาน
 - ข้อความ UI ใหม่ห้ามอ้าง Google Sheet / Apps Script (ระบบอยู่ Supabase แล้ว) · ค่าเริ่มต้นสิทธิ์ต้องตรงกันทั้ง `js/mod-settings.js` และเซิร์ฟเวอร์

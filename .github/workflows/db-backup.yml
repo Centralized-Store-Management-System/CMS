@@ -1,0 +1,81 @@
+# สำรองฐานข้อมูลรายวัน (ความปลอดภัยรอบ 1 · 10 ธ.ค. 2569) — ฟรี ใช้ GitHub Actions
+# ทุกวัน 03:17 น. (เวลาไทย) → pg_dump (schema public · finance · backoffice · private · auth) → เข้ารหัส AES-256 → เก็บเป็น Release ใน repo ส่วนตัว
+# เก็บ 30 วันล่าสุด (ลบ Release เก่าเอง) · ไฟล์ใน Storage (รูป/เอกสาร) ไม่รวมในนี้
+#
+# ตั้งค่าครั้งเดียว (Settings › Secrets and variables › Actions ของ repo นี้):
+#   BACKUP_DB_URL      = Connection string ของ Supabase (Session pooler, พอร์ต 5432) — Project Settings › Database
+#   BACKUP_PASSPHRASE  = รหัสผ่านยาวๆ สำหรับเข้ารหัสไฟล์สำรอง (จดเก็บไว้ที่ปลอดภัย · ไม่มีรหัสนี้ = เปิดไฟล์สำรองไม่ได้)
+#   BACKUP_REPO        = ชื่อ repo ส่วนตัวที่เก็บไฟล์ เช่น  Centralized-Store-Management-System/cms-backup
+#   BACKUP_TOKEN       = Fine-grained token ที่มีสิทธิ์ Contents: Read and write เฉพาะ repo ข้างบน
+#
+# กู้คืน:  gh release download <tag> -R <BACKUP_REPO>
+#          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in cms-*.dump.enc -out cms.dump   (ใส่ BACKUP_PASSPHRASE)
+#          pg_restore --no-owner --no-privileges -d "<DB URL>" cms.dump   (ทดลองกับโปรเจกต์สำรองก่อนเสมอ)
+name: db-backup
+on:
+  schedule:
+    - cron: '17 20 * * *'   # 20:17 UTC = 03:17 น. เวลาไทย
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: db-backup, cancel-in-progress: false }
+jobs:
+  backup:
+    if: github.repository_owner == 'Centralized-Store-Management-System'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: ตรวจว่าตั้งค่าครบ
+        env:
+          DB: ${{ secrets.BACKUP_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          REPO: ${{ secrets.BACKUP_REPO }}
+          TOK: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          miss=""
+          [ -n "$DB" ] || miss="$miss BACKUP_DB_URL"
+          [ -n "$PASS" ] || miss="$miss BACKUP_PASSPHRASE"
+          [ -n "$REPO" ] || miss="$miss BACKUP_REPO"
+          [ -n "$TOK" ] || miss="$miss BACKUP_TOKEN"
+          if [ -n "$miss" ]; then echo "::error::ยังไม่ได้ตั้งค่า:$miss"; exit 1; fi
+          if [ ${#PASS} -lt 16 ]; then echo "::error::BACKUP_PASSPHRASE สั้นเกินไป (อย่างน้อย 16 ตัวอักษร)"; exit 1; fi
+      - name: ติดตั้ง pg_dump 17 (ตรงกับเซิร์ฟเวอร์)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+      - name: สำรอง + เข้ารหัส
+        env:
+          DB: ${{ secrets.BACKUP_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          TAG="backup-$(TZ=Asia/Bangkok date +%Y%m%d-%H%M)"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" -Fc -Z 6 --no-owner --no-privileges \
+            -n public -n finance -n backoffice -n private -n auth -f cms.dump
+          SIZE=$(stat -c %s cms.dump)
+          [ "$SIZE" -gt 100000 ] || { echo "::error::ไฟล์สำรองเล็กผิดปกติ ($SIZE bytes)"; exit 1; }
+          /usr/lib/postgresql/17/bin/pg_restore -l cms.dump > toc.txt   # ตรวจว่าไฟล์อ่านกลับได้
+          TABLES=$(grep -c " TABLE DATA " toc.txt || true)
+          echo "ขนาด $SIZE bytes · ตาราง $TABLES"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PASS -in cms.dump -out "cms-$TAG.dump.enc"
+          sha256sum "cms-$TAG.dump.enc" > "cms-$TAG.sha256"
+          printf 'ขนาดก่อนเข้ารหัส %s bytes · ตาราง %s · schema public finance backoffice private auth\n' "$SIZE" "$TABLES" > notes.txt
+          rm -f cms.dump toc.txt
+      - name: เก็บเข้า repo ส่วนตัว + ลบของเก่ากว่า 30 วัน
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+          REPO: ${{ secrets.BACKUP_REPO }}
+        run: |
+          set -euo pipefail
+          vis=$(gh api "repos/$REPO" --jq .private)
+          [ "$vis" = "true" ] || { echo "::error::BACKUP_REPO ต้องเป็น repo ส่วนตัว (private) เท่านั้น"; exit 1; }
+          gh release create "$TAG" "cms-$TAG.dump.enc" "cms-$TAG.sha256" -R "$REPO" --title "$TAG" --notes-file notes.txt
+          gh release list -R "$REPO" --limit 200 --json tagName --jq '.[].tagName' | grep '^backup-' | sort -r | tail -n +31 | while read -r t; do
+            gh release delete "$t" -R "$REPO" --yes --cleanup-tag
+          done
+          rm -f cms-*.dump.enc

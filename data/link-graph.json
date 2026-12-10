@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T08:44:56.056Z",
+ "generated_at": "2026-12-10T09:44:49.465Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,24 +79,24 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 143,
+  "scripts": 144,
   "functions": 19,
-  "tables": 69,
-  "edges": 406,
+  "tables": 77,
+  "edges": 449,
   "errors": 0,
   "warns": 1,
-  "debt": 16,
+  "debt": 15,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
   {
    "id": "fn:backoffice",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "backoffice",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
-   "file": null
+   "file": "supabase/functions/backoffice/index.ts"
   },
   {
    "id": "pin:backoffice",
@@ -1346,6 +1346,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "supabase/functions/backoffice/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/backoffice/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "supabase/functions/finance-api/index.ts",
    "status": "ok",
    "issues": 0,
@@ -1466,6 +1474,30 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "tbl:backoffice.books",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.books",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:backoffice.files",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.files",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:backoffice.folders",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.folders",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:backoffice.kv",
    "status": "ok",
    "issues": 0,
@@ -1487,6 +1519,22 @@
    "issues": 0,
    "kind": "table",
    "label": "backoffice.rows",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:backoffice.sheets",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.sheets",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:backoffice.triggers",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "backoffice.triggers",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -1975,6 +2023,30 @@
    "issues": 0,
    "kind": "table",
    "label": "public.org_organizations",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.security_events",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.security_events",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.security_login_fails",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.security_login_fails",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.security_state",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.security_state",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2918,6 +2990,191 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.0"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "supabase/functions/backoffice/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:public.security_login_fails",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:public.security_state",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:public.security_login_fails",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.triggers",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.triggers",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.triggers",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.sheets",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.outbox_errors",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.outbox_errors",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.books",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.sheets",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.sheets",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.folders",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.files",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.books",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.sheets",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.files",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:public.security_events",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:public.security_login_fails",
+   "kind": "sql"
   },
   {
    "from": "fn:finance",
@@ -4066,12 +4323,27 @@
   },
   {
    "from": "js/app-scope.js",
+   "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/app-scope.js",
    "to": "fn:it-control-center",
    "kind": "call"
   },
   {
    "from": "js/apply.js",
    "to": "fn:recruit-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/config.js",
+   "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/exec-exclude.js",
+   "to": "fn:backoffice",
    "kind": "call"
   },
   {
@@ -4096,7 +4368,17 @@
   },
   {
    "from": "js/it-control-center.js",
+   "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/it-control-center.js",
    "to": "fn:it-control-center",
+   "kind": "call"
+  },
+  {
+   "from": "js/it-network.js",
+   "to": "fn:backoffice",
    "kind": "call"
   },
   {
@@ -4157,6 +4439,11 @@
   {
    "from": "js/recruit-online.js",
    "to": "fn:recruit-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/schedule-central.js",
+   "to": "fn:backoffice",
    "kind": "call"
   },
   {
@@ -4373,19 +4660,6 @@
    "detail": "line.html มี https://ytxbnqosenolojifeikf.supabase.co เขียนไว้ตรงๆ (เป็นค่าสำรองหลังอ่านจาก config)",
    "fix": "อ่านจาก AMZ_API ใน js/config.js ตามกติกาใน AGENTS.md",
    "where": "line.html",
-   "baselined": true
-  },
-  {
-   "key": "fn-missing-in-repo|backoffice",
-   "code": "fn-missing-in-repo",
-   "level": "warn",
-   "at": [
-    "fn:backoffice"
-   ],
-   "title": "ฟังก์ชันที่รันอยู่แต่ไม่มีซอร์สใน repo",
-   "detail": "backoffice (deployed version 15) ไม่มีโฟลเดอร์ supabase/functions/backoffice · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
-   "fix": "นำซอร์สที่ deploy อยู่กลับเข้า repo แล้วบันทึกลายเซ็นใน data/deploy-state.json",
-   "where": "data/deploy-state.json",
    "baselined": true
   },
   {

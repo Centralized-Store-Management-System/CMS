@@ -73,9 +73,9 @@
       "note": "deploy v11 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "backoffice": {
-      "in_repo": false,
-      "version": 15,
-      "deployed_at": "2026-11-22",
+      "in_repo": true,
+      "version": 16,
+      "deployed_at": "2026-12-10",
       "verified": true,
       "pinned_commit": "ac379f700b202502532fc0ad76e5b223a4a25147",
       "pinned_files": [
@@ -83,7 +83,9 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "import server/*.js ผ่าน jsDelivr ที่ปักด้วย commit SHA · แก้ไฟล์ใน server/ แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่ · ตรวจ 10 ธ.ค. 2569: live v15 ยังปัก ac379f7 · server/*.js ตรงกับ main"
+      "note": "v16 = import บรรทัดเดียวจาก jsDelivr ปัก pinned_sha (index.ts + security.ts) · ภายในยัง import server/*.js ที่ pinned_commit ac379f7 · แก้ index.ts/security.ts หรือ server/*.js ต้อง deploy ใหม่ · ย้อนกลับ v15 เดิม = ปัก a954f4f · ความปลอดภัยรอบ 1: ลายเซ็น LINE (LINE_CHANNEL_SECRETS) + บันทึก/บล็อกเข้าระบบผิด",
+      "sha256": "8fc32a0ed2976c8e2e17ba7ad6f47e75b587a5ede6e53d7fc01b4acefbfc0595",
+      "pinned_sha": "d9b431b532f32e53d7970294e211e70c6889c18c"
     },
     "staff-request-api": {
       "sha256": "aa788a72caf8b209b1b498bb9418210655595ee96c1bf5e3fb969f757c8a571c",
