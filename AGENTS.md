@@ -46,8 +46,11 @@
 - **แอป Owner หน้าแรกมีแค่ 2 ปุ่ม: "จัดการร้าน" และ "ระบบ IT"** (`js/owner-landing.js` ตัดปุ่มอื่นทิ้ง) — อย่าเพิ่มปุ่มหน้าแรก
   ระบบออเดอร์เข้าทางเมนู Order System ในจัดการร้าน · สาขาอยู่ที่ Settings › Branches (ไม่ใช่ระบบ IT แล้ว ดูข้อด้านบน)
 - ระบบ IT ส่วนเติม `58_ITPlus.gs`: อนุมัติค้าง (ซ่อม `apRemind`), ตารางงาน, HR, Supabase (props `SUPA_IT`), อีเมล, Google เดิม (props `LEGACY_LOG`, คำขอที่มี `__via=google`), LINE OA ต่อสาขา
-- **เงินเดือนเห็นเฉพาะของตัวเอง** (เจ้าของกำหนด 10 ธ.ค. 2569) · Owner เห็นทุกคน · คนอื่น (HR, Manager, Finance, IT) เห็น `XXXX` ทุกหน้า ทุกอุปกรณ์ — ตัดสินที่เซิร์ฟเวอร์ `73_SalaryPrivacy.gs` คู่กับ `js/salary-privacy.js` (ห้ามแสดงเงินเดือนคนอื่นในหน้าใหม่ · ใช้ `fmt()` ค่า XXXX แสดงเอง)
-  ใส่เงินเดือนได้ตอนเพิ่มพนักงานใหม่ · ปรับ/ขอดู/ขอ export = ยื่นคำขอ หัวหน้าแผนกผู้ยื่น → HR Manager → Owner · Payroll: HR ใส่เงินได้อื่น (เบี้ยเลี้ยง/โบนัส/หักอื่น) ยอดจริงคิดที่เซิร์ฟเวอร์ตอนปิดงวด
+- **เงินเดือนเห็นตามกลุ่มพนักงาน** (เจ้าของกำหนด 10 ธ.ค. 2569) — ตัดสินที่เซิร์ฟเวอร์ `73_SalaryPrivacy.gs` คู่กับ `js/salary-privacy.js` (ห้ามแสดงเงินเดือนในหน้าใหม่โดยไม่ผ่านกติกานี้ · `fmt('XXXX')` แสดง XXXX เอง)
+  สาขา (Manager · Staff) = HR ทุกคน + Owner + เจ้าตัว (Manager สาขาไม่เห็นของลูกน้อง) · Back Office (HR · IT · Finance) = **HR Manager + Owner** + เจ้าตัว · คนอื่นเห็น `XXXX`
+  HR Manager = Role Manager แผนก HR (`private.hr_mgr`) → `private.salary_viewers_sync()` (pg_cron `salary-bo-viewers` ทุกนาที) เขียน props `SALARY_BO_VIEWERS` ให้เซิร์ฟเวอร์ + ธง `S.me.salaryBO` ให้หน้าเว็บ
+  **Back Office เงินเดือนตายตัว**: ไม่คิด OT / ทำงานวันหยุด / เบี้ยขยัน / เงินได้อื่น (บังคับ 0) · ยังหักขาดงาน ลาไม่รับค่าจ้าง สาย ประกันสังคม ภาษี (wrap `Calc.payroll` ทั้งสองฝั่ง — ห้ามแก้ `calc.js`)
+  ใส่เงินเดือนได้ตอนเพิ่มพนักงานใหม่ · ปรับพนักงานเดิม = Owner หรือ Staff Request › Salary (HR)
 - สิทธิ์เห็นยอดลาคงเหลือ: เฉพาะผู้อนุมัติในเว็บ/แอป ไม่แสดงใน LINE/LIFF
 - **กลุ่มพนักงาน (ใครเห็นใคร) ตัดสินที่ `js/role-groups.js` จุดเดียว** (เซิร์ฟเวอร์คู่กัน `70_RoleGroups.gs`) — ห้ามเขียนเงื่อนไข Role/สาขาเองในหน้าใหม่ ใช้ `empGroup(e)` · `empInScope(e)` · `canSeeBO()` · `isExecEmp(e)`
   ผู้บริหารสูงสุด (Owner · Final Verifier) ไม่อยู่ในลงเวลา/ตาราง/เงินเดือน/วันลา · Back Office (HR · Admin) เห็นเฉพาะคนดูกลุ่มผู้บริหาร/Back Office · สาขา (Manager · Staff) เห็นเฉพาะพนักงานสาขาตัวเอง แม้บัญชีเห็นทุกสาขา · Role ใหม่ เพิ่มที่ `ROLE_GROUP`

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T04:34:21.342Z",
+ "generated_at": "2026-12-10T04:55:17.941Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2583,7 +2583,7 @@
    "from": "index.html",
    "to": "js/salary-privacy.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "modules/finance/finance-uat.html",
