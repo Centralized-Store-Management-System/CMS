@@ -79,6 +79,8 @@
 - **สิทธิ์เพิ่มรายคน** `iam_user_grants` ถูกรวมใน `iam_propagate` ผ่าน `sr_with_grants` (ห้ามเอาออก ไม่งั้นสิทธิ์ที่อนุมัติหายใน 1 นาที) · หมดอายุ = ถอนเอง
 - **Access Request ขอได้เฉพาะหน้าจอที่ Owner/IT เปิดให้** (`staff_request_flows.allow`) · หน้าจอ "เฉพาะ Owner" (permList ช่องที่ 3 = true: Dashboard / P&L / Settings) ขอไม่ได้เลย — เซิร์ฟเวอร์ไม่ให้สิทธิ์นี้กับบัญชีอื่น
 - `reqadmin` เซิร์ฟเวอร์ backoffice ยังไม่รู้จัก (บันทึกผ่านหน้าเว็บแล้วถูกตัด) → อยู่ใน `window.LOCAL_PERMS` ให้ `hr-position-perms.js` ไม่เอามาเทียบ · ฐานข้อมูลใส่ให้เอง
+- **Salary (HR)** `salary_adjust` / `salary_view` / `salary_export` (10 ธ.ค. 2569): **ยื่นได้เฉพาะ HR** · อนุมัติ `hr_mgr` (Role Manager แผนก HR · `private.hr_mgr`) → Owner · คำขอเห็นเฉพาะผู้ขอ/ผู้อนุมัติ/Owner (IT/reqadmin ไม่เห็น)
+  ปรับเงินเดือนมีผลในวันที่กำหนด (`sr_apply_due` + audit `salary.adjust`) · ดู 24 ชม. / export ครั้งเดียว ผ่าน `staff-request-api?action=salary-data` เท่านั้น (audit `salary.view` / `salary.export`)
 - ประเภทใหม่: แถวใน `staff_request_flows` + validate ใน `staff-request-api` + ผลใน `sr_apply_due` + ฟอร์มใน `fieldsOf()` + ชุดทดสอบ
 
 ## กติกาการแก้

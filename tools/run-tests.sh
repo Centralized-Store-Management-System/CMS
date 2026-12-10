@@ -22,6 +22,7 @@ PY_TESTS=(
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
   tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
+  tests/staff-request/salary_ui_test.py  # Salary (HR): เฉพาะ HR เห็น · ฟอร์มปรับ/ดู/export · ดูได้/CSV ครั้งเดียวหลังอนุมัติ
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
   tests/hr/group_dept_test.py       # HR / Users จัดกลุ่มตามแผนก + สลับกลับได้ + พนักงานไม่หาย
   tests/hr/ot_report_test.py        # Payroll › OT Report: ตัวเลขตรงหน้าเงินเดือน ข้อเตือนกฎหมาย Excel/PDF สิทธิ์
@@ -53,6 +54,7 @@ done
 # ลำดับอนุมัติ Staff Request (ฟังก์ชันจริงของ Edge Function) — รันเมื่อมี deno
 if command -v deno >/dev/null; then
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/salary_flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/salary_flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/salary_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
 fi
 for t in "${NODE_TESTS[@]}"; do
   if out=$(timeout 120 node "$t" 2>&1); then summary+=("✓ $t"); else fail=1; summary+=("✗ $t"); printf '%s\n' "$out" | tail -10; fi

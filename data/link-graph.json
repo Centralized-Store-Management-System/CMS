@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T04:13:48.750Z",
+ "generated_at": "2026-12-10T04:34:21.342Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 137,
   "functions": 15,
   "tables": 68,
-  "edges": 388,
+  "edges": 389,
   "errors": 0,
   "warns": 1,
   "debt": 18,
@@ -2049,7 +2049,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.1.0"
   },
   {
    "from": "clock.html",
@@ -2517,7 +2517,7 @@
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -3869,6 +3869,11 @@
   {
    "from": "fn:staff-request-api",
    "to": "tbl:public.hr_positions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_audit_log",
    "kind": "sql"
   },
   {

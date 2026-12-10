@@ -50,6 +50,8 @@
     if (r.type === 'profile') return Object.keys(p.fields || {}).map(k => PF[k] || k).join(', ');
     if (r.type === 'transfer') return branchLabel(p.fromBranch || r.branch) + ' → ' + branchLabel(p.toBranch) + ' · มีผล ' + day(p.effectiveDate);
     if (r.type === 'resign') return 'วันสุดท้าย ' + day(p.lastDay);
+    if (r.type === 'salary_adjust') return (p.targetName || '') + ' · มีผล ' + day(p.effectiveDate);
+    if (r.type === 'salary_view' || r.type === 'salary_export') return p.targetNames || '';
     return '';
   }
   function detail(r) {
@@ -59,6 +61,8 @@
     if (r.type === 'transfer') { rows.push(['จากสาขา', branchLabel(p.fromBranch || r.branch)]); rows.push(['ไปสาขา', branchLabel(p.toBranch)]); rows.push(['วันที่มีผล', day(p.effectiveDate)]); }
     if (r.type === 'resign') rows.push(['วันทำงานวันสุดท้าย', day(p.lastDay)]);
     if (r.type === 'cert' || r.type === 'cert_salary') { rows.push(['วัตถุประสงค์', p.purpose]); rows.push(['ภาษา', p.lang === 'en' ? 'อังกฤษ' : 'ไทย']); rows.push(['จำนวน', (p.copies || 1) + ' ฉบับ']); }
+    if (r.type === 'salary_adjust') { rows.push(['พนักงาน', (p.targetName || '') + (p.targetCode ? ' (' + p.targetCode + ')' : '')]); rows.push(['อัตราใหม่', Number(p.newRate || 0).toLocaleString('th-TH') + ' บาท' + (p.payType ? ' · ' + ({ monthly: 'รายเดือน', daily: 'รายวัน', hourly: 'รายชั่วโมง' }[p.payType] || p.payType) : '')]); rows.push(['วันที่มีผล', day(p.effectiveDate)]); }
+    if (r.type === 'salary_view' || r.type === 'salary_export') { rows.push(['พนักงาน', p.targetNames || '']); if (r.apply_result && r.apply_result.until) rows.push(['ใช้ได้ถึง', new Date(r.apply_result.until).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + (r.type === 'salary_export' && r.apply_result.used ? ' · export ไปแล้ว' : '')]); }
     if (p.reason) rows.push(['เหตุผล', p.reason]);
     if (p.onBehalfNote) rows.push(['หมายเหตุการยื่นแทน', p.onBehalfNote]);
     return rows;
@@ -76,6 +80,7 @@
     if (r.canAct) acts.push(`<button class="btn primary sm" data-a="srDecide:${r.id}:approve">อนุมัติ</button><button class="btn sm" data-a="srDecide:${r.id}:return">ส่งกลับให้แก้</button><button class="btn sm danger" data-a="srDecide:${r.id}:reject">ไม่อนุมัติ</button>`);
     if (r.canResubmit) acts.push(`<button class="btn primary sm" data-a="srResubmit:${r.id}">แก้แล้วส่งใหม่</button>`);
     if (r.canCancel) acts.push(`<button class="btn sm" data-a="srCancel:${r.id}">ยกเลิกคำขอ</button>`);
+    if (r.salaryReady) acts.push(`<button class="btn primary sm" data-a="srSalary:${r.id}">${r.type === 'salary_export' ? 'ดาวน์โหลด CSV (ครั้งเดียว)' : 'ดูเงินเดือน'}</button>`);
     if (r.canReapply) acts.push(`<button class="btn sm" data-a="srReapply:${r.id}">Apply again</button>`);
     if ((r.type === 'cert' || r.type === 'cert_salary') && r.status === 'done') acts.push(`<button class="btn primary sm" data-a="srCert:${r.id}">พิมพ์ / บันทึก PDF หนังสือรับรอง</button>`);
     const files = (r.attachments || []).map(a => `<button class="btn sm" data-a="srFile:${r.id}|${e_(a.path)}">${e_(a.name || 'ไฟล์แนบ')}</button>`).join('');
@@ -121,6 +126,10 @@
     if (type === 'cert' || type === 'cert_salary') return [{ k: 'purpose', label: 'ใช้เพื่อ', req: 1, ph: 'เช่น ยื่นกู้ธนาคาร / ขอวีซ่า' }, { k: 'lang', label: 'ภาษา', type: 'select', options: [['th', 'ภาษาไทย'], ['en', 'ภาษาอังกฤษ']], half: 1 }, { k: 'copies', label: 'จำนวนฉบับ', type: 'number', half: 1 }, reason];
     if (type === 'profile') return [...Object.entries(PF).map(([k, l]) => ({ k: 'f_' + k, label: l + ' (ใหม่)', type: k === 'address' ? 'textarea' : k === 'email' ? 'url' : 'text', rows: 2, half: !['address', 'emergency'].includes(k) })), reason];
     if (type === 'transfer') return [{ k: 'toBranch', label: 'ย้ายไปสาขา', type: 'select', req: 1, options: (m.branches || []).filter(b => b.code !== me.branch || (m.team || []).length).map(b => [b.code, b.name]) }, { k: 'effectiveDate', label: 'วันที่มีผล', type: 'date', req: 1 }, { ...reason, req: 1 }];
+    // คำขอเรื่องเงินเดือน: เฉพาะ HR · อนุมัติ HR Manager → Owner
+    const emps = (m.salaryTargets || []).map(t => [t.id, t.name + (t.code ? ' (' + t.code + ')' : '') + (t.branch ? ' · ' + branchLabel(t.branch) : '')]);
+    if (type === 'salary_adjust') return [{ k: 'targetEmp', label: 'พนักงาน', type: 'select', req: 1, options: emps }, { k: 'newRate', label: 'อัตราค่าจ้างใหม่ (บาท)', type: 'number', req: 1, half: 1 }, { k: 'payType', label: 'รูปแบบค่าจ้าง', type: 'select', half: 1, options: [['', 'เท่าเดิม'], ['monthly', 'รายเดือน'], ['daily', 'รายวัน'], ['hourly', 'รายชั่วโมง']] }, { k: 'effectiveDate', label: 'วันที่มีผล', type: 'date', req: 1 }, { ...reason, req: 1 }];
+    if (type === 'salary_view' || type === 'salary_export') return [{ k: 'all', label: 'พนักงานทุกคน', type: 'check' }, { k: 'targets', label: 'หรือเลือกพนักงาน', type: 'multi', options: emps }, { ...reason, req: 1, help: type === 'salary_export' ? 'อนุมัติแล้วดาวน์โหลดได้ 1 ครั้ง ภายใน 24 ชั่วโมง' : 'อนุมัติแล้วดูได้ 24 ชั่วโมง' }];
     if (type === 'resign') return [{ k: 'lastDay', label: 'วันทำงานวันสุดท้าย', type: 'date', req: 1 }, { ...reason, label: 'เหตุผลการลาออก', req: 1 }];
     return [reason];
   }
@@ -128,6 +137,7 @@
     if (type === 'access') return { perms: String(v.perms || '').split(',').filter(Boolean), until: v.until, reason: v.reason };
     if (type === 'profile') return { fields: Object.fromEntries(Object.keys(PF).map(k => [k, v['f_' + k]]).filter(([, x]) => String(x || '').trim())), reason: v.reason };
     if (type === 'cert' || type === 'cert_salary') return { purpose: v.purpose, lang: v.lang || 'th', copies: v.copies || 1, reason: v.reason };
+    if (type === 'salary_view' || type === 'salary_export') return { targets: bool(v.all) ? 'all' : String(v.targets || '').split(',').filter(Boolean), reason: v.reason };
     return v;
   }
   function readFile(file) {
@@ -152,7 +162,7 @@
       { k: 'obReason', label: 'เหตุผลที่ยื่นแทน', type: 'select', options: [['', 'เลือก'], ...Object.entries(m.obReasons || {})] },
       { k: 'obNote', label: 'หมายเหตุการยื่นแทน', type: 'textarea', rows: 2, help: 'เช่น แจ้งเมื่อไร · ขาดงานตั้งแต่วันที่ · ติดต่อครั้งสุดท้ายเมื่อไร' }] : [];
     const att = f.attach !== 'none' ? `<div class="field"><label for="sr-files">เอกสารแนบ<span id="sr-att-req">${f.attach === 'required' ? ' *' : ' (ถ้ามี)'}</span></label><input type="file" id="sr-files" multiple accept="image/*,application/pdf"><span class="help">${e_(f.attach_hint || 'รูปถ่ายหรือ PDF ไม่เกิน 8 MB ต่อไฟล์')}</span></div>` : '';
-    const steps = (f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' สาขาปลายทาง' : ''))).join(' → ');
+    const steps = (f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', hr_mgr: 'HR Manager', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' สาขาปลายทาง' : ''))).join(' → ');
     const live = sh => {   // ซ่อนช่องเหตุผล/หมายเหตุเมื่อยื่นให้ตัวเอง · ขาดงาน = ไม่บังคับแนบใบลาออก
       const who = sh.querySelector('[data-k="forEmp"]'), why = sh.querySelector('[data-k="obReason"]');
       const on = !!(who && who.value);
@@ -202,6 +212,18 @@
       <p style="text-align:center;margin-top:40px"><button onclick="print()">${en ? 'Print / Save as PDF' : 'พิมพ์ / บันทึกเป็น PDF'}</button></p></body></html>`);
     w.document.close();
   }
+  // ดู / export เงินเดือนที่อนุมัติแล้ว (เซิร์ฟเวอร์ตรวจสิทธิ์ + เวลา + ครั้งเดียว + บันทึก audit)
+  async function salaryData(id) {
+    const j = await api('salary-data', { id }), PT = { monthly: 'รายเดือน', daily: 'รายวัน', hourly: 'รายชั่วโมง' };
+    if (j.export) {
+      const head = ['รหัส', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'สาขา', 'ตำแหน่ง', 'รูปแบบค่าจ้าง', 'อัตรา'];
+      const csv = '\ufeff' + [head, ...j.rows.map(r => [r.code, r.name, r.nickname, r.branch, r.position, PT[r.payType] || r.payType, r.rate])].map(l => l.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'salary-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+      toast('ดาวน์โหลดแล้ว · ใช้สิทธิ์ export ครบแล้ว'); SR.rows = {}; refresh(); return;
+    }
+    openSheet(`<h3>เงินเดือน (ดูได้ถึง ${e_(new Date(j.until).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))})</h3><div class="group">${j.rows.map(r => `<div class="row"><span class="main"><span class="t">${e_(r.nickname || r.name)} <span class="muted">${e_(r.code || '')}</span></span><span class="s">${e_(r.position || '')} · ${e_(r.branch ? branchLabel(r.branch) : 'ส่วนกลาง')}</span></span><b>${Number(r.rate || 0).toLocaleString('th-TH')} บาท <span class="muted">${e_(PT[r.payType] || '')}</span></b></div>`).join('')}</div><div class="actions"><span class="grow"></span><button class="btn primary" data-act="cancel">ปิด</button></div>`);
+    const btn = document.querySelector('.sheet [data-act="cancel"]'); if (btn) btn.onclick = () => closeSheet();
+  }
   async function openFile(arg, w) {
     const i = arg.indexOf('|'); const j = await api('file', { id: arg.slice(0, i), path: arg.slice(i + 1) });
     if (w) w.location.href = j.url; else location.href = j.url;
@@ -210,7 +232,7 @@
   const blank = () => { try { return window.open('', '_blank'); } catch (_) { return null; } };
   function editFlow(type) {
     const f = flow(type), st = f.steps || [];
-    const roleOpts = [['', '— ไม่มี —'], ['manager', 'Manager'], ['hr', 'HR'], ['verifier', 'Final Verifier'], ['admin', 'Admin (IT)'], ['owner', 'Owner']];
+    const roleOpts = [['', '— ไม่มี —'], ['manager', 'Manager'], ['hr', 'HR'], ['hr_mgr', 'HR Manager'], ['verifier', 'Final Verifier'], ['admin', 'Admin (IT)'], ['owner', 'Owner']];
     const scopeOpts = [['branch', 'สาขาของผู้ขอ'], ['all', 'ทุกสาขา'], ...(type === 'transfer' ? [['to_branch', 'สาขาปลายทาง']] : [])];
     const fields = [], data = { attach: f.attach, attach_hint: f.attach_hint, enabled: f.enabled !== false };
     for (let i = 0; i < 4; i++) { fields.push({ k: 'r' + i, label: 'ขั้นที่ ' + (i + 1), type: 'select', options: roleOpts, half: 1 }, { k: 's' + i, label: 'ขอบเขต', type: 'select', options: scopeOpts, half: 1 }); data['r' + i] = st[i] ? st[i].role : ''; data['s' + i] = st[i] ? st[i].scope : 'all'; }
@@ -233,6 +255,7 @@
     srReapply: async (id, b) => { await busy(b, () => api('reapply', { id }), '…'); toast('สั่งทำผลใหม่แล้ว (ภายใน 1 นาที)'); refresh(); },
     srCert: async (id, b) => { const w = blank(); try { await busy(b, () => printCert(id, w), '…'); } catch (e) { if (w) w.close(); toast(e.message); } },
     srFile: async (a, b) => { const w = blank(); try { await busy(b, () => openFile(a, w), '…'); } catch (e) { if (w) w.close(); toast(e.message); } },
+    srSalary: async (id, b) => { try { await busy(b, () => salaryData(id), '…'); } catch (e) { toast(e.message); } },
     srFlow: t => editFlow(t),
     srRefresh: () => refresh(),
   };
@@ -240,8 +263,8 @@
   function newGrid() {
     const m = SR.meta; if (!m) return '';
     const self = !!m.me.empId;
-    const fl = m.flows.filter(f => f.enabled && (self || ((m.team || []).length && (m.onBehalfTypes || []).includes(f.type))));
-    const grp = { docs: 'Documents & Personal Info', access: 'Access & Position' };
+    const fl = m.flows.filter(f => f.enabled && (f.grp !== 'salary' || m.me.salaryOK) && (self || ((m.team || []).length && (m.onBehalfTypes || []).includes(f.type))));
+    const grp = { docs: 'Documents & Personal Info', access: 'Access & Position', salary: 'Salary (HR)' };
     return Object.entries(grp).map(([g, t]) => {
       const items = fl.filter(f => f.grp === g);
       return items.length ? `<h3 class="h3">${e_(t)}</h3><div class="sr-grid">${items.map(f => `<button class="sr-tile" data-a="srNew:${f.type}"><b>${e_(f.label_en)}</b><span>${e_(f.label_th)}</span></button>`).join('')}</div>` : '';
@@ -280,7 +303,7 @@
       else if (p0 === 'type') { const f = flow(p1); h += head(f.label_en, f.label_th + ' · เรื่องที่คุณอยู่ในลำดับอนุมัติ') + listHTML('type:' + p1, { scope: 'type', type: p1 }, 'ยังไม่มีคำขอเรื่องนี้'); }
       else if (p0 === 'new') h += (m.me.empId ? head('New Request', 'เลือกเรื่องที่ต้องการขอ') : head('Submit on Behalf', 'ยื่นเรื่องแทนพนักงาน · เรื่องที่ยื่นแทนดูได้ใน All Requests')) + newGrid();
       else if (p0 === 'mine') h += head('My Requests', 'คำขอที่คุณยื่น และสถานะล่าสุด') + listHTML('mine', { scope: 'mine' }, 'คุณยังไม่มีคำขอ — กด New Request');
-      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}${f.type === 'access' && f.allow ? ' · เปิดให้ขอ ' + f.allow.length + ' หน้าจอ' : ''}</span></span></button>`).join('')}</div>`;
+      else if (p0 === 'flow' && m.me.admin) h += head('Approval Flow', 'ลำดับผู้อนุมัติของแต่ละเรื่อง · กดเพื่อแก้') + `<div class="group">${m.flows.map(f => `<button class="row" data-a="srFlow:${f.type}"><span class="main"><span class="t">${e_(f.label_en)} <span class="muted">${e_(f.label_th)}</span>${f.enabled ? '' : ' <span class="chip">ปิดอยู่</span>'}</span><span class="s">${e_((f.steps || []).map(s => ({ manager: 'Manager', hr: 'HR', hr_mgr: 'HR Manager', verifier: 'Final Verifier', owner: 'Owner', admin: 'Admin (IT)' }[s.role] + (s.scope === 'to_branch' ? ' (ปลายทาง)' : ''))).join(' → '))} · แนบเอกสาร: ${{ none: 'ไม่ต้อง', optional: 'ไม่บังคับ', required: 'บังคับ' }[f.attach]}${f.type === 'access' && f.allow ? ' · เปิดให้ขอ ' + f.allow.length + ' หน้าจอ' : ''}</span></span></button>`).join('')}</div>`;
       else if (p0 === 'all' && m.me.admin) h += head('All Requests', 'ทุกเรื่องทุกสถานะ (Owner / IT)') + listHTML('all', { scope: 'all' }, 'ยังไม่มีคำขอ');
       else h += emptyBox('ไม่มีสิทธิ์ดูหน้านี้');
       return `<div class="sr-wrap">${h}</div>`;

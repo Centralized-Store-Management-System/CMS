@@ -82,12 +82,12 @@
       "note": "import server/*.js ผ่าน jsDelivr ที่ปักด้วย commit SHA · แก้ไฟล์ใน server/ แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่"
     },
     "staff-request-api": {
-      "sha256": "72cecf8e7ab9220ab0d3131444381e3b3aa2eb7d6de25d1ff32289911eb0b4e4",
-      "version": 5,
-      "deployed_at": "2026-12-09",
+      "sha256": "aa788a72caf8b209b1b498bb9418210655595ee96c1bf5e3fb969f757c8a571c",
+      "version": 7,
+      "deployed_at": "2026-12-10",
       "verified": true,
-      "pinned_sha": "9a16fddd6f1c7f19df37f5cd74e667f0be6f7b60",
-      "note": "deploy v5 · อ่าน reqadmin จากช่องสิทธิ์ในฐานข้อมูล · ทดสอบสด: session ผิด → 401"
+      "pinned_sha": "a9d6d4983289556f7442cffd1aa01a42e2587add",
+      "note": "deploy v7 · Salary (HR): ขอปรับ/ดู/export · hr_mgr → Owner · ทดสอบสด: session ผิด → 401 · sr_apply_due ทดสอบแบบ rollback ผ่าน"
     }
   }
 }
