@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T06:41:10.448Z",
+ "generated_at": "2026-12-10T06:52:14.390Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,12 +79,12 @@
  ],
  "summary": {
   "pages": 7,
-  "scripts": 137,
+  "scripts": 140,
   "functions": 18,
   "tables": 68,
-  "edges": 389,
+  "edges": 392,
   "errors": 0,
-  "warns": 4,
+  "warns": 1,
   "debt": 16,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -144,30 +144,30 @@
   },
   {
    "id": "fn:iam-admin-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "iam-admin-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
-   "file": null
+   "file": "supabase/functions/iam-admin-api/index.ts"
   },
   {
    "id": "fn:iam-authorize",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "iam-authorize",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
-   "file": null
+   "file": "supabase/functions/iam-authorize/index.ts"
   },
   {
    "id": "fn:iam-sync-worker",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "iam-sync-worker",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
-   "file": null
+   "file": "supabase/functions/iam-sync-worker/index.ts"
   },
   {
    "id": "fn:it-ai-ops",
@@ -1342,6 +1342,30 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/hr-position-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-admin-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-admin-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-authorize/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-authorize/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/iam-sync-worker/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/iam-sync-worker/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3074,6 +3098,21 @@
    "kind": "sql"
   },
   {
+   "from": "fn:iam-admin-api",
+   "to": "supabase/functions/iam-admin-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:iam-authorize",
+   "to": "supabase/functions/iam-authorize/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:iam-sync-worker",
+   "to": "supabase/functions/iam-sync-worker/index.ts",
+   "kind": "source"
+  },
+  {
    "from": "fn:it-ai-ops",
    "to": "supabase/functions/it-ai-ops/index.ts",
    "kind": "source"
@@ -4045,45 +4084,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-missing-in-repo|iam-authorize",
-   "code": "fn-missing-in-repo",
-   "level": "warn",
-   "at": [
-    "fn:iam-authorize"
-   ],
-   "title": "ฟังก์ชันที่รันอยู่แต่ไม่มีซอร์สใน repo",
-   "detail": "iam-authorize (deployed version 1) ไม่มีโฟลเดอร์ supabase/functions/iam-authorize · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
-   "fix": "นำซอร์สที่ deploy อยู่กลับเข้า repo แล้วบันทึกลายเซ็นใน data/deploy-state.json",
-   "where": "data/deploy-state.json",
-   "baselined": false
-  },
-  {
-   "key": "fn-missing-in-repo|iam-sync-worker",
-   "code": "fn-missing-in-repo",
-   "level": "warn",
-   "at": [
-    "fn:iam-sync-worker"
-   ],
-   "title": "ฟังก์ชันที่รันอยู่แต่ไม่มีซอร์สใน repo",
-   "detail": "iam-sync-worker (deployed version 1) ไม่มีโฟลเดอร์ supabase/functions/iam-sync-worker · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
-   "fix": "นำซอร์สที่ deploy อยู่กลับเข้า repo แล้วบันทึกลายเซ็นใน data/deploy-state.json",
-   "where": "data/deploy-state.json",
-   "baselined": false
-  },
-  {
-   "key": "fn-missing-in-repo|iam-admin-api",
-   "code": "fn-missing-in-repo",
-   "level": "warn",
-   "at": [
-    "fn:iam-admin-api"
-   ],
-   "title": "ฟังก์ชันที่รันอยู่แต่ไม่มีซอร์สใน repo",
-   "detail": "iam-admin-api (deployed version 2) ไม่มีโฟลเดอร์ supabase/functions/iam-admin-api · อ่านรีวิวหรือย้อนรุ่นไม่ได้",
-   "fix": "นำซอร์สที่ deploy อยู่กลับเข้า repo แล้วบันทึกลายเซ็นใน data/deploy-state.json",
-   "where": "data/deploy-state.json",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",

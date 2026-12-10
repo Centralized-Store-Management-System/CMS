@@ -94,22 +94,31 @@
       "note": "deploy v7 · Salary (HR): ขอปรับ/ดู/export · hr_mgr → Owner · ทดสอบสด: session ผิด → 401 · sr_apply_due ทดสอบแบบ rollback ผ่าน"
     },
     "iam-authorize": {
-      "in_repo": false,
-      "version": 1,
-      "verified": false,
-      "note": "ตรวจ 10 ธ.ค. 2569: deploy อยู่แต่ไม่มีซอร์สใน repo CMS (ระบบ IAM เดิม) · ยังไม่ได้ตรวจว่ามีใครเรียกใช้"
+      "in_repo": true,
+      "sha256": "00f3aa9c8ef3e72f7765fa74c31cc5b570c87caf83324c81411fe2bef2959fc1",
+      "version": 2,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "d5084f1aedbd03c6def58eec4a82f56e8a813c3c",
+      "note": "ปิดใช้งาน (ตอบ 410) · เจ้าของอนุมัติ 10 ธ.ค. 2569 · โค้ดเดิม archived.ts.txt"
     },
     "iam-sync-worker": {
-      "in_repo": false,
-      "version": 1,
-      "verified": false,
-      "note": "ตรวจ 10 ธ.ค. 2569: deploy อยู่แต่ไม่มีซอร์สใน repo CMS (ระบบ IAM เดิม) · ยังไม่ได้ตรวจว่ามีใครเรียกใช้"
+      "in_repo": true,
+      "sha256": "de554603b0f37931b2019f4c984fcd97c8047cbf06521ba88be2cc067605f97a",
+      "version": 2,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "d5084f1aedbd03c6def58eec4a82f56e8a813c3c",
+      "note": "ปิดใช้งาน (ตอบ 410) · เจ้าของอนุมัติ 10 ธ.ค. 2569 · โค้ดเดิม archived.ts.txt"
     },
     "iam-admin-api": {
-      "in_repo": false,
-      "version": 2,
-      "verified": false,
-      "note": "ตรวจ 10 ธ.ค. 2569: deploy อยู่แต่ไม่มีซอร์สใน repo CMS (ระบบ IAM เดิม) · ยังไม่ได้ตรวจว่ามีใครเรียกใช้"
+      "in_repo": true,
+      "sha256": "f7fa5a3884169b6f17ea4ea02febcf245e4a6302ac424927a706339265ac1966",
+      "version": 3,
+      "deployed_at": "2026-12-10",
+      "verified": true,
+      "pinned_sha": "d5084f1aedbd03c6def58eec4a82f56e8a813c3c",
+      "note": "ปิดใช้งาน (ตอบ 410) · เจ้าของอนุมัติ 10 ธ.ค. 2569 · โค้ดเดิม archived.ts.txt"
     }
   }
 }
