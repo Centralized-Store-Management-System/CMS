@@ -8,7 +8,9 @@ class HttpError extends Error { status:number; constructor(status:number,message
 function out(body:unknown,status=200,origin=""){return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store, private","vary":"Origin",...(origin?{"access-control-allow-origin":origin,"access-control-allow-headers":"content-type, x-cms-session","access-control-allow-methods":"GET, POST, OPTIONS","access-control-max-age":"600"}:{})}});}
 function asJson(value:unknown,fallback:any){if(typeof value==="string"){try{return JSON.parse(value)}catch(_){return fallback}}return value??fallback;}
 function parseJsonp(t:string){try{return JSON.parse(t)}catch(_){} const a=t.indexOf("("),b=t.lastIndexOf(")");if(a<0||b<=a)throw new HttpError(401,"Owner session ไม่ถูกต้อง");try{return JSON.parse(t.slice(a+1,b))}catch(_){throw new HttpError(401,"Owner session ไม่ถูกต้อง")}}
-async function owner(token:string){if(!token||token.length>4096)throw new HttpError(401,"กรุณาเข้าสู่ระบบ Owner ใหม่");const u=new URL(BACKOFFICE_URL);u.searchParams.set("action","bootstrap");u.searchParams.set("t",token);u.searchParams.set("callback","_it_ops_orchestrator_auth");u.searchParams.set("_",String(Date.now()));const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new HttpError(401,"Session หมดอายุ");const p=parseJsonp(await r.text()),b=p.data||p;if(!b.me||b.me.role!=="owner")throw new HttpError(403,"เฉพาะ Owner เท่านั้น");return String(b.me.username||b.me.code||"owner"); /* ไม่เก็บอีเมลลง audit */}
+/* ระบบ IT: Owner หรือ Role Manager ของแผนก IT (private.it_access) · งานที่ต้องให้ Owner อนุมัติยังเป็นของ Owner (เช็กที่จุดอนุมัติ) · 10 ธ.ค. 2569 */
+async function itAllowed(me:any):Promise<"owner"|"it"|"">{if(!me)return"";if(me.role==="owner")return"owner";const uid=String(me.uid||"");if(!uid||!sql)return"";const [r]=await sql`select private.it_access(${uid}) as a`;return r&&r.a==="it"?"it":""}
+async function owner(token:string){if(!token||token.length>4096)throw new HttpError(401,"กรุณาเข้าสู่ระบบ Owner ใหม่");const u=new URL(BACKOFFICE_URL);u.searchParams.set("action","bootstrap");u.searchParams.set("t",token);u.searchParams.set("callback","_it_ops_orchestrator_auth");u.searchParams.set("_",String(Date.now()));const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new HttpError(401,"Session หมดอายุ");const p=parseJsonp(await r.text()),b=p.data||p;const acc=await itAllowed(b.me);if(!acc)throw new HttpError(403,"เฉพาะ Owner หรือ IT Manager เท่านั้น");return{actor:String(b.me.username||b.me.code||acc),isOwner:acc==="owner"}; /* ไม่เก็บอีเมลลง audit */}
 const SAFE_ACTIONS:Record<string,{title:string,risk:"low"|"medium",why:string}>={
  CRON_DISABLED:{title:"ตรวจสอบและกู้คืน Backoffice Cron",risk:"medium",why:"ต้องตรวจ job history และปลายทางก่อนเปิด Cron"},
  CRON_STALE:{title:"ตรวจสอบ Backoffice heartbeat",risk:"medium",why:"ตรวจ pg_cron และ Edge Function logs ก่อน restart"},
@@ -175,7 +177,7 @@ Deno.serve(async(req:Request)=>{
     if(!k?.v||body.k!==k.v)throw new HttpError(403,"Invalid scheduler key");
     return out({ok:true,result:await runCycle()},200,origin);
    }
-   const actor=await owner(req.headers.get("x-cms-session")||"");
+   const acc=await owner(req.headers.get("x-cms-session")||""),actor=acc.actor;
    if(new URL(req.url).searchParams.get("dry_run")==="1"){
     const id=Number(body.id); if(!Number.isSafeInteger(id)||id<=0)throw new HttpError(400,"รหัสรายการไม่ถูกต้อง");
     return out({ok:true,result:await simulateApprovedAction(id,actor)},200,origin);
@@ -194,6 +196,8 @@ Deno.serve(async(req:Request)=>{
    }
    const id=Number(body.id),decision=String(body.decision||"");
    if(!Number.isSafeInteger(id)||id<=0||!["approve","reject"].includes(decision))throw new HttpError(400,"คำขอไม่ถูกต้อง");
+   // รายการที่ระบบกำหนดว่าต้องให้ Owner อนุมัติ → IT อนุมัติ/ปฏิเสธไม่ได้ (IT ทำได้เฉพาะรายการที่ไม่ต้องรอ Owner)
+   if(!acc.isOwner){const [q0]=await sql`select requires_owner_approval from public.it_ops_action_queue where id=${id}`;if(!q0||q0.requires_owner_approval!==false)throw new HttpError(403,"รายการนี้ต้องให้ Owner อนุมัติ");}
    const next=decision==="approve"?"approved":"rejected";
    const rows=await sql`update public.it_ops_action_queue set status=${next},reviewed_by=${actor},reviewed_at=now() where id=${id} and status='pending_approval' and expires_at>now() returning id,action_code,status`;
    if(!rows.length)throw new HttpError(409,"รายการนี้ถูกดำเนินการแล้วหรือหมดอายุ");

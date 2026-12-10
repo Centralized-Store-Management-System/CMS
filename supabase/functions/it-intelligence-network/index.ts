@@ -37,6 +37,15 @@ function parseJsonp(text: string) {
   try { return JSON.parse(raw.slice(a + 1, b)); }
   catch (_) { throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ"); }
 }
+/* ระบบ IT: Owner หรือ Role Manager ของแผนก IT (private.it_access — ตัดสินจากบัญชี → พนักงาน → ตำแหน่ง → แผนก ทุกครั้ง) · 10 ธ.ค. 2569 */
+async function itAllowed(me: any): Promise<"owner" | "it" | ""> {
+  if (!me) return "";
+  if (me.role === "owner") return "owner";
+  const uid = String(me.uid || "");
+  if (!uid || !sql) return "";
+  const [r] = await sql`select private.it_access(${uid}) as a`;
+  return r && r.a === "it" ? "it" : "";
+}
 async function requireOwner(token: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบ Owner ใหม่");
   const u = new URL(BACKOFFICE_URL);
@@ -48,7 +57,7 @@ async function requireOwner(token: string) {
   if (!r.ok) throw new HttpError(401, "Session หมดอายุ กรุณาเข้าสู่ระบบ Owner ใหม่");
   const parsed = parseJsonp(await r.text());
   const boot = parsed.data || parsed;
-  if (!boot.me || boot.me.role !== "owner") throw new HttpError(403, "เฉพาะ Owner เท่านั้นที่เข้าถึง AI Intelligence Network ได้");
+  if (!(await itAllowed(boot.me))) throw new HttpError(403, "เฉพาะ Owner หรือ IT Manager เท่านั้นที่เข้าถึง AI Intelligence Network ได้");
 }
 
 const DOMAIN_DEFINITIONS = [
