@@ -1,7 +1,8 @@
 # ทางเข้าระบบ IT ของ IT Manager (10 ธ.ค. 2569 · แก้ "ไม่เห็นเมนู")
 # 1) กด "เข้าสู่ระบบ IT" จากหลังร้าน (มี session หลังร้าน) → เข้า IT Console เลย ไม่ต้องเข้าระบบซ้ำ เปิด AI Analysis + เห็นเมนูซ้าย
 # 2) หน้าแรก › ระบบ IT → เข้าระบบ → AI Analysis (ไม่ใช่ Daily History ที่เซิร์ฟเวอร์ยังเป็นของ Owner)
-# 3) session หลังร้านของ admin ที่ไม่ใช่ IT / Owner → ขั้นตอนเดิม (หน้าแรก)
+# 3) session หลังร้านของ admin ที่ไม่ใช่ IT → ขั้นตอนเดิม (หน้าแรก)
+# 4) Owner จากหลังร้าน → System Health เลย (ไม่ผ่านหน้าแรก/ไม่ถามรหัส) · เข้าระบบในแอป IT แล้ว session ใช้ต่อที่หลังร้านได้ · ออกจากระบบ = ล้างทั้งคู่
 exec(open('tests/applock/it_manager_app_test.py').read().split('with sync_playwright() as p:')[0])
 def ctx(b, me, access):
     c=b.new_context(viewport={'width':1133,'height':744}, service_workers='block')
@@ -40,10 +41,17 @@ with sync_playwright() as p:
     c,pg=ctx(b,own,'')
     pg.goto('http://localhost:8767/owner.html'); pg.evaluate("sessionStorage.setItem('amz.tok','tok_owner')")
     pg.goto('http://localhost:8767/owner.html'); pg.wait_for_timeout(2000)
-    ok('Owner: ขั้นตอนเดิม (หน้าแรก 2 ปุ่ม)', pg.locator('.oc-land').count()==1)
+    ok('Owner จากหลังร้าน: เข้า System Health ทันที ไม่ผ่านหน้าแรก ไม่ถามรหัส', pg.locator('#oc-code').count()==0 and pg.locator('.oc-land').count()==0 and pg.evaluate("location.hash")=='#it' and 'control' in nav(pg), (pg.evaluate("location.hash"), nav(pg)))
+    c.close()
+    c,pg=ctx(b,own,'')
+    pg.goto('http://localhost:8767/owner.html'); pg.wait_for_timeout(1000)
+    ok('Owner ไม่มี session หลังร้าน: หน้าแรกเดิม', pg.locator('.oc-land').count()==1)
     pg.click('[data-land="it"]'); pg.wait_for_timeout(600); pg.fill('#oc-code','owner'); pg.fill('#oc-pin','482915'); pg.click('#oc-go'); pg.wait_for_timeout(2500)
     n=nav(pg)
     ok('Owner: เข้าระบบแล้วไป Daily History · เมนูครบ ไม่มีเมนู AI ซ้ำ · ชื่อ Owner Console', pg.evaluate("location.hash")=='#dash' and 'control' in n and 'ai' not in n and 'Owner Console' in pg.inner_text('aside .brand'), (pg.evaluate("location.hash"), n))
+    ok('เข้าระบบในแอป IT แล้ว → หลังร้านใช้ session เดียวกัน (จัดการร้านไม่ต้องเข้าระบบซ้ำ)', pg.evaluate("sessionStorage.getItem('amz.tok')")=='tok_owner')
+    pg.click('#oc-out'); pg.wait_for_timeout(600)
+    ok('ออกจากระบบ → ล้าง session ทั้งแอป IT และหลังร้าน', pg.evaluate("[sessionStorage.getItem('amz.tok'), sessionStorage.getItem('amz.it.tok')]")==[None,None], pg.evaluate("[sessionStorage.getItem('amz.tok'), sessionStorage.getItem('amz.it.tok')]"))
     c.close()
     ok('ไม่มี error', not ERR, ERR[:3]); b.close()
 print(f'ผ่าน {sum(R)} / {len(R)}')

@@ -10,6 +10,12 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## แก้: ทางเข้าระบบ IT ไม่ถามรหัสซ้ำเมื่อยังอยู่ใน session (10 ธ.ค. 2569 · Claude Opus)
+- เดิม: หลังร้าน → กดเข้าสู่ระบบ IT → หน้าแรก (จัดการร้าน / ระบบ IT) → ใส่ชื่อผู้ใช้ + PIN ซ้ำ
+- ตอนนี้ (`owner.js` 5.3.2): ยังอยู่ใน session หลังร้าน (แท็บเดียวกัน) → เข้าระบบ IT เลย · Owner → System Health · IT Manager (เซิร์ฟเวอร์ยืนยัน) → AI Analysis
+  เข้าระบบในแอป IT ก่อน → กด "จัดการร้าน" ใช้ session เดิม · ออกจากระบบในแอป IT = ล้างทั้งคู่ · admin อื่น/session หมดอายุ = ขั้นตอนเดิม · แอปที่ติดตั้ง (รหัส 6 หลัก) ไม่เปลี่ยน
+- test: `tests/applock/it_entry_session_test.py` (13 · แทน it_manager_entry_test.py)
+
 ## แก้: IT Manager กด "เข้าสู่ระบบ IT" แล้วไม่เห็นเมนู (10 ธ.ค. 2569 · Claude Opus)
 - เดิม: ปุ่มในหลังร้านพาไปหน้าแรก Owner → ต้องเข้าระบบซ้ำ → ไปหน้า Daily History (เซิร์ฟเวอร์ยังเป็นของ Owner) · ไม่มีเมนู AI Analysis ที่ IT ใช้ได้จริง
 - ตอนนี้ (`owner.js` 5.3.1): มี session หลังร้าน + เซิร์ฟเวอร์ตอบ access=it → เข้า IT Console ทันที เปิด AI Analysis · เมนูซ้ายมี AI Analysis · หน้าแรก › ระบบ IT ก็ไป AI Analysis
