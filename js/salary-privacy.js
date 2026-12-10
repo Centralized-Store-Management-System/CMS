@@ -1,54 +1,83 @@
-/* เงินเดือนเป็นข้อมูลส่วนตัว (10 ธ.ค. 2569 · กติกาเจ้าของ)
- * · เห็นได้เฉพาะ "ของตัวเอง" · Owner เห็นทุกคน (ผู้อนุมัติสุดท้าย) · คนอื่นเห็น XXXX ทุกหน้า ทุกอุปกรณ์
- * · ใส่เงินเดือนได้ตอนเพิ่มพนักงานใหม่ · บันทึกแล้วเป็น XXXX · ปรับทีหลังต้องยื่นคำขอ (หัวหน้าแผนก → HR Manager → Owner)
- * · Payroll: HR ยังรันได้ ใส่เงินได้อื่น (เบี้ยเลี้ยง / โบนัส / หักอื่น) — ยอดจริงคิดที่เซิร์ฟเวอร์ตอนปิดงวด
- * ตัวจริงอยู่ที่เซิร์ฟเวอร์ (cms-server-src 73_SalaryPrivacy.gs ส่ง XXXX มาเลย) · ไฟล์นี้: แสดงผล + กันค่า XXXX ไม่ให้ถูกบันทึกทับ
- * + ซ่อนให้ทันทีระหว่างรอเซิร์ฟเวอร์อัปเดต · ไม่แก้ไฟล์เดิม (wrap DB.upsertMany / openForm / calcPayroll) · fmt('XXXX') = 'XXXX' (core.js) */
+/* เงินเดือนเห็นตามกลุ่มพนักงาน (10 ธ.ค. 2569 · กติกาเจ้าของ)
+ * · กลุ่มสาขา (Manager · Staff): HR ทุกคน + Owner + เจ้าตัว เห็นตัวเลข (HR ทำเงินเดือน: สาย ขาด OT เบี้ยขยัน เงินได้อื่น) · Manager สาขาไม่เห็นของลูกน้อง
+ * · กลุ่ม Back Office (HR · IT/Admin · Finance ฯลฯ): HR Manager + Owner + เจ้าตัว
+ *     เงินเดือนตายตัว: ไม่คิด OT / ทำงานวันหยุด / เบี้ยขยัน / เงินได้อื่น · ยังหักขาดงาน ลาไม่รับค่าจ้าง สาย ประกันสังคม ภาษี
+ * · คนอื่นเห็น XXXX ทุกหน้า ทุกอุปกรณ์ · ใส่เงินเดือนได้ตอนเพิ่มพนักงานใหม่ · ปรับทีหลัง = Owner หรือ Staff Request › Salary (HR)
+ * ตัวจริงอยู่ที่เซิร์ฟเวอร์ (cms-server-src 73_SalaryPrivacy.gs ส่ง XXXX มาเลย + ธง S.me.salaryBO ของ HR Manager)
+ * ไฟล์นี้: แสดงผลตามกติกาเดียวกัน + กันค่า XXXX ไม่ให้ถูกบันทึกทับ + สูตร Back Office · ไม่แก้ไฟล์เดิม (wrap) · fmt('XXXX') = 'XXXX' (core.js) */
 (function () {
   const MASK = 'XXXX';
-  const MONEY = ['rate', 'base', 'absentDed', 'lateDed', 'otPay', 'holPay', 'gross', 'sso', 'employerSso', 'tax', 'net', 'branchSplit'];
-  const full = () => !!(S.me && S.me.role === 'owner');
-  const self = () => String((S.me && S.me.empId) || '');
-  const REAL = Symbol('salary');   // ซ่อนแบบคืนได้: ถ้าแถวนั้นเป็นของตัวเอง (รู้ empId ทีหลัง) แสดงตัวเลขจริงกลับมา
+  const MONEY = ['rate', 'base', 'absentDed', 'lateDed', 'otPay', 'holPay', 'allowance', 'bonus', 'otherDed', 'gross', 'sso', 'employerSso', 'tax', 'net', 'branchSplit'];
+  const BO_EXTRA = ['allowance', 'bonus', 'otherDed'];
+  const me = () => (typeof S !== 'undefined' && S.me) || null;
+  const full = () => !!(me() && me().role === 'owner');
+  const self = () => String((me() && me().empId) || '');
+  // กลุ่ม (ตรงกับเซิร์ฟเวอร์: manager / staff / Role ที่ไม่รู้จัก = สาขา · ที่เหลือ = Back Office)
+  const group = e => { const r = String((e && e.role) || '').toLowerCase(); return ['hr', 'admin', 'owner', 'verifier'].includes(r) ? 'bo' : 'branch'; };
+  const canSee = e => {
+    const m = me(); if (!m || !e) return true;
+    if (m.role === 'owner' || String(e.id) === self()) return true;
+    return group(e) === 'branch' ? m.role === 'hr' : m.salaryBO === true;
+  };
+  let rawEmps = [];
+  const empOf = id => rawEmps.find(e => String(e.id) === String(id)) || { id, role: '' };
+  const REAL = Symbol('salary');   // ซ่อนแบบคืนได้: รู้สิทธิ์/ตัวตนทีหลัง (เช่น ได้ธง salaryBO) แสดงตัวเลขจริงกลับมา
   const maskEmp = e => {
     if (!e) return;
-    if (String(e.id) === self()) { if (e.rateMasked && e[REAL] !== undefined) { e.rate = e[REAL]; delete e.rateMasked; } return; }
+    if (canSee(e)) { if (e.rateMasked && e[REAL] !== undefined) { e.rate = e[REAL]; delete e.rateMasked; } return; }
     if (!e.rateMasked && e.rate !== '' && e.rate != null) { e[REAL] = e.rate; e.rate = MASK; e.rateMasked = true; }
   };
   const maskPay = r => {
     if (!r) return;
-    if (String(r.empId) === self()) { if (r.salaryMasked && r[REAL]) { Object.assign(r, r[REAL]); delete r.salaryMasked; } return; }
+    if (canSee(empOf(r.empId))) { if (r.salaryMasked && r[REAL]) { Object.assign(r, r[REAL]); delete r.salaryMasked; } return; }
     if (!r.salaryMasked) { const keep = {}; MONEY.forEach(k => { if (k in r) { keep[k] = r[k]; r[k] = MASK; } }); r[REAL] = keep; r.salaryMasked = true; }
   };
-  const SAL = window.SALARY_PRIVACY = { MASK, full, masked: e => !!(e && e.rateMasked) };
+  window.SALARY_PRIVACY = { MASK, full, canSee, group, masked: e => !!(e && e.rateMasked) };
 
-  // 1) ข้อมูลในเครื่อง: ใครไม่ใช่ Owner เห็นเงินเดือนคนอื่นเป็น XXXX (ซ่อนตอนอ่าน ครอบคลุมทุกทางที่ข้อมูลเข้ามา: เข้าระบบ / โหลดใหม่ / LiveSync / บันทึก)
+  // 1) ข้อมูลในเครื่อง: ซ่อนตอนอ่าน ครอบคลุมทุกทางที่ข้อมูลเข้ามา (เข้าระบบ / โหลดใหม่ / LiveSync / บันทึก)
   function guard(table, mask) {
     let rows = S.t[table] || [], key = '';
     Object.defineProperty(S.t, table, {
       configurable: true, enumerable: true,
       get() {   // ตรวจซ้ำเมื่อข้อมูล/ผู้ใช้เปลี่ยนเท่านั้น (empById ถูกเรียกถี่)
-        if (S.me && !full() && Array.isArray(rows)) { const k = rows.length + '|' + S.rev + '|' + self(); if (k !== key || rows !== guard.last[table]) { rows.forEach(mask); key = k; guard.last[table] = rows; } }
+        if (table === 'employees') rawEmps = Array.isArray(rows) ? rows : [];
+        if (me() && !full() && Array.isArray(rows)) { const k = rows.length + '|' + S.rev + '|' + self() + '|' + (me().salaryBO ? 1 : 0); if (k !== key || rows !== guard.last[table]) { rows.forEach(mask); key = k; guard.last[table] = rows; } }
         return rows;
       },
-      set(v) { rows = v; key = ''; }
+      set(v) { rows = v; key = ''; if (table === 'employees') rawEmps = Array.isArray(v) ? v : []; }
     });
   }
   guard.last = {};
   if (typeof S !== 'undefined' && S.t) { guard('employees', maskEmp); guard('payroll', maskPay); }
 
-  // 2) บันทึก: ค่า XXXX ไม่ถูกส่งไปทับของจริง (เงินเดือน / ยอดสลิป)
+  // 2) สูตร Back Office: เงินเดือนตายตัว — ตัด OT / ทำงานวันหยุด / เงินได้อื่น ก่อนเข้าสูตรกลาง (เหมือนเซิร์ฟเวอร์ salBoInput_)
+  if (typeof Calc === 'object' && Calc.payroll) {
+    const baseCalc = Calc.payroll;
+    Calc.payroll = function (x) {
+      if (!x || !x.emp || group(x.emp) !== 'bo') return baseCalc(x);
+      const id = x.emp.id, y = { ...x };
+      y.att = (x.att || []).map(a => a.empId === id ? { ...a, otStatus: '', otOk: '', otMin: 0, holiday: '' } : a);
+      y.otreq = (x.otreq || []).filter(r => r.empId !== id);
+      y.saved = x.saved ? { ...x.saved, allowance: 0, bonus: 0, otherDed: 0 } : x.saved;
+      return baseCalc(y);
+    };
+  }
+
+  // 3) บันทึก: ค่า XXXX ไม่ถูกส่งไปทับของจริง · Back Office ไม่มีเงินได้อื่น
   if (typeof DB !== 'undefined' && DB.upsertMany) {
     const base = DB.upsertMany.bind(DB);
     DB.upsertMany = function (table, rows) {
-      if (!full() && (table === 'employees' || table === 'payroll')) {
+      if (table === 'employees' || table === 'payroll') {
         rows = (rows || []).map(r => {
           const o = { ...r };
           if (table === 'employees') {
-            const cur = o.id && (S.t.employees || []).find(e => e.id === o.id);
-            if (String(o.rate) === MASK || (cur && cur.rateMasked)) delete o.rate;   // พนักงานเดิม: ปรับเงินเดือนผ่านคำขอเท่านั้น
+            const cur = o.id && rawEmps.find(e => e.id === o.id);
+            if (!full() && (String(o.rate) === MASK || (cur && cur.rateMasked))) delete o.rate;   // พนักงานเดิม: ปรับเงินเดือนผ่าน Owner / คำขอ
             delete o.rateMasked;
-          } else { MONEY.forEach(k => { if (String(o[k]) === MASK) delete o[k]; }); delete o.salaryMasked; }
+          } else {
+            MONEY.forEach(k => { if (String(o[k]) === MASK) delete o[k]; }); delete o.salaryMasked;
+            if (group(empOf(o.empId)) === 'bo') BO_EXTRA.forEach(k => { o[k] = 0; });
+          }
           return o;
         });
       }
@@ -56,36 +85,56 @@
     };
   }
 
-  // 3) ฟอร์มพนักงาน: ช่องอัตราค่าจ้างของพนักงานเดิม = XXXX แก้ไม่ได้ + บอกทางยื่นคำขอ · พนักงานใหม่ใส่ได้ตามเดิม
+  // 4) ฟอร์มพนักงานเดิม: ช่องเงินเดือนแก้ไม่ได้ถ้าไม่ใช่ Owner (มองไม่เห็น = XXXX · เห็น = ตัวเลขแต่ล็อก) → ยื่นคำขอ · พนักงานใหม่ใส่ได้
   if (typeof openForm === 'function') {
     const baseForm = openForm;
     openForm = function (o) {
-      const lock = o && o.data && o.data.rateMasked && Array.isArray(o.fields) && o.fields.some(f => f.k === 'rate');
-      if (lock) o = { ...o, fields: o.fields.map(f => f.k === 'rate' ? { ...f, type: 'text', req: 0, help: 'ปรับเงินเดือน: ยื่นคำขอ → หัวหน้าแผนก → HR Manager → Owner อนุมัติ' } : f) };
+      const isEmp = o && o.data && Array.isArray(o.fields) && o.fields.some(f => f.k === 'rate') && o.data.id && rawEmps.some(e => e.id === o.data.id);
+      const lock = isEmp && !full();
+      if (lock) o = { ...o, fields: o.fields.map(f => f.k === 'rate' ? { ...f, type: 'text', req: 0, help: 'ปรับเงินเดือน: Staff Request › Salary (HR) → HR Manager → Owner อนุมัติ' } : f) };
       const sh = baseForm.apply(this, [o].concat([].slice.call(arguments, 1)));
       if (lock) {
-        const el = document.querySelector('.sheet [data-k="rate"]') || (sh && sh.querySelector && sh.querySelector('[data-k="rate"]'));
-        if (el) { el.value = MASK; el.readOnly = true; el.setAttribute('aria-readonly', 'true'); el.classList.add('sal-lock'); }
+        const el = document.querySelector('.sheet [data-k="rate"]');
+        if (el) { if (o.data.rateMasked) el.value = MASK; el.readOnly = true; el.setAttribute('aria-readonly', 'true'); el.classList.add('sal-lock'); }
       }
       return sh;
     };
   }
 
-  // 4) Payroll: แถวของคนอื่นแสดง XXXX (เงินได้อื่นที่ HR ใส่ยังเห็น/แก้ได้) — ยอดจริงคิดที่เซิร์ฟเวอร์ตอนปิดงวด
+  // 5) Payroll: แถวที่มองไม่เห็น = XXXX · แผ่นรายละเอียด: มองไม่เห็น → ข้อมูลเวลา/การลาแทนตัวเงิน + ไม่มีสลิป · Back Office → ไม่มีช่องเงินได้อื่น
   if (typeof calcPayroll === 'function') {
-    const baseCalc = calcPayroll;
+    const baseCalcP = calcPayroll;
     calcPayroll = function () {
-      const rows = baseCalc.apply(this, arguments);
+      const rows = baseCalcP.apply(this, arguments);
       if (full() || !Array.isArray(rows)) return rows;
       return rows.map(r => {
-        const e = r.emp || empById(r.empId);
-        if (String(r.empId) === self() || !(r.salaryMasked || (e && e.rateMasked))) return r;
+        const e = r.emp || empOf(r.empId);
+        if (canSee(e) && !r.salaryMasked) return r;
         const o = { ...r }; MONEY.forEach(k => { if (k in o) o[k] = MASK; }); o.salaryMasked = true; return o;
       });
     };
   }
+  if (typeof openPay === 'function') {
+    const basePay = openPay;
+    openPay = function (empId) {
+      const res = basePay.apply(this, arguments);
+      const sh = document.querySelector('.sheet'); if (!sh) return res;
+      const e = empOf(empId), r = (typeof calcPayroll === 'function' ? calcPayroll(S.month) : []).find(x => x.empId === empId) || {};
+      if (!canSee(e) || r.salaryMasked) {
+        const g = sh.querySelector('.stmt'), box = g && g.closest('.group');
+        const lv = [num(r.paidLeave) ? `ลาได้ค่าจ้าง ${r.paidLeave} วัน` : '', num(r.unpaid) ? `ลาไม่รับค่าจ้าง ${r.unpaid} วัน` : '', num(r.absent) ? `ขาดงาน ${r.absent} วัน` : ''].filter(Boolean).join(' · ') || 'ไม่มีลา/ขาดงาน';
+        if (box) box.outerHTML = `<div class="group pad sal-info"><b>ข้อมูลที่ใช้คิดเงินเดือน</b><p>ลงเวลา ${r.workDays || 0} วัน · สาย ${r.lateMin || 0} นาที${group(e) === 'branch' ? ` · OT ${Math.round(num(r.otMin) / 6) / 10} ชม.` : ''}</p><p>${esc(lv)}</p><p class="muted">ยอดเงินคำนวณโดยระบบ · เห็นเฉพาะเจ้าตัว · ${group(e) === 'bo' ? 'HR Manager' : 'HR'} · Owner</p></div>`;
+        const slip = sh.querySelector('[data-act="slip"]'); if (slip) slip.remove();
+      }
+      if (group(e) === 'bo') {
+        BO_EXTRA.forEach(k => { const el = sh.querySelector(`[data-k="${k}"]`); if (el) el.closest('.field').hidden = true; });
+        const form = sh.querySelector('.form'); if (form) form.insertAdjacentHTML('beforebegin', '<p class="note">Back Office: เงินเดือนตายตัว ไม่คิด OT / เบี้ยขยัน / เงินได้อื่น (ยังหักขาดงาน ลาไม่รับค่าจ้าง สาย)</p>');
+      }
+      return res;
+    };
+  }
 
   const st = document.createElement('style');
-  st.textContent = '.sal-lock{background:color-mix(in srgb,var(--muted) 10%,transparent);letter-spacing:.15em;cursor:not-allowed}';
+  st.textContent = '.sal-lock{background:color-mix(in srgb,var(--muted) 10%,transparent);letter-spacing:.15em;cursor:not-allowed}.sal-info p{margin:.35em 0 0}';
   document.head.appendChild(st);
 })();

@@ -10,6 +10,14 @@
 - Edge Function `backoffice` = **v10**, import `server/*.js` ผ่าน jsDelivr ปักที่ SHA `600f9eda0ac0d5ae7a8a15b115c2512dc32e7d55`
   (แก้ `server/` แล้วต้อง deploy ใหม่ให้ชี้ SHA ใหม่)
 
+## เปลี่ยน: เงินเดือนเห็นตามกลุ่ม + Back Office เงินเดือนตายตัว (10 ธ.ค. 2569 · Claude Opus)
+- แทนกติกา "เห็นเฉพาะของตัวเอง": สาขา = HR ทุกคน + Owner · Back Office = HR Manager + Owner · เจ้าตัวเห็นของตัวเองเสมอ · Manager สาขาไม่เห็นของลูกน้อง
+- Back Office: ไม่คิด OT / ทำงานวันหยุด / เงินได้อื่น · ยังหักขาด/ลาไม่รับค่าจ้าง/สาย/ประกันสังคม/ภาษี
+- Payroll: แผ่นรายละเอียดของคนที่มองไม่เห็น = ข้อมูลเวลา/การลา (ไม่มี 0.00 · ไม่มีสลิป) · Back Office ไม่มีช่องเงินได้อื่น
+- ฐานข้อมูล: migration `20261210_salary_bo_viewers.sql` (deploy แล้ว: `SALARY_BO_VIEWERS` = Guru) · หน้าเว็บ `js/salary-privacy.js` 1.1.0
+- **ค้าง**: เซิร์ฟเวอร์ `cms-server-src` PR #4 (อัปเดตเป็นกติกากลุ่มแล้ว) รอเข้ารหัส `gas.enc` — ก่อนนั้น HR Manager ยังเห็น Back Office เป็น XXXX (ยังไม่มีธง salaryBO) และตัวเลขจริงยังถูกส่งมาที่เครื่อง
+- test: `tests/hr/salary_privacy_test.py` (18) · เซิร์ฟเวอร์ `tests/salary-privacy.test.mjs` (20)
+
 ## ใหม่: Staff Request › Salary (HR) — ขอปรับ / ขอดู / ขอ export เงินเดือน (10 ธ.ค. 2569 · Claude Opus)
 - ยื่นได้เฉพาะ HR · สาย HR Manager → Owner (HR Manager ยื่นเอง → ไป Owner เลย) · ปรับเงินเดือนของตัวเองไม่ได้
 - ปรับเงินเดือน: อนุมัติครบ → `sr_apply_due` เขียนอัตราใหม่ในวันที่มีผล + audit · ดูเงินเดือน 24 ชม. · export CSV ครั้งเดียวใน 24 ชม.
