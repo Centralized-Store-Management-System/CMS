@@ -2,6 +2,11 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ทำตามที่เจ้าของอนุมัติ 3 เรื่อง (10 ธ.ค. 2569 บ่าย · Claude Opus)
+- **เข้ารหัสเซิร์ฟเวอร์**: รวม cms-server-src PR #2 + #3 + #4 เป็น **PR #5** (`release/2026-12-10`) — merge #5 แล้วเข้ารหัสครั้งเดียว (ขั้นตอนอยู่ใน PR) · ยังต้องใช้บัญชีที่มี CODE_KEY
+- **ปิด iam-authorize / iam-sync-worker / iam-admin-api**: ตอบ 410 แล้ว (ทดสอบสด) · โค้ดเดิม `supabase/functions/<ชื่อ>/archived.ts.txt` · ตาราง iam_* ไม่ได้ลบ
+- **ฟังก์ชัน trigger ของ public.staff** (audit_staff_position_change · enqueue_staff_position_sync): ถอนสิทธิ์เรียกจากภายนอก (migration `20261210_revoke_trigger_fn_exec.sql`) · ทดสอบแบบ rollback: trigger ยังทำงาน · `update_order_status` ไม่แตะ (Line-Order ตั้งใจเปิดให้พนักงานที่ล็อกอิน + ตรวจสิทธิ์ในฟังก์ชัน)
+
 ## ภาพรวมตอนนี้
 - **ระบบทั้งหมดย้ายจาก Google Apps Script → Supabase แล้ว (19 พ.ย. 2569 09:28)**
   - หน้าเว็บ / แอป / LINE LIFF เรียก `AMZ_API` = Edge Function `backoffice` (ดู `js/config.js`)
