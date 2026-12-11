@@ -35,7 +35,7 @@ function mine(u: User, r: Row) {
 }
 
 const ROW_SQL = (sql: Tx, u: User) => sql`
-  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes,
+  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code,
     coalesce(p.display_name, d.reference) as payee,
     (select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1) as title,
     c.id as c_id, c.status as c_status, c.returned_stage as c_returned_stage, c.return_note as c_return_note,
@@ -62,7 +62,7 @@ function shape(u: User, r: Row) {
     amount: Number(r.grand_total), status: r.status, stage, returned,
     return_note: returned === "owner_request" ? r.request_return_note : returned ? r.c_return_note : null,
     clearance: r.c_id ? { id: r.c_id, status: r.c_status, paid: Number(r.c_paid || 0), expense: Number(r.c_expense || 0), refund: Number(r.c_refund || 0) } : null,
-    created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
+    branch_code: r.branch_code || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
   };
 }
 
@@ -95,7 +95,7 @@ export async function getFlowItem(url: URL, u: User) {
   }
   const it = shape(u, r);
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
-      d.reference, d.notes, d.partner_id, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
+      d.reference, d.notes, d.branch_code, d.partner_id, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;
   const lines = await sql`select line_no, description, quantity, unit_price, vat_rate, vat_amount, wht_rate, wht_amount, account_code, line_total
     from finance.document_lines where document_id = ${id}::uuid order by line_no`;
@@ -124,7 +124,7 @@ export async function getFlowItem(url: URL, u: User) {
   // ปุ่มที่ผู้ใช้คนนี้กดได้ (API ตรวจซ้ำทุกครั้งที่กด)
   const st = it.stage, own = doc.created_by === u.actorRef;
   let manage = false;
-  try { await canManage(sql, u, doc.created_by); manage = can(u, "request"); } catch (_) { manage = false; }
+  try { await canManage(sql, u, doc.created_by, doc.branch_code); manage = can(u, "request"); } catch (_) { manage = false; }
   const notMakerOf = (maker: string | null) => maker !== u.actorRef || u.allowSelfApproval === true;
   const sod = ![doc.created_by, clr?.submitted_by, clr?.owner_approved_by].filter(Boolean).includes(u.actorRef);
   const actions = {
@@ -166,11 +166,11 @@ export async function uploadRequestFile(form: FormData, u: User, rid: string) {
   const category = oneOf(form.get("category"), ["quotation", "supporting", "receipt_invoice", "tax_invoice"] as const, "ประเภทเอกสาร");
   const file = form.get("file"); if (!(file instanceof File)) fail(400, "กรุณาเลือกไฟล์เอกสาร");
   const sql = db();
-  const [d] = await sql`select id, status, document_type, created_by from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
+  const [d] = await sql`select id, status, document_type, created_by, branch_code from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
   if (!d) fail(404, "ไม่พบคำขอเบิก");
   if (!EXPENSE_DOCS.includes(d.document_type)) fail(400, "แนบเอกสารแบบนี้ได้เฉพาะคำขอเบิกค่าใช้จ่าย");
   if (!["draft", "pending_review", "approved"].includes(d.status)) fail(409, "ปิดงานแล้ว เพิ่มเอกสารไม่ได้");
-  await canManage(sql, u, d.created_by);
+  await canManage(sql, u, d.created_by, d.branch_code);
   return await storeFile(u, rid, file as File, category, { document_id: id }, "document", id);
 }
 
@@ -179,16 +179,16 @@ export async function deleteFile(body: Record<string, unknown>, u: User, rid: st
   need(u, "request");
   const fileId = uuid(body.file_id, "ไฟล์")!;
   return await db().begin(async (tx: Tx) => {
-    const [f] = await tx`select f.id, f.document_id, f.clearance_id, f.original_name, d1.status as doc_status, d1.created_by as doc_creator,
-        c.status as c_status, d2.created_by as c_creator
+    const [f] = await tx`select f.id, f.document_id, f.clearance_id, f.original_name, d1.status as doc_status, d1.created_by as doc_creator, d1.branch_code as doc_branch,
+        c.status as c_status, d2.created_by as c_creator, d2.branch_code as c_branch
       from finance.document_files f
       left join finance.documents d1 on d1.id = f.document_id
       left join finance.expense_clearances c on c.id = f.clearance_id
       left join finance.documents d2 on d2.id = c.document_id
       where f.id = ${fileId}::uuid and f.company_id = ${u.companyId}::uuid and f.deleted_at is null for update of f`;
     if (!f || (!f.document_id && !f.clearance_id)) fail(404, "ไม่พบไฟล์");
-    if (f.document_id) { if (f.doc_status !== "draft") fail(409, "ลบได้เฉพาะไฟล์ของคำขอที่ยังเป็นร่าง"); await canManage(tx, u, f.doc_creator); }
-    else { if (!["draft", "returned"].includes(f.c_status)) fail(409, "ส่งเคลียร์แล้ว ลบไฟล์ไม่ได้"); await canManage(tx, u, f.c_creator); }
+    if (f.document_id) { if (f.doc_status !== "draft") fail(409, "ลบได้เฉพาะไฟล์ของคำขอที่ยังเป็นร่าง"); await canManage(tx, u, f.doc_creator, f.doc_branch); }
+    else { if (!["draft", "returned"].includes(f.c_status)) fail(409, "ส่งเคลียร์แล้ว ลบไฟล์ไม่ได้"); await canManage(tx, u, f.c_creator, f.c_branch); }
     await tx`update finance.document_files set deleted_at = now() where id = ${fileId}::uuid`;
     await audit(tx, u, "delete_file", f.document_id ? "document" : "expense_clearance", f.document_id || f.clearance_id, { file: f.original_name }, rid);
     return { id: fileId, deleted: true };

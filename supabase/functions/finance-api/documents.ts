@@ -1,6 +1,6 @@
 // เอกสารรายรับ / รายจ่าย: ร่าง → ส่งตรวจ → อนุมัติ (ลงบัญชีอัตโนมัติ + ภาษี) · ตีกลับ · ยกเลิก · กลับรายการ
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
-import { docScope, scopeLabel, scopeWhere } from "./scope.ts";
+import { actorBranch, docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
@@ -74,10 +74,12 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
     await checkPartner(tx, u, partnerId);
     await checkLineAccounts(tx, u, type, c);
     const no = await nextDocNumber(tx, u, type, d);
+    // สาขาของเอกสาร: ฟอร์มส่งมา (เลือกเองได้ · '' = ส่วนกลาง) ไม่ส่งมา = ประทับสาขาปัจจุบันของผู้สร้าง ณ ตอนสร้าง (ย้ายสาขาคนทีหลัง เอกสารไม่ย้ายตาม)
+    const branch = body.branch_code === undefined || body.branch_code === null ? await actorBranch(tx, u) : opt(body.branch_code, 20);
     const [doc] = await tx`insert into finance.documents
       (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, created_by, idempotency_key)
       values (${u.companyId}::uuid, ${type}, ${no}, ${d}::date, ${due}::date, ${partnerId}::uuid, 'draft', ${c.subtotal}, ${c.vat}, ${c.wht}, ${c.grand},
-              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${opt(body.branch_code, 20)}, ${u.actorRef}, ${idem || null})
+              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${u.actorRef}, ${idem || null})
       returning id, document_type, document_number, document_date, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, doc.id, c);
     await audit(tx, u, "create", "document", doc.id, { ...doc, lines: c.lines.length }, rid);
@@ -108,7 +110,7 @@ export async function updateDocument(body: Record<string, unknown>, u: User, rid
     await tx`delete from finance.document_lines where document_id = ${id}::uuid`;
     const [doc] = await tx`update finance.documents set document_date = ${d}::date, due_date = ${due}::date, partner_id = ${partnerId}::uuid,
         subtotal = ${c.subtotal}, vat_total = ${c.vat}, wht_total = ${c.wht}, grand_total = ${c.grand}, reference = ${opt(body.reference, 120)}, notes = ${opt(body.notes, 2000)},
-        branch_code = ${opt(body.branch_code, 20)}
+        branch_code = ${body.branch_code === undefined || body.branch_code === null ? old.branch_code : opt(body.branch_code, 20)}
         where id = ${id}::uuid returning id, document_number, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, id, c);
     await audit(tx, u, "update", "document", id, doc, rid, { grand_total: old.grand_total, document_date: old.document_date });
@@ -277,18 +279,14 @@ export async function listDocuments(url: URL, u: User) {
       d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.branch_code, d.created_by, d.approved_by, d.created_at,
       coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total,
       (select r.display_name from finance.user_roles r where r.company_id = d.company_id and r.cms_actor_ref = d.created_by) as created_by_name,
-      -- สาขา (Location): ใช้ที่บันทึกไว้ก่อน ถ้าไม่มีจึงถอยไปดูสาขาของผู้สร้างเอกสาร (ชีตผู้ใช้ของ CMS)
-      -- created_by = 'owner' จะไม่เจอในชีต → ว่าง = ส่วนกลาง ซึ่งถูกต้อง (เจ้าของร้านไม่สังกัดสาขา)
-      coalesce(nullif(d.branch_code, ''), ub.code) as branch_eff,
-      case when nullif(d.branch_code, '') is not null then 'recorded' when ub.code is not null then 'creator' else 'none' end as branch_src,
+      -- สาขา (Location) = ที่ประทับไว้ตอนสร้างเอกสารเท่านั้น (11 ธ.ค. 2569 · เดิมถอยไปดูสาขาปัจจุบันของผู้สร้าง → ย้ายคนแล้วเอกสารย้ายตาม)
+      -- ว่าง = ส่วนกลาง (Owner / Back office)
+      nullif(d.branch_code, '') as branch_eff,
+      case when nullif(d.branch_code, '') is not null then 'recorded' else 'none' end as branch_src,
       ec.status as clearance_status, ec.actual_amount as clearance_amount, ec.reference_number as clearance_ref,
       ec.payment_date as clearance_date
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     left join finance.expense_clearances ec on ec.document_id = d.id
-    left join lateral (
-      select nullif(trim(ur.vals->>5), '') as code from backoffice.rows ur
-      where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and 'u:' || (ur.vals->>0) = d.created_by limit 1
-    ) ub on true
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
       and ${scopeWhere(sql, u, scope)}
