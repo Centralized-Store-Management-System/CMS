@@ -2,6 +2,17 @@
 (function () {
   'use strict';
   const F = window.FIN, { esc, money, baht, thDate, table, badge, L, api, run } = F;
+  /* งานค้างของฉันจากสาขาเดิม (11 ธ.ค. 2569): ย้ายสาขาแล้วยังต้องเคลียร์ใบที่ตัวเองเบิกไว้ · เฉพาะใบที่ยังไม่ปิด หายไปเองเมื่อลงบัญชี/ยกเลิก
+   * ไม่นับรวมในยอดของสาขานี้ · Manager ของสาขาเดิมเห็นใบเหล่านี้ในสาขาของเขาด้วย */
+  const carryPanel = list => {
+    if (!Array.isArray(list) || !list.length) return '';
+    const br = c => window.finBranchLabel ? window.finBranchLabel(c) : (c || 'ส่วนกลาง');
+    const href = r => ['expense', 'bill', 'payment_voucher'].includes(r.source_type) ? '#expflow/' + r.id : '#document/' + r.id;
+    const stage = r => r.status === 'approved' ? 'อนุมัติแล้ว · รอเคลียร์' : r.status === 'pending_review' ? 'รออนุมัติ' : 'ร่าง';
+    return `<section class="fm-panel"><div class="fm-panel-head"><div><h2>งานค้างของฉันจากสาขาเดิม <span class="fm-badge warn">${list.length}</span></h2><p>ใบที่คุณเบิกไว้ตอนอยู่สาขาอื่น ยังไม่ปิดงาน · ไม่นับรวมในยอดของสาขานี้ · หายไปเองเมื่อเคลียร์เสร็จ</p></div></div>
+      ${table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="${href(r)}">${esc(r.journal_number)}</a><span class="sub">${esc(br(r.branch_code))}</span>` }, { h: 'รายการ', k: 'description' }, { h: 'สถานะ', f: r => esc(stage(r)) }, { h: 'จำนวนเงิน', num: 1, f: r => money(r.total_debit) }], list, { compact: true })}
+    </section>`;
+  };
 
   F.page('dashboard', {
     title: 'ภาพรวม',
@@ -42,9 +53,9 @@
             ${s.filings.length ? '<h3 style="font-size:13px;margin:14px 0 6px">แบบภาษีที่ยังไม่ยื่น</h3>' + s.filings.map(f => `<div class="fm-step" style="margin-bottom:6px"><div><b>${esc(L.form[f.form_code])} ${esc(F.monthName(f.tax_period))}</b><small>กำหนด ${thDate(f.due_date)} · ${baht(f.return_amount)}</small></div>${badge(f.status)}</div>`).join('') : ''}
           </section>
         </div>
-        <section class="fm-panel"><div class="fm-panel-head"><div><h2>${scoped ? 'เอกสารล่าสุดในขอบเขตของคุณ' : 'รายการบัญชีล่าสุด'}</h2></div>${scoped ? '' : '<button class="fm-btn fm-btn-sm" data-go="#journals">ดูสมุดรายวัน ›</button>'}</div>
+        <section class="fm-panel"><div class="fm-panel-head"><div><h2>${scoped ? (Array.isArray(s.carry) ? 'เอกสารของสาขานี้' : 'เอกสารล่าสุดในขอบเขตของคุณ') : 'รายการบัญชีล่าสุด'}</h2></div>${scoped ? '' : '<button class="fm-btn fm-btn-sm" data-go="#journals">ดูสมุดรายวัน ›</button>'}</div>
           ${table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => esc(r.journal_number) + (scoped ? `<span class="sub">${esc(window.finBranchLabel ? window.finBranchLabel(r.branch_code) : (r.branch_code || 'ส่วนกลาง'))}${r.status === 'approved' ? ' · รอเคลียร์' : ''}</span>` : '') }, { h: 'รายการ', k: 'description' }, { h: 'ที่มา', f: r => esc(L.source[r.source_type] || r.source_type) }, { h: 'จำนวนเงิน', num: 1, f: r => money(r.total_debit) }], s.recent, { empty: scoped ? 'ยังไม่มีเอกสารในขอบเขตของคุณ' : 'ยังไม่มีรายการบัญชี', compact: true })}
-        </section>`;
+        </section>${carryPanel(s.carry)}`;
       const b = el.querySelector('#fmSetup');
       if (b) b.onclick = () => run(b, () => api.post('setup.defaults', { year: Number(F.today().slice(0, 4)) }), r => `สร้างผังบัญชี ${r.accounts_created} บัญชี · รอบบัญชี ${r.periods_created} รอบ`).then(r => { if (r) { F.bust(''); F.reload(); } });
     },

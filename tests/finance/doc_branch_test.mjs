@@ -18,4 +18,7 @@ const flow = F('modules/finance/js/fin-pages-flow.js');
 ok('ฟอร์มขอเบิกมีช่องสาขา + ส่ง branch_code', /name=\\?"branch_code\\?"/.test(flow) && /branch_code: form\.branch_code\.value/.test(flow));
 ok('เลขที่เอกสารแสดงสาขา (ภาพรวม · คำขอเบิก · รออนุมัติ)', /finBranchLabel/.test(F('modules/finance/js/fin-pages-main.js')) && /finBranchLabel/.test(flow) && /window\.finBranchLabel =/.test(F('modules/finance/js/fin-branch.js')));
 ok('มี migration ประทับสาขาเอกสารเก่า', existsSync(new URL('../../supabase/migrations/20261211_finance_doc_branch_backfill.sql', import.meta.url)));
+const main = F('modules/finance/js/fin-pages-main.js');
+ok('ภาพรวม: "เอกสารของสาขานี้" นับเฉพาะสาขา (ไม่ปนใบจากสาขาเดิม)', /d\.status = any\(\$\{\["approved", "posted"\]\}\) and \$\{total\}/.test(rep) && /'เอกสารของสาขานี้'/.test(main));
+ok('ภาพรวม: "งานค้างของฉันจากสาขาเดิม" เฉพาะใบของตัวเอง สาขาอื่น ยังไม่ปิด', /d\.created_by = \$\{u\.actorRef\}\s+and d\.branch_code is distinct from \$\{scope\.code\} and d\.status = any\(\$\{\["draft", "pending_review", "approved"\]\}\)/.test(rep) && /งานค้างของฉันจากสาขาเดิม/.test(main));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);
