@@ -372,6 +372,8 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   S.token = SS.get(OC.tok);
   // แอป Owner ที่ตั้งรหัสปลดล็อกแล้ว: เปิดแอปใส่รหัส 6 หลักก่อน (owner-pwa-lock.js) ไม่ต้องเข้าระบบ/Authenticator ซ้ำ
   if (typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.active()) await OWNER_PWA_LOCK.boot();
+  // เลือก "เข้าด้วยชื่อผู้ใช้ + PIN" ที่หน้าปลดล็อก → หน้าเข้าสู่ระบบจริง (ไม่ใช่หน้าหลักที่กดเข้าต่อได้)
+  if (typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.loginChosen && OWNER_PWA_LOCK.loginChosen()) { OC.after = '__land'; return ocLogin('เข้าสู่ระบบด้วยชื่อผู้ใช้ + PIN'); }
   const want = location.hash.slice(1);
   const app = typeof OWNER_PWA_LOCK !== 'undefined' && OWNER_PWA_LOCK.standalone();
   if (!S.token && app && OWNER_PWA_LOCK.needSetup()) { OC.after = '__land'; return ocLogin('ครั้งแรกบนเครื่องนี้: เข้าสู่ระบบ แล้วตั้งรหัส 6 หลัก ครั้งต่อไปใช้รหัสอย่างเดียว'); }
