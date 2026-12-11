@@ -13,7 +13,7 @@ const d10 = (v: unknown) => v instanceof Date ? v.toISOString().slice(0, 10) : S
 const addr = (v: unknown) => (v && typeof v === "object" ? String((v as Record<string, unknown>).text || "") : String(v || ""));
 
 async function loadDoc(sql: Tx, u: User, id: string) {
-  const [d] = await sql`select d.id, d.document_type, d.document_number, d.status, d.created_by, d.branch_code, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
+  const [d] = await sql`select d.id, d.document_type, d.document_number, d.status, d.created_by, d.branch_code, d.department, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
       d.reference, d.partner_id, p.display_name, p.legal_name, p.tax_id, p.branch_number, p.address, p.default_wht_type, p.default_wht_rate
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.id = ${id}::uuid and d.company_id = ${u.companyId}::uuid`;
@@ -42,7 +42,7 @@ export async function whtDraft(url: URL, u: User) {
   const wt = String(d.default_wht_type || "").toLowerCase();
   const form = wt === "pnd3" ? "pnd3" : wt === "pnd53" ? "pnd53" : (/^0\d{12}$/.test(taxId) ? "pnd53" : "pnd3");
   return {
-    document: { id: d.id, document_number: d.document_number, branch_code: d.branch_code || "", status: d.status, wht_total: num(d.wht_total) },
+    document: { id: d.id, document_number: d.document_number, branch_code: d.branch_code || "", department: d.department || "", status: d.status, wht_total: num(d.wht_total) },
     draft: {
       document_id: d.id, issue_date: todayBangkok(), form_type: form, book_no: "", seq_no: "", payer_condition: "withhold", payer_condition_other: "", note: "",
       payer: { name: String(co?.legal_name || ""), tax_id: String(co?.tax_id || ""), address: addr(co?.address), branch: co?.branch_type === "branch" ? "สาขา " + (co.branch_number || "") : "สำนักงานใหญ่" },
@@ -65,7 +65,7 @@ export async function listWht(url: URL, u: User) {
 export async function getWht(url: URL, u: User) {
   need(u, "read");
   const sql = db();
-  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.created_by as doc_creator, d.branch_code as doc_branch, d.status as document_status
+  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.created_by as doc_creator, d.branch_code as doc_branch, d.department as doc_dept, d.status as document_status
     from finance.wht_certificates c join finance.documents d on d.id = c.document_id
     where c.id = ${uuid(url.searchParams.get("id"), "หนังสือรับรอง")!}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");

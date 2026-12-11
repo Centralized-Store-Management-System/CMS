@@ -24,7 +24,7 @@
           rows = r.items;
           el.querySelector('#fmList').innerHTML = table([
             { h: 'วันที่', f: x => thDate(x.document_date) },
-            { h: 'เลขที่', f: x => `<b>${esc(x.document_number || '–')}</b><span class="sub">${esc(L.docType[x.document_type])} · ${esc(F.branch(x.branch_eff != null ? x.branch_eff : x.branch_code))}</span>` },
+            { h: 'เลขที่', f: x => `<b>${esc(x.document_number || '–')}</b><span class="sub">${esc(L.docType[x.document_type])} · ${esc(F.branch(x.branch_eff != null ? x.branch_eff : x.branch_code, x.department))}</span>` },
             { h: 'คู่ค้า', f: x => esc(x.partner_name || '–') + (x.reference ? `<span class="sub">อ้างอิง ${esc(x.reference)}</span>` : '') },
             { h: 'ยอดรวม', num: 1, f: x => money(x.grand_total) },
             { h: kind === 'income' ? 'รับแล้ว' : 'จ่ายแล้ว', num: 1, f: x => x.status === 'posted' && x.document_type !== 'credit_note' ? money(x.paid_total) + (Number(x.paid_total) >= Number(x.grand_total) - 0.004 ? '<span class="sub">ครบ</span>' : `<span class="sub">ค้าง ${money(x.grand_total - x.paid_total)}</span>`) : '–' },
@@ -215,7 +215,7 @@
       }
       if (Number(d.wht_total) > 0 && d.status === 'posted') acts.push('<button class="fm-btn fm-btn-light" data-a="wht-print">พิมพ์หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</button>');
       acts.push('<button class="fm-btn fm-btn-light" onclick="window.print()">พิมพ์</button>');
-      el.innerHTML = F.head(L.docType[d.document_type] || 'เอกสาร', d.document_number || 'เอกสาร', esc(F.branch(d.branch_code)) + ' · ' + badge(d.status) + (d.void_reason ? ' · ' + esc(d.void_reason) : ''), acts.join('')) +
+      el.innerHTML = F.head(L.docType[d.document_type] || 'เอกสาร', d.document_number || 'เอกสาร', esc(F.branch(d.branch_code, d.department)) + ' · ' + badge(d.status) + (d.void_reason ? ' · ' + esc(d.void_reason) : ''), acts.join('')) +
         `<div class="fm-grid2"><section class="fm-panel"><dl class="fm-dl">
           <dt>วันที่</dt><dd>${thDate(d.document_date)}${d.due_date ? ' · ครบกำหนด ' + thDate(d.due_date) : ''}</dd>
           <dt>${kind === 'income' ? 'ลูกค้า' : 'ผู้ขาย'}</dt><dd>${esc(d.partner_name || '–')}${d.partner_tax_id ? ' · ' + esc(d.partner_tax_id) : ''}</dd>
@@ -319,7 +319,7 @@
     if (!doc) docs = (await api.get('open-documents', { kind: type === 'receipt' ? 'income' : 'expense' })).items;
     const m = F.modal(type === 'receipt' ? 'รับเงิน' : 'จ่ายเงิน', `<form id="fmPay" class="fm-form-grid">
       ${doc ? `<div class="fm-field fm-field-full"><span>เอกสาร</span><b>${esc(doc.label)}</b><small class="fm-muted">คงค้าง ${money(doc.left)}</small></div>` :
-        `<label class="fm-field fm-field-full"><span>เอกสาร</span><select name="document_id"><option value="">— ไม่มีเอกสาร (ระบุบัญชีคู่) —</option>${docs.map(x => `<option value="${x.id}" data-left="${x.outstanding}">${esc(x.document_number)} · ${esc(F.branch(x.branch_code))} · ${esc(x.partner_name || '')} · ค้าง ${money(x.outstanding)}</option>`).join('')}</select></label>
+        `<label class="fm-field fm-field-full"><span>เอกสาร</span><select name="document_id"><option value="">— ไม่มีเอกสาร (ระบุบัญชีคู่) —</option>${docs.map(x => `<option value="${x.id}" data-left="${x.outstanding}">${esc(x.document_number)} · ${esc(F.branch(x.branch_code, x.department))} · ${esc(x.partner_name || '')} · ค้าง ${money(x.outstanding)}</option>`).join('')}</select></label>
          <label class="fm-field fm-field-full" id="fmOff" ><span>บัญชีคู่ (กรณีไม่มีเอกสาร) เช่น ทุน, เงินกู้, ค่าใช้จ่าย</span><select name="offset_account_id"><option value="">— เลือก —</option>${accounts.filter(a => !['cash', 'bank'].includes(a.system_key)).map(a => `<option value="${a.id}">${esc(a.account_code + ' ' + a.account_name)}</option>`).join('')}</select></label>`}
       <label class="fm-field"><span>วันที่ *</span><input type="date" name="payment_date" required value="${F.today()}"></label>
       <label class="fm-field"><span>จำนวนเงิน *</span><input type="number" name="amount" step="0.01" min="0.01" required value="${doc ? doc.left : ''}"></label>
@@ -362,7 +362,7 @@
         const me = F.session.actor.ref, self = F.session.company.allowSelfApproval && F.session.actor.role === 'owner';
         el.querySelector('#fmPList').innerHTML = table([
           { h: 'วันที่', f: x => thDate(x.payment_date) }, { h: 'ประเภท', f: x => `<b>${esc(L.payType[x.payment_type])}</b><span class="sub">${esc(L.method[x.method])}${x.reference_number ? ' · ' + esc(x.reference_number) : ''}</span>` },
-          { h: 'เอกสาร / บัญชีคู่', f: x => x.document_id ? `<a class="fm-link" href="#document/${x.document_id}">${esc(x.document_number)}</a><span class="sub">${esc(F.branch(x.branch_code))}${x.partner_name ? ' · ' + esc(x.partner_name) : ''}</span>` : esc((x.offset_account_code || '') + ' ' + (x.offset_account_name || '')) },
+          { h: 'เอกสาร / บัญชีคู่', f: x => x.document_id ? `<a class="fm-link" href="#document/${x.document_id}">${esc(x.document_number)}</a><span class="sub">${esc(F.branch(x.branch_code, x.department))}${x.partner_name ? ' · ' + esc(x.partner_name) : ''}</span>` : esc((x.offset_account_code || '') + ' ' + (x.offset_account_name || '')) },
           { h: 'จำนวน', num: 1, f: x => money(x.amount) }, { h: 'สถานะ', f: x => badge(x.status) },
           { h: '', cls: 'acts', f: x => {
             const o = [];

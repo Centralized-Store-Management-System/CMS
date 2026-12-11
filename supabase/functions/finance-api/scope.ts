@@ -56,7 +56,14 @@ async function cmsProfile(sql: Tx, actorRef: string) {
   return row || null;
 }
 
-/** สาขาของผู้ใช้ตอนนี้ (ใช้ประทับลงเอกสารตอนสร้าง) · Owner / Back office = null (ส่วนกลาง) */
+/** แผนกของผู้ใช้ตอนนี้ (ประทับลงเอกสารตอนสร้าง · คอลัมน์ department) · Owner = ผู้บริหาร */
+export async function actorDept(sql: Tx, u: User): Promise<string | null> {
+  if (u.actorRef === "owner") return "ผู้บริหาร";
+  try { const p = await cmsProfile(sql, u.actorRef); return (p?.department || null) as string | null; }
+  catch (_) { return null; }
+}
+
+/** สาขาของผู้ใช้ตอนนี้ (ใช้ประทับลงเอกสารตอนสร้าง) · Owner / Back Office = null (ไม่สังกัดสาขา) */
 export async function actorBranch(sql: Tx, u: User): Promise<string | null> {
   if (u.actorRef === "owner") return null;
   try { const p = await cmsProfile(sql, u.actorRef); return (p?.user_branch || p?.emp_branch || null) as string | null; }
@@ -102,7 +109,8 @@ export function scopeWhere(sql: Tx, u: User, s: DocScope, branchOnly = false) {
     if (branchOnly) return sql`d.branch_code = ${s.code}`;
     return sql`(d.created_by = ${u.actorRef} or d.branch_code = ${s.code})`;
   }
-  return sql`(d.created_by = ${u.actorRef} or exists (
+  // แผนกของเอกสาร = ที่ประทับไว้ (department) · ใบเก่าที่ไม่มีจึงดูแผนกของผู้สร้าง
+  return sql`(d.created_by = ${u.actorRef} or d.department = ${s.dept} or (d.department is null and exists (
     select 1 from backoffice.rows ur
     left join backoffice.rows ue
       on ue.sheet = 'พนักงาน' and ue.r > 2
@@ -111,7 +119,7 @@ export function scopeWhere(sql: Tx, u: User, s: DocScope, branchOnly = false) {
       on pp.position_code = nullif(trim(coalesce(ue.vals->>39, '')), '')
     where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2
       and 'u:' || (ur.vals->>0) = d.created_by
-      and pp.department = ${s.dept}))`;
+      and pp.department = ${s.dept})))`;
 }
 
 /** คำอธิบายขอบเขตสำหรับแสดงในหน้าเว็บ (หน้า Export บอกผู้ใช้ว่ากำลังดูของใครอยู่) */
@@ -119,7 +127,7 @@ export function scopeLabel(s: DocScope) {
   if (s.kind === "all") return "ทุกแผนกทุกสาขา";
   if (s.kind === "verify") return "เฉพาะรายการที่รอคุณตรวจอนุมัติ";
   if (s.kind === "branch") return "เฉพาะสาขา " + s.code;
-  if (s.kind === "dept") return "เฉพาะแผนก " + s.dept;
+  if (s.kind === "dept") return "Back Office · แผนก " + s.dept;
   return "เฉพาะเอกสารที่คุณสร้าง";
 }
 

@@ -35,7 +35,7 @@ function mine(u: User, r: Row) {
 }
 
 const ROW_SQL = (sql: Tx, u: User) => sql`
-  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code,
+  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department,
     coalesce(p.display_name, d.reference) as payee,
     (select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1) as title,
     c.id as c_id, c.status as c_status, c.returned_stage as c_returned_stage, c.return_note as c_return_note,
@@ -62,7 +62,7 @@ function shape(u: User, r: Row) {
     amount: Number(r.grand_total), status: r.status, stage, returned,
     return_note: returned === "owner_request" ? r.request_return_note : returned ? r.c_return_note : null,
     clearance: r.c_id ? { id: r.c_id, status: r.c_status, paid: Number(r.c_paid || 0), expense: Number(r.c_expense || 0), refund: Number(r.c_refund || 0) } : null,
-    branch_code: r.branch_code || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
+    branch_code: r.branch_code || "", department: r.department || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
   };
 }
 
@@ -95,7 +95,7 @@ export async function getFlowItem(url: URL, u: User) {
   }
   const it = shape(u, r);
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
-      d.reference, d.notes, d.branch_code, d.partner_id, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
+      d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;
   const lines = await sql`select line_no, description, quantity, unit_price, vat_rate, vat_amount, wht_rate, wht_amount, account_code, line_total
     from finance.document_lines where document_id = ${id}::uuid order by line_no`;

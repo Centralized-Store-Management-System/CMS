@@ -1,6 +1,6 @@
 // เอกสารรายรับ / รายจ่าย: ร่าง → ส่งตรวจ → อนุมัติ (ลงบัญชีอัตโนมัติ + ภาษี) · ตีกลับ · ยกเลิก · กลับรายการ
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
-import { actorBranch, docScope, scopeLabel, scopeWhere } from "./scope.ts";
+import { actorBranch, actorDept, docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
@@ -76,10 +76,11 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
     const no = await nextDocNumber(tx, u, type, d);
     // สาขาของเอกสาร: ฟอร์มส่งมา (เลือกเองได้ · '' = ส่วนกลาง) ไม่ส่งมา = ประทับสาขาปัจจุบันของผู้สร้าง ณ ตอนสร้าง (ย้ายสาขาคนทีหลัง เอกสารไม่ย้ายตาม)
     const branch = body.branch_code === undefined || body.branch_code === null ? await actorBranch(tx, u) : opt(body.branch_code, 20);
+    const dept = await actorDept(tx, u);   // แผนกของผู้สร้าง ณ ตอนสร้าง (ไม่สังกัดสาขา = แสดงเป็น "Back Office · แผนก")
     const [doc] = await tx`insert into finance.documents
-      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, created_by, idempotency_key)
+      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, department, created_by, idempotency_key)
       values (${u.companyId}::uuid, ${type}, ${no}, ${d}::date, ${due}::date, ${partnerId}::uuid, 'draft', ${c.subtotal}, ${c.vat}, ${c.wht}, ${c.grand},
-              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${u.actorRef}, ${idem || null})
+              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${dept}, ${u.actorRef}, ${idem || null})
       returning id, document_type, document_number, document_date, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, doc.id, c);
     await audit(tx, u, "create", "document", doc.id, { ...doc, lines: c.lines.length }, rid);
@@ -283,7 +284,7 @@ export async function listDocuments(url: URL, u: User) {
       (select r.display_name from finance.user_roles r where r.company_id = d.company_id and r.cms_actor_ref = d.created_by) as created_by_name,
       -- สาขา (Location) = ที่ประทับไว้ตอนสร้างเอกสารเท่านั้น (11 ธ.ค. 2569 · เดิมถอยไปดูสาขาปัจจุบันของผู้สร้าง → ย้ายคนแล้วเอกสารย้ายตาม)
       -- ว่าง = ส่วนกลาง (Owner / Back office)
-      nullif(d.branch_code, '') as branch_eff,
+      nullif(d.branch_code, '') as branch_eff, d.department,
       case when nullif(d.branch_code, '') is not null then 'recorded' else 'none' end as branch_src,
       ec.status as clearance_status, ec.actual_amount as clearance_amount, ec.reference_number as clearance_ref,
       ec.payment_date as clearance_date

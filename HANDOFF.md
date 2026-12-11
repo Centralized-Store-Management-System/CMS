@@ -7,6 +7,7 @@
   migration `20261211_finance_doc_branch_backfill.sql` (apply แล้ว) เติมใบเก่าตามประวัติย้ายสาขา + audit `backfill_branch`
 - สิทธิ์ Manager ในขั้นตอนเบิก–เคลียร์ (`canManage/canSee/scopeSql`) ดูสาขาของเอกสาร · ภาพรวมสาขานับเฉพาะ `posted` และเฉพาะสาขา (`branchOnly`) · แยก "งานค้างของฉันจากสาขาเดิม" (`summary.carry`)
 - **ขอบเขต (เจ้าของกำหนด):** Owner + **แผนก Finance ทั้งแผนก** เห็น/Export ทุกที่ (ยกเว้น Final Verifier = รายการรอตรวจ) · พนักงานสาขา = สาขาตัวเอง (Export `strict=1` ไม่รวมใบที่ทำไว้ตอนอยู่สาขาอื่น) · Back office = แผนกตัวเอง
+- **ทุกหน้าจอเบิก/อนุมัติแสดงสาขา** ด้วย `F.branch(branch_code, department)` (fin-core.js) · ไม่สังกัดสาขา = **"Back Office · แผนก"** (เจ้าของเลิกใช้คำว่า "ส่วนกลาง") · แผนกประทับในเอกสาร `finance.documents.department` (migration `20261211_finance_doc_department.sql` apply แล้ว · Owner = ผู้บริหาร) · ขอบเขตแผนกใช้ `d.department`
 - ค้างให้เจ้าของตัดสิน: ตำแหน่ง FINANCE_MANAGER มี `fin_role = manager` (ดูรายงานบริษัท/P&L ไม่ได้ ขณะที่ Accounting เป็น accountant) — ยังไม่แก้ค่าเริ่มต้นสิทธิ์
 - test: `tests/finance/doc_branch_test.mjs` (14) · finance-api ปัก SHA ใน `data/deploy-state.json`
 

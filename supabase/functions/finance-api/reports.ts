@@ -138,7 +138,7 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
     from finance.documents d where d.company_id = ${u.companyId}::uuid and ${where}`;
   const recent = await sql`select d.document_number as journal_number, d.document_date as journal_date,
       coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
-      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code
+      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department
     from finance.documents d
     where d.company_id = ${u.companyId}::uuid and d.status = any(${["approved", "posted"]}) and ${total}
     order by d.document_date desc, d.created_at desc limit 8`;
@@ -146,7 +146,7 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
   // แสดงเฉพาะใบที่ยังไม่ปิด (ร่าง · รออนุมัติ · อนุมัติแล้วรอเคลียร์) — ลงบัญชี/ยกเลิกแล้วหายไปเอง · ย้ายกลับสาขาเดิม = กลับไปอยู่ในส่วน "เอกสารของสาขานี้"
   const carry = scope.kind !== "branch" ? [] : await sql`select d.id, d.document_number as journal_number, d.document_date as journal_date,
       coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
-      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code
+      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department
     from finance.documents d
     where d.company_id = ${u.companyId}::uuid and d.created_by = ${u.actorRef}
       and d.branch_code is distinct from ${scope.code} and d.status = any(${["draft", "pending_review", "approved"]})
