@@ -75,7 +75,9 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
     await checkLineAccounts(tx, u, type, c);
     const no = await nextDocNumber(tx, u, type, d);
     // สาขาของเอกสาร: ฟอร์มส่งมา (เลือกเองได้ · '' = ส่วนกลาง) ไม่ส่งมา = ประทับสาขาปัจจุบันของผู้สร้าง ณ ตอนสร้าง (ย้ายสาขาคนทีหลัง เอกสารไม่ย้ายตาม)
-    const branch = body.branch_code === undefined || body.branch_code === null ? await actorBranch(tx, u) : opt(body.branch_code, 20);
+    // คนประจำสาขาส่งค่าว่างมา (ฟอร์มเลือกค่าเริ่มต้นไม่ถูก) = ใช้สาขาตัวเอง · ไม่สังกัดสาขาได้เฉพาะ Owner / Back Office (11 ธ.ค. 2569)
+    const mine = await actorBranch(tx, u);
+    const branch = body.branch_code === undefined || body.branch_code === null ? mine : (opt(body.branch_code, 20) || mine);
     const dept = await actorDept(tx, u);   // แผนกของผู้สร้าง ณ ตอนสร้าง (ไม่สังกัดสาขา = แสดงเป็น "Back Office · แผนก")
     const [doc] = await tx`insert into finance.documents
       (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, department, created_by, idempotency_key)
@@ -111,7 +113,7 @@ export async function updateDocument(body: Record<string, unknown>, u: User, rid
     await tx`delete from finance.document_lines where document_id = ${id}::uuid`;
     const [doc] = await tx`update finance.documents set document_date = ${d}::date, due_date = ${due}::date, partner_id = ${partnerId}::uuid,
         subtotal = ${c.subtotal}, vat_total = ${c.vat}, wht_total = ${c.wht}, grand_total = ${c.grand}, reference = ${opt(body.reference, 120)}, notes = ${opt(body.notes, 2000)},
-        branch_code = ${body.branch_code === undefined || body.branch_code === null ? old.branch_code : opt(body.branch_code, 20)}
+        branch_code = ${body.branch_code === undefined || body.branch_code === null ? old.branch_code : (opt(body.branch_code, 20) || (u.actorRef === "owner" ? null : (old.branch_code || await actorBranch(tx, u))))}
         where id = ${id}::uuid returning id, document_number, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, id, c);
     await audit(tx, u, "update", "document", id, doc, rid, { grand_total: old.grand_total, document_date: old.document_date });

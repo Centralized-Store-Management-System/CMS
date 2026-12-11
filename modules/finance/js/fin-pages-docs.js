@@ -217,6 +217,7 @@
       acts.push('<button class="fm-btn fm-btn-light" onclick="window.print()">พิมพ์</button>');
       el.innerHTML = F.head(L.docType[d.document_type] || 'เอกสาร', d.document_number || 'เอกสาร', esc(F.branch(d.branch_code, d.department)) + ' · ' + badge(d.status) + (d.void_reason ? ' · ' + esc(d.void_reason) : ''), acts.join('')) +
         `<div class="fm-grid2"><section class="fm-panel"><dl class="fm-dl">
+          <dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd>
           <dt>วันที่</dt><dd>${thDate(d.document_date)}${d.due_date ? ' · ครบกำหนด ' + thDate(d.due_date) : ''}</dd>
           <dt>${kind === 'income' ? 'ลูกค้า' : 'ผู้ขาย'}</dt><dd>${esc(d.partner_name || '–')}${d.partner_tax_id ? ' · ' + esc(d.partner_tax_id) : ''}</dd>
           <dt>อ้างอิง</dt><dd>${esc(d.reference || '–')}</dd><dt>หมายเหตุ</dt><dd>${esc(d.notes || '–')}</dd>
