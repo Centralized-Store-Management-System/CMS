@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "dfd146e5dd99cf55c4e9fea01fb90c818f7bb4a7edadd42c18a2a7b0a3fbcbd9",
-      "version": 16,
-      "deployed_at": "2026-12-10 (ตรวจ)",
+      "version": 17,
+      "deployed_at": "2026-12-11",
       "verified": true,
-      "pinned_sha": "b83d91e601933850cac719fdbcacc3c560ffd42b",
-      "note": "deploy v14 ชี้ main 7239b6a (Export: ชื่อสาขา ผู้สร้าง ใบเคลียร์) · ตรวจ 10 ธ.ค. 2569: live v16 ปัก b83d91e ตรงกับ main (บันทึกตามจริง)"
+      "pinned_sha": "37258983db695fb27d88fd8f994ca692f468eeaf",
+      "note": "v17: สาขาของเอกสารประทับตอนสร้าง · สิทธิ์ Manager ตามสาขาของเอกสาร · ภาพรวมสาขานับเฉพาะ posted"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
