@@ -36,7 +36,7 @@ const OWNER_PWA_LOCK = (() => {
   const setFails = f => { try { f && (f.n || f.until) ? localStorage.setItem(FAIL, JSON.stringify(f)) : localStorage.removeItem(FAIL); } catch (_) { /* */ } };
   const devName = () => { const u = navigator.userAgent; return (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'อุปกรณ์') + ' · แอป Owner'; };
   const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  let mem = null, hiddenAt = 0, renewing = null, busyUnlock = false;
+  let mem = null, hiddenAt = 0, renewing = null, busyUnlock = false, booting = false, loginChosen = false;
   const call0 = API.call.bind(API);   // เรียกตรง (ไม่ผ่านตัวต่ออายุด้านล่าง)
 
   /* ---------- เข้ารหัสกุญแจเครื่อง ---------- */
@@ -142,7 +142,7 @@ const OWNER_PWA_LOCK = (() => {
       const ctl = pad({
         title: (opts.title || 'ปลดล็อกแอป Owner'), sub: 'สวัสดี ' + ((v && v.name) || 'Owner') + ' · ใส่รหัส 6 หลัก', msg,
         left: ['ลืมรหัส', () => { close(); wipe('ลบรหัสปลดล็อกในเครื่องแล้ว เข้าด้วยชื่อผู้ใช้ + PIN แล้วตั้งรหัสใหม่'); resolve({ forgot: true }); }],
-        alt: opts.cancel ? ['เข้าด้วยชื่อผู้ใช้ + PIN', () => { close(); resolve(null); }] : null,
+        alt: opts.cancel ? ['เข้าด้วยชื่อผู้ใช้ + PIN', () => { close(); resolve({ login: true }); }] : null,
         onCode: async code => {
           const f = fails();
           if (f.until > Date.now()) return lockedMsg(f);
@@ -180,11 +180,27 @@ const OWNER_PWA_LOCK = (() => {
         if (e && e.code === 'DEVICE') { close(); wipe(e.message); done({ forgot: true }); return true; }
         return e && e.code ? e.message : 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วใส่รหัสอีกครั้ง (รหัสยังอยู่ในเครื่อง)';
       }
-    } }).then(c => !!(c && !c.forgot && S.token)).finally(() => {
+    } }).then(c => { if (c && c.login) { toLogin(); return false; } return !!(c && !c.forgot && S.token); }).finally(() => {
       busyUnlock = false;
       unlockPending = null;
     });
     return unlockPending;
+  }
+  /* เลือก "เข้าด้วยชื่อผู้ใช้ + PIN" ที่หน้าปลดล็อก (11 ธ.ค. 2569): ทิ้ง session เดิมทันที แล้วไปหน้าเข้าสู่ระบบจริง
+   * เดิม: ปิดหน้ารหัสเฉยๆ → หน้าจอข้างหลัง (ที่ session ยังค้าง หรือหน้าหลัก) ยังใช้ต่อได้ = ผิดหลัก */
+  function toLogin() {
+    loginChosen = true; mem = null; setTok('');
+    if (onOwnerPage) {
+      if (booting) return;   // เปิดแอป: owner.js เป็นคนพาไปหน้าเข้าสู่ระบบ (ดู loginChosen)
+      if (typeof closeSheet === 'function') try { closeSheet(); } catch (_) { /* */ }
+      if (typeof ocLogin === 'function') {
+        const v = typeof OC !== 'undefined' && OC.view && OC.view !== 'home' ? OC.view : '__land';
+        if (typeof OC !== 'undefined') { OC.me = null; OC.after = v; }
+        ocLogin('เข้าสู่ระบบด้วยชื่อผู้ใช้ + PIN');
+      }
+      return;
+    }
+    if (typeof renderLogin === 'function') renderLogin('');
   }
   async function renew() {   // session หมดอายุ: ขอใหม่เงียบๆ ถ้าจำรหัสไว้ ไม่งั้นถามรหัส
     if (renewing) return renewing;
@@ -241,7 +257,7 @@ const OWNER_PWA_LOCK = (() => {
       return unlockUi;
     };
     renderLogin = function (msg) {
-      if (active() && !skip) {
+      if (active() && !skip && !loginChosen) {
         tryUnlock(/หมดเวลา/.test(msg || '') ? 'หมดเวลาการใช้งาน ใส่รหัสเพื่อใช้งานต่อ' : '');
         return; // ไม่วาดหน้า Login คั่นระหว่างกำลังปลดล็อก/ต่ออายุ session
       }
@@ -263,11 +279,12 @@ const OWNER_PWA_LOCK = (() => {
   async function boot() {
     if (SS.get(UNL) === '1' && S.token) return true;
     setTok('');
-    return unlockFlow('', { cancel: true });
+    booting = true;
+    try { return await unlockFlow('', { cancel: true }); } finally { booting = false; }
   }
   /** หลังเข้าด้วยชื่อผู้ใช้ + PIN + Authenticator สำเร็จ: ชวนตั้งรหัส 6 หลัก */
   async function enroll(token) {
-    if (!standalone() || !cryptoOk()) return false;
+    if (!standalone() || !cryptoOk() || hasVault()) return false;   // มีรหัสในเครื่องแล้ว (เลือกเข้าด้วยชื่อผู้ใช้) ไม่ชวนตั้งซ้ำ
     try { if (!(await call0('devReg', { t: token, check: 1, app: 'owner' })).allowed) { if (typeof toast === 'function') toast('ยังตั้งรหัสปลดล็อกไม่ได้ (เซิร์ฟเวอร์ยังไม่อัปเดต) ลองปิดแอปแล้วเข้าใหม่'); return false; } }
     catch (e) { if (typeof toast === 'function') toast('ตั้งรหัสปลดล็อกไม่ได้: ' + (e.message || '')); return false; }
     return new Promise(resolve => {
@@ -323,5 +340,5 @@ const OWNER_PWA_LOCK = (() => {
     if (!ok && !hasVault()) { try { localStorage.removeItem(OPT); } catch (_) { /* */ } }
     return ok;
   }
-  return { standalone, hasVault, active, needSetup, boot, enroll, restore, clear, logout, optIn, mobile, freezeBehind, unfreeze };
+  return { standalone, hasVault, active, needSetup, boot, loginChosen: () => loginChosen, enroll, restore, clear, logout, optIn, mobile, freezeBehind, unfreeze };
 })();

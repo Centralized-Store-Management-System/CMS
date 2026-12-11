@@ -49,6 +49,7 @@ PY_TESTS=(
   tests/applock/clock_embed_lock_test.py  # หน้าต่างลงเวลาในหลังร้าน ไม่ถามรหัส 6 หลักซ้ำ · เปิดตรงยังล็อก
   tests/applock/owner_menu_test.py  # แอป Owner: เมนูตั้งรหัส 6 หลัก
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
+  tests/applock/owner_lock_login_test.py  # หน้าปลดล็อก → "เข้าด้วยชื่อผู้ใช้ + PIN" ต้องไปหน้าเข้าสู่ระบบจริง ทิ้ง session (บั๊ก 11 ธ.ค. 2569)
   tests/applock/menu_backoffice_test.py
 )
 NODE_TESTS=(
