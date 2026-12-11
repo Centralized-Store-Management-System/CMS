@@ -1,6 +1,7 @@
 // ข้อมูลหลักและการดูแลระบบ: บริษัท, ตั้งค่าเริ่มต้น, ผังบัญชี, คู่ค้า, ผู้ใช้งาน Finance, รายการรออนุมัติ, ประวัติ, ล้างข้อมูลทดสอบ, เริ่มใช้งานจริง
 import { audit, db, fail, money, oneOf, opt, text, todayBangkok, Tx, uuid } from "./util.ts";
 import { cmsCall, need, User } from "./auth.ts";
+import { jeUnitCols, jeUnitJoin } from "./scope.ts";
 import { createYearPeriods, ensureDefaults } from "./posting.ts";
 
 export async function getCompany(_url: URL, u: User) {
@@ -164,7 +165,7 @@ export async function approvalsQueue(_url: URL, u: User) {
         where p.company_id = ${u.companyId}::uuid and p.status = 'pending' order by p.payment_date limit 100`,
     sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, p.approved_by, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'approved' order by p.payment_date limit 100`,
-    sql`select id, journal_number, journal_date, description, total_debit, created_by from finance.journal_entries where company_id = ${u.companyId}::uuid and status = 'pending_review' order by journal_date limit 100`,
+    sql`select je.id, je.journal_number, je.journal_date, je.description, je.total_debit, je.created_by, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)} where je.company_id = ${u.companyId}::uuid and je.status = 'pending_review' order by je.journal_date limit 100`,
     sql`select id, form_code, tax_period, return_amount, prepared_by, due_date from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review' order by due_date limit 50`,
   ]);
   return { documents: docs, payments: pays, to_pay: toPay, journals, filings };

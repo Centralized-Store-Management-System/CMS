@@ -17,7 +17,7 @@ function dueDate(p: string, day: number) {   // กำหนดยื่นแ�
 export async function taxReport(url: URL, u: User) {
   const p = period(url.searchParams.get("period"));
   const rows = await db()`select t.id, t.tax_type, t.tax_form_code, t.tax_base, t.tax_rate, t.tax_amount, t.status,
-      d.document_number, d.document_type, d.document_date, d.reference, pt.display_name as partner_name, pt.tax_id as partner_tax_id, pt.branch_number as partner_branch
+      d.document_number, d.document_type, d.document_date, d.reference, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, pt.display_name as partner_name, pt.tax_id as partner_tax_id, pt.branch_number as partner_branch
     from finance.tax_transactions t join finance.documents d on d.id = t.document_id left join finance.partners pt on pt.id = t.counterparty_id
     where t.company_id = ${u.companyId}::uuid and t.tax_period = ${p} and t.status in ('reviewed','filed')
     order by t.tax_type, d.document_date, d.document_number`;

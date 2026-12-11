@@ -1,6 +1,7 @@
 // สมุดรายวันทั่วไป (บันทึกเอง) + รอบบัญชี (สร้าง / ปิด / เปิดใหม่)
 import { approvalEvent, audit, date, db, fail, money, num, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
+import { jeUnitCols, jeUnitJoin } from "./scope.ts";
 import { compact, createYearPeriods, requireOpenPeriod, reverseEntry } from "./posting.ts";
 
 function parseLines(body: Record<string, unknown>) {
@@ -124,19 +125,23 @@ export async function listJournals(url: URL, u: User) {
   const from = text(url.searchParams.get("from"), 10), to = text(url.searchParams.get("to"), 10);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 50));
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
-  const rows = await db()`select id, journal_number, journal_date, description, source_type, status, total_debit, total_credit, created_by, approved_by, posted_at, review_note, created_at
-    from finance.journal_entries where company_id = ${u.companyId}::uuid and (${status} = '' or status = ${status}) and (${source} = '' or source_type = ${source})
-      and (${from} = '' or journal_date >= ${from || "1900-01-01"}::date) and (${to} = '' or journal_date <= ${to || "2999-12-31"}::date)
-    order by journal_date desc, journal_number desc limit ${limit} offset ${offset}`;
+  const sql = db();
+  const rows = await sql`select je.id, je.journal_number, je.journal_date, je.description, je.source_type, je.status, je.total_debit, je.total_credit, je.created_by, je.approved_by, je.posted_at, je.review_note, je.created_at,
+      ${jeUnitCols(sql)}
+    from finance.journal_entries je ${jeUnitJoin(sql)}
+    where je.company_id = ${u.companyId}::uuid and (${status} = '' or je.status = ${status}) and (${source} = '' or je.source_type = ${source})
+      and (${from} = '' or je.journal_date >= ${from || "1900-01-01"}::date) and (${to} = '' or je.journal_date <= ${to || "2999-12-31"}::date)
+    order by je.journal_date desc, je.journal_number desc limit ${limit} offset ${offset}`;
   return { items: rows, limit, offset };
 }
 
 export async function getJournal(url: URL, u: User) {
   const id = uuid(url.searchParams.get("id"), "สมุดรายวัน")!;
   const sql = db();
-  const [je] = await sql`select j.*, (select display_name from finance.user_roles r where r.company_id = j.company_id and r.cms_actor_ref = j.created_by) as created_by_name,
-      (select display_name from finance.user_roles r where r.company_id = j.company_id and r.cms_actor_ref = coalesce(j.posted_by, j.approved_by)) as posted_by_name
-    from finance.journal_entries j where j.id = ${id}::uuid and j.company_id = ${u.companyId}::uuid`;
+  const [je] = await sql`select je.*, (select display_name from finance.user_roles r where r.company_id = je.company_id and r.cms_actor_ref = je.created_by) as created_by_name,
+      (select display_name from finance.user_roles r where r.company_id = je.company_id and r.cms_actor_ref = coalesce(je.posted_by, je.approved_by)) as posted_by_name,
+      ${jeUnitCols(sql)}
+    from finance.journal_entries je ${jeUnitJoin(sql)} where je.id = ${id}::uuid and je.company_id = ${u.companyId}::uuid`;
   if (!je) fail(404, "ไม่พบสมุดรายวัน");
   const lines = await sql`select jl.line_no, jl.debit, jl.credit, jl.description, a.account_code, a.account_name, p.display_name as partner_name
     from finance.journal_lines jl join finance.chart_of_accounts a on a.id = jl.account_id left join finance.partners p on p.id = jl.partner_id

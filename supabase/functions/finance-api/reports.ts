@@ -3,7 +3,7 @@
 import { date, db, fail, num, round2, text, todayBangkok, uuid } from "./util.ts";
 import type { User } from "./auth.ts";
 import { REVENUE_DOCS, EXPENSE_DOCS } from "./posting.ts";
-import { docScope, DocScope, scopeLabel, scopeWhere } from "./scope.ts";
+import { docScope, DocScope, jeUnitCols, jeUnitJoin, scopeLabel, scopeWhere } from "./scope.ts";
 import type { Tx } from "./util.ts";
 
 const POSTED = ["posted", "reversed"];
@@ -74,8 +74,9 @@ export async function ledger(url: URL, u: User) {
   if (!acc) fail(404, "ไม่พบบัญชี");
   const [op] = await sql`select coalesce(sum(jl.debit - jl.credit), 0) as bal from finance.journal_lines jl join finance.journal_entries je on je.id = jl.journal_entry_id
     where jl.account_id = ${accountId}::uuid and je.status = any(${POSTED}) and je.journal_date < ${from}::date`;
-  const lines = await sql`select je.journal_date, je.journal_number, je.id as journal_id, je.source_type, coalesce(jl.description, je.description) as description, jl.debit, jl.credit, p.display_name as partner_name
-    from finance.journal_lines jl join finance.journal_entries je on je.id = jl.journal_entry_id left join finance.partners p on p.id = jl.partner_id
+  const lines = await sql`select je.journal_date, je.journal_number, je.id as journal_id, je.source_type, coalesce(jl.description, je.description) as description, jl.debit, jl.credit, p.display_name as partner_name,
+      ${jeUnitCols(sql)}
+    from finance.journal_lines jl join finance.journal_entries je on je.id = jl.journal_entry_id left join finance.partners p on p.id = jl.partner_id ${jeUnitJoin(sql)}
     where jl.account_id = ${accountId}::uuid and je.status = any(${POSTED}) and je.journal_date between ${from}::date and ${to}::date
     order by je.journal_date, je.journal_number, jl.line_no limit 2000`;
   let run = num(op.bal);
@@ -87,7 +88,7 @@ export async function aging(url: URL, u: User) {
   const kind = text(url.searchParams.get("kind"), 3) === "ap" ? "ap" : "ar";
   const asOf = url.searchParams.get("as_of") ? date(url.searchParams.get("as_of"), "ณ วันที่") : todayBangkok();
   const types = kind === "ar" ? REVENUE_DOCS.filter(t => t !== "credit_note") : EXPENSE_DOCS;
-  const rows = await db()`select d.id, d.document_number, d.document_type, d.document_date, d.due_date, d.grand_total, p.id as partner_id, coalesce(p.display_name, 'ไม่ระบุคู่ค้า') as partner_name,
+  const rows = await db()`select d.id, d.document_number, d.document_type, d.document_date, d.due_date, d.grand_total, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, p.id as partner_id, coalesce(p.display_name, 'ไม่ระบุคู่ค้า') as partner_name,
       d.grand_total - coalesce((select sum(pa.amount) from finance.payment_allocations pa join finance.payments x on x.id = pa.payment_id where pa.document_id = d.id and x.payment_date <= ${asOf}::date), 0) as outstanding,
       (${asOf}::date - coalesce(d.due_date, d.document_date)) as days_over
     from finance.documents d left join finance.partners p on p.id = d.partner_id
@@ -200,7 +201,7 @@ export async function summary(_url: URL, u: User) {
       (select count(*)::int from finance.journal_entries where company_id = ${u.companyId}::uuid and status = 'pending_review') as journals,
       (select count(*)::int from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review') as filings`;
   const filings = await sql`select form_code, tax_period, due_date, status, return_amount from finance.tax_filings where company_id = ${u.companyId}::uuid and status in ('preparing','review','approved') order by due_date limit 5`;
-  const recent = await sql`select je.journal_number, je.journal_date, je.description, je.total_debit, je.source_type from finance.journal_entries je
+  const recent = await sql`select je.journal_number, je.journal_date, je.description, je.total_debit, je.source_type, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)}
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) order by je.posted_at desc nulls last limit 8`;
   const [setup] = await sql`select (select count(*)::int from finance.chart_of_accounts where company_id = ${u.companyId}::uuid) as accounts,
       (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid) as periods,

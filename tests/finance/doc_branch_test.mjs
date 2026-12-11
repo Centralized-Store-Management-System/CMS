@@ -41,4 +41,10 @@ ok('ประทับแผนกตอนสร้าง + ขอบเขต�
 ok('มี migration แผนกของเอกสาร', existsSync(new URL('../../supabase/migrations/20261211_finance_doc_department.sql', import.meta.url)));
 ok('หน้ารายละเอียดเอกสารมีแถว "สาขา"', /<dt>สาขา<\/dt><dd>\$\{esc\(F\.branch\(d\.branch_code, d\.department\)\)\}/.test(F('modules/finance/js/fin-pages-docs.js')));
 ok('คนประจำสาขาส่งสาขาว่าง → ใช้สาขาตัวเอง (ไม่ตกเป็น Back Office)', /opt\(body\.branch_code, 20\) \|\| mine\)/.test(docs) && /one\.length === 1 \? one\[0\]\.code/.test(F('modules/finance/js/fin-branch.js')));
+// ทุกหน้าจอ/ไฟล์ของเอกสาร Finance: เลขที่ + สาขา (หรือ Back Office · แผนก) — รวมสมุดรายวัน · บัญชีแยกประเภท · อายุหนี้ · ภาษี (เจ้าของกำหนด 11 ธ.ค. 2569)
+const pages = f => F('modules/finance/js/' + f);
+ok('สมุดรายวัน (รายการ · รายละเอียด · รออนุมัติ · ภาพรวม) มีสาขา/แผนก + เอกสารต้นทาง', /F\.branch\(x\.branch_code, x\.department\)/.test(pages('fin-pages-acct.js')) && /F\.branch\(j\.branch_code, j\.department\)/.test(pages('fin-pages-acct.js')) && /jeUnitCols\(sql\)/.test(api('journals.ts')) && /jeUnitCols\(sql\)/.test(api('admin.ts')) && /jeUnitCols\(sql\)/.test(rep));
+ok('บัญชีแยกประเภท + อายุหนี้ (จอ + CSV)', (pages('fin-pages-reports.js').match(/F\.branch\(r\.branch_code, r\.department\)/g) || []).length >= 3 && /coalesce\(d\.branch_code, ''\) as branch_code, coalesce\(d\.department, ''\) as department, p\.id as partner_id/.test(rep));
+ok('รายงานภาษี VAT / หัก ณ ที่จ่าย (จอ + CSV)', (pages('fin-pages-tax.js').match(/F\.branch\(x\.branch_code, x\.department\)/g) || []).length >= 4 && /as branch_code, coalesce\(d\.department, ''\) as department, pt\.display_name/.test(api('tax.ts')));
+ok('CSV รายการเอกสาร + ป้ายเอกสารตอนรับ/จ่าย', /'สาขา \/ แผนก', 'ประเภท'/.test(pages('fin-pages-docs.js')) && /label: d\.document_number \+ ' · ' \+ F\.branch/.test(pages('fin-pages-docs.js')));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);

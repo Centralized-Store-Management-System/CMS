@@ -14,7 +14,7 @@
          <input type="date" id="fmJFrom" value="${F.thisMonth()}-01"> – <input type="date" id="fmJTo" value="${F.today()}"></div><div id="fmJList">${F.loading()}</div>`;
       const load = async () => {
         const r = await api.get('journals', { status: el.querySelector('#fmJSt').value, source: el.querySelector('#fmJSrc').value, from: el.querySelector('#fmJFrom').value, to: el.querySelector('#fmJTo').value, limit: 200 });
-        el.querySelector('#fmJList').innerHTML = table([{ h: 'วันที่', f: x => thDate(x.journal_date) }, { h: 'เลขที่', f: x => `<b>${esc(x.journal_number)}</b><span class="sub">${esc(L.source[x.source_type] || x.source_type)}</span>` }, { h: 'รายการ', f: x => esc(x.description) + (x.review_note ? `<span class="sub">ตีกลับ: ${esc(x.review_note)}</span>` : '') }, { h: 'จำนวนเงิน', num: 1, f: x => money(x.total_debit) }, { h: 'สถานะ', f: x => badge(x.status) }],
+        el.querySelector('#fmJList').innerHTML = table([{ h: 'วันที่', f: x => thDate(x.journal_date) }, { h: 'เลขที่', f: x => `<b>${esc(x.journal_number)}</b><span class="sub">${esc(F.branch(x.branch_code, x.department))} · ${esc(L.source[x.source_type] || x.source_type)}${x.source_document_number ? ' · ' + esc(x.source_document_number) : ''}</span>` }, { h: 'รายการ', f: x => esc(x.description) + (x.review_note ? `<span class="sub">ตีกลับ: ${esc(x.review_note)}</span>` : '') }, { h: 'จำนวนเงิน', num: 1, f: x => money(x.total_debit) }, { h: 'สถานะ', f: x => badge(x.status) }],
           r.items, { empty: 'ไม่มีรายการในช่วงนี้', rowAttr: x => `data-open="${x.id}"` }).replace('class="fm-table"', 'class="fm-table cards"');
       };
       el.querySelector('.fm-toolbar').onchange = load;
@@ -61,7 +61,7 @@
       if (j.status === 'posted' && manual && F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="reverse">กลับรายการ</button>');
       if (j.source_document_id) acts.push(`<button class="fm-btn fm-btn-light" data-go="#document/${j.source_document_id}">เปิดเอกสารต้นทาง</button>`);
       acts.push('<button class="fm-btn fm-btn-light" onclick="window.print()">พิมพ์</button>');
-      el.innerHTML = F.head('JOURNAL ENTRY', j.journal_number, badge(j.status) + ' · ' + esc(L.source[j.source_type] || j.source_type) + ' · ' + thDate(j.journal_date), acts.join('')) +
+      el.innerHTML = F.head('JOURNAL ENTRY', j.journal_number, esc(F.branch(j.branch_code, j.department)) + (j.source_document_number ? ' · ' + esc(j.source_document_number) : '') + ' · ' + badge(j.status) + ' · ' + esc(L.source[j.source_type] || j.source_type) + ' · ' + thDate(j.journal_date), acts.join('')) +
         `<section class="fm-panel"><dl class="fm-dl"><dt>คำอธิบาย</dt><dd>${esc(j.description)}</dd><dt>ผู้บันทึก / ผู้ลงบัญชี</dt><dd>${esc(j.created_by_name || j.created_by || '–')} / ${esc(j.posted_by_name || j.posted_by || j.approved_by || '–')}</dd>${j.review_note ? `<dt>หมายเหตุการตรวจ</dt><dd>${esc(j.review_note)}</dd>` : ''}</dl></section>` +
         table([{ h: 'บัญชี', f: x => `<b>${esc(x.account_code)}</b> ${esc(x.account_name)}` }, { h: 'คำอธิบาย', f: x => esc(x.description || '') + (x.partner_name ? `<span class="sub">${esc(x.partner_name)}</span>` : '') }, { h: 'เดบิต', num: 1, f: x => Number(x.debit) ? money(x.debit) : '' }, { h: 'เครดิต', num: 1, f: x => Number(x.credit) ? money(x.credit) : '' }],
           r.lines, { foot: ['รวม', '', { v: money(j.total_debit), num: 1 }, { v: money(j.total_credit), num: 1 }] });
