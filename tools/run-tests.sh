@@ -53,6 +53,7 @@ PY_TESTS=(
 NODE_TESTS=(
   tests/finance/statement_test.mjs
   tests/server/store_lock_test.mjs
+  tests/server/session_refresh_test.mjs
   tests/finance/finance-calculations.test.cjs
 )
 fail=0; summary=()

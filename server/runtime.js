@@ -413,9 +413,12 @@ export function createRuntime({ factory, store, env = {} }) {
     for (const [k, e] of st.cacheDirty) {
       if (e && Buffer.byteLength(e.v, 'utf8') > BIG_CACHE) { bigCache.set(k, e); ch.cache.push({ k, v: null }); continue; }   // ใหญ่: เก็บในเครื่อง ลบค่าเก่าในฐาน
       if (!e) bigCache.delete(k);
+      // ต่ออายุค่าเดิม (เช่น session ที่ต่ออายุทุกคำขอ) โดยค่าไม่เปลี่ยนและยังเหลืออายุ ≥ 75% → ไม่ต้องเขียนลงฐาน (11 ธ.ค. 2569)
+      // เดิมทุกคำขอของทุกคนต้องเปิดธุรกรรม + ล็อกรวมเพื่อต่ออายุ session = คอขวดเมื่อใช้พร้อมกัน · ใช้เฉพาะค่าอายุยาว (≥ 30 นาที)
+      const prev = e && st.cache.get(k);
+      if (e && prev && prev.v === e.v && prev.exp && e.exp - t >= 1800e3 && prev.exp - t >= 0.75 * (e.exp - t)) continue;
       ch.cache.push({ k, v: e ? e.v : null, exp: e ? new Date(e.exp).toISOString() : null });
     }
-    void t;
     for (const op of st.fileOps) ch.files.push(op);
     return ch;
   }
