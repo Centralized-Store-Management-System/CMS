@@ -21,7 +21,16 @@
     let st = document.getElementById('owner-font-sync');
     if (!st) { st = document.createElement('style'); st.id = 'owner-font-sync'; }
     document.head.appendChild(st);   // ย้ายไปท้าย head ทุกครั้ง ให้ชนะ CSS ของ Theme ที่โหลดทีหลัง
-    st.textContent = `:root:root{--font:${s.font};--display:${s.display}}`;
+    // ตัวหนังสือแถบเมนูซ้ายให้เหมือนหลังร้าน (เจ้าของร้านเทียบ 11 ธ.ค. 2569): เดิมเมนูหนา 700 และหัวกลุ่มตัวพิมพ์ใหญ่ห่างๆ (HOME · SYSTEM HEALTH)
+    // หลังร้านแบบ B = เมนู 400 / หน้าที่เปิด 600 / หัวกลุ่ม 500 11.5px ตัวพิมพ์ปกติ (css/theme-b.css) · แบบเดิม = ตามธีม prototype: เมนู 700 / หัวกลุ่ม 800 10px
+    // เฉพาะจอกว้าง — มือถือ/แท็บเล็ตเป็นแถบล่าง หน้าตาคนละแบบ ไม่แตะ
+    const b = s === B, w = b ? 400 : 700, cw = b ? 600 : 700, hd = b ? `500 11.5px` : `800 10px`, ls = b ? '.02em' : '1.5px';
+    st.textContent = `:root:root{--font:${s.font};--display:${s.display}}`
+      + `@media (min-width:861px){`
+      + `:root:root .oc-side a{font-family:var(--font);font-weight:${w}}`
+      + `:root:root .oc-side a[aria-current="page"]{font-weight:${cw}}`
+      + `:root:root .oc-side h4,:root:root .oc-side .oc-navgroup{font:${hd} var(--font);text-transform:none;letter-spacing:${ls}}`
+      + `:root:root .oc-side .brand b{font:600 14px/1.25 var(--font)}:root:root .oc-side .brand small{font-size:11.5px}}`;
     if (s === B && !document.getElementById('theme-font-b')) {   // theme.js โหลด Anuphan ให้แล้วตอน data-ui=b · กันกรณีไม่ได้โหลด
       const l = document.createElement('link'); l.id = 'theme-font-b'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap'; document.head.appendChild(l);

@@ -10,6 +10,7 @@ OLD={"preset":"forest","font":"Sarabun","head":"Kanit","ui":"classic"}
 PROBE="""(()=>{const r=getComputedStyle(document.documentElement),f=s=>s.split(',')[0].replace(/["']/g,'').trim();
  const h=[...document.querySelectorAll('h1,h2,.h2')].find(e=>e.offsetParent&&e.textContent.trim())||document.body;
  return {h:(h.tagName||'')+' '+(h.textContent||'').trim().slice(0,20),font:f(r.getPropertyValue('--font')),display:f(r.getPropertyValue('--display')),body:f(getComputedStyle(document.body).fontFamily),head:f(getComputedStyle(h).fontFamily)}})()"""
+NAV="""(([a,cur,h])=>{const g=q=>{const e=document.querySelector(q);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily.split(',')[0].replace(/["']/g,''),c.fontWeight,c.fontSize,c.textTransform].join(' ')};return {a:g(a),cur:g(cur),h:g(h)}})"""
 def page(p, html, app, pkg, back, theme, path=''):
     b=p.chromium.launch(); c=b.new_context(viewport={'width':1366,'height':860}, service_workers='block')
     rows=[{"scope_key":"x","app_key":app,"surface":"web","device_class":"pc","theme_enabled":True,"theme_package":pkg,"theme_version":"1","version":1}]
@@ -24,11 +25,14 @@ def page(p, html, app, pkg, back, theme, path=''):
     return b,pg
 with sync_playwright() as p:
     for name,th in [('หน้าตาแบบ B',B),('แบบเดิม (Sarabun/Kanit)',OLD)]:
-        b,pg=page(p,'index.html','backoffice','prototype','http://127.0.0.1:8798/functions/v1/backoffice',th,'#today'); bo=pg.evaluate(PROBE); b.close()
+        b,pg=page(p,'index.html','backoffice','prototype','http://127.0.0.1:8798/functions/v1/backoffice',th,'#today'); bo=pg.evaluate(PROBE); navbo=pg.evaluate(NAV+"(['.side .nav a:not([aria-current])','.side .nav a[aria-current=page]','.side .nav h4'])"); b.close()
         for pkg in ['owner','forest_owner']:
             b,pg=page(p,'owner.html','owner',pkg,'http://127.0.0.1:8797/x',th,'#control'); it=pg.evaluate(PROBE)
             ok(f'{name} · Theme {pkg}: ฟอนต์เนื้อหาหน้า IT = หลังร้าน ({bo["body"]})', it['body']==bo['body'] and it['font']==bo['font'] and it['h'].startswith(('H1','H2')), (bo,it))
             ok(f'{name} · Theme {pkg}: ฟอนต์หัวข้อหน้า IT = หลังร้าน ({bo["display"]})', it['display']==bo['display'] and it['head']==bo['display'], (bo,it))
+            if pkg=='forest_owner':   # ตัวหนังสือแถบเมนูซ้าย (เจ้าของร้านเทียบ 11 ธ.ค.): น้ำหนัก ขนาดหัวกลุ่ม ไม่เป็นตัวพิมพ์ใหญ่
+                on=pg.evaluate(NAV+"(['.oc-side a:not([aria-current])','.oc-side a[aria-current=\"page\"]','.oc-side .oc-navgroup'])")
+                ok(f'{name}: เมนูซ้ายหน้า IT ตัวหนังสือเท่าหลังร้าน', on==navbo, (navbo,on))
             b.close()
     b,pg=page(p,'owner.html','owner','forest_owner','http://127.0.0.1:8797/x',B,'#control')
     ok('หน้าตาแบบ B: โหลดฟอนต์ Anuphan', pg.locator('#theme-font-b').count()==1)
