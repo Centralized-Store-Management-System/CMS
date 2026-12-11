@@ -138,7 +138,19 @@ function view(r: Req, a: Actor) {
   return { ...r, mine, canAct: !!cur && canAct(a, r, cur) && (!mine || a.role === "owner"),
     chainLabels: r.chain.map(stepLabel), current: cur ? stepLabel(cur) : "",
     canCancel: r.requester_ref === a.ref && ["pending", "returned"].includes(r.status), canResubmit: r.requester_ref === a.ref && r.status === "returned",
-    canReapply: a.admin && r.status === "approved" && !!r.apply_result, salaryReady: salReady(r, a) };
+    canReapply: a.admin && r.status === "approved" && !!r.apply_result, salaryReady: salReady(r, a),
+    // สิทธิ์เพิ่มรายคนที่ได้จากคำขอนี้ (Access Request) · Owner ถอนได้ก่อนหมดอายุ
+    canRevoke: a.role === "owner" && ((r as unknown as { grants?: Grant[] }).grants || []).some(g => g.status === "active") };
+}
+type Grant = { perm: string; status: string; expires_at: string | null; applied: boolean };
+/** แนบสิทธิ์ที่ได้จากคำขอ (เฉพาะ Access Request) ให้แต่ละแถว */
+async function withGrants(rows: Req[]): Promise<Req[]> {
+  const ids = rows.filter(r => r.type === "access").map(r => r.id);
+  if (!ids.length) return rows;
+  const g = await sql!`select request_id, perm, status, expires_at::text, applied from public.iam_user_grants where request_id in ${sql!(ids)} order by created_at`;
+  const by: Record<string, Grant[]> = {};
+  (g as unknown as Array<Grant & { request_id: string }>).forEach(x => { (by[x.request_id] ||= []).push({ perm: x.perm, status: x.status, expires_at: x.expires_at, applied: x.applied }); });
+  return rows.map(r => r.type === "access" ? { ...r, grants: by[r.id] || [] } as Req : r);
 }
 function salReady(r: Req, a: Actor) {
   const res = (r.apply_result || {}) as Record<string, unknown>;
@@ -244,9 +256,27 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     if (scope === "inbox") rows = rows.filter(r => r.status === "pending" && r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
     else if (scope === "all") { if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT / ผู้มีสิทธิ์ตั้งค่า Staff Request"); rows = rows.filter(r => !isSal(r.type) || visible(r, a)); }
     else if (scope !== "mine") rows = rows.filter(r => visible(r, a));
-    return { rows: rows.map(r => view(r, a)) };
+    return { rows: (await withGrants(rows)).map(r => view(r, a)) };
   }
-  if (act === "get") { const r = await load(String(b.id)); if (!visible(r, a)) throw new HttpError(403, "ไม่มีสิทธิ์ดูคำขอนี้"); return { row: view(r, a) }; }
+  if (act === "get") { const r = await load(String(b.id)); if (!visible(r, a)) throw new HttpError(403, "ไม่มีสิทธิ์ดูคำขอนี้"); return { row: view((await withGrants([r]))[0], a) }; }
+  // Special Access: สิทธิ์เพิ่มรายคนที่ใช้งานอยู่ของผู้เรียก (แถบเมนู "Special Access" ในหลังร้าน)
+  if (act === "my-grants") {
+    if (!a.uid) return { grants: [] };
+    const g = await sql!`select g.perm, g.expires_at::text, g.applied, r.no from public.iam_user_grants g left join public.staff_requests r on r.id = g.request_id
+      where g.user_id = ${a.uid} and g.status = 'active' order by g.created_at`;
+    return { grants: g };
+  }
+  // Owner ถอนสิทธิ์ที่ได้จาก Access Request ก่อนหมดอายุ → iam-auto-sync เอาสิทธิ์ออกจากบัญชีภายใน 1 นาที
+  if (act === "revoke-grant") {
+    if (a.role !== "owner") throw new HttpError(403, "เฉพาะ Owner ถอนสิทธิ์ได้");
+    const r = await load(String(b.id));
+    if (r.type !== "access") throw new HttpError(409, "คำขอนี้ไม่ได้ให้สิทธิ์เพิ่ม");
+    const gone = await sql!`update public.iam_user_grants set status = 'revoked' where request_id = ${r.id} and status = 'active' returning perm`;
+    if (!gone.length) throw new HttpError(409, "ไม่มีสิทธิ์ที่ยังใช้งานอยู่จากคำขอนี้");
+    r.history.push(hist(a, "grant_revoked", clip(b.note, 300) || (gone as unknown as Array<{ perm: string }>).map(x => x.perm).join(", ")));
+    await save(r);
+    return { row: view((await withGrants([r]))[0], a) };
+  }
   if (act === "upload") {
     const name = clip(b.name, 120), mime = clip(b.mime, 60), data = String(b.data || "");
     if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mime)) throw new HttpError(400, "แนบได้เฉพาะ PDF / รูปภาพ");
