@@ -35,10 +35,11 @@ export function cleanRules(b: Record<string, unknown>, prevVersion = 0) {
 }
 async function actor(token: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
-  const u = new URL(API); u.searchParams.set("action", "bootstrap"); u.searchParams.set("t", token); u.searchParams.set("callback", "_hf");
+  // ใช้ action=me (ข้อมูลผู้ใช้อย่างเดียว) แทน bootstrap (สร้างข้อมูลทั้งระบบ) — เดิมเปิดแผงเอกสารพนักงานช้า 4–6 วิ (11 ธ.ค. 2569)
+  const u = new URL(API); u.searchParams.set("action", "me"); u.searchParams.set("t", token); u.searchParams.set("callback", "_hf");
   const t = await (await fetch(u, { cache: "no-store" })).text();
   let p: any; try { p = JSON.parse(t); } catch { const a = t.indexOf("("), b = t.lastIndexOf(")"); try { p = a >= 0 && b > a ? JSON.parse(t.slice(a + 1, b)) : null; } catch { p = null; } }
-  const me = p && (p.data || p).me;
+  const d = p && p.ok !== false ? (p.data || p) : null, me = d && (d.me || (d.role ? d : null));   // me = ข้อมูลผู้ใช้โดยตรง · รองรับรูปแบบ bootstrap เดิมด้วย
   if (!me) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   const perms = Array.isArray(me.perms) ? me.perms : String(me.perms || "").split(",");
   if (me.role !== "owner" && !perms.includes("hr")) throw new HttpError(403, "เฉพาะ HR / Owner");

@@ -2,6 +2,14 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## เร็วขึ้น ระยะ 1.5 (11 ธ.ค. 2569 · Claude Opus · หลัง merge #187 ดู log จริงแล้วเจอต้นเหตุเพิ่ม)
+- **บันทึกช่วงเวลาคำขอช้า:** `backoffice` คำขอ > 1.5 วิ → `console.warn('slow {action, ms, cold, stats}')` (stats จาก `runtime.run`: runs / need / commitMs / metaMs) — ดูใน function_logs
+- **ต้นเหตุที่เจอ:** `session_()` ใน gas ต่ออายุ session (`CacheService.put s_<token>`) ทุกคำขอ → ทุกคำขอของทุกคนเปิดธุรกรรม + **ล็อกรวม** (commit 1.5 วิ) = คอขวดเมื่อใช้พร้อมกัน
+  → `runtime.js` ไม่เขียนค่า cache ที่ค่าเดิม + เหลืออายุ ≥ 75% (เฉพาะค่าอายุ ≥ 30 นาที) · session 6 ชม. = เขียนราว 1.5 ชม./ครั้ง แทนทุกคำขอ
+- **อุ่นข้อมูล:** `__warm=1` โหลดทุกแผ่นเข้าหน่วยความจำด้วย (`runtime.preload()` ~50 ms) · pg_cron `backoffice-warm` ทุก **30 วินาที**
+- **hr-forms:** ตรวจผู้ใช้ด้วย `action=me` แทน `bootstrap` (สร้างข้อมูลทั้งระบบ) · API อื่นที่ยังเรียก bootstrap เพื่อตรวจผู้ใช้: finance, hr-documents (ใช้ tables.employees), hr-position-api, recruit-api, staff-request-api (ใช้ permList), it-* — ทยอยเปลี่ยนได้ถ้าไม่ใช้ข้อมูลอื่น
+- test: `tests/server/session_refresh_test.mjs` (6)
+
 ## เร็วขึ้นเมื่อใช้พร้อมกัน ระยะ 1 (11 ธ.ค. 2569 · Claude Opus · เจ้าของสั่งแก้หลังสำรวจ "ระบบหน่วง")
 - **งานตั้งเวลาแยกเครื่อง:** ฟังก์ชันใหม่ `backoffice-cron` (import โค้ดเดียวกับ `backoffice` ปัก SHA เดียวกัน) · pg_cron `backoffice-tick` (jobid 1) ชี้ไปที่ `backoffice-cron?__cron=1` แล้ว → งานหนักทุกนาทีไม่แย่งเครื่องกับพนักงาน
   **deploy `backoffice` ต้อง deploy `backoffice-cron` ชี้ SHA เดียวกันทุกครั้ง**

@@ -3,15 +3,15 @@
 // - POST (หน้าเว็บ / LINE webhook / ฟอร์มหน้า LINE) → doPost เดิม
 // - หน้า HTML (ยืนยันจากการ์ด LINE) → ส่งเป็น JSON ให้ line.html บน GitHub Pages แสดง (Supabase ไม่ให้ส่ง HTML ตรง)
 // - ?__cron=1 (จาก pg_cron ทุกนาที) → รันงานตั้งเวลาเหมือน ScriptApp triggers
-// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ปัก commit ล่าสุดที่แก้ server/ (11 ธ.ค. 2569: 292736c)
+// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ปัก commit ล่าสุดที่แก้ server/ (11 ธ.ค. 2569: 60c04ae)
 // ความปลอดภัยรอบ 1 (10 ธ.ค. 2569):
 //   · LINE webhook ตรวจลายเซ็น x-line-signature ด้วย LINE_CHANNEL_SECRETS (Edge Function secret · คั่น , ได้หลาย OA) — ผิด = ปฏิเสธ + บันทึก
 //     ยังไม่ตั้ง secret = ทำงานเหมือนเดิม แต่บันทึกว่า "ยังไม่ตรวจ" ให้ IT Monitor เตือน
 //   · เข้าระบบ (action=login) ผิด → บันทึก public.security_login_fails (เก็บแค่ hash เครือข่าย) · ผิด ≥ 20 ครั้ง/15 นาที จากเครือข่ายเดียว = บล็อกชั่วคราว
 import postgres from 'npm:postgres@3.4.5';
-import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/runtime.js';
-import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/store-pg.js';
-import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/order-link.js';
+import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@60c04ae23450fa8508491ca403e2c8f8b988d9b6/server/runtime.js';
+import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@60c04ae23450fa8508491ca403e2c8f8b988d9b6/server/store-pg.js';
+import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@60c04ae23450fa8508491ca403e2c8f8b988d9b6/server/order-link.js';
 import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
@@ -253,13 +253,21 @@ Deno.serve(async (req: Request) => {
     }
     if (url.searchParams.get('__ping') === '1') return respond(JSON.stringify({ ok: true, deno: Deno.version.deno, fn: typeof Function }), 'application/json');
     // อุ่นเครื่อง (pg_cron ทุกนาที): โหลดโค้ดระบบไว้ คำขอจริงของพนักงานจะได้ไม่ต้องรอโหลด 4–10 วิ · ไม่อ่าน/เขียนข้อมูล
-    if (url.searchParams.get('__warm') === '1') { const t0 = Date.now(), cold = !rt; await runtime(); return respond(JSON.stringify({ ok: true, cold, ms: Date.now() - t0 }), 'application/json'); }
+    // + โหลดข้อมูลทุกแผ่นเข้าหน่วยความจำไว้ด้วย (คำขอแรกของพนักงานบนเครื่องใหม่เคยรอ 4–6 วิ)
+    if (url.searchParams.get('__warm') === '1') {
+      const t0 = Date.now(), cold = !rt, R = await runtime(); const codeMs = Date.now() - t0;
+      let pre: unknown = null; try { pre = await (R as unknown as { preload?: () => Promise<unknown> }).preload?.(); } catch (x) { pre = String((x as Error).message).slice(0, 120); }
+      return respond(JSON.stringify({ ok: true, cold, codeMs, pre, ms: Date.now() - t0 }), 'application/json');
+    }
     // เข้าระบบ: เครือข่ายที่ใส่ผิดถี่ = บล็อกชั่วคราว (ไม่ผ่านตัวรันเลย)
     const isLogin = e.parameter.action === 'login';
     const ih = isLogin ? ipHash(req) : '';
     if (isLogin) { let blocked = false; try { blocked = await loginBlocked(ih); } catch (_) { /* ฐานข้อมูลช้า: ไม่บล็อก */ } if (blocked) return jsonp(url.searchParams.get('callback'), { ok: false, error: 'ใส่รหัสผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่' }); }
+    const T0 = Date.now(), cold = !rt;
     const R = await runtime();
     const r = await R.run((g: { fn(n: string): (e: unknown) => unknown }) => g.fn(req.method === 'POST' ? 'doPost' : 'doGet')(e));
+    const ms = Date.now() - T0;   // คำขอช้า → บันทึกว่าช้าตรงไหน (ไม่มีข้อมูลผู้ใช้ มีแค่ชื่อคำสั่ง + เวลา)
+    if (ms > 1500) console.warn('slow ' + JSON.stringify({ action: String(e.parameter.action || req.method).slice(0, 40), ms, cold, stats: (r as { stats?: unknown }).stats }));
     if (r.error) throw r.error;
     const out = r.value as { content?: string; mime?: string; html?: string; title?: string };
     if (out && out.html !== undefined) {

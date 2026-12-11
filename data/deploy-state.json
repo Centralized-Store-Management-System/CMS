@@ -74,7 +74,7 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 17,
+      "version": 19,
       "deployed_at": "2026-12-11",
       "verified": true,
       "pinned_commit": "ac379f700b202502532fc0ad76e5b223a4a25147",
@@ -83,9 +83,9 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c",
+      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า",
       "sha256": "8fc32a0ed2976c8e2e17ba7ad6f47e75b587a5ede6e53d7fc01b4acefbfc0595",
-      "pinned_sha": "71325b6503de81c8a125b0beae11686c61cafe6f"
+      "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef"
     },
     "staff-request-api": {
       "sha256": "aa788a72caf8b209b1b498bb9418210655595ee96c1bf5e3fb969f757c8a571c",
@@ -134,18 +134,18 @@
     "hr-forms": {
       "in_repo": true,
       "sha256": "a221a68d5b9756dba7f39f3f2e89aba70988102412d61deeb429e99e90a37d65",
-      "version": 1,
-      "deployed_at": "2026-12-10",
-      "verified": true,
-      "pinned_sha": "bbb41615712bc9957de2616b626090e75ff352c8",
-      "note": "แบบฟอร์มรับเข้าทำงาน: ข้อมูลนายจ้าง + ข้อบังคับการทำงาน (มีเลขฉบับ) · ทดสอบสด: ไม่มี session / session ปลอม / save โดยไม่เข้าระบบ = 401 ไม่บันทึก · anon ไม่มีสิทธิ์ตาราง"
-    },
-    "backoffice-cron": {
-      "version": 1,
+      "version": 2,
       "deployed_at": "2026-12-11",
       "verified": true,
-      "pinned_sha": "71325b6503de81c8a125b0beae11686c61cafe6f",
-      "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง"
+      "pinned_sha": "01a71496cf05e994f5ab5a2274572be9600675fa",
+      "note": "ตรวจผู้ใช้ด้วย action=me"
+    },
+    "backoffice-cron": {
+      "version": 3,
+      "deployed_at": "2026-12-11",
+      "verified": true,
+      "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef",
+      "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า"
     }
   }
 }
