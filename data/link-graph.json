@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T15:32:05.898Z",
+ "generated_at": "2026-12-11T13:08:49.786Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 8,
-  "scripts": 149,
-  "functions": 20,
-  "tables": 79,
-  "edges": 463,
+  "scripts": 153,
+  "functions": 21,
+  "tables": 81,
+  "edges": 479,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -105,6 +105,15 @@
    "kind": "fn",
    "label": "backoffice → server/runtime.js, server/store-pg.js, server/order-link.js",
    "layer": "เซิร์ฟเวอร์ (Edge Function)"
+  },
+  {
+   "id": "fn:backoffice-cron",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "backoffice-cron",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/backoffice-cron/index.ts"
   },
   {
    "id": "fn:finance",
@@ -424,6 +433,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/bg-render.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/bio-unlock.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/bio-unlock.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -995,6 +1012,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/payroll-view.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/payroll-view.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/payslip-pdf.js",
    "status": "ok",
    "issues": 0,
@@ -1152,6 +1177,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/schedule-central.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/special-access.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/special-access.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1384,6 +1417,14 @@
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/finance-uat.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/backoffice-cron/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/backoffice-cron/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1907,6 +1948,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:public.iam_user_grants",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.iam_user_grants",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:public.it_control_audit",
    "status": "ok",
    "issues": 0,
@@ -2088,6 +2137,14 @@
    "issues": 0,
    "kind": "table",
    "label": "public.org_organizations",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.salary_grant_views",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.salary_grant_views",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2284,6 +2341,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/bio-unlock.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/clock-ux.js",
    "kind": "script",
    "note": "v=4.9.2"
@@ -2304,7 +2367,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.2.1"
   },
   {
    "from": "clock.html",
@@ -2778,13 +2841,19 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.7.2"
+   "note": "v=1.7.3"
   },
   {
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.2.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/special-access.js",
+   "kind": "script",
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -2836,6 +2905,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/bio-unlock.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/perm-roles.js",
    "kind": "script",
    "note": "v=1.0.2"
@@ -2850,7 +2925,13 @@
    "from": "index.html",
    "to": "js/salary-privacy.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
+  },
+  {
+   "from": "index.html",
+   "to": "js/payroll-view.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2910,7 +2991,7 @@
    "from": "owner.html",
    "to": "js/owner-font-sync.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3011,6 +3092,12 @@
   {
    "from": "owner.html",
    "to": "js/applock-menu.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/bio-unlock.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -3276,6 +3363,11 @@
    "from": "fn:backoffice",
    "to": "tbl:public.security_login_fails",
    "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice-cron",
+   "to": "supabase/functions/backoffice-cron/index.ts",
+   "kind": "source"
   },
   {
    "from": "fn:finance",
@@ -4389,7 +4481,12 @@
   },
   {
    "from": "fn:staff-request-api",
-   "to": "tbl:public.staff_requests",
+   "to": "tbl:public.iam_user_grants",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_request_flows",
    "kind": "sql"
   },
   {
@@ -4410,6 +4507,41 @@
   {
    "from": "fn:staff-request-api",
    "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_user_grants",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_user_grants",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.staff_requests",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.salary_grant_views",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.iam_user_grants",
    "kind": "sql"
   },
   {
@@ -4573,6 +4705,11 @@
    "kind": "call"
   },
   {
+   "from": "js/payroll-view.js",
+   "to": "fn:staff-request-api",
+   "kind": "call"
+  },
+  {
    "from": "js/positions-sync.js",
    "to": "fn:hr-position-api",
    "kind": "call"
@@ -4585,6 +4722,11 @@
   {
    "from": "js/schedule-central.js",
    "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/special-access.js",
+   "to": "fn:staff-request-api",
    "kind": "call"
   },
   {
@@ -4606,7 +4748,7 @@
    "from": "fn:backoffice",
    "to": "pin:backoffice",
    "kind": "pin",
-   "note": "ac379f7"
+   "note": "60c04ae"
   },
   {
    "from": "contract:groups",

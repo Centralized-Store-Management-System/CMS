@@ -24,6 +24,8 @@ const UUID = /^[0-9a-f-]{36}$/i, DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ROLES = ["manager", "hr", "hr_mgr", "verifier", "owner", "admin"], SCOPES = ["branch", "to_branch", "all"];
 const PROFILE_KEYS = ["phone", "address", "bank", "bankAcct", "emergency", "email", "nickname", "firstName", "lastName", "nameEn"];
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const PV = "payroll_view", PV_DAYS = 7;
+const plusDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const clip = (v: unknown, n = 500) => String(v ?? "").trim().slice(0, n);
 
 type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean };
@@ -111,7 +113,9 @@ async function flows(): Promise<Flow[]> { return await sql!`select type, label_e
 // เซิร์ฟเวอร์ไม่ให้สิทธิ์เหล่านี้กับบัญชีอื่นแม้อยู่ในช่องสิทธิ์ → ถ้าให้ขอได้ อนุมัติแล้วเมนูก็ไม่ขึ้น (เจอจริง 9 ธ.ค. 2569: ขอ P&L)
 function catalogOf(raw: unknown): Array<[string, string]> {
   const list = ((Array.isArray(raw) ? raw : []) as Array<[string, string, boolean?]>).filter(p => Array.isArray(p) && !p[2]).map(p => [String(p[0]), String(p[1])] as [string, string]);
-  return list.some(p => p[0] === "reqadmin") ? list : [...list, ["reqadmin", "Staff Request Settings"]];
+  const out: Array<[string, string]> = list.some(p => p[0] === "reqadmin") ? list : [...list, ["reqadmin", "Staff Request Settings"]];
+  // Payroll ดูอย่างเดียว (11 ธ.ค. 2569): สิทธิ์แยกจาก payroll เดิม — ไม่ปิดงวด ไม่แก้ ไม่ export · ต้องผ่าน Owner · ไม่เกิน 7 วัน
+  return out.some(p => p[0] === PV) ? out : [...out, [PV, "Payroll (ดูอย่างเดียว · Owner อนุมัติ · ไม่เกิน 7 วัน)"] as [string, string]];
 }
 async function permCatalog() { return catalogOf((await sql!`select steps from public.staff_request_flows where type = '__perms'`)[0]?.steps); }
 // หน้าจอที่เปิดให้ขอ = รายการทั้งหมด ∩ ที่ Owner/IT เลือกไว้ใน Approval Flow ของ Access Request (ว่าง = ทุกรายการ)
@@ -174,6 +178,11 @@ async function validate(type: string, p: Record<string, unknown>, a: Actor) {
     if (!a.uid && a.role !== "owner") throw new HttpError(400, "ยังไม่มีบัญชีหลังร้าน ให้ HR สร้างบัญชีก่อนขอสิทธิ์หน้าจอ");
     const until = clip(p.until, 10);
     if (until && (!DATE.test(until) || until < today())) throw new HttpError(400, "วันหมดอายุต้องเป็นวันนี้หรือหลังจากนี้");
+    if (perms.includes(PV)) {   // ดูเงินเดือน: บังคับวันหมดอายุ ไม่เกิน 7 วัน + ลำดับอนุมัติต้องมี Owner
+      if (!until || until > plusDays(today(), PV_DAYS)) throw new HttpError(400, `Payroll (ดูอย่างเดียว) ต้องระบุวันหมดอายุ ไม่เกิน ${PV_DAYS} วัน (ถึง ${plusDays(today(), PV_DAYS)})`);
+      const st = ((await sql!`select steps from public.staff_request_flows where type = 'access'`)[0]?.steps || []) as Step[];
+      if (!st.some(x => x.role === "owner")) throw new HttpError(400, "ลำดับอนุมัติ Access Request ต้องมีขั้น Owner จึงจะขอดูเงินเดือนได้ (ตั้งที่ Approval Flow)");
+    }
     Object.assign(o, { perms, until });
   } else if (type === "cert" || type === "cert_salary") {
     Object.assign(o, { purpose: clip(p.purpose, 200), lang: p.lang === "en" ? "en" : "th", copies: Math.max(1, Math.min(5, Number(p.copies) || 1)) });
@@ -265,6 +274,21 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const g = await sql!`select g.perm, g.expires_at::text, g.applied, r.no from public.iam_user_grants g left join public.staff_requests r on r.id = g.request_id
       where g.user_id = ${a.uid} and g.status = 'active' order by g.created_at`;
     return { grants: g };
+  }
+  // Payroll ดูอย่างเดียว: อ่านรูปแบบ/อัตราค่าจ้างของพนักงานสาขาตัวเอง (ข้อมูลเดิม อ่านอย่างเดียว) เฉพาะเมื่อมีสิทธิ์จากคำขอที่ Owner อนุมัติ
+  // ตรวจทุกครั้งที่เรียก: สิทธิ์ active + ไม่หมดอายุ + คำขอมี Owner อนุมัติ · ไม่ส่งเลขบัญชี/บัตร · บันทึกทุกครั้ง (salary_grant_views)
+  if (act === "payroll-view") {
+    if (!a.uid) throw new HttpError(403, "ไม่มีสิทธิ์ดูเงินเดือน");
+    const gs = await sql!`select g.request_id, g.expires_at::text, r.no, r.history from public.iam_user_grants g join public.staff_requests r on r.id = g.request_id
+      where g.user_id = ${a.uid} and g.perm = ${PV} and g.status = 'active' and g.expires_at is not null and g.expires_at >= ${today()}::date order by g.expires_at desc`;
+    const g = (gs as unknown as Array<{ request_id: string; expires_at: string; no: string; history: Array<{ act: string; role: string }> }>)
+      .find(x => (x.history || []).some(h => h.act === "approved_step" && h.role === "owner"));
+    if (!g) throw new HttpError(403, "ไม่มีสิทธิ์ดูเงินเดือน (ต้องเป็นสิทธิ์ที่ Owner อนุมัติ และยังไม่หมดอายุ)");
+    const BO = ["hr", "admin", "owner", "verifier"];
+    const emps = (await sheetRows("พนักงาน")).filter(e => !BO.includes(String(e.role || "").toLowerCase()) && !!e.branch && inScope(a, String(e.branch)))
+      .map(e => ({ id: String(e.id), payType: String(e.payType || ""), rate: e.rate === "" ? "" : Number(e.rate) || 0, ssoEnrolled: e.ssoEnrolled }));
+    await sql!`insert into public.salary_grant_views (user_id, request_no, emp_count, month) values (${a.uid}, ${g.no}, ${emps.length}, ${clip(b.month, 7)})`;
+    return { until: g.expires_at, no: g.no, emps };
   }
   // Owner ถอนสิทธิ์ที่ได้จาก Access Request ก่อนหมดอายุ → iam-auto-sync เอาสิทธิ์ออกจากบัญชีภายใน 1 นาที
   if (act === "revoke-grant") {

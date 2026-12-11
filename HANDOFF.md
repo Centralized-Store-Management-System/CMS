@@ -2,6 +2,13 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: Payroll ดูอย่างเดียว ผ่านคำขอที่ Owner อนุมัติ (11 ธ.ค. 2569 · Claude Opus)
+- เจ้าของกำหนด: ไม่แก้ของเดิม (กติกาเงินเดือน / เซิร์ฟเวอร์หลัก / **ค่าเริ่มต้นสิทธิ์ตาม Role ห้ามแตะ**) · เพิ่มช่องทางใหม่ดึงข้อมูลเดิมตามเงื่อนไข · ดูอย่างเดียว · ไม่เกิน 7 วัน · Owner ยกเลิกได้
+- สิทธิ์ใหม่ `payroll_view` (แยกจาก `payroll` เดิมที่ปิดงวด/แก้/export ได้) มีเฉพาะในรายการ Access Request (`catalogOf`) ไม่อยู่ใน permList ของเซิร์ฟเวอร์ → ตั้งให้ Role/ตำแหน่งไม่ได้
+- `staff-request-api`: ยื่นขอ = ต้องมีวันหมดอายุ ≤ วันนี้ + 7 และลำดับ Access Request ต้องมีขั้น Owner · `payroll-view` ตรวจทุกครั้ง (grant active + ไม่หมดอายุ + history มี `approved_step` ของ owner) → ส่ง id/payType/rate/ssoEnrolled ของพนักงานกลุ่มสาขาในขอบเขต (ไม่รวม hr/admin/owner/verifier/ไม่มีสาขา) · บันทึก `public.salary_grant_views` (migration `20261211_salary_grant_views.sql` apply แล้ว · ปิดสิทธิ์ anon/authenticated)
+- `js/payroll-view.js` (index.html หลัง salary-privacy): เปิดเมนู Payroll ให้ `payroll_view` · คิดเงินเดือนด้วยสำเนาชั่วคราว (ไม่ลงเครื่อง) · ซ่อนปิดงวด/เปิดงวด/CSV/สลิป/ช่องแก้ · สิทธิ์หาย → ล้างตัวเลข · `salary-privacy.js` 1.1.2 มี hook `SALARY_GRANT` · `special-access.js` 1.0.1 ไม่โหลดบัญชีซ้ำสำหรับสิทธิ์ใน `LOCAL_PERMS`
+- ยังค้าง (ไม่ใช่งานนี้): สิทธิ์ `payroll` เดิมถ้าถูกขอ/ให้ เซิร์ฟเวอร์หลักส่งงวดที่ปิดแล้ว (มีตัวเลขจริง) — ปิดสนิทรอบเข้ารหัส 73_SalaryPrivacy · แนะนำ Owner เอา "Payroll — เงินเดือน" ออกจากรายการที่ขอได้ใน Approval Flow ให้เหลือแบบดูอย่างเดียว
+- test: `tests/staff-request/payroll_view_test.py` (16) · flow_test เพิ่ม 1 ข้อ
 ## เร็วขึ้น ระยะ 1.5 (11 ธ.ค. 2569 · Claude Opus · หลัง merge #187 ดู log จริงแล้วเจอต้นเหตุเพิ่ม)
 - **บันทึกช่วงเวลาคำขอช้า:** `backoffice` คำขอ > 1.5 วิ → `console.warn('slow {action, ms, cold, stats}')` (stats จาก `runtime.run`: runs / need / commitMs / metaMs) — ดูใน function_logs
 - **ต้นเหตุที่เจอ:** `session_()` ใน gas ต่ออายุ session (`CacheService.put s_<token>`) ทุกคำขอ → ทุกคำขอของทุกคนเปิดธุรกรรม + **ล็อกรวม** (commit 1.5 วิ) = คอขวดเมื่อใช้พร้อมกัน

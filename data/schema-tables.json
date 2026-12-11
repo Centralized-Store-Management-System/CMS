@@ -99,6 +99,7 @@
     "public.product_option_product_options",
     "public.product_options",
     "public.products",
+    "public.salary_grant_views",
     "public.security_events",
     "public.security_login_fails",
     "public.security_state",

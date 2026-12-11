@@ -27,7 +27,8 @@
       const prev = SA.sig; SA.list = list; SA.sig = sig; SA.at = Date.now();
       const have = S.me.perms || [];
       // สิทธิ์ที่ได้แล้วแต่บัญชีในหน้าเว็บยังไม่มี (เพิ่งอนุมัติ) หรือรายการเปลี่ยน (ถูกถอน/หมดอายุ) → โหลดข้อมูลบัญชีใหม่
-      const stale = list.some(g => g.applied && !have.includes(g.perm)) || (prev && prev !== sig);
+      const local = window.LOCAL_PERMS || new Set();   // สิทธิ์ที่เซิร์ฟเวอร์หลักไม่รู้จัก (payroll_view · reqadmin) ไม่มาในข้อมูลบัญชี → ไม่ต้องโหลดใหม่
+      const stale = list.some(g => g.applied && !have.includes(g.perm) && !local.has(g.perm)) || (prev && prev !== sig);
       if (stale && SA.reloaded !== sig && typeof bootstrap === 'function') {   // โหลดใหม่ครั้งเดียวต่อชุดสิทธิ์ กันวน
         SA.reloaded = sig; await bootstrap(); if (typeof App === 'object') App.render(); }
       else renderNav(S.route && S.route.mod);
