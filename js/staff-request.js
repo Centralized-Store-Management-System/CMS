@@ -290,7 +290,7 @@
       return out;
     };
     const cur = () => { const p = location.hash.split('/'); return p[0] === '#req' ? p.slice(1).join('/') : ''; };
-    const defPage = () => (SR.meta && SR.meta.approverOf.length ? 'inbox' : 'mine');
+    const defPage = () => (SR.meta && (SR.meta.approverOf || []).length ? 'inbox' : 'mine');
     function sub(cls) {
       const c = cur() || defPage();
       return PAGES().map(([g, items]) => {
@@ -332,7 +332,8 @@
       if (!on) box.querySelectorAll('[aria-current]').forEach(x => x.removeAttribute('aria-current'));
     }
     const rn = renderNav;
-    window.renderNav = renderNav = function () { const r = rn.apply(this, arguments); decorate(); return r; };
+    // เมนูย่อยพัง (เช่น เซิร์ฟเวอร์ตอบไม่ครบ) ต้องไม่ทำให้แถบเมนูทั้งแถบหยุดวาด (11 ธ.ค. 2569)
+    window.renderNav = renderNav = function () { const r = rn.apply(this, arguments); try { decorate(); } catch (e) { console.warn('staff-request nav', e); } return r; };
     const ar = App.render;
     App.render = function () { if (location.hash.split('/')[0] !== '#req') SR.open = null; return ar.apply(this, arguments); };
     document.addEventListener('click', e => {

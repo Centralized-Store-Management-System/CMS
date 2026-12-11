@@ -37,6 +37,12 @@ const CODE_URL = Deno.env.get('BO_CODE_URL') || 'https://raw.githubusercontent.c
 let rt: ReturnType<typeof createRuntime> | null = null, etag = '', checkedAt = 0, loading: Promise<void> | null = null, codeKey: Buffer | null = null;
 async function runtime() {
   if (rt && Date.now() - checkedAt < 60000) return rt;
+  // มีโค้ดในเครื่องแล้ว: ใช้ตัวเดิมตอบทันที แล้วค่อยเช็กไฟล์ใหม่เบื้องหลัง (เดิมคำขอของพนักงานต้องรอเช็ก GitHub ทุก 1 นาที · 11 ธ.ค. 2569)
+  if (rt) { if (!loading) { checkedAt = Date.now(); later(load()); } return rt; }
+  await load();
+  return rt!;
+}
+function load() {
   if (!loading) loading = (async () => {
     if (!codeKey) { const [k] = await store.sql`select v from backoffice.kv where ns = 'props' and k = 'CODE_KEY'`; codeKey = Buffer.from(k.v, 'base64'); }
     const res = await fetch(CODE_URL, { headers: rt && etag ? { 'If-None-Match': etag } : {} });
@@ -50,8 +56,7 @@ async function runtime() {
     rt = createRuntime({ factory: compileGas(src), store, env: ENV });
     etag = res.headers.get('etag') || '';
   })().finally(() => { loading = null; });
-  await loading;
-  return rt!;
+  return loading;
 }
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
@@ -247,6 +252,8 @@ Deno.serve(async (req: Request) => {
       return respond('OK', 'text/plain');
     }
     if (url.searchParams.get('__ping') === '1') return respond(JSON.stringify({ ok: true, deno: Deno.version.deno, fn: typeof Function }), 'application/json');
+    // อุ่นเครื่อง (pg_cron ทุกนาที): โหลดโค้ดระบบไว้ คำขอจริงของพนักงานจะได้ไม่ต้องรอโหลด 4–10 วิ · ไม่อ่าน/เขียนข้อมูล
+    if (url.searchParams.get('__warm') === '1') { const t0 = Date.now(), cold = !rt; await runtime(); return respond(JSON.stringify({ ok: true, cold, ms: Date.now() - t0 }), 'application/json'); }
     // เข้าระบบ: เครือข่ายที่ใส่ผิดถี่ = บล็อกชั่วคราว (ไม่ผ่านตัวรันเลย)
     const isLogin = e.parameter.action === 'login';
     const ih = isLogin ? ipHash(req) : '';

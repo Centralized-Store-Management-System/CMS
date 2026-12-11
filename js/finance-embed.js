@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.7.2', BASE = 'modules/finance/';
+  const V = '1.7.3', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -174,7 +174,8 @@
     // คงตำแหน่งเลื่อนของแถบเมนูซ้าย — แถบถูกสร้างใหม่ทั้งแถบทุกครั้งที่เปลี่ยนหน้า + เมนูย่อย Finance กางแทรกเข้ามา
     // เจ้าของร้านแจ้ง (8 ธ.ค. 2569): กดจากเมนูอื่นเข้า Finance แล้วแถบเมนูเลื่อนกลับขึ้นบน ต้องเลื่อนหาใหม่
     const sc = ['.side', '#nav'].map(q => { const el = document.querySelector(q); return [el, el ? el.scrollTop : 0]; });
-    const r = r0.apply(this, arguments); decorate(); check();
+    const r = r0.apply(this, arguments);
+    try { decorate(); check(); } catch (e) { console.warn('finance nav', e); }   // เมนูย่อย Finance พัง ต้องไม่หยุดแถบเมนูทั้งแถบ (11 ธ.ค. 2569)
     sc.forEach(([el, top]) => { if (el && el.isConnected && top && el.scrollTop !== top) el.scrollTop = top; });
     // เปิดลิงก์ #fin/… ตรงๆ แต่หน้าหลังร้านวาดหน้าอื่นไปก่อน (สิทธิ์/โมดูลยังไม่พร้อม) → วาดใหม่ครั้งเดียวเมื่อพร้อม
     if (!fixing && location.hash.split('/')[0] === '#fin' && S.route && S.route.mod !== 'fin' && typeof allowed === 'function' && allowed(modBy('fin'))) {
