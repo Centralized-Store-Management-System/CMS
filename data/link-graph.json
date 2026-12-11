@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T16:01:35.427Z",
+ "generated_at": "2026-12-11T16:08:35.663Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2553,7 +2553,7 @@
    "from": "index.html",
    "to": "js/mod-acct.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2811,7 +2811,7 @@
    "from": "index.html",
    "to": "js/today-verifier.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
   },
   {
    "from": "index.html",
@@ -2823,7 +2823,7 @@
    "from": "index.html",
    "to": "js/work-inbox.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.2.1"
   },
   {
    "from": "index.html",
@@ -2841,7 +2841,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.7.6"
+   "note": "v=1.7.7"
   },
   {
    "from": "index.html",
@@ -2961,7 +2961,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.3.3"
+   "note": "v=1.3.4"
   },
   {
    "from": "owner.html",

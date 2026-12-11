@@ -223,7 +223,10 @@
   // ชั้นสำหรับหน้าต่าง/แจ้งเตือน (โหมดฝัง: อยู่ใต้ .fin-embed เพื่อให้ CSS ที่ครอบไว้ใช้ได้)
   const layer = () => { if (!EMB) return document.body; let l = $('#finLayer'); if (!l) { l = document.createElement('div'); l.id = 'finLayer'; l.className = 'fin-embed fin-layer'; document.body.appendChild(l); } return l; };
 
+  /** ป้ายสาขาของเอกสาร (ประทับตอนสร้าง · 11 ธ.ค. 2569) — แสดงทุกหน้าจอของขั้นตอนเบิก/อนุมัติ · ว่าง = ส่วนกลาง */
+  const branch = code => { const c = String(code == null ? '' : code).trim(); return W.finBranchLabel ? W.finBranchLabel(c) : (c ? 'สาขา ' + c : 'ส่วนกลาง'); };
   const FIN = W.FIN = {
+    branch,
     api, upload, idem, esc, $, money, baht, d10, thDate, thDateTime, today, thisMonth, monthName, L, badge,
     toast, modal, ask, run, table, csv, head, loading, errorBox, nav, go,
     load: loadFor,   // โหลดไฟล์ของหน้าล่วงหน้า (เช่น ใช้ฟังก์ชันพิมพ์ของหน้าอื่น)
