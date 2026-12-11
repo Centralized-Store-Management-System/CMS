@@ -50,7 +50,7 @@
   async function fetchAll() {
     const out = [];
     for (let off = 0; off < 5000; off += 200) {
-      const p = { limit: 200, offset: off };
+      const p = { limit: 200, offset: off, strict: 1 };   // Export: พนักงานได้เฉพาะสาขา/แผนกตัวเอง · Owner และแผนก Finance ได้ทุกที่ (ตัดสินที่เซิร์ฟเวอร์)
       if (ST.kind) p.kind = ST.kind;
       const r = await api.get('documents', p);
       const list = (r && r.items) || [];
@@ -122,7 +122,7 @@
     const list = filtered();
     const guessed = list.filter(d => branchOf(d)[1] === 'อนุมานจากผู้ขอ').length;
     const brOpts = ['<option value="">ทุกสาขา</option>', '<option value="__central">ส่วนกลาง (ไม่สังกัดสาขา)</option>']
-      .concat(cmsBranches().map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');
+      .concat(cmsBranches().filter(b => ST.scope === 'all' || ST.rows.some(d => branchOf(d)[0] === b.code)).map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');   // ไม่ใช่ผู้เห็นทั้งหมด: แสดงเฉพาะสาขาที่มีในขอบเขตตัวเอง
     return `
       <div class="fm-card">
         <div class="fm-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
@@ -139,7 +139,7 @@
         </div>
       </div>
       ${ST.err ? `<div class="fm-notice"><span>⚠</span><div><b>ดึงข้อมูลไม่สำเร็จ</b><small>${esc(ST.err)}</small></div></div>` : ''}
-      ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและตำแหน่ง Accounting</small></div></div>` : ''}
+      ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและแผนก Finance (ยกเว้น Final Verifier)</small></div></div>` : ''}
       ${guessed ? `<div class="fm-notice"><span>ⓘ</span><div><b>${guessed} รายการยังไม่ได้บันทึกสาขาไว้</b><small>เป็นเอกสารที่สร้างก่อนระบบเก็บสาขา ระบบอนุมานให้จากสาขาของผู้สร้างเอกสาร และกำกับไว้ในคอลัมน์ "ที่มาของสาขา" ว่า “อนุมานจากผู้ขอ” — เอกสารที่ลงบัญชีแล้วแก้ย้อนหลังไม่ได้ตามหลักบัญชี เอกสารที่สร้างใหม่จะบันทึกสาขาไว้จริง</small></div></div>` : ''}
       <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
       <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>

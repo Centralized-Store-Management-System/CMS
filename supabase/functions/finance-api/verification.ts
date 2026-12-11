@@ -33,7 +33,7 @@ export async function verificationQueue(_url: URL, u: User) {
   const scope = await docScope(sql, u);
   const rows = await sql`
     select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.reference_number, p.status,
-      p.created_by, p.paid_at, d.document_number, coalesce(pt.display_name, pt2.display_name) as partner_name,
+      p.created_by, p.paid_at, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(pt.display_name, pt2.display_name) as partner_name,
       coalesce(v.status, 'pending') as verification_status, v.verified_by, v.verified_at,
       (select r.display_name from finance.user_roles r where r.company_id = p.company_id and r.cms_actor_ref = v.verified_by) as verified_by_name,
       (select count(*)::int from finance.document_files f where f.company_id = p.company_id and f.payment_id = p.id and f.deleted_at is null) as file_count,

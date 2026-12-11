@@ -3,6 +3,8 @@
  * กติกาที่เจ้าของร้านกำหนด (8 ธ.ค. 2569 — อย่าเปลี่ยนโดยไม่ถาม):
  *   Owner                    → เห็นทุกแผนกทุกสาขา
  *   ตำแหน่ง Accounting       → เห็นทุกแผนกทุกสาขา (ตำแหน่งใน CMS ไม่ใช่ role ของ Finance)
+ *   แผนก Finance ทั้งแผนก    → เห็นทุกแผนกทุกสาขา (เจ้าของร้านกำหนด 11 ธ.ค. 2569: Finance + Owner ดึงรายงานได้ทุกที่)
+ *                              ยกเว้น Final Verifier (อยู่แผนก Finance แต่เห็นเฉพาะรายการที่รอตรวจ ตามกติกาเดิม)
  *   Final Verifier           → เห็นเฉพาะรายการที่ "รอเขาอนุมัติ" เท่านั้น
  *   พนักงานสาขา              → เห็นเฉพาะสาขาตัวเอง (Manager ตลาดทวีสมาน ไม่เห็นของ Lotus Krabi)
  *   Back office (ไม่ประจำสาขา) → เห็นเฉพาะแผนกตัวเอง (HR เห็นของ HR)
@@ -27,6 +29,10 @@ export type DocScope =
 
 /** ตำแหน่งที่ดูได้ทุกแผนก (รหัสตำแหน่งใน public.hr_positions) */
 const SEE_ALL_POSITIONS = ["ACCOUNTING"];
+/** แผนกที่ดูได้ทุกแผนกทุกสาขา (public.hr_positions.department) */
+const SEE_ALL_DEPTS = ["Finance"];
+/** ตำแหน่งที่อยู่แผนก Finance แต่ไม่ได้เห็นทั้งหมด */
+const NOT_ALL_POSITIONS = ["FINAL_VERIFIER"];
 
 const TTL = 60_000;
 const cache = new Map<string, { at: number; v: DocScope }>();
@@ -67,8 +73,9 @@ export async function docScope(sql: Tx, u: User): Promise<DocScope> {
     const p = await cmsProfile(sql, u.actorRef);
     const branch = (p?.user_branch || p?.emp_branch || "") as string;
     const dept = (p?.department || "") as string;
-    if (p && SEE_ALL_POSITIONS.includes(String(p.position_code || ""))) v = { kind: "all" };
-    else if (u.role === "verifier") v = { kind: "verify" };
+    const pos = String(p?.position_code || "");
+    if (u.role === "verifier" || NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" };   // ตรวจก่อน: Final Verifier อยู่แผนก Finance
+    else if (p && (SEE_ALL_POSITIONS.includes(pos) || SEE_ALL_DEPTS.includes(dept))) v = { kind: "all" };
     else if (branch) v = { kind: "branch", code: branch };
     else if (dept) v = { kind: "dept", dept };
   } catch (_) {

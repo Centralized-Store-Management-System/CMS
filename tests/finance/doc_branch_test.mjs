@@ -16,6 +16,20 @@ const calls = ['expense-flow.ts', 'expense-clearances.ts', 'wht-certificates.ts'
 ok('สิทธิ์ Manager ผูกกับสาขาของเอกสาร (ทุกจุดส่ง branch)', calls.length >= 12 && calls.every(c => c.split(',').length === 4));
 const flow = F('modules/finance/js/fin-pages-flow.js');
 ok('ฟอร์มขอเบิกมีช่องสาขา + ส่ง branch_code', /name=\\?"branch_code\\?"/.test(flow) && /branch_code: form\.branch_code\.value/.test(flow));
-ok('เลขที่เอกสารแสดงสาขา (ภาพรวม · คำขอเบิก · รออนุมัติ)', /finBranchLabel/.test(F('modules/finance/js/fin-pages-main.js')) && /finBranchLabel/.test(flow) && /window\.finBranchLabel =/.test(F('modules/finance/js/fin-branch.js')));
+ok('เลขที่เอกสารแสดงสาขา (ภาพรวม · คำขอเบิก · รออนุมัติ)', /F\.branch\(/.test(F('modules/finance/js/fin-pages-main.js')) && /F\.branch\(/.test(flow) && /window\.finBranchLabel =/.test(F('modules/finance/js/fin-branch.js')));
 ok('มี migration ประทับสาขาเอกสารเก่า', existsSync(new URL('../../supabase/migrations/20261211_finance_doc_branch_backfill.sql', import.meta.url)));
+const main = F('modules/finance/js/fin-pages-main.js');
+ok('ภาพรวม: "เอกสารของสาขานี้" นับเฉพาะสาขา (ไม่ปนใบจากสาขาเดิม)', /d\.status = any\(\$\{\["approved", "posted"\]\}\) and \$\{total\}/.test(rep) && /'เอกสารของสาขานี้'/.test(main));
+ok('ภาพรวม: "งานค้างของฉันจากสาขาเดิม" เฉพาะใบของตัวเอง สาขาอื่น ยังไม่ปิด', /d\.created_by = \$\{u\.actorRef\}\s+and d\.branch_code is distinct from \$\{scope\.code\} and d\.status = any\(\$\{\["draft", "pending_review", "approved"\]\}\)/.test(rep) && /งานค้างของฉันจากสาขาเดิม/.test(main));
+ok('Export: พนักงานสาขาได้เฉพาะสาขาตัวเอง (strict=1 → branchOnly)', /strict: 1/.test(F('modules/finance/js/fin-pages-export.js')) && /scopeWhere\(sql, u, scope, strict\)/.test(docs));
+ok('แผนก Finance ทั้งแผนกเห็นทุกที่ · Final Verifier ยังเห็นเฉพาะรายการรอตรวจ (ตรวจก่อน)', /SEE_ALL_DEPTS = \["Finance"\]/.test(scope) && scope.indexOf('NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" }') > 0 && scope.indexOf('kind: "verify" }') < scope.indexOf('SEE_ALL_DEPTS.includes(dept)'));
+// ทุกหน้าจอของขั้นตอนเบิก/อนุมัติ ต้องบอกว่ามาจากสาขาไหน (เจ้าของกำหนด 11 ธ.ค. 2569)
+const has = (file, re) => re.test(F(file));
+ok('ตัวช่วยกลาง F.branch()', has('modules/finance/js/fin-core.js', /const branch = code =>/));
+ok('รายการเบิก + หน้ารายละเอียด (หัว + แถว "สาขา")', has('modules/finance/js/fin-pages-flow.js', /<dt>สาขา<\/dt><dd>\$\{esc\(F\.branch\(d\.branch_code\)\)\}/) && (F('modules/finance/js/fin-pages-flow.js').match(/F\.branch\(/g) || []).length >= 3);
+ok('รออนุมัติ: เอกสาร · เคลียร์ · รับ/จ่าย · รอบันทึกจ่าย', (F('modules/finance/js/fin-pages-main.js').match(/F\.branch\(r\.branch_code\)/g) || []).length >= 5);
+ok('ตรวจเอกสารจ่าย (Final Verifier)', has('modules/finance/js/fin-pages-verification.js', /F\.branch\(p\.branch_code\)/) && /coalesce\(d\.branch_code, ''\) as branch_code/.test(api('verification.ts')));
+ok('เอกสาร (รายการ/รายละเอียด) · รับ-จ่าย · 50 ทวิ', (F('modules/finance/js/fin-pages-docs.js').match(/F\.branch\(/g) || []).length >= 4 && (F('modules/finance/js/fin-pages-wht.js').match(/F\.branch\(/g) || []).length >= 2);
+ok('หน้า Today / กล่องงาน (นอก Finance)', /it\.branch_code/.test(F('js/work-inbox.js')) && /it\.branch_code/.test(F('js/today-verifier.js')));
+ok('รายจ่ายจาก Manager > Accounting ส่งสาขาไป Finance', /branch_code: String\(row\.branch \|\| ''\)/.test(F('js/mod-acct.js')));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);

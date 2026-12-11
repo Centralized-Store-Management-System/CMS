@@ -81,7 +81,7 @@
         .map(([k, t, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}${n != null ? ' (' + n + ')' : ''}</button>`).join('');
       const items = data.items || [];
       F.$('#ffList', el).innerHTML = items.length ? `<div class="ff-list">${items.map(it => `<a class="ff-item" href="#expflow/${esc(it.id)}">
-          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${window.finBranchLabel ? ' · ' + esc(window.finBranchLabel(it.branch_code)) : ''} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
+          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${' · ' + esc(F.branch(it.branch_code))} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
           <div class="ff-item-side"><b>${baht(it.clearance && it.stage === 'closed' ? it.clearance.expense : it.amount)}</b>${stageBadge(it.stage)}</div>
           ${it.stage !== 'cancelled' ? dots(it.stage, it.returned) : ''}
           ${it.returned ? `<div class="ff-flag">${esc(RETURNED[it.returned])}${it.return_note ? ': ' + esc(it.return_note) : ''}</div>` : ''}
@@ -192,14 +192,14 @@
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
     const block = a.self_blocked || a.sod_blocked;
 
-    el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `${window.finBranchLabel ? esc(window.finBranchLabel(d.branch_code)) + ' · ' : ''}ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
+    el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `${esc(F.branch(d.branch_code))} · ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
       '<button class="fm-btn fm-btn-light" data-go="#expflow">← รายการเบิก</button>') +
       (it.stage === 'cancelled' ? '' : stepper(it.stage, it.returned)) +
       (it.returned ? `<div class="fm-notice bad"><span>↩</span><div><b>${esc(RETURNED[it.returned])}</b><small>${esc(it.return_note || '')} — แก้ไขแล้วส่งใหม่</small></div></div>` : '') +
       (block ? `<div class="fm-notice"><span>ⓘ</span><div><b>${esc(block)}</b></div></div>` : '') + act +
       `<div class="fm-grid2">
         <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage)}</div>
-          <dl class="fm-dl"><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
+          <dl class="fm-dl"><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
           ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
           <dt>รายการ</dt><dd>${r.lines.map(l => esc(l.description) + (r.lines.length > 1 ? ' · ' + baht(Number(l.line_total) + Number(l.vat_amount || 0)) : '')).join('<br>')}</dd>
           ${d.notes ? `<dt>หมายเหตุ</dt><dd>${esc(d.notes)}</dd>` : ''}${d.approved_by_name ? `<dt>อนุมัติคำขอโดย</dt><dd>${esc(d.approved_by_name)}</dd>` : ''}</dl>

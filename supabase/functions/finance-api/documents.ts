@@ -275,6 +275,8 @@ export async function listDocuments(url: URL, u: User) {
   const types = kind === "income" ? REVENUE_DOCS : kind === "expense" ? EXPENSE_DOCS : [...TYPES];
   const sql = db();
   const scope = await docScope(sql, u);   // ใครเห็นของใคร — กติกาอยู่ใน scope.ts จุดเดียว
+  // strict=1 (หน้า Export): พนักงานสาขาได้เฉพาะเอกสารของสาขาตัวเอง ไม่รวมใบที่ตัวเองทำไว้ตอนอยู่สาขาอื่น (11 ธ.ค. 2569)
+  const strict = url.searchParams.get("strict") === "1";
   const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.partner_id, p.display_name as partner_name,
       d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.reference, d.branch_code, d.created_by, d.approved_by, d.created_at,
       coalesce((select sum(pa.amount) from finance.payment_allocations pa where pa.document_id = d.id), 0) as paid_total,
@@ -289,7 +291,7 @@ export async function listDocuments(url: URL, u: User) {
     left join finance.expense_clearances ec on ec.document_id = d.id
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
-      and ${scopeWhere(sql, u, scope)}
+      and ${scopeWhere(sql, u, scope, strict)}
       and (${status} = '' or d.status = ${status})
       and (${q} = '' or d.document_number ilike ${"%" + q + "%"} or p.display_name ilike ${"%" + q + "%"} or d.reference ilike ${"%" + q + "%"})
     order by d.document_date desc, d.created_at desc limit ${limit} offset ${offset}`;

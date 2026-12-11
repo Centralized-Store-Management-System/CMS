@@ -42,7 +42,7 @@ export async function whtDraft(url: URL, u: User) {
   const wt = String(d.default_wht_type || "").toLowerCase();
   const form = wt === "pnd3" ? "pnd3" : wt === "pnd53" ? "pnd53" : (/^0\d{12}$/.test(taxId) ? "pnd53" : "pnd3");
   return {
-    document: { id: d.id, document_number: d.document_number, status: d.status, wht_total: num(d.wht_total) },
+    document: { id: d.id, document_number: d.document_number, branch_code: d.branch_code || "", status: d.status, wht_total: num(d.wht_total) },
     draft: {
       document_id: d.id, issue_date: todayBangkok(), form_type: form, book_no: "", seq_no: "", payer_condition: "withhold", payer_condition_other: "", note: "",
       payer: { name: String(co?.legal_name || ""), tax_id: String(co?.tax_id || ""), address: addr(co?.address), branch: co?.branch_type === "branch" ? "สาขา " + (co.branch_number || "") : "สำนักงานใหญ่" },
