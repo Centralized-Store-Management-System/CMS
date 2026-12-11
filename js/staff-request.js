@@ -38,7 +38,7 @@
   const branchLabel = c => ((SR.meta && SR.meta.branches.find(b => b.code === c)) || { name: c }).name;
   const ST_TXT = { pending: 'รออนุมัติ', returned: 'ส่งกลับให้แก้', approved: 'อนุมัติแล้ว · รอวันมีผล', rejected: 'ไม่อนุมัติ', cancelled: 'ยกเลิก', done: 'เสร็จแล้ว' };
   const ST_CLS = { pending: 'warn', returned: 'warn', approved: 'ok', rejected: 'bad', cancelled: '', done: 'ok' };
-  const ACT_TXT = { submitted: 'ยื่นคำขอ', approved_step: 'อนุมัติ', rejected: 'ไม่อนุมัติ', returned: 'ส่งกลับให้แก้', resubmitted: 'ส่งใหม่', cancelled: 'ยกเลิก', skipped: 'ข้ามขั้น', approved: 'อนุมัติครบ', applied: 'ระบบทำผลแล้ว', apply_failed: 'ทำผลไม่สำเร็จ', reapply: 'สั่งทำผลใหม่' };
+  const ACT_TXT = { submitted: 'ยื่นคำขอ', approved_step: 'อนุมัติ', rejected: 'ไม่อนุมัติ', returned: 'ส่งกลับให้แก้', resubmitted: 'ส่งใหม่', cancelled: 'ยกเลิก', skipped: 'ข้ามขั้น', approved: 'อนุมัติครบ', applied: 'ระบบทำผลแล้ว', apply_failed: 'ทำผลไม่สำเร็จ', reapply: 'สั่งทำผลใหม่', grant_revoked: 'ถอนสิทธิ์' };
   const PF = { phone: 'เบอร์โทร', address: 'ที่อยู่', bank: 'ธนาคาร', bankAcct: 'เลขบัญชี', emergency: 'ผู้ติดต่อฉุกเฉิน', email: 'อีเมล', nickname: 'ชื่อเล่น', firstName: 'ชื่อ', lastName: 'นามสกุล', nameEn: 'ชื่อ-นามสกุล (อังกฤษ)' };
   const dt = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? String(s) : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const day = s => { if (!s) return '-'; const d = new Date(String(s).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -82,10 +82,13 @@
     if (r.canCancel) acts.push(`<button class="btn sm" data-a="srCancel:${r.id}">ยกเลิกคำขอ</button>`);
     if (r.salaryReady) acts.push(`<button class="btn primary sm" data-a="srSalary:${r.id}">${r.type === 'salary_export' ? 'ดาวน์โหลด CSV (ครั้งเดียว)' : 'ดูเงินเดือน'}</button>`);
     if (r.canReapply) acts.push(`<button class="btn sm" data-a="srReapply:${r.id}">Apply again</button>`);
+    if (r.canRevoke) acts.push(`<button class="btn sm danger" data-a="srRevoke:${r.id}">ยกเลิกสิทธิ์</button>`);
     if ((r.type === 'cert' || r.type === 'cert_salary') && r.status === 'done') acts.push(`<button class="btn primary sm" data-a="srCert:${r.id}">พิมพ์ / บันทึก PDF หนังสือรับรอง</button>`);
     const files = (r.attachments || []).map(a => `<button class="btn sm" data-a="srFile:${r.id}|${e_(a.path)}">${e_(a.name || 'ไฟล์แนบ')}</button>`).join('');
     const last = (r.history || []).filter(h => ['returned', 'rejected'].includes(h.act)).pop();
-    const res = r.apply_result && r.apply_result.msg ? `<p class="sr-res ${r.apply_result.ok ? 'ok' : 'bad'}">${e_(r.apply_result.msg)}</p>` : '';
+    // สิทธิ์ที่ได้จาก Access Request: ใช้งานอยู่ (ถึงวันไหน) / หมดอายุ / ถอนแล้ว
+    const gr = (r.grants || []).map(g => `<span class="chip ${g.status === 'active' ? 'ok' : ''}">${e_(permLabel(g.perm))} · ${g.status === 'active' ? (g.expires_at ? 'ใช้ได้ถึง ' + e_(g.expires_at) : 'ใช้ได้ถาวร') : g.status === 'revoked' ? 'ถอนสิทธิ์แล้ว' : 'หมดอายุแล้ว'}</span>`).join(' ');
+    const res = (gr ? `<p class="chips sr-grants">${gr}</p>` : '') + (r.apply_result && r.apply_result.msg ? `<p class="sr-res ${r.apply_result.ok ? 'ok' : 'bad'}">${e_(r.apply_result.msg)}</p>` : '');
     return `<article class="sr-card" data-id="${r.id}">
       <div class="sr-top"><b>${e_(f.label_en)}</b><span class="chip ${ST_CLS[r.status] || ''}">${e_(ST_TXT[r.status] || r.status)}</span></div>
       <div class="sr-who">${e_(r.emp_name)}${r.branch ? ' · ' + e_(branchLabel(r.branch)) : ''} · <span class="muted">${e_(r.no)} · ${dt(r.created_at)}</span></div>
@@ -252,6 +255,8 @@
     srDecide: a => { const [id, d] = a.split(':'); decide(id, d); },
     srCancel: async (id, b) => { await busy(b, () => api('cancel', { id }), '…'); toast('ยกเลิกคำขอแล้ว'); refresh(); },
     srResubmit: id => { const r = allRows().find(x => x.id === id); if (r) openNew(r.type, r); },
+    srRevoke: id => openForm({ title: 'ยกเลิกสิทธิ์', sub: 'ถอนสิทธิ์ที่ได้จากคำขอนี้ก่อนหมดอายุ · เมนูหายจากบัญชีผู้ขอภายใน 1 นาที', fields: [{ k: 'note', label: 'เหตุผล (ผู้ขอเห็น)', type: 'textarea', rows: 2 }], data: { note: '' }, saveLabel: 'ยกเลิกสิทธิ์', savedMsg: 'ยกเลิกสิทธิ์แล้ว',
+      onSave: async v => { await api('revoke-grant', { id, note: v.note }); refresh(); } }),
     srReapply: async (id, b) => { await busy(b, () => api('reapply', { id }), '…'); toast('สั่งทำผลใหม่แล้ว (ภายใน 1 นาที)'); refresh(); },
     srCert: async (id, b) => { const w = blank(); try { await busy(b, () => printCert(id, w), '…'); } catch (e) { if (w) w.close(); toast(e.message); } },
     srFile: async (a, b) => { const w = blank(); try { await busy(b, () => openFile(a, w), '…'); } catch (e) { if (w) w.close(); toast(e.message); } },

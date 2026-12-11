@@ -2,6 +2,13 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: Special Access + Owner ยกเลิกสิทธิ์ที่ขอ (11 ธ.ค. 2569 · Claude Opus)
+- ปัญหา: Access Request อนุมัติแล้วสิทธิ์เข้าบัญชีที่เซิร์ฟเวอร์ (iam-auto-sync) แต่หน้าเว็บที่เปิดค้างยังใช้ข้อมูลบัญชีตอนเข้าระบบ → เมนูไม่ขึ้นจนออกแล้วเข้าใหม่ · และถอนสิทธิ์ก่อนหมดอายุไม่ได้
+- `js/special-access.js` (index.html เท่านั้น · wrap `renderNav`): กลุ่มเมนู **Special Access** ต่อจากเมนูบนสุด = เมนูของสิทธิ์ที่ได้จากคำขอ + "ใช้ได้ถึง" · เช็กตอนเปิด / ทุก 2 นาที / กลับมาที่แท็บ · สิทธิ์ไม่ตรงกับบัญชีในหน้าเว็บ → `bootstrap()` ใหม่ครั้งเดียวต่อชุด · Owner ไม่มีกลุ่มนี้
+- `staff-request-api`: `my-grants` (สิทธิ์ active ของผู้เรียก) · `revoke-grant` (Owner เท่านั้น → `iam_user_grants.status='revoked'` → รอบ iam-auto-sync เอาออกจากบัญชีใน 1 นาที + history `grant_revoked`) · `list`/`get` แนบ `grants` ของ Access Request + `canRevoke`
+- `staff-request.js` 1.2.0: ชิปสถานะสิทธิ์ (ใช้ได้ถึง / ถอนแล้ว / หมดอายุ) + ปุ่ม "ยกเลิกสิทธิ์" (Owner · All Requests / ทุกที่ที่เห็นการ์ด)
+- test: `tests/staff-request/special_access_test.py` (11)
+
 ## แก้: ตัวหนังสือเมนูซ้ายแอป Owner/IT ≠ หลังร้าน (11 ธ.ค. 2569 · Claude Opus)
 - ฟอนต์ตรงแล้ว (owner-font-sync 1.0.0) แต่ owner-theme.css ตั้งเมนู 700 + `owner-tabs.js` ตั้งหัวกลุ่ม `.oc-navgroup` ตัวพิมพ์ใหญ่ห่างๆ (HOME · SYSTEM HEALTH)
 - `js/owner-font-sync.js` 1.1.0: จอกว้าง (≥861px) เมนู/หัวกลุ่ม/ชื่อแบรนด์ = หลังร้าน (แบบ B: 400 / หน้าที่เปิด 600 / หัวกลุ่ม 500 11.5px ตัวปกติ · แบบเดิม: ตาม prototype 700 / 800 10px) · แถบล่างมือถือไม่แตะ
