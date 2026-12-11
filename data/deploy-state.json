@@ -77,23 +77,23 @@
       "version": 19,
       "deployed_at": "2026-12-11",
       "verified": true,
-      "pinned_commit": "ac379f700b202502532fc0ad76e5b223a4a25147",
+      "pinned_commit": "60c04ae23450fa8508491ca403e2c8f8b988d9b6",
       "pinned_files": [
         "server/runtime.js",
         "server/store-pg.js",
         "server/order-link.js"
       ],
       "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า",
-      "sha256": "8fc32a0ed2976c8e2e17ba7ad6f47e75b587a5ede6e53d7fc01b4acefbfc0595",
+      "sha256": "011dcdb13954285ecb1c5dcd37ff607f69ce5d2455ae7ea589a1882bf0aa6e94",
       "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef"
     },
     "staff-request-api": {
-      "sha256": "aa788a72caf8b209b1b498bb9418210655595ee96c1bf5e3fb969f757c8a571c",
-      "version": 7,
-      "deployed_at": "2026-12-10",
+      "sha256": "c9efd37fc6080bda9a134cca68778bb7ed7657cccc2e6e38508698bdb04335f0",
+      "version": 9,
+      "deployed_at": "2026-12-11",
       "verified": true,
-      "pinned_sha": "a9d6d4983289556f7442cffd1aa01a42e2587add",
-      "note": "deploy v7 · Salary (HR): ขอปรับ/ดู/export · hr_mgr → Owner · ทดสอบสด: session ผิด → 401 · sr_apply_due ทดสอบแบบ rollback ผ่าน"
+      "pinned_sha": "3fee80769f3234cd1eba9211ae91750befb897e0",
+      "note": "Special Access + Payroll ดูอย่างเดียว (payroll-view)"
     },
     "iam-authorize": {
       "in_repo": true,
@@ -133,7 +133,7 @@
     },
     "hr-forms": {
       "in_repo": true,
-      "sha256": "a221a68d5b9756dba7f39f3f2e89aba70988102412d61deeb429e99e90a37d65",
+      "sha256": "d5586d16987d32ac32ab23b445c6147c5915457699648a48054e3ff38b35f17b",
       "version": 2,
       "deployed_at": "2026-12-11",
       "verified": true,
@@ -145,7 +145,8 @@
       "deployed_at": "2026-12-11",
       "verified": true,
       "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef",
-      "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า"
+      "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า",
+      "sha256": "96a129b0d330549c128404d8e17ac03f8de783bd8b306b51462975caa5d6afbd"
     }
   }
 }

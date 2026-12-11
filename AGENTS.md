@@ -51,6 +51,7 @@
   HR Manager = Role Manager แผนก HR (`private.hr_mgr`) → `private.salary_viewers_sync()` (pg_cron `salary-bo-viewers` ทุกนาที) เขียน props `SALARY_BO_VIEWERS` ให้เซิร์ฟเวอร์ + ธง `S.me.salaryBO` ให้หน้าเว็บ
   **Back Office เงินเดือนตายตัว**: ไม่คิด OT / ทำงานวันหยุด / เบี้ยขยัน / เงินได้อื่น (บังคับ 0) · ยังหักขาดงาน ลาไม่รับค่าจ้าง สาย ประกันสังคม ภาษี (wrap `Calc.payroll` ทั้งสองฝั่ง — ห้ามแก้ `calc.js`)
   ใส่เงินเดือนได้ตอนเพิ่มพนักงานใหม่ · ปรับพนักงานเดิม = Owner หรือ Staff Request › Salary (HR)
+  **Payroll ดูอย่างเดียว** (`payroll_view` · 11 ธ.ค. 2569): ได้จาก Access Request ที่ Owner อนุมัติ ไม่เกิน 7 วัน Owner ยกเลิกได้ · อัตราค่าจ้างมาทาง `staff-request-api?action=payroll-view` เท่านั้น (ตรวจทุกครั้ง + บันทึก `salary_grant_views`) · `js/payroll-view.js` · **ห้ามใส่ `payroll_view` ในค่าเริ่มต้นสิทธิ์ของ Role / ตำแหน่ง**
 - สิทธิ์เห็นยอดลาคงเหลือ: เฉพาะผู้อนุมัติในเว็บ/แอป ไม่แสดงใน LINE/LIFF
 - **กลุ่มพนักงาน (ใครเห็นใคร) ตัดสินที่ `js/role-groups.js` จุดเดียว** (เซิร์ฟเวอร์คู่กัน `70_RoleGroups.gs`) — ห้ามเขียนเงื่อนไข Role/สาขาเองในหน้าใหม่ ใช้ `empGroup(e)` · `empInScope(e)` · `canSeeBO()` · `isExecEmp(e)`
   ผู้บริหารสูงสุด (Owner · Final Verifier) ไม่อยู่ในลงเวลา/ตาราง/เงินเดือน/วันลา · Back Office (HR · Admin) เห็นเฉพาะคนดูกลุ่มผู้บริหาร/Back Office · สาขา (Manager · Staff) เห็นเฉพาะพนักงานสาขาตัวเอง แม้บัญชีเห็นทุกสาขา · Role ใหม่ เพิ่มที่ `ROLE_GROUP`

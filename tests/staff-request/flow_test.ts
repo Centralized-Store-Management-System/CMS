@@ -26,5 +26,6 @@ ok("ผู้อนุมัติคนเดิมในขั้นถัด�
 // หน้าจอ "เฉพาะ Owner" (dash / pnl / settings) ขอไม่ได้ — เซิร์ฟเวอร์ไม่ให้สิทธิ์นี้กับบัญชีอื่น อนุมัติแล้วเมนูก็ไม่ขึ้น
 const cat = catalogOf([["dash", "Dashboard", true], ["pnl", "P&L", true], ["settings", "Settings", true], ["hr", "HR", false], ["stock", "Inventory"]]).map(p => p[0]);
 ok("รายการที่ขอได้ไม่มีหน้าจอเฉพาะ Owner", !cat.includes("pnl") && !cat.includes("dash") && !cat.includes("settings") && cat.includes("hr") && cat.includes("stock") && cat.includes("reqadmin"));
+ok("มีตัวเลือก Payroll (ดูอย่างเดียว) แยกจาก Payroll เดิม", cat.includes("payroll_view"));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);

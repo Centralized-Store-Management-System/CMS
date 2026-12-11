@@ -17,6 +17,7 @@
   const canSee = e => {
     const m = me(); if (!m || !e) return true;
     if (m.role === 'owner' || String(e.id) === self()) return true;
+    if (typeof window.SALARY_GRANT === 'function' && window.SALARY_GRANT(e)) return true;   // Payroll ดูอย่างเดียว ที่ Owner อนุมัติ (payroll-view.js)
     return group(e) === 'branch' ? m.role === 'hr' : m.salaryBO === true;
   };
   let rawEmps = [];

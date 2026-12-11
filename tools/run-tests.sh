@@ -32,6 +32,7 @@ PY_TESTS=(
   tests/staff-request/perm_loop_test.py  # ตำแหน่งที่มีสิทธิ์ reqadmin: หน้าเว็บต้องไม่บันทึกวนไม่หยุด
   tests/staff-request/nav_guard_test.py  # เมนูซ้ายไม่พังเมื่อส่วนเสริมเมนู error
   tests/staff-request/special_access_test.py  # Special Access: เมนูจากสิทธิ์ที่ขอ + Owner ยกเลิกสิทธิ์
+  tests/staff-request/payroll_view_test.py  # Payroll ดูอย่างเดียว: Owner อนุมัติ ไม่เกิน 7 วัน ไม่มีปิดงวด/CSV/สลิป ตัวเลขไม่ลงเครื่อง
   tests/hr/group_dept_test.py       # HR / Users จัดกลุ่มตามแผนก + สลับกลับได้ + พนักงานไม่หาย
   tests/hr/ot_report_test.py        # Payroll › OT Report: ตัวเลขตรงหน้าเงินเดือน ข้อเตือนกฎหมาย Excel/PDF สิทธิ์
   tests/hr/ot_manage_test.py        # Manage OT: แก้/ลบ/เพิ่ม อ้างอิงเวลางานจริง ปิดงวดแล้วแก้ไม่ได้ เงินเดือนใช้ค่าใหม่
