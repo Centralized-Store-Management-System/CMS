@@ -21,4 +21,6 @@ ok('มี migration ประทับสาขาเอกสารเก่�
 const main = F('modules/finance/js/fin-pages-main.js');
 ok('ภาพรวม: "เอกสารของสาขานี้" นับเฉพาะสาขา (ไม่ปนใบจากสาขาเดิม)', /d\.status = any\(\$\{\["approved", "posted"\]\}\) and \$\{total\}/.test(rep) && /'เอกสารของสาขานี้'/.test(main));
 ok('ภาพรวม: "งานค้างของฉันจากสาขาเดิม" เฉพาะใบของตัวเอง สาขาอื่น ยังไม่ปิด', /d\.created_by = \$\{u\.actorRef\}\s+and d\.branch_code is distinct from \$\{scope\.code\} and d\.status = any\(\$\{\["draft", "pending_review", "approved"\]\}\)/.test(rep) && /งานค้างของฉันจากสาขาเดิม/.test(main));
+ok('Export: พนักงานสาขาได้เฉพาะสาขาตัวเอง (strict=1 → branchOnly)', /strict: 1/.test(F('modules/finance/js/fin-pages-export.js')) && /scopeWhere\(sql, u, scope, strict\)/.test(docs));
+ok('แผนก Finance ทั้งแผนกเห็นทุกที่ · Final Verifier ยังเห็นเฉพาะรายการรอตรวจ (ตรวจก่อน)', /SEE_ALL_DEPTS = \["Finance"\]/.test(scope) && scope.indexOf('NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" }') > 0 && scope.indexOf('kind: "verify" }') < scope.indexOf('SEE_ALL_DEPTS.includes(dept)'));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);
