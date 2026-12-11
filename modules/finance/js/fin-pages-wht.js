@@ -187,7 +187,7 @@
     const dr = await api.get('wht-certificate-draft', { document_id: docId });
     doc = dr.document; base = cert || dr.draft;
     const back = '#expflow/' + docId;
-    el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', (cert ? 'แก้ไข ' + cert.cert_number : 'สร้างหนังสือรับรองหัก ณ ที่จ่าย'), `ผูกกับคำขอเบิก ${esc(doc.document_number)} — บันทึกแล้วแนบกับคำขอให้อัตโนมัติ พิมพ์ให้ผู้รับเงินได้ทันที`,
+    el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', (cert ? 'แก้ไข ' + cert.cert_number : 'สร้างหนังสือรับรองหัก ณ ที่จ่าย'), `ผูกกับคำขอเบิก ${esc(doc.document_number)} (${esc(F.branch(doc.branch_code, doc.department))}) — บันทึกแล้วแนบกับคำขอให้อัตโนมัติ พิมพ์ให้ผู้รับเงินได้ทันที`,
       `<button class="fm-btn fm-btn-light" data-go="${back}">← กลับคำขอ</button>`) +
       `<form id="wtForm" autocomplete="off" novalidate>
         <section class="fm-panel"><div class="fm-form-grid three">
@@ -278,7 +278,7 @@
   async function view(el, id) {
     const c = (await api.get('wht-certificate', { id })).certificate;
     const active = c.status === 'active';
-    el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', c.cert_number, `คำขอเบิก ${esc(c.document_number)}${active ? '' : ' · <span class="fm-badge bad">ยกเลิกแล้ว</span>' + (c.void_reason ? ' ' + esc(c.void_reason) : '')}`,
+    el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', c.cert_number, `คำขอเบิก ${esc(c.document_number)} · ${esc(F.branch(c.doc_branch, c.doc_dept))}${active ? '' : ' · <span class="fm-badge bad">ยกเลิกแล้ว</span>' + (c.void_reason ? ' ' + esc(c.void_reason) : '')}`,
       `<button class="fm-btn fm-btn-light" data-go="#expflow/${esc(c.document_id)}">← กลับคำขอ</button>${active ? '<button class="fm-btn fm-btn-primary" data-v="print">พิมพ์</button>' : ''}`) +
       `<div class="fm-panel wt-preview"><iframe title="ตัวอย่างหนังสือรับรอง" class="wt-frame"></iframe></div>`;
     const fr = el.querySelector('.wt-frame');

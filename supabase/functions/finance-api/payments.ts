@@ -158,7 +158,7 @@ export async function listPayments(url: URL, u: User) {
   const sql = db();
   const scope = await docScope(sql, u);   // เห็นได้เท่าที่เห็นเอกสารต้นทาง (scope.ts)
   const rows = await sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.reference_number, p.status, p.note,
-      p.created_by, p.approved_by, p.paid_at, p.created_at, p.document_id, d.document_number, coalesce(pt.display_name, pt2.display_name) as partner_name,
+      p.created_by, p.approved_by, p.paid_at, p.created_at, p.document_id, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, coalesce(pt.display_name, pt2.display_name) as partner_name,
       ca.account_code as cash_account_code, ca.account_name as cash_account_name, oa.account_code as offset_account_code, oa.account_name as offset_account_name
     from finance.payments p
       left join finance.documents d on d.id = p.document_id
@@ -179,7 +179,7 @@ export async function openDocuments(url: URL, u: User) {
   const types = kind === "income" ? REVENUE_DOCS.filter(t => t !== "credit_note") : EXPENSE_DOCS;
   const sql = db();
   const scope = await docScope(sql, u);
-  const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.grand_total, p.display_name as partner_name,
+  const rows = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.due_date, d.grand_total, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, p.display_name as partner_name,
       d.grand_total - coalesce((select sum(x.amount) from finance.payments x where x.document_id = d.id and x.status in ('pending','approved','paid')), 0) as outstanding
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.company_id = ${u.companyId}::uuid and d.status = 'posted' and d.document_type = any(${types})

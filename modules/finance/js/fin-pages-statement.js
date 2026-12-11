@@ -25,7 +25,7 @@
   const ST = { rows: [], from: `${Y}-${pad(Mo)}-01`, to: `${Y}-${pad(Mo)}-${pad(lastDay(Y, Mo))}`, branch: '', status: 'active', loading: false, err: '', scope: '', scopeLabel: '' };
 
   const cmsBranches = () => (window.S && window.S.t && window.S.t.branches) || [];
-  const brName = code => { if (!String(code || '').trim()) return 'ส่วนกลาง'; const b = cmsBranches().find(x => x.code === code); return (b && b.name) || code; };
+  const brName = code => { if (!String(code || '').trim()) return 'Back Office'; const b = cmsBranches().find(x => x.code === code); return (b && b.name) || code; };
   const brOf = d => String(d.branch_eff || d.branch_code || '').trim();
   const day = v => String(v || '').slice(0, 10);
   const thD0 = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
@@ -69,7 +69,7 @@
     const sumCols = [{ h: 'จำนวน', w: 9, t: 'int' }, { h: 'ก่อน VAT', w: 14, t: 'money' }, { h: 'VAT', w: 12, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 13, t: 'money' }, { h: 'สุทธิ (บาท)', w: 15, t: 'money' }];
     const totRow = label => [label, list.length, r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(tot)];
     const byBranch = group(brOf, brName), byType = group(d => d.document_type, k => th(TYPE_TH, k)), byStatus = group(d => d.status, k => th(STATUS_TH, k));
-    const brLbl = ST.branch === '__central' ? 'ส่วนกลาง' : ST.branch ? `${brName(ST.branch)} (${ST.branch})` : 'ทุกสาขาในขอบเขต';
+    const brLbl = ST.branch === '__central' ? 'Back Office' : ST.branch ? `${brName(ST.branch)} (${ST.branch})` : 'ทุกสาขาในขอบเขต';
     const sheets = [];
     if (byBranch.length > 1) sheets.push({ name: 'สรุปตามสาขา', heading: 'สรุปตามสาขา', cols: [{ h: 'สาขา', w: 22 }, ...sumCols], rows: byBranch, total: totRow('รวม') });
     sheets.push({ name: 'สรุปตามประเภท', heading: 'สรุปตามประเภทเอกสาร', cols: [{ h: 'ประเภท', w: 20 }, ...sumCols], rows: byType, total: totRow('รวม') });
@@ -77,7 +77,7 @@
     sheets.push({
       name: 'รายการค่าใช้จ่าย', heading: 'รายการค่าใช้จ่าย',
       cols: [{ h: 'วันที่', w: 11 }, { h: 'เลขที่เอกสาร', w: 16 }, { h: 'ประเภท', w: 14 }, { h: 'คู่ค้า / ผู้รับเงิน', w: 22 }, { h: 'อ้างอิง', w: 12 }, { h: 'สาขา', w: 14 }, { h: 'ผู้ขอ', w: 14 }, { h: 'สถานะ', w: 11 }, { h: 'ก่อน VAT', w: 12, t: 'money' }, { h: 'VAT', w: 10, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 11, t: 'money' }, { h: 'สุทธิ', w: 13, t: 'money' }, { h: 'จ่ายแล้ว', w: 13, t: 'money' }],
-      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', brName(brOf(d)), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(n(d.paid_total))]),
+      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', brOf(d) ? brName(brOf(d)) : 'Back Office' + (d.department ? ' · ' + d.department : ''), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(n(d.paid_total))]),
       total: ['รวม ' + list.length + ' รายการ', '', '', '', '', '', '', '', r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(tot), r2(paid)]
     });
     const tag = `${ST.from.replace(/-/g, '')}-${ST.to.replace(/-/g, '')}`;
@@ -100,7 +100,7 @@
     /* ทุกตัวเลือกต้องติด selected ตามค่าจริง — เดิมสองตัวแรกไม่ติด: เลือก "ส่วนกลาง" แล้วจอวาดใหม่ กล่องกลับไปโชว์ "ทุกสาขา"
      * แต่ยังกรองส่วนกลางอยู่ (รายการหาย 0) และกดเลือก "ทุกสาขา" ซ้ำก็ไม่เกิด change → ออกจากสภาพนี้ไม่ได้ (เจ้าของร้านเจอ 9 ธ.ค. 2569) */
     const sel = v => ST.branch === v ? ' selected' : '';
-    const brOpts = [`<option value=""${sel('')}>ทุกสาขาในขอบเขต</option>`, `<option value="__central"${sel('__central')}>ส่วนกลาง (ไม่สังกัดสาขา)</option>`]
+    const brOpts = [`<option value=""${sel('')}>ทุกสาขาในขอบเขต</option>`, `<option value="__central"${sel('__central')}>Back Office (ไม่สังกัดสาขา)</option>`]
       .concat(cmsBranches().map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');
     const stOpts = Object.entries(STATUS_SETS).map(([k, v]) => `<option value="${k}"${ST.status === k ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
     const quick = [['เดือนนี้', 0], ['เดือนก่อน', -1], ['ไตรมาสนี้', 'q'], ['ปีนี้', 'y']].map(([l, k]) => `<button class="fm-btn fm-btn-sm" data-q="${k}">${l}</button>`).join('');

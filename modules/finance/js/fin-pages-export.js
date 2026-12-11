@@ -32,13 +32,13 @@
     return (t && t.branches) || [];
   }
   function branchNameOf(code) {
-    if (!String(code || '').trim()) return 'ส่วนกลาง';
+    if (!String(code || '').trim()) return 'Back Office';
     const b = cmsBranches().find(x => x.code === code);
     return (b && b.name) || code;
   }
   /** คืน [รหัสสาขา, ที่มา] — เซิร์ฟเวอร์คำนวณมาให้แล้ว (branch_eff / branch_src)
    *  recorded = เอกสารบันทึกสาขาไว้เอง · creator = ถอยไปใช้สาขาของผู้สร้าง · none = ไม่สังกัดสาขา */
-  const SRC_TH = { recorded: 'บันทึกไว้', creator: 'จากผู้สร้างเอกสาร', none: 'ส่วนกลาง' };
+  const SRC_TH = { recorded: 'บันทึกไว้', creator: 'จากผู้สร้างเอกสาร', none: 'Back Office' };
   function branchOf(d) {
     const code = String(d.branch_eff || d.branch_code || '').trim();
     const src = d.branch_src || (code ? 'recorded' : 'none');
@@ -50,7 +50,7 @@
   async function fetchAll() {
     const out = [];
     for (let off = 0; off < 5000; off += 200) {
-      const p = { limit: 200, offset: off };
+      const p = { limit: 200, offset: off, strict: 1 };   // Export: พนักงานได้เฉพาะสาขา/แผนกตัวเอง · Owner และแผนก Finance ได้ทุกที่ (ตัดสินที่เซิร์ฟเวอร์)
       if (ST.kind) p.kind = ST.kind;
       const r = await api.get('documents', p);
       const list = (r && r.items) || [];
@@ -82,7 +82,7 @@
     return [COLUMNS].concat(list.map(d => {
       const [code, src] = branchOf(d);
       return [d.document_number || '', d.document_date || '', th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
-        branchNameOf(code), code || '', src,
+        code ? branchNameOf(code) : 'Back Office' + (d.department ? ' · ' + d.department : ''), code || '', src,
         d.created_by_name || (d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')),
         d.partner_name || '', d.reference || '',
         Number(d.subtotal) || 0, Number(d.vat_total) || 0, Number(d.wht_total) || 0, Number(d.grand_total) || 0,
@@ -107,22 +107,22 @@
     const by = {};
     list.forEach(d => {
       const [code] = branchOf(d);
-      const k = code || '__central';
+      const k = code || '__central' + (d.department ? ':' + d.department : '');   // ไม่สังกัดสาขา แยกตามแผนก
       (by[k] = by[k] || { n: 0, sum: 0 }).n++;
       by[k].sum += Number(d.grand_total) || 0;
     });
     const keys = Object.keys(by).sort();
     if (!keys.length) return '';
     return `<table class="fm-table"><thead><tr><th>สาขา</th><th style="text-align:right">จำนวนรายการ</th><th style="text-align:right">รวมสุทธิ</th></tr></thead><tbody>${
-      keys.map(k => `<tr><td>${esc(k === '__central' ? 'ส่วนกลาง' : branchNameOf(k))}</td><td style="text-align:right">${by[k].n}</td><td style="text-align:right">${baht(by[k].sum)}</td></tr>`).join('')
+      keys.map(k => `<tr><td>${esc(k.startsWith('__central') ? 'Back Office' + (k.includes(':') ? ' · ' + k.split(':')[1] : '') : branchNameOf(k))}</td><td style="text-align:right">${by[k].n}</td><td style="text-align:right">${baht(by[k].sum)}</td></tr>`).join('')
     }<tr><td><b>รวมทุกสาขา</b></td><td style="text-align:right"><b>${list.length}</b></td><td style="text-align:right"><b>${baht(list.reduce((s, d) => s + (Number(d.grand_total) || 0), 0))}</b></td></tr></tbody></table>`;
   }
 
   function view() {
     const list = filtered();
     const guessed = list.filter(d => branchOf(d)[1] === 'อนุมานจากผู้ขอ').length;
-    const brOpts = ['<option value="">ทุกสาขา</option>', '<option value="__central">ส่วนกลาง (ไม่สังกัดสาขา)</option>']
-      .concat(cmsBranches().map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');
+    const brOpts = ['<option value="">ทุกสาขา</option>', '<option value="__central">Back Office (ไม่สังกัดสาขา)</option>']
+      .concat(cmsBranches().filter(b => ST.scope === 'all' || ST.rows.some(d => branchOf(d)[0] === b.code)).map(b => `<option value="${esc(b.code)}"${ST.branch === b.code ? ' selected' : ''}>${esc(b.name)}</option>`)).join('');   // ไม่ใช่ผู้เห็นทั้งหมด: แสดงเฉพาะสาขาที่มีในขอบเขตตัวเอง
     return `
       <div class="fm-card">
         <div class="fm-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
@@ -139,7 +139,7 @@
         </div>
       </div>
       ${ST.err ? `<div class="fm-notice"><span>⚠</span><div><b>ดึงข้อมูลไม่สำเร็จ</b><small>${esc(ST.err)}</small></div></div>` : ''}
-      ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและตำแหน่ง Accounting</small></div></div>` : ''}
+      ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและแผนก Finance (ยกเว้น Final Verifier)</small></div></div>` : ''}
       ${guessed ? `<div class="fm-notice"><span>ⓘ</span><div><b>${guessed} รายการยังไม่ได้บันทึกสาขาไว้</b><small>เป็นเอกสารที่สร้างก่อนระบบเก็บสาขา ระบบอนุมานให้จากสาขาของผู้สร้างเอกสาร และกำกับไว้ในคอลัมน์ "ที่มาของสาขา" ว่า “อนุมานจากผู้ขอ” — เอกสารที่ลงบัญชีแล้วแก้ย้อนหลังไม่ได้ตามหลักบัญชี เอกสารที่สร้างใหม่จะบันทึกสาขาไว้จริง</small></div></div>` : ''}
       <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
       <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>

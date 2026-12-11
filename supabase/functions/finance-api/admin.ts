@@ -158,11 +158,11 @@ export async function approvalsQueue(_url: URL, u: User) {
   need(u, "approve");
   const sql = db();
   const [docs, pays, toPay, journals, filings] = await Promise.all([
-    sql`select d.id, d.document_type, d.document_number, d.document_date, d.grand_total, d.created_by, coalesce(d.branch_code, '') as branch_code, p.display_name as partner_name from finance.documents d left join finance.partners p on p.id = d.partner_id
+    sql`select d.id, d.document_type, d.document_number, d.document_date, d.grand_total, d.created_by, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, p.display_name as partner_name from finance.documents d left join finance.partners p on p.id = d.partner_id
         where d.company_id = ${u.companyId}::uuid and d.status = 'pending_review' order by d.document_date limit 100`,
-    sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, d.document_number from finance.payments p left join finance.documents d on d.id = p.document_id
+    sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'pending' order by p.payment_date limit 100`,
-    sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, p.approved_by, d.document_number from finance.payments p left join finance.documents d on d.id = p.document_id
+    sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, p.approved_by, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'approved' order by p.payment_date limit 100`,
     sql`select id, journal_number, journal_date, description, total_debit, created_by from finance.journal_entries where company_id = ${u.companyId}::uuid and status = 'pending_review' order by journal_date limit 100`,
     sql`select id, form_code, tax_period, return_amount, prepared_by, due_date from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review' order by due_date limit 50`,

@@ -3,10 +3,10 @@
  * กติกาที่เจ้าของร้านเลือกไว้: "เติมอัตโนมัติ + แก้ได้"
  *   - เอกสารใหม่ → ตั้งค่าเริ่มต้นเป็นสาขาของผู้ใช้ที่กำลังทำรายการ
  *   - เปลี่ยนได้ ถ้าค่าใช้จ่ายนั้นเป็นของสาขาอื่น
- *   - ค่าว่าง = ส่วนกลาง (ไม่สังกัดสาขา) ตรงกับกติกาเดียวกับฝั่ง CMS
+ *   - ค่าว่าง = Back Office (ไม่สังกัดสาขา · เดิมเรียก "ส่วนกลาง") ตรงกับกติกาเดียวกับฝั่ง CMS
  *
  * อ่านทะเบียนสาขาจากฝั่ง CMS ตรง ๆ (หน้า Finance ฝังอยู่ในหลังร้าน) ไม่ต้องยิง API เพิ่ม
- * ถ้าเปิดแบบลำพังโดยไม่มี CMS จะไม่มีตัวเลือกสาขา เหลือแค่ "ส่วนกลาง" ซึ่งไม่ทำให้ฟอร์มพัง
+ * ถ้าเปิดแบบลำพังโดยไม่มี CMS จะไม่มีตัวเลือกสาขา เหลือแค่ "Back Office" ซึ่งไม่ทำให้ฟอร์มพัง
  */
 (function () {
   'use strict';
@@ -30,7 +30,7 @@
   }
 
   function nameOf(code) {
-    if (!String(code || '').trim()) return 'ส่วนกลาง';
+    if (!String(code || '').trim()) return 'Back Office';
     const b = list().find(x => x.code === code);
     return (b && b.name) || code;
   }
@@ -38,7 +38,7 @@
   /** ตัวเลือกสำหรับ <select name="branch_code"> · d = เอกสารเดิม (ถ้าแก้ไข) */
   function options(d) {
     const cur = d && d.branch_code !== undefined && d.branch_code !== null ? String(d.branch_code) : mine();
-    const opts = [`<option value=""${cur ? '' : ' selected'}>ส่วนกลาง (ไม่สังกัดสาขา)</option>`];
+    const opts = [`<option value=""${cur ? '' : ' selected'}>Back Office (ไม่สังกัดสาขา)</option>`];
     list().forEach(b => opts.push(`<option value="${esc(b.code)}"${cur === b.code ? ' selected' : ''}>${esc(b.name)}</option>`));
     // สาขาที่บันทึกไว้แต่ไม่อยู่ในรายการที่เห็น (เช่น ปิดไปแล้ว) ต้องไม่หายไปเงียบ ๆ ตอนแก้เอกสาร
     if (cur && !list().some(b => b.code === cur)) opts.push(`<option value="${esc(cur)}" selected>${esc(cur)} (ไม่อยู่ในทะเบียนแล้ว)</option>`);
@@ -47,7 +47,7 @@
 
   window.finBranchOpts = options;
   window.finBranchName = nameOf;
-  /** ป้ายสาขาใต้เลขที่เอกสาร: "สาขา Lotus Krabi (B0002)" / "ส่วนกลาง" */
-  window.finBranchLabel = code => { const c = String(code || '').trim(); if (!c) return 'ส่วนกลาง'; const n = nameOf(c); return 'สาขา ' + (n && n !== c ? n + ' (' + c + ')' : c); };
+  /** ป้ายสาขาใต้เลขที่เอกสาร: "สาขา Lotus Krabi (B0002)" / "Back Office · HR" */
+  window.finBranchLabel = (code, dept) => { const c = String(code || '').trim(); if (!c) { const dp = String(dept || '').trim(); return 'Back Office' + (dp ? ' · ' + dp : ''); } const n = nameOf(c); return 'สาขา ' + (n && n !== c ? n + ' (' + c + ')' : c); };
   window.finBranchMine = mine;
 })();

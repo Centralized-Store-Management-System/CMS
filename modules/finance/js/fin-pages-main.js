@@ -2,6 +2,16 @@
 (function () {
   'use strict';
   const F = window.FIN, { esc, money, baht, thDate, table, badge, L, api, run } = F;
+  /* งานค้างของฉันจากสาขาเดิม (11 ธ.ค. 2569): ย้ายสาขาแล้วยังต้องเคลียร์ใบที่ตัวเองเบิกไว้ · เฉพาะใบที่ยังไม่ปิด หายไปเองเมื่อลงบัญชี/ยกเลิก
+   * ไม่นับรวมในยอดของสาขานี้ · Manager ของสาขาเดิมเห็นใบเหล่านี้ในสาขาของเขาด้วย */
+  const carryPanel = list => {
+    if (!Array.isArray(list) || !list.length) return '';
+    const href = r => ['expense', 'bill', 'payment_voucher'].includes(r.source_type) ? '#expflow/' + r.id : '#document/' + r.id;
+    const stage = r => r.status === 'approved' ? 'อนุมัติแล้ว · รอเคลียร์' : r.status === 'pending_review' ? 'รออนุมัติ' : 'ร่าง';
+    return `<section class="fm-panel"><div class="fm-panel-head"><div><h2>งานค้างของฉันจากสาขาเดิม <span class="fm-badge warn">${list.length}</span></h2><p>ใบที่คุณเบิกไว้ตอนอยู่สาขาอื่น ยังไม่ปิดงาน · ไม่นับรวมในยอดของสาขานี้ · หายไปเองเมื่อเคลียร์เสร็จ</p></div></div>
+      ${table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="${href(r)}">${esc(r.journal_number)}</a><span class="sub">${esc(F.branch(r.branch_code, r.department))}</span>` }, { h: 'รายการ', k: 'description' }, { h: 'สถานะ', f: r => esc(stage(r)) }, { h: 'จำนวนเงิน', num: 1, f: r => money(r.total_debit) }], list, { compact: true })}
+    </section>`;
+  };
 
   F.page('dashboard', {
     title: 'ภาพรวม',
@@ -42,9 +52,9 @@
             ${s.filings.length ? '<h3 style="font-size:13px;margin:14px 0 6px">แบบภาษีที่ยังไม่ยื่น</h3>' + s.filings.map(f => `<div class="fm-step" style="margin-bottom:6px"><div><b>${esc(L.form[f.form_code])} ${esc(F.monthName(f.tax_period))}</b><small>กำหนด ${thDate(f.due_date)} · ${baht(f.return_amount)}</small></div>${badge(f.status)}</div>`).join('') : ''}
           </section>
         </div>
-        <section class="fm-panel"><div class="fm-panel-head"><div><h2>${scoped ? 'เอกสารล่าสุดในขอบเขตของคุณ' : 'รายการบัญชีล่าสุด'}</h2></div>${scoped ? '' : '<button class="fm-btn fm-btn-sm" data-go="#journals">ดูสมุดรายวัน ›</button>'}</div>
-          ${table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => esc(r.journal_number) + (scoped ? `<span class="sub">${esc(window.finBranchLabel ? window.finBranchLabel(r.branch_code) : (r.branch_code || 'ส่วนกลาง'))}${r.status === 'approved' ? ' · รอเคลียร์' : ''}</span>` : '') }, { h: 'รายการ', k: 'description' }, { h: 'ที่มา', f: r => esc(L.source[r.source_type] || r.source_type) }, { h: 'จำนวนเงิน', num: 1, f: r => money(r.total_debit) }], s.recent, { empty: scoped ? 'ยังไม่มีเอกสารในขอบเขตของคุณ' : 'ยังไม่มีรายการบัญชี', compact: true })}
-        </section>`;
+        <section class="fm-panel"><div class="fm-panel-head"><div><h2>${scoped ? (Array.isArray(s.carry) ? 'เอกสารของสาขานี้' : 'เอกสารล่าสุดในขอบเขตของคุณ') : 'รายการบัญชีล่าสุด'}</h2></div>${scoped ? '' : '<button class="fm-btn fm-btn-sm" data-go="#journals">ดูสมุดรายวัน ›</button>'}</div>
+          ${table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => esc(r.journal_number) + (scoped ? `<span class="sub">${esc(F.branch(r.branch_code, r.department))}${r.status === 'approved' ? ' · รอเคลียร์' : ''}</span>` : '') }, { h: 'รายการ', k: 'description' }, { h: 'ที่มา', f: r => esc(L.source[r.source_type] || r.source_type) }, { h: 'จำนวนเงิน', num: 1, f: r => money(r.total_debit) }], s.recent, { empty: scoped ? 'ยังไม่มีเอกสารในขอบเขตของคุณ' : 'ยังไม่มีรายการบัญชี', compact: true })}
+        </section>${carryPanel(s.carry)}`;
       const b = el.querySelector('#fmSetup');
       if (b) b.onclick = () => run(b, () => api.post('setup.defaults', { year: Number(F.today().slice(0, 4)) }), r => `สร้างผังบัญชี ${r.accounts_created} บัญชี · รอบบัญชี ${r.periods_created} รอบ`).then(r => { if (r) { F.bust(''); F.reload(); } });
     },
@@ -62,13 +72,13 @@
       const btn = (act, id, label, cls, r) => mine(r) ? '<small class="fm-muted" title="Maker–Checker: อนุมัติรายการที่ตัวเองสร้างไม่ได้">รายการของคุณ</small>' : `<button class="fm-btn fm-btn-sm ${cls || ''}" data-act="${act}" data-id="${id}">${label}</button>`;
       const sect = (title, html, n) => `<section class="fm-panel"><div class="fm-panel-head"><div><h2>${title} <span class="fm-badge ${n ? 'warn' : ''}">${n}</span></h2></div></div>${html}</section>`;
       el.innerHTML = F.head('APPROVALS', 'รออนุมัติ', 'ผู้อนุมัติต้องไม่ใช่คนเดียวกับผู้บันทึก (Maker–Checker)' + (self ? ' · <b>เปิดให้ Owner อนุมัติรายการของตนเองได้</b>' : '')) +
-        sect('เอกสาร', table([{ h: 'วันที่', f: r => thDate(r.document_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#document/${r.id}">${esc(r.document_number)}</a><span class="sub">${esc(L.docType[r.document_type])}${r.branch_code !== undefined && window.finBranchLabel ? ' · ' + esc(window.finBranchLabel(r.branch_code)) : ''}</span>` }, { h: 'คู่ค้า', f: r => esc(r.partner_name || '–') }, { h: 'ยอดรวม', num: 1, f: r => money(r.grand_total) },
+        sect('เอกสาร', table([{ h: 'วันที่', f: r => thDate(r.document_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#document/${r.id}">${esc(r.document_number)}</a><span class="sub">${esc(L.docType[r.document_type])}${' · ' + esc(F.branch(r.branch_code, r.department))}</span>` }, { h: 'คู่ค้า', f: r => esc(r.partner_name || '–') }, { h: 'ยอดรวม', num: 1, f: r => money(r.grand_total) },
           { h: '', cls: 'acts', f: r => btn('doc-return', r.id, 'ตีกลับ', '', r) + ' ' + btn('doc-approve', r.id, ['expense', 'bill', 'payment_voucher'].includes(r.document_type) ? 'อนุมัติคำขอเบิก' : 'อนุมัติ + ลงบัญชี', 'fm-btn-primary', r) }], q.documents, { empty: 'ไม่มีเอกสารรออนุมัติ' }), q.documents.length) +
-        (clr.length ? sect('เคลียร์ค่าใช้จ่าย รออนุมัติ', table([{ h: 'เลขที่', f: r => `<a class="fm-link" href="#expflow/${esc(r.id)}">${esc(r.number || r.document_number || '')}</a><span class="sub">${esc(r.title || r.description || '')}</span>` }, { h: 'ผู้เบิก', f: r => esc(r.created_by_name || '') }, { h: 'ยอดขอเบิก', cls: 'num', f: r => money(r.amount) },
+        (clr.length ? sect('เคลียร์ค่าใช้จ่าย รออนุมัติ', table([{ h: 'เลขที่', f: r => `<a class="fm-link" href="#expflow/${esc(r.id)}">${esc(r.number || r.document_number || '')}</a><span class="sub">${esc(F.branch(r.branch_code, r.department))} · ${esc(r.title || r.description || '')}</span>` }, { h: 'ผู้เบิก', f: r => esc(r.created_by_name || '') }, { h: 'ยอดขอเบิก', cls: 'num', f: r => money(r.amount) },
           { h: '', cls: 'acts', f: r => `<button class="fm-btn fm-btn-sm fm-btn-primary" data-go="#expflow/${esc(r.id)}">ตรวจและอนุมัติ</button>` }], clr), clr.length) : '') +
-        sect('รับ/จ่ายเงิน รออนุมัติ', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') }, { h: 'ช่องทาง', f: r => esc(L.method[r.method]) }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },
+        sect('รับ/จ่ายเงิน รออนุมัติ', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') + (r.document_number ? `<span class="sub">${esc(F.branch(r.branch_code, r.department))}</span>` : '') }, { h: 'ช่องทาง', f: r => esc(L.method[r.method]) }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },
           { h: '', cls: 'acts', f: r => btn('pay-reject', r.id, 'ปฏิเสธ', '', r) + ' ' + btn('pay-approve', r.id, 'อนุมัติ', 'fm-btn-primary', r) }], q.payments, { empty: 'ไม่มีรายการรออนุมัติ' }), q.payments.length) +
-        sect('อนุมัติแล้ว — รอบันทึกว่ารับ/จ่ายจริง', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },
+        sect('อนุมัติแล้ว — รอบันทึกว่ารับ/จ่ายจริง', table([{ h: 'วันที่', f: r => thDate(r.payment_date) }, { h: 'ประเภท', f: r => esc(L.payType[r.payment_type]) }, { h: 'เอกสาร', f: r => esc(r.document_number || '–') + (r.document_number ? `<span class="sub">${esc(F.branch(r.branch_code, r.department))}</span>` : '') }, { h: 'จำนวน', num: 1, f: r => money(r.amount) },
           { h: '', cls: 'acts', f: r => `<button class="fm-btn fm-btn-sm fm-btn-primary" data-act="pay-paid" data-id="${r.id}">บันทึกว่า${r.payment_type === 'receipt' ? 'รับ' : 'จ่าย'}แล้ว</button>` }], q.to_pay, { empty: 'ไม่มีรายการ' }), q.to_pay.length) +
         sect('สมุดรายวัน รอลงบัญชี', table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#journal/${r.id}">${esc(r.journal_number)}</a>` }, { h: 'รายการ', k: 'description' }, { h: 'จำนวน', num: 1, f: r => money(r.total_debit) },
           { h: '', cls: 'acts', f: r => btn('je-reject', r.id, 'ตีกลับ', '', r) + ' ' + btn('je-post', r.id, 'ลงบัญชี', 'fm-btn-primary', r) }], q.journals, { empty: 'ไม่มีรายการ' }), q.journals.length) +

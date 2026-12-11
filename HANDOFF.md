@@ -2,6 +2,15 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: Finance — สาขาของเอกสาร + ขอบเขต Export (11 ธ.ค. 2569 · Claude Opus · PR #190)
+- **สาขาของเอกสารประทับตอนสร้าง** (`finance.documents.branch_code`): ไม่ส่งมา = สาขาผู้สร้าง ณ ตอนนั้น (`scope.ts actorBranch`) · ห้ามเดาจากสาขาปัจจุบันของผู้สร้างอีก (เคยทำให้ย้ายคนแล้วเอกสารย้ายตาม)
+  migration `20261211_finance_doc_branch_backfill.sql` (apply แล้ว) เติมใบเก่าตามประวัติย้ายสาขา + audit `backfill_branch`
+- สิทธิ์ Manager ในขั้นตอนเบิก–เคลียร์ (`canManage/canSee/scopeSql`) ดูสาขาของเอกสาร · ภาพรวมสาขานับเฉพาะ `posted` และเฉพาะสาขา (`branchOnly`) · แยก "งานค้างของฉันจากสาขาเดิม" (`summary.carry`)
+- **ขอบเขต (เจ้าของกำหนด):** Owner + **แผนก Finance ทั้งแผนก** เห็น/Export ทุกที่ (ยกเว้น Final Verifier = รายการรอตรวจ) · พนักงานสาขา = สาขาตัวเอง (Export `strict=1` ไม่รวมใบที่ทำไว้ตอนอยู่สาขาอื่น) · Back office = แผนกตัวเอง
+- **ทุกหน้าจอเบิก/อนุมัติแสดงสาขา** ด้วย `F.branch(branch_code, department)` (fin-core.js) · ไม่สังกัดสาขา = **"Back Office · แผนก"** (เจ้าของเลิกใช้คำว่า "ส่วนกลาง") · แผนกประทับในเอกสาร `finance.documents.department` (migration `20261211_finance_doc_department.sql` apply แล้ว · Owner = ผู้บริหาร) · ขอบเขตแผนกใช้ `d.department`
+- ค้างให้เจ้าของตัดสิน: ตำแหน่ง FINANCE_MANAGER มี `fin_role = manager` (ดูรายงานบริษัท/P&L ไม่ได้ ขณะที่ Accounting เป็น accountant) — ยังไม่แก้ค่าเริ่มต้นสิทธิ์
+- test: `tests/finance/doc_branch_test.mjs` (14) · finance-api ปัก SHA ใน `data/deploy-state.json`
+
 ## ใหม่: Payroll ดูอย่างเดียว ผ่านคำขอที่ Owner อนุมัติ (11 ธ.ค. 2569 · Claude Opus)
 - เจ้าของกำหนด: ไม่แก้ของเดิม (กติกาเงินเดือน / เซิร์ฟเวอร์หลัก / **ค่าเริ่มต้นสิทธิ์ตาม Role ห้ามแตะ**) · เพิ่มช่องทางใหม่ดึงข้อมูลเดิมตามเงื่อนไข · ดูอย่างเดียว · ไม่เกิน 7 วัน · Owner ยกเลิกได้
 - สิทธิ์ใหม่ `payroll_view` (แยกจาก `payroll` เดิมที่ปิดงวด/แก้/export ได้) มีเฉพาะในรายการ Access Request (`catalogOf`) ไม่อยู่ใน permList ของเซิร์ฟเวอร์ → ตั้งให้ Role/ตำแหน่งไม่ได้

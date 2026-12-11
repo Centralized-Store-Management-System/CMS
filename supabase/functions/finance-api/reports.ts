@@ -138,10 +138,19 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
     from finance.documents d where d.company_id = ${u.companyId}::uuid and ${where}`;
   const recent = await sql`select d.document_number as journal_number, d.document_date as journal_date,
       coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
-      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code
+      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department
     from finance.documents d
-    where d.company_id = ${u.companyId}::uuid and d.status = any(${["approved", "posted"]}) and ${where}
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${["approved", "posted"]}) and ${total}
     order by d.document_date desc, d.created_at desc limit 8`;
+  // งานค้างของฉันจากสาขาเดิม (11 ธ.ค. 2569): ย้ายสาขาแล้วยังต้องเคลียร์ใบที่ตัวเองเบิกไว้ให้จบ
+  // แสดงเฉพาะใบที่ยังไม่ปิด (ร่าง · รออนุมัติ · อนุมัติแล้วรอเคลียร์) — ลงบัญชี/ยกเลิกแล้วหายไปเอง · ย้ายกลับสาขาเดิม = กลับไปอยู่ในส่วน "เอกสารของสาขานี้"
+  const carry = scope.kind !== "branch" ? [] : await sql`select d.id, d.document_number as journal_number, d.document_date as journal_date,
+      coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
+      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department
+    from finance.documents d
+    where d.company_id = ${u.companyId}::uuid and d.created_by = ${u.actorRef}
+      and d.branch_code is distinct from ${scope.code} and d.status = any(${["draft", "pending_review", "approved"]})
+    order by d.document_date desc, d.created_at desc limit 20`;
   const [setup] = await sql`select (select count(*)::int from finance.chart_of_accounts where company_id = ${u.companyId}::uuid) as accounts,
       (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid) as periods,
       (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid and ${t}::date between starts_on and ends_on and status in ('open','reopened')) as open_now`;
@@ -155,7 +164,7 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
     },
     series: series.map((x: Record<string, unknown>) => ({ month: x.m, revenue: r2(x.revenue), expense: r2(x.expense) })),
     pending: { documents: pend?.documents || 0, drafts: pend?.drafts || 0, payments: 0, to_pay: 0, journals: 0, filings: 0 },
-    filings: [], recent, setup,
+    filings: [], recent, carry, setup,
   };
 }
 

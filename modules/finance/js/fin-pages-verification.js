@@ -38,7 +38,7 @@
           : `<span class="fm-badge warn">รอตรวจเอกสาร</span>`;
         return `<section class="fm-panel" style="margin-bottom:14px">
           <div class="fm-panel-head"><div><div class="fm-eyebrow">${esc(p.document_number || "PAYMENT")}</div><h2>${esc(p.partner_name || (p.payment_type === "disbursement" ? "รายการจ่ายเงิน" : "รายการรับเงิน"))}</h2>
-          <p>${esc(thDate(p.payment_date))} · ${esc(p.method || "")} · ${esc(p.payment_type === "disbursement" ? "จ่ายเงิน" : "รับเงิน")}</p></div>
+          <p>${p.document_number ? esc(F.branch(p.branch_code, p.department)) + " · " : ""}${esc(thDate(p.payment_date))} · ${esc(p.method || "")} · ${esc(p.payment_type === "disbursement" ? "จ่ายเงิน" : "รับเงิน")}</p></div>
           <div style="text-align:right"><b>${baht(p.amount)}</b><div>${status}</div></div></div>
           <div class="fm-panel-head"><b>เอกสารแนบ (${files.length})</b></div>
           ${fileRows}

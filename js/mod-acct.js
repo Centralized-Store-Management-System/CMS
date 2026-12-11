@@ -153,6 +153,7 @@ async function syncExpenseToFinance(row) {
     wht_rate: 0,
     notes: 'นำเข้าจาก Manager > Accounting > Expenses · สาขา: ' + (row.branch || 'ส่วนกลาง') + ' · วิธีจ่าย: ' + (row.payMethod || 'ไม่ระบุ') + (row.ref ? ' · เลขที่ใบเสร็จ: ' + row.ref : ''),
     reference: row.ref || ('MANAGER-' + row.id),
+    branch_code: String(row.branch || ''),   // สาขาของรายจ่าย → ประทับลงเอกสาร Finance ('' = ส่วนกลาง) · 11 ธ.ค. 2569
     source_system: 'manager_expenses',
     source_record_id: String(row.id),
     submit: true
