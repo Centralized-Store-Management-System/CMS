@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "dfd146e5dd99cf55c4e9fea01fb90c818f7bb4a7edadd42c18a2a7b0a3fbcbd9",
-      "version": 18,
+      "version": 19,
       "deployed_at": "2026-12-11",
       "verified": true,
-      "pinned_sha": "207497ed334745d8e15896855af81c18846cf64d",
-      "note": "v18: สาขาของเอกสารประทับตอนสร้าง · สิทธิ์ Manager ตามสาขาของเอกสาร · ภาพรวมสาขานับเฉพาะ posted · แยกงานค้างจากสาขาเดิม"
+      "pinned_sha": "807c91235478c9f92a52eadfcd4dd8870c72d560",
+      "note": "v19: สาขาของเอกสารประทับตอนสร้าง · ภาพรวมสาขา + งานค้างจากสาขาเดิม · แผนก Finance เห็นทุกที่ · Export strict ตามสาขา"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
