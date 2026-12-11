@@ -3,15 +3,15 @@
 // - POST (หน้าเว็บ / LINE webhook / ฟอร์มหน้า LINE) → doPost เดิม
 // - หน้า HTML (ยืนยันจากการ์ด LINE) → ส่งเป็น JSON ให้ line.html บน GitHub Pages แสดง (Supabase ไม่ให้ส่ง HTML ตรง)
 // - ?__cron=1 (จาก pg_cron ทุกนาที) → รันงานตั้งเวลาเหมือน ScriptApp triggers
-// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ปัก commit ล่าสุดที่แก้ server/ (11 ธ.ค. 2569: 292736c)
+// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ปัก commit ล่าสุดที่แก้ server/ (11 ธ.ค. 2569: 2e53b80)
 // ความปลอดภัยรอบ 1 (10 ธ.ค. 2569):
 //   · LINE webhook ตรวจลายเซ็น x-line-signature ด้วย LINE_CHANNEL_SECRETS (Edge Function secret · คั่น , ได้หลาย OA) — ผิด = ปฏิเสธ + บันทึก
 //     ยังไม่ตั้ง secret = ทำงานเหมือนเดิม แต่บันทึกว่า "ยังไม่ตรวจ" ให้ IT Monitor เตือน
 //   · เข้าระบบ (action=login) ผิด → บันทึก public.security_login_fails (เก็บแค่ hash เครือข่าย) · ผิด ≥ 20 ครั้ง/15 นาที จากเครือข่ายเดียว = บล็อกชั่วคราว
 import postgres from 'npm:postgres@3.4.5';
-import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/runtime.js';
-import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/store-pg.js';
-import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/order-link.js';
+import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@2e53b80921d426876ab05b8dbaf6d6777f2ef13f/server/runtime.js';
+import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@2e53b80921d426876ab05b8dbaf6d6777f2ef13f/server/store-pg.js';
+import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@2e53b80921d426876ab05b8dbaf6d6777f2ef13f/server/order-link.js';
 import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
