@@ -253,13 +253,21 @@ Deno.serve(async (req: Request) => {
     }
     if (url.searchParams.get('__ping') === '1') return respond(JSON.stringify({ ok: true, deno: Deno.version.deno, fn: typeof Function }), 'application/json');
     // อุ่นเครื่อง (pg_cron ทุกนาที): โหลดโค้ดระบบไว้ คำขอจริงของพนักงานจะได้ไม่ต้องรอโหลด 4–10 วิ · ไม่อ่าน/เขียนข้อมูล
-    if (url.searchParams.get('__warm') === '1') { const t0 = Date.now(), cold = !rt; await runtime(); return respond(JSON.stringify({ ok: true, cold, ms: Date.now() - t0 }), 'application/json'); }
+    // + โหลดข้อมูลทุกแผ่นเข้าหน่วยความจำไว้ด้วย (คำขอแรกของพนักงานบนเครื่องใหม่เคยรอ 4–6 วิ)
+    if (url.searchParams.get('__warm') === '1') {
+      const t0 = Date.now(), cold = !rt, R = await runtime(); const codeMs = Date.now() - t0;
+      let pre: unknown = null; try { pre = await (R as unknown as { preload?: () => Promise<unknown> }).preload?.(); } catch (x) { pre = String((x as Error).message).slice(0, 120); }
+      return respond(JSON.stringify({ ok: true, cold, codeMs, pre, ms: Date.now() - t0 }), 'application/json');
+    }
     // เข้าระบบ: เครือข่ายที่ใส่ผิดถี่ = บล็อกชั่วคราว (ไม่ผ่านตัวรันเลย)
     const isLogin = e.parameter.action === 'login';
     const ih = isLogin ? ipHash(req) : '';
     if (isLogin) { let blocked = false; try { blocked = await loginBlocked(ih); } catch (_) { /* ฐานข้อมูลช้า: ไม่บล็อก */ } if (blocked) return jsonp(url.searchParams.get('callback'), { ok: false, error: 'ใส่รหัสผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่' }); }
+    const T0 = Date.now(), cold = !rt;
     const R = await runtime();
     const r = await R.run((g: { fn(n: string): (e: unknown) => unknown }) => g.fn(req.method === 'POST' ? 'doPost' : 'doGet')(e));
+    const ms = Date.now() - T0;   // คำขอช้า → บันทึกว่าช้าตรงไหน (ไม่มีข้อมูลผู้ใช้ มีแค่ชื่อคำสั่ง + เวลา)
+    if (ms > 1500) console.warn('slow ' + JSON.stringify({ action: String(e.parameter.action || req.method).slice(0, 40), ms, cold, stats: (r as { stats?: unknown }).stats }));
     if (r.error) throw r.error;
     const out = r.value as { content?: string; mime?: string; html?: string; title?: string };
     if (out && out.html !== undefined) {

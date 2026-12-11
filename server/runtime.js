@@ -426,23 +426,28 @@ export function createRuntime({ factory, store, env = {} }) {
    * คืน { value, error, logs }
    */
   async function run(body) {
-    let meta = await store.meta();
+    const T0 = Date.now(), stats = { runs: 0, need: {}, needMs: 0, commits: 0, conflicts: 0, commitMs: 0, lineMs: 0 };   // เวลาแต่ละช่วง (คำขอช้า = บันทึกลง log · 11 ธ.ค. 2569)
+    let meta = await store.meta(); stats.metaMs = Date.now() - T0;
     const ctl = { seed: crypto.randomBytes(4).readUInt32LE(0), t0: now(), lineMemo: [] };
     for (let attempt = 0, runs = 0; ; ) {
-      const { st, value, error } = runOnce(meta, body, ctl);
+      const { st, value, error } = runOnce(meta, body, ctl); stats.runs++;
       if (st.need) {
         if (++runs > MAX_RUNS) throw new Error('runtime: too many reloads (' + st.need.kind + ' ' + st.need.key + ')');
-        await resolve(st.need, meta); continue;
+        const t1 = Date.now(); await resolve(st.need, meta); stats.needMs += Date.now() - t1;
+        stats.need[st.need.kind] = (stats.need[st.need.kind] || 0) + 1; continue;
       }
       if (st.out.line.length) {   // ส่ง LINE ที่ค้าง แล้วรันซ้ำด้วยผลจริง
         if (++runs > MAX_RUNS) throw new Error('runtime: too many LINE rounds');
+        const t1 = Date.now();
         for (const q of st.out.line) ctl.lineMemo[q.i] = await store.sendLine(q.url, q.opts);
+        stats.lineMs += Date.now() - t1;
         continue;
       }
       const ch = changesOf(st);
       if (hasWrites(ch)) {
-        const r = await store.commit(ch);
+        const t1 = Date.now(); const r = await store.commit(ch); stats.commitMs += Date.now() - t1; stats.commits++;
         if (r && r.conflict) {
+          stats.conflicts++;
           // แผ่นเดียวกันมีคนบันทึกก่อน (เช่น ลงเวลาพร้อมกันตอนเปิดร้าน) → โหลดแผ่นนั้นใหม่แล้วรันซ้ำ
           // ลองได้ 8 ครั้ง (เดิม 4) + หน่วงสุ่มสั้นๆ ไม่ให้คำขอที่ชนกันชนซ้ำจังหวะเดิม (11 ธ.ค. 2569)
           if (++attempt > 8) throw new Error('runtime: write conflict ' + r.conflict.join(','));
@@ -455,8 +460,16 @@ export function createRuntime({ factory, store, env = {} }) {
         ch.sheets.forEach(s => { const k = s.book + '|' + s.name; if (vers[k] !== undefined) sheetCache.set(k, { ver: vers[k], rows: s.full.map(x => { let m = x.length; while (m > 0 && (x[m - 1] === '' || x[m - 1] === undefined)) m--; return x.slice(0, m).map(y => (y === undefined ? '' : y)); }) }); if (s.oldName) sheetCache.delete(s.book + '|' + s.oldName); });
       }
       if (st.out.mail.length) await store.afterCommit(st.out);
-      return { value, error, logs: st.logs };
+      stats.ms = Date.now() - T0;
+      return { value, error, logs: st.logs, stats };
     }
+  }
+  /** อุ่นข้อมูล: โหลดทุกแผ่นที่ยังไม่มี/เก่า เข้าหน่วยความจำเครื่องนี้ล่วงหน้า (คำขอแรกของพนักงานไม่ต้องรอโหลด) */
+  async function preload() {
+    const t0 = Date.now(), meta = await store.meta();
+    const stale = meta.sheets.filter(x => { const c = sheetCache.get(x.book + '|' + x.name); return !c || c.ver < x.ver; }).map(x => [x.book, x.name]);
+    if (stale.length && store.loadSheets) { const got = await store.loadSheets(stale); for (const k of Object.keys(got)) sheetCache.set(k, got[k]); }
+    return { sheets: stale.length, ms: Date.now() - t0 };
   }
 
   /** โหมดเทส (store.sync): รันและบันทึกทันที */
@@ -480,7 +493,7 @@ export function createRuntime({ factory, store, env = {} }) {
     return { value, error, logs: st.logs };
   }
 
-  return { run, runSync, _caches: { sheetCache, bigCache, fetchMemo, fileMemo } };
+  return { run, runSync, preload, _caches: { sheetCache, bigCache, fetchMemo, fileMemo } };
 }
 
 /** แปลงคำขอ HTTP เป็นเหตุการณ์แบบ Apps Script (e.parameter / e.postData) */
