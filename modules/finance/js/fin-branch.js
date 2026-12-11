@@ -26,7 +26,8 @@
     const me = S && S.me;
     if (!me) return '';
     if (typeof window.roleIsCompany === 'function' && window.roleIsCompany(me.role)) return '';
-    return String(me.branch || (S.branch || '')).trim();
+    // สาขาหลักของบัญชี → สาขาที่กำลังดูอยู่ → ถ้าดูแลสาขาเดียว ใช้สาขานั้น (กันค่าเริ่มต้นตกไปเป็น Back Office · 11 ธ.ค. 2569)
+    const one = list(); return String(me.branch || S.branch || (one.length === 1 ? one[0].code : '') || '').trim();
   }
 
   function nameOf(code) {

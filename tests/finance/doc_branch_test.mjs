@@ -9,7 +9,7 @@ const branchBlock = scope.slice(scope.indexOf('s.kind === "branch"'), scope.inde
 ok('ขอบเขตสาขาใช้สาขาที่ประทับในเอกสารเท่านั้น (ไม่ถอยไปดูสาขาปัจจุบันของผู้สร้าง)', /d\.branch_code = \$\{s\.code\}/.test(branchBlock) && !/backoffice\.rows/.test(branchBlock));
 ok('รวมยอดสาขา (branchOnly) ไม่รวมเอกสารที่ตัวเองทำไว้ตอนอยู่สาขาอื่น', /if \(branchOnly\) return sql`d\.branch_code = \$\{s\.code\}`/.test(scope));
 ok('สร้างเอกสาร: ไม่ส่งสาขามา → ประทับสาขาปัจจุบันของผู้สร้าง', /actorBranch\(tx, u\)/.test(docs) && /\$\{opt\(body\.notes, 2000\)\}, \$\{branch\}/.test(docs));
-ok('แก้เอกสาร: ไม่ส่งสาขามา → คงสาขาเดิม (ไม่ล้างเป็นว่าง)', /old\.branch_code : opt\(body\.branch_code, 20\)/.test(docs));
+ok('แก้เอกสาร: ไม่ส่งสาขามา → คงสาขาเดิม (ไม่ล้างเป็นว่าง)', /old\.branch_code : \(opt\(body\.branch_code, 20\) \|\|/.test(docs));
 ok('รายการเอกสาร/Export ไม่เดาสาขาจากผู้สร้างแล้ว', !/'creator'/.test(docs) && !/ub\.code/.test(docs));
 ok('ภาพรวมสาขา: นับเฉพาะ posted', /const DONE = \["posted"\];/.test(rep) && /and \$\{total\}`/.test(rep));
 const calls = ['expense-flow.ts', 'expense-clearances.ts', 'wht-certificates.ts'].flatMap(f => (api(f).match(/await can(Manage|See)\([^)]*\)/g) || []));
@@ -39,4 +39,6 @@ ok('หน้าจอ Finance ไม่มีคำว่า "ส่วนก�
 ok('ป้ายส่ง department ทุกจุด (F.branch(…, แผนก))', (finUi.match(/F\.branch\([^)]*\)/g) || []).every(c => c.includes(',')));
 ok('ประทับแผนกตอนสร้าง + ขอบเขตแผนกใช้แผนกในเอกสาร', /actorDept\(tx, u\)/.test(docs) && /\$\{branch\}, \$\{dept\}/.test(docs) && /d\.department = \$\{s\.dept\}/.test(scope));
 ok('มี migration แผนกของเอกสาร', existsSync(new URL('../../supabase/migrations/20261211_finance_doc_department.sql', import.meta.url)));
+ok('หน้ารายละเอียดเอกสารมีแถว "สาขา"', /<dt>สาขา<\/dt><dd>\$\{esc\(F\.branch\(d\.branch_code, d\.department\)\)\}/.test(F('modules/finance/js/fin-pages-docs.js')));
+ok('คนประจำสาขาส่งสาขาว่าง → ใช้สาขาตัวเอง (ไม่ตกเป็น Back Office)', /opt\(body\.branch_code, 20\) \|\| mine\)/.test(docs) && /one\.length === 1 \? one\[0\]\.code/.test(F('modules/finance/js/fin-branch.js')));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);
