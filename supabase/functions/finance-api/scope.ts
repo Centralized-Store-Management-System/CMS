@@ -50,6 +50,13 @@ async function cmsProfile(sql: Tx, actorRef: string) {
   return row || null;
 }
 
+/** สาขาของผู้ใช้ตอนนี้ (ใช้ประทับลงเอกสารตอนสร้าง) · Owner / Back office = null (ส่วนกลาง) */
+export async function actorBranch(sql: Tx, u: User): Promise<string | null> {
+  if (u.actorRef === "owner") return null;
+  try { const p = await cmsProfile(sql, u.actorRef); return (p?.user_branch || p?.emp_branch || null) as string | null; }
+  catch (_) { return null; }
+}
+
 export async function docScope(sql: Tx, u: User): Promise<DocScope> {
   if (u.actorRef === "owner") return { kind: "all" };
   const hit = cache.get(u.actorRef);
@@ -72,7 +79,7 @@ export async function docScope(sql: Tx, u: User): Promise<DocScope> {
 }
 
 /** เงื่อนไข where สำหรับตารางเอกสาร — ต้องใช้ชื่อย่อ d */
-export function scopeWhere(sql: Tx, u: User, s: DocScope) {
+export function scopeWhere(sql: Tx, u: User, s: DocScope, branchOnly = false) {
   if (s.kind === "all") return sql`true`;
   if (s.kind === "self") return sql`d.created_by = ${u.actorRef}`;
   // รอผู้ตรวจสุดท้าย = เอกสารอนุมัติแล้ว และการเคลียร์ผ่าน Owner แล้ว (ตรงกับ stageOf() ใน expense-flow.ts)
@@ -82,11 +89,11 @@ export function scopeWhere(sql: Tx, u: User, s: DocScope) {
       where ec.document_id = d.id and ec.status = 'owner_approved')))`;
   }
   if (s.kind === "branch") {
-    // สาขาของเอกสาร: ที่บันทึกไว้ก่อน ถ้าไม่มีจึงถอยไปดูสาขาของผู้สร้าง (ชุดเดียวกับที่หน้า Export ใช้)
-    return sql`(d.created_by = ${u.actorRef} or coalesce(nullif(d.branch_code, ''), (
-      select nullif(trim(ur.vals->>5), '') from backoffice.rows ur
-      where ur.sheet = 'ผู้ใช้ระบบ (Users)' and ur.r > 2 and 'u:' || (ur.vals->>0) = d.created_by
-      limit 1)) = ${s.code})`;
+    // สาขาของเอกสาร = ที่ประทับไว้ตอนสร้างเท่านั้น (11 ธ.ค. 2569)
+    // เดิมถอยไปดู "สาขาปัจจุบันของผู้สร้าง" → ย้ายสาขาคนแล้วเอกสารเก่าย้ายตามไปด้วย (ผิด)
+    // เอกสารที่ตัวเองสร้างยังเห็นได้ (ต้องเคลียร์ต่อแม้ย้ายสาขาแล้ว) ยกเว้นตอนรวมยอดของสาขา (branchOnly)
+    if (branchOnly) return sql`d.branch_code = ${s.code}`;
+    return sql`(d.created_by = ${u.actorRef} or d.branch_code = ${s.code})`;
   }
   return sql`(d.created_by = ${u.actorRef} or exists (
     select 1 from backoffice.rows ur

@@ -158,7 +158,7 @@ export async function approvalsQueue(_url: URL, u: User) {
   need(u, "approve");
   const sql = db();
   const [docs, pays, toPay, journals, filings] = await Promise.all([
-    sql`select d.id, d.document_type, d.document_number, d.document_date, d.grand_total, d.created_by, p.display_name as partner_name from finance.documents d left join finance.partners p on p.id = d.partner_id
+    sql`select d.id, d.document_type, d.document_number, d.document_date, d.grand_total, d.created_by, coalesce(d.branch_code, '') as branch_code, p.display_name as partner_name from finance.documents d left join finance.partners p on p.id = d.partner_id
         where d.company_id = ${u.companyId}::uuid and d.status = 'pending_review' order by d.document_date limit 100`,
     sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, d.document_number from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'pending' order by p.payment_date limit 100`,

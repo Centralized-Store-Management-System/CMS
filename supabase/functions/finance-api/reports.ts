@@ -114,20 +114,23 @@ export async function aging(url: URL, u: User) {
 async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
   const t = todayBangkok(), m0 = t.slice(0, 8) + "01";
   const six = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 6, 1)).toISOString().slice(0, 10);
-  const DONE = ["approved", "posted"];           // เอกสารที่ลงบัญชีแล้ว
+  // นับเฉพาะเอกสารที่ "ลงบัญชีแล้วจริง" (posted) — คำขอเบิกที่อนุมัติแล้วแต่ยังไม่เคลียร์ (approved) ยังไม่ใช่ค่าใช้จ่าย
+  // (เดิมนับ approved ด้วย → ยอดค่าใช้จ่ายเกินจริงก่อนเคลียร์ · 11 ธ.ค. 2569)
+  const DONE = ["posted"];
   const where = scopeWhere(sql, u, scope);
+  const total = scopeWhere(sql, u, scope, true);   // ยอดรวมของสาขา: เฉพาะเอกสารของสาขานี้ (ไม่รวมเอกสารที่ตัวเองทำไว้ตอนอยู่สาขาอื่น)
   const [kpi] = await sql`select
       coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue_mtd,
       coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense_mtd
     from finance.documents d
     where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
-      and d.document_date >= ${m0}::date and d.document_date <= ${t}::date and ${where}`;
+      and d.document_date >= ${m0}::date and d.document_date <= ${t}::date and ${total}`;
   const series = await sql`select to_char(d.document_date, 'YYYY-MM') as m,
       coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue,
       coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense
     from finance.documents d
     where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
-      and d.document_date >= ${six}::date and d.document_date <= ${t}::date and ${where}
+      and d.document_date >= ${six}::date and d.document_date <= ${t}::date and ${total}
     group by 1 order by 1`;
   const [pend] = await sql`select
       count(*) filter (where d.status = 'pending_review')::int as documents,
@@ -135,9 +138,9 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
     from finance.documents d where d.company_id = ${u.companyId}::uuid and ${where}`;
   const recent = await sql`select d.document_number as journal_number, d.document_date as journal_date,
       coalesce((select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1), d.reference, d.document_number) as description,
-      d.grand_total as total_debit, d.document_type as source_type
+      d.grand_total as total_debit, d.document_type as source_type, d.status, coalesce(d.branch_code, '') as branch_code
     from finance.documents d
-    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE}) and ${where}
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${["approved", "posted"]}) and ${where}
     order by d.document_date desc, d.created_at desc limit 8`;
   const [setup] = await sql`select (select count(*)::int from finance.chart_of_accounts where company_id = ${u.companyId}::uuid) as accounts,
       (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid) as periods,

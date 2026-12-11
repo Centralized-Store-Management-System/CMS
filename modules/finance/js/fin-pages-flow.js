@@ -81,7 +81,7 @@
         .map(([k, t, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}${n != null ? ' (' + n + ')' : ''}</button>`).join('');
       const items = data.items || [];
       F.$('#ffList', el).innerHTML = items.length ? `<div class="ff-list">${items.map(it => `<a class="ff-item" href="#expflow/${esc(it.id)}">
-          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
+          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${window.finBranchLabel ? ' · ' + esc(window.finBranchLabel(it.branch_code)) : ''} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
           <div class="ff-item-side"><b>${baht(it.clearance && it.stage === 'closed' ? it.clearance.expense : it.amount)}</b>${stageBadge(it.stage)}</div>
           ${it.stage !== 'cancelled' ? dots(it.stage, it.returned) : ''}
           ${it.returned ? `<div class="ff-flag">${esc(RETURNED[it.returned])}${it.return_note ? ': ' + esc(it.return_note) : ''}</div>` : ''}
@@ -119,6 +119,7 @@
           <label class="fm-field"><span>วันที่</span><input name="document_date" type="date" required value="${esc(d ? F.d10(d.document_date) : F.today())}"></label>
           <label class="fm-field"><span>จ่ายให้ (ร้าน / ผู้รับเงิน)</span><input name="reference" maxlength="120" value="${esc(d ? d.reference || '' : '')}"></label>
           <label class="fm-field"><span>หมวดค่าใช้จ่าย</span><select name="account_code">${accOpts}</select></label>
+          ${window.finBranchOpts ? `<label class="fm-field"><span>สาขา (Location)</span><select name="branch_code">${window.finBranchOpts(d)}</select><small class="sub">ค่าเริ่มต้นคือสาขาของคุณ · บันทึกแล้วเอกสารอยู่สาขานี้ แม้ย้ายสาขาทีหลัง</small></label>` : ''}
           ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษี (ยอดข้างบนรวม VAT 7% แล้ว)</label>` : ''}
           <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>หมายเหตุ</span><textarea name="notes" rows="2" maxlength="2000">${esc(d ? d.notes || '' : '')}</textarea></label>
@@ -141,6 +142,7 @@
       if (!form.reportValidity()) return;
       const v = vals(), submit = b.dataset.save === 'submit', wht = b.dataset.save === 'wht';
       const body = { document_type: 'expense', document_date: v.fd.get('document_date'), reference: v.fd.get('reference'), notes: v.fd.get('notes'),
+        ...(form.branch_code ? { branch_code: form.branch_code.value } : {}),
         vat_rate: v.vat ? 7 : 0, vat_inclusive: v.vat, wht_rate: v.wht,
         lines: [{ description: v.fd.get('description'), quantity: 1, unit_price: v.amount, account_code: v.fd.get('account_code') || null }] };
       const r = await run(b, async () => {
@@ -190,7 +192,7 @@
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
     const block = a.self_blocked || a.sod_blocked;
 
-    el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
+    el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `${window.finBranchLabel ? esc(window.finBranchLabel(d.branch_code)) + ' · ' : ''}ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
       '<button class="fm-btn fm-btn-light" data-go="#expflow">← รายการเบิก</button>') +
       (it.stage === 'cancelled' ? '' : stepper(it.stage, it.returned)) +
       (it.returned ? `<div class="fm-notice bad"><span>↩</span><div><b>${esc(RETURNED[it.returned])}</b><small>${esc(it.return_note || '')} — แก้ไขแล้วส่งใหม่</small></div></div>` : '') +

@@ -13,7 +13,7 @@ const d10 = (v: unknown) => v instanceof Date ? v.toISOString().slice(0, 10) : S
 const addr = (v: unknown) => (v && typeof v === "object" ? String((v as Record<string, unknown>).text || "") : String(v || ""));
 
 async function loadDoc(sql: Tx, u: User, id: string) {
-  const [d] = await sql`select d.id, d.document_type, d.document_number, d.status, d.created_by, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
+  const [d] = await sql`select d.id, d.document_type, d.document_number, d.status, d.created_by, d.branch_code, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
       d.reference, d.partner_id, p.display_name, p.legal_name, p.tax_id, p.branch_number, p.address, p.default_wht_type, p.default_wht_rate
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.id = ${id}::uuid and d.company_id = ${u.companyId}::uuid`;
@@ -29,7 +29,7 @@ export async function whtDraft(url: URL, u: User) {
   need(u, "read");
   const sql = db();
   const d = await loadDoc(sql, u, uuid(url.searchParams.get("document_id"), "คำขอเบิก")!);
-  await canSee(sql, u, d.created_by);
+  await canSee(sql, u, d.created_by, d.branch_code);
   const [co] = await sql`select legal_name, tax_id, address, branch_type, branch_number from finance.companies where id = ${u.companyId}::uuid`;
   const [clr] = await sql`select payment_date, actual_expense_amount from finance.expense_clearances where document_id = ${d.id}::uuid`;
   const lines = await sql`select description, wht_rate from finance.document_lines where document_id = ${d.id}::uuid order by line_no`;
@@ -57,7 +57,7 @@ export async function listWht(url: URL, u: User) {
   need(u, "read");
   const sql = db();
   const d = await loadDoc(sql, u, uuid(url.searchParams.get("document_id"), "คำขอเบิก")!);
-  await canSee(sql, u, d.created_by);
+  await canSee(sql, u, d.created_by, d.branch_code);
   const items = await sql`select ${CERT_COLS(sql)} from finance.wht_certificates c where c.company_id = ${u.companyId}::uuid and c.document_id = ${d.id}::uuid order by c.created_at`;
   return { items };
 }
@@ -65,11 +65,11 @@ export async function listWht(url: URL, u: User) {
 export async function getWht(url: URL, u: User) {
   need(u, "read");
   const sql = db();
-  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.created_by as doc_creator, d.status as document_status
+  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.created_by as doc_creator, d.branch_code as doc_branch, d.status as document_status
     from finance.wht_certificates c join finance.documents d on d.id = c.document_id
     where c.id = ${uuid(url.searchParams.get("id"), "หนังสือรับรอง")!}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
-  await canSee(sql, u, c.doc_creator);
+  await canSee(sql, u, c.doc_creator, c.doc_branch);
   return { certificate: c };
 }
 
@@ -113,12 +113,12 @@ export async function saveWht(body: Record<string, unknown>, u: User, rid: strin
   const f = (body.funds && typeof body.funds === "object" ? body.funds : {}) as Record<string, unknown>;
   const funds = { gpf: money(f.gpf || 0, "เงินสะสม กบข./กสจ."), sso: money(f.sso || 0, "เงินสมทบประกันสังคม"), pvd: money(f.pvd || 0, "เงินกองทุนสำรองเลี้ยงชีพ") };
   return await db().begin(async (tx: Tx) => {
-    const [d] = await tx`select id, document_type, document_number, status, created_by from finance.documents
+    const [d] = await tx`select id, document_type, document_number, status, created_by, branch_code from finance.documents
       where id = ${docId}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!d) fail(404, "ไม่พบคำขอเบิก");
     if (!EXPENSE_DOCS.includes(d.document_type)) fail(400, "ออกหนังสือรับรองหัก ณ ที่จ่ายได้เฉพาะเอกสารรายจ่าย");
     if (CLOSED.includes(d.status)) fail(409, "คำขอนี้ถูกยกเลิก/กลับรายการแล้ว ออกหนังสือรับรองไม่ได้");
-    await canManage(tx, u, d.created_by);
+    await canManage(tx, u, d.created_by, d.branch_code);
     const vals = { book: opt(body.book_no, 30), seq: opt(body.seq_no, 30), note: opt(body.note, 500) };
     let row;
     if (id) {
@@ -149,13 +149,13 @@ export async function voidWht(body: Record<string, unknown>, u: User, rid: strin
   const reason = text(body.reason, 300);
   if (!reason) fail(400, "กรุณาระบุเหตุผลที่ยกเลิก");
   return await db().begin(async (tx: Tx) => {
-    const [c] = await tx`select c.id, c.status, c.cert_number, c.document_id, d.status as doc_status, d.created_by
+    const [c] = await tx`select c.id, c.status, c.cert_number, c.document_id, d.status as doc_status, d.created_by, d.branch_code
       from finance.wht_certificates c join finance.documents d on d.id = c.document_id
       where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c`;
     if (!c) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
     if (c.status !== "active") fail(409, "หนังสือฉบับนี้ถูกยกเลิกแล้ว");
     const boss = ["owner", "approver"].includes(u.role);   // Owner/ผู้อนุมัติ ยกเลิกหนังสือที่ออกผิดได้ทุกขั้น
-    if (!boss) await canManage(tx, u, c.created_by);
+    if (!boss) await canManage(tx, u, c.created_by, c.branch_code);
     if (c.doc_status === "posted" && !boss) fail(403, "คำขอนี้ปิดงานแล้ว — ให้ Owner เป็นผู้ยกเลิก");
     const [out] = await tx`update finance.wht_certificates set status = 'voided', void_reason = ${reason}, voided_by = ${u.actorRef}, voided_at = now(), updated_at = now()
       where id = ${id}::uuid returning id, cert_number, status`;

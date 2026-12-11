@@ -4,16 +4,21 @@
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
+import { actorBranch } from "./scope.ts";
 
 const METHODS = ["cash", "bank_transfer", "credit_card", "cheque", "other"] as const;
 const EDITABLE = ["draft", "returned"];
 
 // ขั้นตอนฝั่งผู้เบิก (แก้/ส่ง/แนบ/เคลียร์/50 ทวิ): ผู้สร้างเอง · Manager ของสาขาเดียวกัน
 // Owner/ผู้อนุมัติ ทำแทนผู้เบิกไม่ได้ (เห็นทั้งบริษัท แต่ใช้ได้เฉพาะ อนุมัติ / ส่งกลับให้แก้) — แยกหน้าที่ตามแผนภาพ
-export async function canManage(sql: Tx, u: User, creator: string) {
+// branch = สาขาที่ประทับในเอกสาร (11 ธ.ค. 2569): มี → Manager ของ "สาขาของเอกสาร" เท่านั้น (ย้ายคนแล้วเอกสารไม่ย้ายตาม)
+// ไม่มี (เอกสารส่วนกลาง/เก่า) → กติกาเดิม (สาขาเดียวกับผู้เบิก)
+export async function canManage(sql: Tx, u: User, creator: string, branch?: string | null) {
   if (creator === u.actorRef) return;
   if (["owner", "approver"].includes(u.role)) fail(403, "ขั้นตอนนี้เป็นของผู้เบิก — Owner/ผู้อนุมัติ ใช้ได้เฉพาะ อนุมัติ หรือ ส่งกลับให้แก้");
-  if (u.role === "manager") {
+  if (u.role === "manager" && branch) {
+    if ((await actorBranch(sql, u)) === branch) return;
+  } else if (u.role === "manager") {
     const [scope] = await sql`select 1 from public.staff ms
       join public.staff rs on rs.cms_ref = ${creator} and rs.is_active = true
       where ms.cms_ref = ${u.actorRef} and ms.is_active = true and ms.branch_id = rs.branch_id limit 1`;
@@ -21,17 +26,22 @@ export async function canManage(sql: Tx, u: User, creator: string) {
   }
   fail(403, "ไม่มีสิทธิ์จัดการรายการนี้ หรือรายการอยู่นอกสาขาที่รับผิดชอบ");
 }
-export async function canSee(sql: Tx, u: User, creator: string) {
+export async function canSee(sql: Tx, u: User, creator: string, branch?: string | null) {
   if (!["staff", "manager"].includes(u.role) || creator === u.actorRef) return;   // owner/approver/accountant/viewer/verifier เห็นทั้งบริษัท
-  await canManage(sql, u, creator);
+  await canManage(sql, u, creator, branch);
 }
 // สิทธิ์ตามสาขาสำหรับใช้ใน where (Manager / Staff) — ตารางเอกสารต้องใช้ชื่อ d
 export function scopeSql(sql: Tx, u: User) {
   return sql`(${u.role} not in ('staff','manager')
     or (${u.role} = 'staff' and d.created_by = ${u.actorRef})
-    or (${u.role} = 'manager' and (d.created_by = ${u.actorRef} or exists (select 1 from public.staff ms
-      join public.staff rs on rs.cms_ref = d.created_by and rs.is_active = true
-      where ms.cms_ref = ${u.actorRef} and ms.is_active = true and ms.branch_id = rs.branch_id))))`;
+    or (${u.role} = 'manager' and (d.created_by = ${u.actorRef}
+      or (nullif(d.branch_code, '') is not null and d.branch_code = (
+        select coalesce(nullif(trim(usr.vals->>5), ''), nullif(trim(emp.vals->>3), '')) from backoffice.rows usr
+        left join backoffice.rows emp on emp.sheet = 'พนักงาน' and emp.r > 2 and (emp.vals->>0) = nullif(trim(coalesce(usr.vals->>4, '')), '')
+        where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2 and 'u:' || (usr.vals->>0) = ${u.actorRef} limit 1))
+      or (nullif(d.branch_code, '') is null and exists (select 1 from public.staff ms
+        join public.staff rs on rs.cms_ref = d.created_by and rs.is_active = true
+        where ms.cms_ref = ${u.actorRef} and ms.is_active = true and ms.branch_id = rs.branch_id)))))`;
 }
 
 export async function listClearances(url: URL, u: User) {
@@ -75,12 +85,12 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
   return await db().begin(async (tx: Tx) => {
     const payAcc = await checkAccount(tx, u, payAccIn, methodTypes(method), "บัญชีที่จ่าย");
     const refundAcc = await checkAccount(tx, u, refundAccIn, ["asset"], "บัญชีรับเงินคืน");
-    const [doc] = await tx`select id, document_type, document_number, status, created_by, grand_total from finance.documents
+    const [doc] = await tx`select id, document_type, document_number, status, created_by, branch_code, grand_total from finance.documents
       where id = ${documentId}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!doc) fail(404, "ไม่พบเอกสารเบิก");
     if (!EXPENSE_DOCS.includes(doc.document_type)) fail(400, "เอกสารนี้ไม่ใช่เอกสารรายจ่าย");
     if (doc.status !== "approved") fail(409, "ต้องให้ Owner อนุมัติคำขอเบิกก่อน จึงจะบันทึกจ่าย/เคลียร์ได้");
-    await canManage(tx, u, doc.created_by);
+    await canManage(tx, u, doc.created_by, doc.branch_code);
     if (paid > Number(doc.grand_total) + 0.004) fail(400, "ยอดที่จ่ายเกินวงเงินที่ Owner อนุมัติ (" + Number(doc.grand_total).toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บาท)");
     const [ex] = await tx`select * from finance.expense_clearances where document_id = ${documentId}::uuid for update`;
     if (ex && !EDITABLE.includes(ex.status)) fail(409, "ส่งเคลียร์แล้ว แก้ไขไม่ได้ (ถ้าต้องแก้ ให้ผู้ตรวจส่งกลับ)");
@@ -297,10 +307,10 @@ export async function listClearanceFiles(url: URL, u: User) {
   need(u, "read");
   const id = uuid(url.searchParams.get("clearance_id"), "รายการเคลียร์")!;
   const sql = db();
-  const [c] = await sql`select c.id, d.created_by from finance.expense_clearances c join finance.documents d on d.id = c.document_id
+  const [c] = await sql`select c.id, d.created_by, d.branch_code from finance.expense_clearances c join finance.documents d on d.id = c.document_id
     where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบรายการเคลียร์");
-  await canSee(sql, u, c.created_by);
+  await canSee(sql, u, c.created_by, c.branch_code);
   const items = await sql`select id, file_category, original_name, mime_type, size_bytes, created_at, uploaded_by
     from finance.document_files where company_id = ${u.companyId}::uuid and clearance_id = ${id}::uuid and deleted_at is null order by created_at desc`;
   return { items };
@@ -311,7 +321,7 @@ export async function clearanceFileUrl(url: URL, u: User) {
   need(u, "read");
   const fileId = uuid(url.searchParams.get("file_id"), "ไฟล์")!;
   const sql = db();
-  const [f] = await sql`select f.storage_bucket, f.object_path, coalesce(d1.created_by, d2.created_by) as created_by
+  const [f] = await sql`select f.storage_bucket, f.object_path, coalesce(d1.created_by, d2.created_by) as created_by, coalesce(d1.branch_code, d2.branch_code) as branch_code
     from finance.document_files f
     left join finance.expense_clearances c on c.id = f.clearance_id and c.company_id = f.company_id
     left join finance.documents d1 on d1.id = c.document_id
@@ -319,7 +329,7 @@ export async function clearanceFileUrl(url: URL, u: User) {
     where f.id = ${fileId}::uuid and f.company_id = ${u.companyId}::uuid and f.deleted_at is null
       and (f.clearance_id is not null or f.document_id is not null)`;
   if (!f) fail(404, "ไม่พบไฟล์");
-  await canSee(sql, u, f.created_by);
+  await canSee(sql, u, f.created_by, f.branch_code);
   return { url: await signedUrl(f.storage_bucket, String(f.object_path)) };
 }
 
@@ -329,10 +339,10 @@ export async function uploadClearanceFile(form: FormData, u: User, rid: string) 
   const category = oneOf(form.get("category"), ["payment_evidence", "receipt_invoice", "tax_invoice", "wht_document", "supporting", "refund_evidence"] as const, "ประเภทเอกสาร");
   const file = form.get("file"); if (!(file instanceof File)) fail(400, "กรุณาเลือกไฟล์เอกสาร");
   const sql = db();
-  const [c] = await sql`select c.id, c.status, d.created_by from finance.expense_clearances c join finance.documents d on d.id = c.document_id
+  const [c] = await sql`select c.id, c.status, d.created_by, d.branch_code from finance.expense_clearances c join finance.documents d on d.id = c.document_id
     where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบรายการเคลียร์");
-  await canManage(sql, u, c.created_by);
+  await canManage(sql, u, c.created_by, c.branch_code);
   if (!EDITABLE.includes(c.status)) fail(409, "ส่งเคลียร์แล้ว เพิ่มหลักฐานไม่ได้ (ถ้าต้องเพิ่ม ให้ผู้ตรวจส่งกลับ)");
   return await storeFile(u, rid, file as File, category, { clearance_id: id }, "expense_clearance", id);
 }

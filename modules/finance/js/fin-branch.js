@@ -47,5 +47,7 @@
 
   window.finBranchOpts = options;
   window.finBranchName = nameOf;
+  /** ป้ายสาขาใต้เลขที่เอกสาร: "สาขา Lotus Krabi (B0002)" / "ส่วนกลาง" */
+  window.finBranchLabel = code => { const c = String(code || '').trim(); if (!c) return 'ส่วนกลาง'; const n = nameOf(c); return 'สาขา ' + (n && n !== c ? n + ' (' + c + ')' : c); };
   window.finBranchMine = mine;
 })();
