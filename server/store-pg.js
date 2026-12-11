@@ -78,8 +78,14 @@ export function pgStore({ postgres, dbUrl, supabaseUrl, serviceKey, resendKey, m
       }
       try {
         const vers = await sql.begin(async tx => {
-          await tx`select pg_advisory_xact_lock(${LOCK_KEY})`;
           const want = ch.sheets.map(s => [s.book, s.oldName || s.name, s]).concat(ch.deleteSheets.map(s => [s.book, s.name, s]));
+          // ล็อกเฉพาะแผ่นที่จะเขียน (เดิมล็อกทั้งระบบ = ทุกแผนกต่อคิวเดียวกัน · 11 ธ.ค. 2569)
+          // คนละแผ่นบันทึกพร้อมกันได้ · แผ่นเดียวกันยังเข้าคิว + ตรวจเลขรุ่น (ver) เหมือนเดิม · เรียงชื่อก่อนล็อก กันล็อกไขว้กัน (deadlock)
+          // ชื่อใหม่ตอนเปลี่ยนชื่อแผ่นก็ล็อกด้วย · ไม่มีแผ่นที่เขียน (เช่น สร้างไฟล์อย่างเดียว) = ใช้กุญแจรวมเดิม
+          const lockKeys = [...new Set(ch.sheets.flatMap(s => s.oldName ? [s.book + '|' + s.oldName, s.book + '|' + s.name] : [s.book + '|' + s.name]).concat(ch.deleteSheets.map(s => s.book + '|' + s.name)))].sort();
+          // งานที่แก้ทั้งชุด (ตั้งเวลา triggers · สมุด books · โฟลเดอร์) หรือไม่มีแผ่น → ใช้กุญแจรวมเดิมด้วย (ล็อกรวมก่อน แล้วค่อยแผ่น ลำดับเดียวกันทุกคำขอ)
+          if (!lockKeys.length || ch.triggers || (ch.books || []).length || (ch.folders || []).length) await tx`select pg_advisory_xact_lock(${LOCK_KEY})`;
+          for (const k of lockKeys) await tx`select pg_advisory_xact_lock(${LOCK_KEY}, hashtext(${k}))`;
           if (want.length) {
             const cur = await tx`select book, name, ver from backoffice.sheets where (book, name) in (select x->>0, x->>1 from jsonb_array_elements(${JSON.stringify(want.map(w => [w[0], w[1]]))}::text::jsonb) x)`;
             const m = new Map(cur.map(c => [c.book + '|' + c.name, Number(c.ver)]));

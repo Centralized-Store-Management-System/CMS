@@ -2,6 +2,17 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## เร็วขึ้นเมื่อใช้พร้อมกัน ระยะ 1 (11 ธ.ค. 2569 · Claude Opus · เจ้าของสั่งแก้หลังสำรวจ "ระบบหน่วง")
+- **งานตั้งเวลาแยกเครื่อง:** ฟังก์ชันใหม่ `backoffice-cron` (import โค้ดเดียวกับ `backoffice` ปัก SHA เดียวกัน) · pg_cron `backoffice-tick` (jobid 1) ชี้ไปที่ `backoffice-cron?__cron=1` แล้ว → งานหนักทุกนาทีไม่แย่งเครื่องกับพนักงาน
+  **deploy `backoffice` ต้อง deploy `backoffice-cron` ชี้ SHA เดียวกันทุกครั้ง**
+- **อุ่นเครื่อง:** `backoffice?__warm=1` โหลดโค้ดระบบไว้ (ไม่อ่าน/เขียนข้อมูล) · pg_cron `backoffice-warm` ทุกนาที
+- **ไม่รอเช็กโค้ดใหม่:** `runtime()` มีโค้ดแล้วตอบทันที เช็ก gas.enc (ETag) เบื้องหลัง (เดิมคำขอพนักงานรอ GitHub ทุก 1 นาที)
+- **ล็อกทีละแผ่น:** `server/store-pg.js` commit ล็อก `pg_advisory_xact_lock(7310427, hashtext(book|sheet))` เรียงชื่อ · กุญแจรวมเดิมใช้เมื่อไม่มีแผ่น / แก้ triggers / books / folders · ตรวจ ver เหมือนเดิม
+  `server/runtime.js` ชนกัน (conflict) ลองใหม่ 8 ครั้ง (เดิม 4) + หน่วงสุ่ม · `backoffice/index.ts` ปัก server/*.js ที่ 292736c (เดิม ac379f7)
+- **เมนูไม่พัง:** `staff-request.js` 1.2.1 / `finance-embed.js` 1.7.3 ห่อเมนูย่อยด้วย try/catch (เดิมข้อมูล Staff Request ไม่ครบ → แถบเมนูหยุดวาด)
+- test: `tests/server/store_lock_test.mjs` (7) · `tests/staff-request/nav_guard_test.py` (3)
+- ยังไม่ทำ (ระยะถัดไป): ลงเวลา/OT/ลาเก็บเป็นแถว (ต้องแก้โค้ดใน gas.enc) · เช็กสิทธิ์ API อื่นจาก DB ตรง · ส่งเฉพาะแถวที่เปลี่ยน · ไม่โหลดไฟล์ที่ใช้น้อย
+
 ## ใหม่: ปลดล็อกแอปด้วยใบหน้า / ลายนิ้วมือ (11 ธ.ค. 2569 · Claude Opus)
 - `js/bio-unlock.js` (index.html · owner.html · clock.html) ต่อจากหน้าล็อกเดิม `#applock` (app-lock.js) / `#owner-lock` (owner-pwa-lock.js) — **ไม่แก้ไฟล์เดิม ไม่แก้เซิร์ฟเวอร์**
 - เปิดใช้: หลังปลดล็อก/ตั้งรหัสสำเร็จ แถบชวน "ปลดล็อกด้วยใบหน้า / ลายนิ้วมือ?" หรือการ์ดใน My Account / ระบบ IT › วิธีเข้าระบบ (ใส่รหัส 6 หลักให้ตรวจในเครื่องก่อน)

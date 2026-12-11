@@ -3,15 +3,15 @@
 // - POST (หน้าเว็บ / LINE webhook / ฟอร์มหน้า LINE) → doPost เดิม
 // - หน้า HTML (ยืนยันจากการ์ด LINE) → ส่งเป็น JSON ให้ line.html บน GitHub Pages แสดง (Supabase ไม่ให้ส่ง HTML ตรง)
 // - ?__cron=1 (จาก pg_cron ทุกนาที) → รันงานตั้งเวลาเหมือน ScriptApp triggers
-// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ยังปัก ac379f7
+// สำเนาใน repo ตั้งแต่ 10 ธ.ค. 2569 (เดิม deploy ตรง v15) · deploy = import บรรทัดเดียวผ่าน jsDelivr ปัก commit SHA (เหมือนฟังก์ชันอื่น) · server/*.js ปัก commit ล่าสุดที่แก้ server/ (11 ธ.ค. 2569: 292736c)
 // ความปลอดภัยรอบ 1 (10 ธ.ค. 2569):
 //   · LINE webhook ตรวจลายเซ็น x-line-signature ด้วย LINE_CHANNEL_SECRETS (Edge Function secret · คั่น , ได้หลาย OA) — ผิด = ปฏิเสธ + บันทึก
 //     ยังไม่ตั้ง secret = ทำงานเหมือนเดิม แต่บันทึกว่า "ยังไม่ตรวจ" ให้ IT Monitor เตือน
 //   · เข้าระบบ (action=login) ผิด → บันทึก public.security_login_fails (เก็บแค่ hash เครือข่าย) · ผิด ≥ 20 ครั้ง/15 นาที จากเครือข่ายเดียว = บล็อกชั่วคราว
 import postgres from 'npm:postgres@3.4.5';
-import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@ac379f700b202502532fc0ad76e5b223a4a25147/server/runtime.js';
-import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@ac379f700b202502532fc0ad76e5b223a4a25147/server/store-pg.js';
-import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@ac379f700b202502532fc0ad76e5b223a4a25147/server/order-link.js';
+import { compileGas, createRuntime, gasEvent } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/runtime.js';
+import { pgStore } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/store-pg.js';
+import { orderLink } from 'https://cdn.jsdelivr.net/gh/centralized-store-management-system/cms@292736cc148bb9e60b0771b48b374551358e9664/server/order-link.js';
 import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
@@ -37,6 +37,12 @@ const CODE_URL = Deno.env.get('BO_CODE_URL') || 'https://raw.githubusercontent.c
 let rt: ReturnType<typeof createRuntime> | null = null, etag = '', checkedAt = 0, loading: Promise<void> | null = null, codeKey: Buffer | null = null;
 async function runtime() {
   if (rt && Date.now() - checkedAt < 60000) return rt;
+  // มีโค้ดในเครื่องแล้ว: ใช้ตัวเดิมตอบทันที แล้วค่อยเช็กไฟล์ใหม่เบื้องหลัง (เดิมคำขอของพนักงานต้องรอเช็ก GitHub ทุก 1 นาที · 11 ธ.ค. 2569)
+  if (rt) { if (!loading) { checkedAt = Date.now(); later(load()); } return rt; }
+  await load();
+  return rt!;
+}
+function load() {
   if (!loading) loading = (async () => {
     if (!codeKey) { const [k] = await store.sql`select v from backoffice.kv where ns = 'props' and k = 'CODE_KEY'`; codeKey = Buffer.from(k.v, 'base64'); }
     const res = await fetch(CODE_URL, { headers: rt && etag ? { 'If-None-Match': etag } : {} });
@@ -50,8 +56,7 @@ async function runtime() {
     rt = createRuntime({ factory: compileGas(src), store, env: ENV });
     etag = res.headers.get('etag') || '';
   })().finally(() => { loading = null; });
-  await loading;
-  return rt!;
+  return loading;
 }
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
@@ -247,6 +252,8 @@ Deno.serve(async (req: Request) => {
       return respond('OK', 'text/plain');
     }
     if (url.searchParams.get('__ping') === '1') return respond(JSON.stringify({ ok: true, deno: Deno.version.deno, fn: typeof Function }), 'application/json');
+    // อุ่นเครื่อง (pg_cron ทุกนาที): โหลดโค้ดระบบไว้ คำขอจริงของพนักงานจะได้ไม่ต้องรอโหลด 4–10 วิ · ไม่อ่าน/เขียนข้อมูล
+    if (url.searchParams.get('__warm') === '1') { const t0 = Date.now(), cold = !rt; await runtime(); return respond(JSON.stringify({ ok: true, cold, ms: Date.now() - t0 }), 'application/json'); }
     // เข้าระบบ: เครือข่ายที่ใส่ผิดถี่ = บล็อกชั่วคราว (ไม่ผ่านตัวรันเลย)
     const isLogin = e.parameter.action === 'login';
     const ih = isLogin ? ipHash(req) : '';

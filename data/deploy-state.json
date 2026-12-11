@@ -74,8 +74,8 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 16,
-      "deployed_at": "2026-12-10",
+      "version": 17,
+      "deployed_at": "2026-12-11",
       "verified": true,
       "pinned_commit": "ac379f700b202502532fc0ad76e5b223a4a25147",
       "pinned_files": [
@@ -83,9 +83,9 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "v16 = import บรรทัดเดียวจาก jsDelivr ปัก pinned_sha (index.ts + security.ts) · ภายในยัง import server/*.js ที่ pinned_commit ac379f7 · แก้ index.ts/security.ts หรือ server/*.js ต้อง deploy ใหม่ · ย้อนกลับ v15 เดิม = ปัก a954f4f · ความปลอดภัยรอบ 1: ลายเซ็น LINE (LINE_CHANNEL_SECRETS) + บันทึก/บล็อกเข้าระบบผิด",
+      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c",
       "sha256": "8fc32a0ed2976c8e2e17ba7ad6f47e75b587a5ede6e53d7fc01b4acefbfc0595",
-      "pinned_sha": "d9b431b532f32e53d7970294e211e70c6889c18c"
+      "pinned_sha": "71325b6503de81c8a125b0beae11686c61cafe6f"
     },
     "staff-request-api": {
       "sha256": "aa788a72caf8b209b1b498bb9418210655595ee96c1bf5e3fb969f757c8a571c",
@@ -139,6 +139,13 @@
       "verified": true,
       "pinned_sha": "bbb41615712bc9957de2616b626090e75ff352c8",
       "note": "แบบฟอร์มรับเข้าทำงาน: ข้อมูลนายจ้าง + ข้อบังคับการทำงาน (มีเลขฉบับ) · ทดสอบสด: ไม่มี session / session ปลอม / save โดยไม่เข้าระบบ = 401 ไม่บันทึก · anon ไม่มีสิทธิ์ตาราง"
+    },
+    "backoffice-cron": {
+      "version": 1,
+      "deployed_at": "2026-12-11",
+      "verified": true,
+      "pinned_sha": "71325b6503de81c8a125b0beae11686c61cafe6f",
+      "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง"
     }
   }
 }

@@ -443,8 +443,11 @@ export function createRuntime({ factory, store, env = {} }) {
       if (hasWrites(ch)) {
         const r = await store.commit(ch);
         if (r && r.conflict) {
-          if (++attempt > 4) throw new Error('runtime: write conflict ' + r.conflict.join(','));
+          // แผ่นเดียวกันมีคนบันทึกก่อน (เช่น ลงเวลาพร้อมกันตอนเปิดร้าน) → โหลดแผ่นนั้นใหม่แล้วรันซ้ำ
+          // ลองได้ 8 ครั้ง (เดิม 4) + หน่วงสุ่มสั้นๆ ไม่ให้คำขอที่ชนกันชนซ้ำจังหวะเดิม (11 ธ.ค. 2569)
+          if (++attempt > 8) throw new Error('runtime: write conflict ' + r.conflict.join(','));
           r.conflict.forEach(k => sheetCache.delete(k));
+          await new Promise(res => setTimeout(res, Math.min(400, 15 * attempt + Math.floor(Math.random() * 40 * attempt))));
           meta = await store.meta(); continue;
         }
         // จำข้อมูลใหม่ไว้ในเครื่อง (คำขอถัดไปไม่ต้องโหลดซ้ำ)
