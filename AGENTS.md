@@ -87,6 +87,12 @@
   ปรับเงินเดือนมีผลในวันที่กำหนด (`sr_apply_due` + audit `salary.adjust`) · ดู 24 ชม. / export ครั้งเดียว ผ่าน `staff-request-api?action=salary-data` เท่านั้น (audit `salary.view` / `salary.export`)
 - ประเภทใหม่: แถวใน `staff_request_flows` + validate ใน `staff-request-api` + ผลใน `sr_apply_due` + ฟอร์มใน `fieldsOf()` + ชุดทดสอบ
 
+## กำไรขาดทุนรายเดือน + รหัสรายจ่ายกลาง (12 ธ.ค. 2569 · เจ้าของร้านกำหนด)
+- **รหัสรายจ่าย = บัญชีย่อยในผังบัญชี Finance ชุดเดียวทุกระบบ** · หมวดในงบ = `finance.chart_of_accounts.pnl_group` · เอกสารรายจ่ายต้องมีรหัสทุกบรรทัด (ห้ามเอาการบังคับออก) · รายจ่ายหลังร้านใหม่ = เพิ่มใน `MANAGER_CATS` (`finance-api/expense-codes.ts`)
+- หน้า Accounting › Monthly P&L (`js/pnl-month.js`) Owner เท่านั้น (เซิร์ฟเวอร์เช็ก `u.role === "owner"`) · กติกาหัก: เดือนนี้ = อนุมัติแล้ว+ลงบัญชีแล้ว · เดือนก่อน = ลงบัญชีแล้ว · รออนุมัติไม่หัก
+- หมวดที่คิดจากระบบอื่น (`salary` HR · `cogs` สต็อก · `franchise` / `amort` สัญญาสาขา) **ห้ามหักจาก Finance ซ้ำ** — `SYSTEM_GROUPS` ใน `pnl.ts` ต้องตรงกับ `SYS` ใน `pnl-month.js`
+- ยอดขายเข้างบตอนปิดเดือนเท่านั้น (ปิดยอดรายวันสะสมก่อน) · ปิดเดือน = snapshot ล็อก · Back Office ปันตามสัดส่วนยอดขาย
+
 ## ใบสมัครงานออนไลน์ (10 ธ.ค. 2569)
 - หน้าสาธารณะ `apply.html` + `js/apply.js` (เบา ไม่โหลดระบบหลังร้าน) → Edge Function `recruit-api` (`form` / `apply` / `detail`)
 - ใบสมัครเต็ม `public.job_applications` (ผ่าน Edge Function เท่านั้น) + สรุป 1 แถวลงชีต "ผู้สมัคร" ด้วย `private.applicant_insert` (ช่องทาง "สมัครออนไลน์") · รูป/เรซูเม่ bucket `job-applications` (private)

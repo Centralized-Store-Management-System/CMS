@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T09:41:52.667Z",
+ "generated_at": "2026-12-12T09:52:58.202Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 21,
   "tables": 82,
   "edges": 488,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 15,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -126,8 +126,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1477,8 +1477,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -4876,20 +4876,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-drift|finance-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:finance-api",
-    "supabase/functions/finance-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 23 เมื่อ 2026-12-11) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/finance-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",

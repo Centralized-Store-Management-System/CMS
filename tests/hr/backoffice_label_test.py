@@ -9,7 +9,8 @@ def ui_str(s): return re.findall(r"'[^'\n]*ส่วนกลาง[^'\n]*'|`[^`
 PEOPLE = ['js/core.js', 'js/mod-dash.js', 'js/payslip-pdf.js', 'js/staff-request.js', 'js/org-structure.js', 'js/mod-payroll.js', 'js/mod-hr.js', 'js/ot-report.js', 'js/group-by-dept.js', 'js/link-web.js']
 left = {f: ui_str(src(f)) for f in PEOPLE if ui_str(src(f))}
 ok('จอเรื่องคน (HR · Payroll · สลิป · OT · Today · Staff Request · ตำแหน่ง · ระบบ IT) ไม่มีคำว่า "ส่วนกลาง"', not left, left)
-ok('บัญชี/Finance ยังใช้ "ส่วนกลาง" (คำบัญชี: ค่าใช้จ่ายส่วนกลาง ปันส่วน)', 'ส่วนกลาง' in src('js/mod-acct.js') and "'ส่วนกลาง'" in src('modules/finance/js/fin-branch.js') and "'ส่วนกลาง'" in src('js/report-export.js'))
+# งบหลังร้านเดิมยังใช้คำบัญชี "ค่าใช้จ่ายส่วนกลาง ปันส่วน" · Finance เลิกใช้แล้ว (เจ้าของร้าน 11 ธ.ค. 2569: ไม่สังกัดสาขา = "Back Office · แผนก")
+ok('งบหลังร้านยังใช้คำบัญชี "ส่วนกลาง" · Finance ใช้ "Back Office · แผนก"', 'ส่วนกลาง' in src('js/mod-acct.js') and "'ส่วนกลาง'" not in src('modules/finance/js/fin-branch.js') and 'Back Office' in src('modules/finance/js/fin-branch.js'))
 with sync_playwright() as p:
     b = p.chromium.launch()
     c, pg = ctx(p, b, 'tok_owner', path='css/app.css')

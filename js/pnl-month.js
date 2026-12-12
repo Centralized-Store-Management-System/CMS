@@ -180,7 +180,7 @@
     const notes = [];
     if (!closed) notes.push(`ยอดขายมาจากปิดยอดรายวัน <b>ยังไม่โอนเข้างบ</b> จนกว่าจะปิดเดือน (ตอนนี้แสดงเป็นยอดสะสม) · ${d.current ? 'เดือนนี้หักรายจ่ายที่อนุมัติแล้วและลงบัญชีแล้ว' : 'เดือนก่อนหักเฉพาะรายจ่ายที่ลงบัญชีแล้ว'}`);
     (d.drift || []).filter(x => !b || x.branch_code === b).forEach(x => notes.push(`<b class="neg">ตัวเลขเปลี่ยนหลังปิดเดือน</b> ${esc(branchName(x.branch_code))}: ${x.sales ? `ปิดยอดรายวัน ${x.sales > 0 ? '+' : ''}${fmt(x.sales)} บาท ` : ''}${x.finance ? `รายจ่าย Finance ${x.finance > 0 ? '+' : ''}${fmt(x.finance)} บาท` : ''} — ตรวจแล้วเปิดเดือนเพื่อปิดใหม่`));
-    if (!closed && B.ctx.pay.est) notes.push(d.current ? 'เงินเดือนเป็นประมาณการจากเวลาทำงานถึงวันนี้ จนกว่า HR จะปิดงวด' : `<b>งวดเงินเดือนยังไม่ปิด</b> (${d.payroll.closed}/${d.payroll.total} คน) — ปิดเดือนได้หลัง HR ปิดงวด`);
+    if (!closed && B.ctx.pay.est) notes.push(d.current ? 'เงินเดือนเป็นประมาณการจากเวลาทำงานถึงวันนี้ จนกว่า HR จะปิดงวด' : `<b>งวดเงินเดือนยังไม่ปิด</b>${d.payroll.total ? ` (ปิดแล้ว ${d.payroll.closed}/${d.payroll.total} คน)` : ''} — เงินเดือนตอนนี้เป็นประมาณการ ปิดเดือนได้หลัง HR ปิดงวด`);
     const pend = (d.finance || []).filter(r => r.state === 'pending' && (!b || r.branch_code === b)), pendAmt = pend.reduce((a, r) => a + num(r.amount), 0);
     if (pendAmt) notes.push(`ใบเบิกรออนุมัติ ${fmt(pendAmt)} บาท (ยังไม่หัก)`);
     if (d.past) { const ap = (d.finance || []).filter(r => r.state === 'approved' && (!b || r.branch_code === b)).reduce((a, r) => a + num(r.amount), 0); if (ap) notes.push(`<b>อนุมัติแล้วแต่ยังไม่ลงบัญชี ${fmt(ap)} บาท</b> — ยังไม่หัก ให้ผู้เบิกเคลียร์และผู้ตรวจลงบัญชีก่อนปิดเดือน`); }
@@ -214,8 +214,9 @@
     const { manual, other } = readInputs();
     await call('POST', { action: 'pnl.save', month: m, branch_code: b, manual, other_income: other });   // ค่าที่กรอกล่าสุดก่อนล็อก
     P.data[m] = await call('GET', { action: 'pnl-month', month: m });
-    const s = build(m, P.data[m]).st[b];
+    const BB = build(m, P.data[m]), s = BB.st[b];
     if (!s) return toast('ไม่พบข้อมูลสาขานี้');
+    if (BB.ctx.pay.est) { App.render(); return toast('งวดเงินเดือนเดือนนี้ยังไม่ปิด — ให้ HR ปิดงวดก่อนปิดเดือน'); }
     return armed(btn, async () => {
       await busy(btn, () => call('POST', { action: 'pnl.close', month: m, branch_code: b, snapshot: { lines: s.lines, finance_deduct: s.finDeduct, sales: { store_gross: s.rv.store_gross, delivery_gross: s.rv.delivery_gross } } }), 'กำลังปิดเดือน…');
       toast('ปิดเดือนแล้ว ยอดขายโอนเข้างบและล็อกตัวเลข'); load(m, true);
