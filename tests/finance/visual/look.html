@@ -7,8 +7,10 @@ const S={token:'t',demo:true,me:{role:'owner',perms:[]},route:{mod:'fin'},t:{bra
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function defMod(m){MODS.push(m)} var renderNav=function(){}; var App={render(){}};
 </script>
+<!-- ลำดับเดียวกับหน้าจริง: fin-look.css มาก่อน <style> ที่ finance-embed.js ใส่ (บั๊ก 12 ธ.ค. 2569: กฎเดิมทับ grid → ปุ่มเต็มแถว) -->
+<link rel="stylesheet" href="../../../modules/finance/css/fin-look.css">
 <script src="../../../js/finance-embed.js"></script>
-<link rel="stylesheet" href="../../../modules/finance/css/fin-embed.css"><link rel="stylesheet" href="../../../modules/finance/css/fin-look.css">
+<link rel="stylesheet" href="../../../modules/finance/css/fin-embed.css">
 </head><body style="background:var(--bg)">
 <div class="side" style="width:260px;float:left;padding:12px"><nav class="nav" id="nav"><a href="#fin" class="fin-main" aria-expanded="true">Finance &amp; Accounting</a><div id="finSubnav" class="fin-subnav"></div></nav></div>
 <main id="view" style="overflow:hidden;padding:12px"></main>

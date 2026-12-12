@@ -16,8 +16,10 @@ with sync_playwright() as p:
             ok('มือถือ: หมวดเรียงตามงาน', groups[:4] == ['รายรับ–รายจ่าย', 'ภาษี', 'บัญชี', 'รายงาน'], groups)
             ok('มือถือ: ทุกหมวดกางไว้ (แผงไอคอน)', pg.evaluate("[...document.querySelectorAll('.fin-mnav-group')].every(d=>d.open)"))
             ok('มือถือ: ทุกเมนูมีไอคอน', pg.evaluate("[...document.querySelectorAll('.fin-mnav a[data-fin-page]')].every(a=>a.querySelector('svg.fin-ico'))"))
-            ok('มือถือ: ไอคอนขนาดพอดี (ไม่ใช่รูปดำใหญ่)', pg.evaluate("Math.round(document.querySelector('.fin-mnav a .fin-ico').getBoundingClientRect().width)") == 22)
-            ok('มือถือ: เมนูเป็นแผง 3 คอลัมน์ ปุ่มสูงพอกด (≥ 44px)', pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav-items')).gridTemplateColumns.split(' ').length") == 3 and pg.evaluate("document.querySelector('.fin-mnav-items a').getBoundingClientRect().height") >= 44)
+            cols = pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav-items')).gridTemplateColumns.split(' ').length")
+            h = pg.evaluate("document.querySelector('.fin-mnav-items a').getBoundingClientRect().height")
+            ok('มือถือ: แผง 4 คอลัมน์ ปุ่มกะทัดรัด 44–80px (บั๊ก: ปุ่มเต็มแถว ไอคอนใหญ่)', cols == 4 and 44 <= h <= 80, (cols, h))
+            ok('มือถือ: ไอคอนในปุ่ม 18px', pg.evaluate("Math.round(document.querySelector('.fin-mnav-items a .fin-ico').getBoundingClientRect().width)") == 18)
             css = open('modules/finance/css/fin-look.css', encoding='utf-8').read()
             ok('สีทั้งหมดมาจากธีมเดิม (ไม่มีสีเขียวตายตัว)', '#0b6b47' not in css and '0b6b47' not in css)
             for th, col in [('rgb(200, 0, 0)', 'rgb(200, 0, 0)')]:
