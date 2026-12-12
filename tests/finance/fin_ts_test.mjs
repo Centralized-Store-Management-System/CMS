@@ -23,7 +23,7 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
   writeFileSync(join(dir, f), s);
 }
 writeFileSync(join(dir, 'run.ts'), `
-(globalThis as any).Deno = { env: { get: () => "" }, serve: () => {} };
+if (!(globalThis as any).Deno) (globalThis as any).Deno = { env: { get: () => "" }, serve: () => {} };
 const files = ${JSON.stringify(readdirSync(root).filter(f => f.endsWith('.ts')))};
 const out: Record<string, unknown> = {};
 for (const f of files) { try { await import("./" + f); out[f] = "ok"; } catch (e) { out[f] = String((e as Error).message).slice(0, 200); } }
@@ -36,8 +36,13 @@ const rows = [
 const E = P.payrollEntries("2026-11", rows as any);
 console.log(JSON.stringify({ load: out, entries: E }));
 `);
-const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', join(dir, 'run.ts')], { encoding: 'utf8' });
-if (r.status !== 0) { console.log(r.stderr.slice(0, 800)); bad++; }
+// CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
+const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
+const nodeTs = Number(process.versions.node.split('.')[0]) >= 22;
+const r = hasDeno ? spawnSync('deno', ['run', '--quiet', '--no-check', '--allow-read', '--allow-env', join(dir, 'run.ts')], { encoding: 'utf8' })
+  : nodeTs ? spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', join(dir, 'run.ts')], { encoding: 'utf8' }) : null;
+if (!r) { console.log('ข้าม: ไม่มี Deno และ Node < 22'); }
+else if (r.status !== 0) { console.log((r.stderr || r.stdout).slice(0, 800)); bad++; }
 else {
   const res = JSON.parse(r.stdout.trim().split('\n').pop());
   for (const [f, v] of Object.entries(res.load)) t('โหลดไฟล์ได้: ' + f, v === 'ok', v);
