@@ -148,31 +148,6 @@
     };
   };
 
-  R['acct/exp'] = m => {
-    const list = S.t.expenses.filter(x => (x.date || '').startsWith(m) && (x.branch ? inBr(x.branch) : !S.branch))
-      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const tot = sum(list, 'amount'), by = {};
-    list.forEach(x => { const k = x.category || 'ไม่ระบุหมวด'; by[k] = by[k] || [0, 0]; by[k][0]++; by[k][1] += num(x.amount); });
-    const cats = Object.entries(by).sort((a, b) => b[1][1] - a[1][1]);
-    return {
-      key: 'EXP', title: 'รายงานรายจ่ายประจำเดือน', landscape: false,
-      kpis: [['รายจ่ายรวม', money(tot) + ' บาท'], ['จำนวนรายการ', intf(list.length)], ['หมวดที่จ่ายมากสุด', cats[0] ? cats[0][0] : '–']],
-      sheets: [
-        {
-          name: 'สรุปตามหมวด', heading: 'สรุปตามหมวดรายจ่าย',
-          cols: [{ h: 'หมวด', w: 26 }, { h: 'จำนวนรายการ', w: 13, t: 'int' }, { h: 'จำนวนเงิน (บาท)', w: 16, t: 'money' }, { h: 'สัดส่วน (%)', w: 12, t: 'num' }],
-          rows: cats.map(([k, [c, v]]) => [k, c, n2(v), tot ? n2(v / tot * 100) : 0]), total: ['รวม', list.length, n2(tot), tot ? 100 : 0]
-        },
-        {
-          name: 'รายการรายจ่าย', heading: 'รายการรายจ่ายทั้งหมด',
-          cols: [{ h: 'วันที่', w: 16 }, { h: 'สาขา', w: 15 }, { h: 'หมวด', w: 20 }, { h: 'จ่ายให้', w: 20 }, { h: 'เลขที่ใบเสร็จ', w: 14 }, { h: 'จ่ายโดย', w: 9 }, { h: 'จำนวนเงิน (บาท)', w: 15, t: 'money' }, { h: 'หมายเหตุ', w: 24 }],
-          rows: list.map(x => [dayTh(x.date), brOf(x.branch), x.category || '', x.vendor || '', x.ref || '', x.payMethod || '', n2(x.amount), x.note || '']),
-          total: ['รวม ' + intf(list.length) + ' รายการ', '', '', '', '', '', n2(tot), '']
-        }
-      ],
-      note: 'เฉพาะรายจ่ายที่บันทึกในเมนูนี้ · เงินเดือน วัตถุดิบ ค่า Royalty และค่าการตลาด อยู่ในงบกำไรขาดทุน (P&L) · "ส่วนกลาง" = รายจ่ายที่ปันส่วนให้ทุกสาขา'
-    };
-  };
 
   const routeKey = () => S.route ? S.route.mod + '/' + (S.route.sub || '') : '';
   // rep.docNo / period / branch / lock แทนค่าตั้งต้นได้ (Finance statement · สลิปเงินเดือน ใช้ช่วงวันที่ของตัวเอง)

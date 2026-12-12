@@ -40,7 +40,7 @@ function execKpis() {
   const card = (key, href, value, label, note = '') => `<a class="kpi exec-kpi ${key}" href="${href}"><span class="exec-kpi-head"><i class="exec-kpi-icon">${ico[key]}</i><small>${label}</small></span><b>${value}</b>${note ? `<em>${note}</em>` : '<em class="exec-kpi-hint">ดูรายละเอียด <span aria-hidden="true">→</span></em>'}</a>`;
   return `<div class="kpis exec">
     ${card('sales', '#acct/sales', baht(cur), 'ยอดขายเดือนนี้ถึงวันนี้', prev ? `${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}% เทียบช่วงเดียวกันเดือนก่อน` : '')}
-    ${labor ? card('labor', '#acct/pnl', labor, 'ค่าแรงต่อยอดขาย', num(labor) > 30 ? 'สูงกว่าเกณฑ์ 30%' : 'อยู่ในเกณฑ์') : ''}
+    ${labor ? card('labor', '#acct/pnlm', labor, 'ค่าแรงต่อยอดขาย', num(labor) > 30 ? 'สูงกว่าเกณฑ์ 30%' : 'อยู่ในเกณฑ์') : ''}
     ${card('waste', '#stock/moves', baht(waste), 'ของเสียเดือนนี้')}
     ${card('late', '#time/att', late, 'ครั้งที่มาสายเดือนนี้')}
   </div>`;
