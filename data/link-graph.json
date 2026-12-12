@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T03:53:04.849Z",
+ "generated_at": "2026-12-12T04:41:25.060Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 8,
+  "pages": 9,
   "scripts": 153,
   "functions": 21,
   "tables": 81,
-  "edges": 479,
+  "edges": 480,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -337,6 +337,14 @@
    "issues": 0,
    "kind": "page",
    "label": "register.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
+   "id": "tests/finance/visual/look.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "tests/finance/visual/look.html",
    "layer": "หน้าเว็บ / แอป"
   },
   {
@@ -2841,7 +2849,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.8.0"
+   "note": "v=1.9.0"
   },
   {
    "from": "index.html",
@@ -3178,6 +3186,12 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "tests/finance/visual/look.html",
+   "to": "js/finance-embed.js",
+   "kind": "script",
+   "note": ""
   },
   {
    "from": "fn:backoffice",

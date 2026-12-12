@@ -113,12 +113,11 @@ with sync_playwright() as p:
     ok('มือถือ: แตะ "เมนู Finance" → เมนูย่อยลงมา', pg.locator('.fin-mnav a[data-fin-page="expflow"]').is_visible())
     mob = pg.evaluate("[...document.querySelectorAll('.fin-mnav a[data-fin-page]')].map(a=>a.dataset.finPage)")
     ok('มือถือ: เมนูครบเท่า PC/iPad (Owner เห็น รออนุมัติ / ผู้ใช้งาน / ตั้งค่าระบบ)', all(k in mob for k in ['approvals', 'users', 'audit', 'settings']), mob)
-    ok('มือถือ: มีกลุ่ม "อนุมัติและตรวจสอบ"', pg.locator('.fin-mnav-group > summary', has_text='อนุมัติและตรวจสอบ').count() == 1)
-    arrow = "getComputedStyle(document.querySelector('.fin-mnav-group > summary'), '::after').transform"
-    shut = pg.evaluate(arrow)
+    # 12 ธ.ค. 2569: เมนูมือถือเป็นแผงไอคอนแยกหมวด (งานประจำวัน · รายรับ–รายจ่าย · ภาษี · บัญชี · รายงาน · ตั้งค่า) กางทุกหมวดไว้เสมอ
+    ok('มือถือ: รออนุมัติอยู่แถวบนสุด (งานประจำวัน)', pg.locator('.fin-mnav-top a[data-fin-page="approvals"]').count() == 1)
+    ok('มือถือ: มีหมวด รายรับ–รายจ่าย / ภาษี / บัญชี / รายงาน', all(pg.locator('.fin-mnav-group > summary', has_text=t).count() == 1 for t in ['รายรับ–รายจ่าย', 'ภาษี', 'บัญชี', 'รายงาน']))
     pg.click('.fin-mnav-group > summary'); pg.wait_for_timeout(150)
-    ok('มือถือ: กดกลุ่มเมนู → รายการในกลุ่มลงมา', pg.locator('.fin-mnav-group[open] .fin-mnav-items a').first.is_visible())
-    ok('มือถือ: ลูกศรกลุ่มเปลี่ยนทิศเมื่อกาง/หุบ', pg.evaluate(arrow) != shut, (shut, pg.evaluate(arrow)))
+    ok('มือถือ: แตะหัวหมวด → หมวดไม่หุบ (เป็นหัวข้อของแผงไอคอน)', pg.locator('.fin-mnav-group[open] .fin-mnav-items a').first.is_visible())
     pg.evaluate("App.render()"); pg.wait_for_timeout(200)
     ok('มือถือ: หน้าวาดใหม่ (ข้อมูลเปลี่ยน) เมนู/กลุ่มที่กางไว้ไม่หุบเอง', pg.locator('.fin-mnav-group[open] .fin-mnav-items a').first.is_visible())
     pg.click('.fin-mnav a[data-fin-page="expflow"]'); wait_fin(pg, 'เบิก–เคลียร์')

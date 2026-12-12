@@ -1,0 +1,65 @@
+/* fin-look.css — หน้าตาเมนู Finance + หน้า Finance ให้เป็นหมวดหมู่และดูดีขึ้น (12 ธ.ค. 2569)
+ * ทุกกฎครอบด้วย .fin-subnav / .fin-mnav / .fin-embed เท่านั้น → ไม่แตะ UI หลักของหลังร้าน
+ * ใช้ตัวแปรสีของธีม CMS (--surface --ink --line --muted --sunk --m-acct) → สว่าง/มืด/ธีมอื่นตามระบบ
+ * โหลดโดย js/finance-embed.js (link#fin-look-css) */
+
+/* ---------- ไอคอน ---------- */
+.fin-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fin-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- แถบซ้าย (PC / iPad) ---------- */
+.side .nav .fin-subnav a{gap:9px}
+.side .nav .fin-subnav a .fin-ico{width:16px;height:16px;opacity:.75}
+.side .nav .fin-subnav a[aria-current="page"] .fin-ico{opacity:1}
+.fin-subnav-top{display:flex;flex-direction:column;margin-bottom:4px}
+.fin-subnav-group>summary{gap:9px;justify-content:flex-start!important}
+.fin-subnav-group>summary .fin-ico{width:16px;height:16px;opacity:.7}
+.fin-subnav-group>summary .fin-lbl{flex:1}
+.fin-subnav-group .fin-subnav-items{margin-left:8px;padding-left:8px;border-left:1px dashed color-mix(in srgb,currentColor 25%,transparent)}
+
+/* ---------- มือถือ: เมนู Finance เป็นแผงไอคอนแยกหมวด ---------- */
+.fin-mnav{border-radius:18px!important;overflow:hidden}
+.fin-mnav>summary{min-height:52px}
+.fin-mnav>summary::before{content:"";width:30px;height:30px;border-radius:10px;flex:none;background:color-mix(in srgb,var(--m-acct,#0b6b47) 14%,var(--surface)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b6b47' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7'/%3E%3C/svg%3E") center/18px no-repeat}
+.fin-mnav>nav{padding:6px 12px 14px!important;gap:4px}
+.fin-mnav-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px}
+.fin-mnav-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0!important;padding:0!important;border:0!important}
+.fin-mnav a{position:relative;flex-direction:column;justify-content:center;gap:6px;min-height:82px;padding:10px 6px!important;border-radius:14px!important;background:var(--sunk,#f1f5f2);text-align:center;font-size:12.5px!important;line-height:1.25}
+.fin-mnav a .fin-ico{width:22px;height:22px;color:var(--m-acct,#0b6b47)}
+.fin-mnav a .fin-lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fin-mnav a[aria-current="page"]{background:var(--m-acct,#0b6b47)!important;color:#fff!important}
+.fin-mnav a[aria-current="page"] .fin-ico{color:#fff}
+.fin-mnav a .fin-mnav-n{position:absolute;top:6px;right:6px;margin:0}
+.fin-mnav-top a{min-height:88px;background:color-mix(in srgb,var(--m-acct,#0b6b47) 9%,var(--surface))}
+.fin-mnav-group{margin:10px 0 0!important}
+.fin-mnav-group>summary{gap:8px;justify-content:flex-start!important;padding:4px 2px 8px!important;font-size:13px!important;color:var(--muted);cursor:default!important}
+.fin-mnav-group>summary::after{display:none!important}
+.fin-mnav-group>summary .fin-ico{width:16px;height:16px}
+@media (max-width:360px){.fin-mnav-top,.fin-mnav-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- หน้า Finance (เฉพาะใน .fin-embed) ---------- */
+.fin-embed #fmContent .fm-page-head{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.fin-embed #fmContent .fm-page-head h1{font-size:26px;letter-spacing:-.2px}
+.fin-embed #fmContent .fm-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--green) 10%,var(--surface));letter-spacing:.4px;font-size:11px}
+.fin-embed #fmContent .fm-panel{border-radius:18px;box-shadow:0 1px 2px rgba(16,40,28,.04),0 6px 18px rgba(16,40,28,.05)}
+.fin-embed #fmContent .fm-panel-head h2{font-size:17px}
+.fin-embed #fmContent .fm-kpi{position:relative;border-radius:16px;padding:16px 18px 14px;overflow:hidden;box-shadow:0 1px 2px rgba(16,40,28,.04)}
+.fin-embed #fmContent .fm-kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--green)}
+.fin-embed #fmContent .fm-kpi strong{font-size:24px;font-variant-numeric:tabular-nums}
+.fin-embed #fmContent .fm-kpi.click:hover{transform:translateY(-1px);transition:transform .12s}
+.fin-embed #fmContent .fm-table-wrap{border-radius:14px}
+.fin-embed #fmContent .fm-table th{text-transform:none;letter-spacing:.2px}
+.fin-embed #fmContent .fm-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--sunk) 45%,var(--surface))}
+.fin-embed #fmContent .fm-table td b,.fin-embed #fmContent .fm-table .fm-link{font-variant-numeric:tabular-nums}
+.fin-embed #fmContent .fm-badge{padding:3px 10px;font-size:12px}
+.fin-embed #fmContent .fm-btn{min-height:42px;border-radius:12px}
+.fin-embed #fmContent .fm-btn-sm{min-height:34px;border-radius:9px}
+.fin-embed #fmContent .fm-tabs button{min-height:36px;padding:6px 14px}
+.fin-embed #fmContent .fm-notice{border-radius:14px}
+.fin-embed #fmContent .ff-step{border-radius:14px}
+@media (max-width:640px){
+  .fin-embed #fmContent .fm-page-head h1{font-size:22px}
+  .fin-embed #fmContent .fm-kpi strong{font-size:19px}
+  .fin-embed #fmContent .fm-btn{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){.fin-embed #fmContent .fm-kpi.click:hover{transform:none}}
