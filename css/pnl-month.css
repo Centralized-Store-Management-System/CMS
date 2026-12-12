@@ -91,3 +91,16 @@
 .pnlc-sh-foot .btn{flex:1;min-height:46px;border-radius:14px}
 @media (max-width:420px){.pnlc-in{width:112px}.pnlc-acts .btn{min-width:0}}
 .pnlc-in::placeholder{color:var(--muted);font-weight:400;opacity:.6}
+
+/* ขั้นตอนปิดเดือน + บิลประจำเดือน + รายการประมาณการ (Finance flow · 12 ธ.ค. 2569) */
+.pnlc-flow{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:6px 16px 10px;margin:0 0 12px}
+.pnlc-flow ul{list-style:none;margin:0;padding:0}
+.pnlc-flow li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pnlc-flow li:first-child{border-top:0}
+.pnlc-flow .pnlc-sub{color:var(--muted);font-size:13px}
+.pnlc-dot{width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--warn) 18%, var(--surface));color:var(--ok)}
+.pnlc-flow li.ok .pnlc-dot{background:color-mix(in srgb, var(--ok) 16%, var(--surface))}
+.pnlc-flow li .btn{flex:none}
+.pnlc-detail ul.est li{opacity:.62}
+.pnlc-detail ul.est .pnlc-v{font-weight:500}
+.pnlc-acts a.btn,.actions a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T11:31:39.933Z",
+ "generated_at": "2026-12-12T12:10:10.586Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 157,
+  "scripts": 158,
   "functions": 21,
-  "tables": 82,
-  "edges": 488,
+  "tables": 84,
+  "edges": 490,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -1044,6 +1044,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/payroll-finance.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/payroll-finance.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/payroll-view.js",
    "status": "ok",
    "issues": 0,
@@ -1817,6 +1825,22 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.pnl_months",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.recurring_runs",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.recurring_runs",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.recurring_templates",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.recurring_templates",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2625,7 +2649,7 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -2919,7 +2943,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.5"
+   "note": "v=1.9.6"
   },
   {
    "from": "index.html",
@@ -3013,6 +3037,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/payroll-finance.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/recruit-online.js",
    "kind": "script",
    "note": "v=1.0.2"
@@ -3039,7 +3069,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.3.8"
+   "note": "v=1.3.9"
   },
   {
    "from": "owner.html",
@@ -4797,6 +4827,11 @@
   {
    "from": "js/owner.js",
    "to": "fn:it-monitor",
+   "kind": "call"
+  },
+  {
+   "from": "js/payroll-finance.js",
+   "to": "fn:finance-api",
    "kind": "call"
   },
   {

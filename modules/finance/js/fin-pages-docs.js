@@ -215,8 +215,11 @@
         if (F.can('request') && d.document_type !== 'credit_note' && left > 0.004) acts.push(`<button class="fm-btn fm-btn-primary" data-a="pay">${kind === 'income' ? 'รับเงิน' : 'จ่ายเงิน'}</button>`);
         if (F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="reverse">กลับรายการ</button>');
       }
+      // บิลประจำเดือน (12 ธ.ค. 2569): เอกสารรายจ่ายที่อนุมัติแล้ว → ระบบสร้างบิลรออนุมัติให้ทุกต้นเดือน
+      if (kind !== 'income' && ['approved', 'posted'].includes(d.status) && F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="recurring" data-on="" hidden>ทำซ้ำทุกเดือน</button>');
       if (Number(d.wht_total) > 0 && d.status === 'posted') acts.push('<button class="fm-btn fm-btn-light" data-a="wht-print">พิมพ์หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</button>');
       acts.push('<button class="fm-btn fm-btn-light" onclick="window.print()">พิมพ์</button>');
+      setTimeout(() => { const rb = el.querySelector('[data-a="recurring"]'); if (!rb) return; api.get('recurring', { document_id: d.id }).then(x => { if (x.from) { rb.remove(); return; } rb.dataset.on = x.active ? '1' : ''; rb.textContent = x.active ? `หยุดทำซ้ำทุกเดือน (สร้างแล้ว ${x.runs} เดือน)` : 'ทำซ้ำทุกเดือน'; rb.hidden = false; }).catch(() => rb.remove()); }, 0);
       el.innerHTML = F.head(L.docType[d.document_type] || 'เอกสาร', d.document_number || 'เอกสาร', esc(F.branch(d.branch_code, d.department)) + ' · ' + badge(d.status) + (d.void_reason ? ' · ' + esc(d.void_reason) : ''), acts.join('')) +
         `<div class="fm-grid2"><section class="fm-panel"><dl class="fm-dl">
           <dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd>
@@ -239,6 +242,7 @@
         const a = b.dataset.a;
         let ok;
         if (a === 'wht-print') { await printWhtCertificates(d, r); return; }
+        if (a === 'recurring') { const on = b.dataset.on !== '1'; ok = await run(b, () => api.post('recurring.set', { document_id: d.id, active: on }), on ? 'ตั้งเป็นบิลประจำเดือนแล้ว — ระบบสร้างบิลรออนุมัติให้ทุกต้นเดือน' : 'หยุดทำซ้ำแล้ว'); }
         if (a === 'submit') ok = await run(b, () => api.post('document.submit', { document_id: d.id }), 'ส่งอนุมัติแล้ว');
         if (a === 'approve') ok = await run(b, () => api.post('document.approve', { document_id: d.id }), x => x && x.accounting_posted === false ? 'อนุมัติคำขอเบิกแล้ว — รอผู้เบิกจ่ายเงินและเคลียร์ (ลงบัญชีตอนปิดงาน)' : 'อนุมัติแล้ว · ลงบัญชี ' + x.journal_number);
         if (a === 'return') { const n = await F.ask('ตีกลับเอกสาร', 'เอกสารจะกลับเป็นฉบับร่าง', { input: true, required: true }); if (n) ok = await run(b, () => api.post('document.return', { document_id: d.id, note: n }), 'ตีกลับแล้ว'); }

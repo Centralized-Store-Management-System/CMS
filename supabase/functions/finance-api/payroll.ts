@@ -1,0 +1,109 @@
+// HR ส่งเงินเดือนให้ Finance (12 ธ.ค. 2569 · เจ้าของร้าน: "จบเดือนระบบคำนวณเหมือนเดิม แล้ว HR กดส่งเงินเดือนไป Finance")
+// ใช้ตัวเลขงวดที่ HR ปิดแล้วในชีต "เงินเดือน" (เซิร์ฟเวอร์อ่านเอง ไม่รับตัวเลขจากหน้าเว็บ) → สมุดรายวันรออนุมัติ แยกสาขา (+ Back Office)
+// Finance เห็นแค่ยอดรวมต่อสาขา ไม่เห็นรายคน · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน
+// สิทธิ์: Owner · HR · ผู้มีสิทธิ์ payroll (ไม่ต้องมีบทบาท Finance)
+import { audit, db, fail, num, round2, text, Tx } from "./util.ts";
+import { actorRefOf, cmsMe } from "./auth.ts";
+import { entriesOf, lastDay, replaceEntries, SysEntry } from "./sys-journal.ts";
+
+type Row = Record<string, string>;
+const MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
+
+async function who(token: string) {
+  const me = await cmsMe(token);
+  const role = String(me.role || "").toLowerCase(), perms = (me.perms || []).map(String);
+  if (!(role === "owner" || role === "hr" || perms.includes("payroll"))) fail(403, "ส่งเงินเดือนได้เฉพาะ HR หรือ Owner");
+  const [c] = await db()`select id from finance.companies where status = 'active' order by environment = 'production' desc, created_at limit 1`;
+  if (!c) fail(409, "ยังไม่มีบริษัทในระบบ Finance");
+  return { actorRef: actorRefOf(me), companyId: String(c.id), name: String(me.name || "") };
+}
+
+/** แถวของชีตหลังร้านเป็น object ตามชื่อคอลัมน์ (แถวที่ 2 = ชื่อคีย์) */
+export async function sheetRows(sql: Tx, sheet: string): Promise<Row[]> {
+  const rows = await sql`select r, vals from backoffice.rows where sheet = ${sheet} and r >= 2 order by r`;
+  const head = rows.find((x: Record<string, unknown>) => Number(x.r) === 2);
+  if (!head) return [];
+  const keys = (head.vals as unknown[]).map(String);
+  return rows.filter((x: Record<string, unknown>) => Number(x.r) > 2).map((x: Record<string, unknown>) => {
+    const o: Row = {}; (x.vals as unknown[]).forEach((v, i) => { if (keys[i]) o[keys[i]] = v == null ? "" : String(v); }); return o;
+  });
+}
+/** สัดส่วนสาขาจากงวดที่ปิด ("B0001:0.6,B0002:0.4" · ":1" = Back Office) */
+export function splitOf(s: string, home: string) {
+  const o: Record<string, number> = {};
+  String(s || "").split(",").forEach(x => { const i = x.lastIndexOf(":"); if (i < 0) return; const k = x.slice(0, i).trim(), v = Number(x.slice(i + 1)); if (Number.isFinite(v) && v > 0) o[k] = (o[k] || 0) + v; });
+  const t = Object.values(o).reduce((a, v) => a + v, 0);
+  if (!t) return { [home || ""]: 1 };
+  Object.keys(o).forEach(k => { o[k] = o[k] / t; });
+  return o;
+}
+/** รวมงวดเงินเดือนเป็นยอดต่อหน่วย (สาขา / Back Office) */
+export function payrollUnits(rows: Row[]) {
+  const U: Record<string, { base: number; ot: number; hol: number; other: number; esso: number; sso: number; tax: number; ded: number; n: number }> = {};
+  for (const r of rows) {
+    const sp = splitOf(r.branchSplit, r.branch || "");
+    for (const [b, w] of Object.entries(sp)) {
+      const u = U[b] = U[b] || { base: 0, ot: 0, hol: 0, other: 0, esso: 0, sso: 0, tax: 0, ded: 0, n: 0 };
+      u.base += (num(r.base) - num(r.absentDed) - num(r.lateDed)) * w; u.ot += num(r.otPay) * w; u.hol += num(r.holPay) * w;
+      u.other += (num(r.allowance) + num(r.bonus)) * w; u.esso += num(r.employerSso) * w; u.sso += num(r.sso) * w;
+      u.tax += num(r.tax) * w; u.ded += num(r.otherDed) * w; u.n += w;
+    }
+  }
+  return U;
+}
+export function payrollEntries(m: string, rows: Row[]): SysEntry[] {
+  const U = payrollUnits(rows), date = lastDay(m);
+  return Object.entries(U).sort(([a], [b]) => a.localeCompare(b)).map(([b, u]) => {
+    const label = b || "Back Office";
+    const L = [
+      { code: "5101", debit: u.base, description: "เงินเดือนพื้นฐาน (หักขาด ลา สายแล้ว)" }, { code: "5102", debit: u.ot, description: "ค่าล่วงเวลา (OT)" },
+      { code: "5103", debit: u.hol, description: "ค่าทำงานวันหยุด" }, { code: "5104", debit: u.other, description: "เบี้ยขยัน / โบนัส / เงินได้อื่น" },
+      { code: "5105", debit: u.esso, description: "ประกันสังคมส่วนนายจ้าง" },
+    ].map(l => ({ ...l, debit: round2(Math.max(0, l.debit)) }));
+    const dr = round2(L.reduce((a, l) => a + l.debit, 0));
+    const sso = round2(u.sso + u.esso), tax = round2(u.tax), ded = round2(u.ded), net = round2(dr - sso - tax - ded);
+    return {
+      key: `payroll:${m}:${b}`, date, source_type: "payroll", branch_code: b || null, department: b ? null : "Back Office",
+      description: `เงินเดือน ${m} · ${label} (${Math.round(u.n * 10) / 10} คน)`,
+      lines: [...L, { code: "2201", credit: net, description: "เงินเดือนค้างจ่าย (โอนให้พนักงาน)" }, { code: "2202", credit: sso, description: "ประกันสังคมค้างจ่าย (ลูกจ้าง + นายจ้าง)" },
+        { code: "2203", credit: tax, description: "ภาษีเงินได้พนักงานค้างจ่าย" }, { code: "2204", credit: ded, description: "รายการหักพนักงานค้างจ่าย" }],
+    };
+  });
+}
+
+async function state(companyId: string, m: string) {
+  const sql = db();
+  const rows = (await sheetRows(sql, "เงินเดือน")).filter(r => r.period === m);
+  const closed = rows.filter(r => r.status === "ปิดงวดแล้ว").length;
+  const entries = await entriesOf(sql, companyId, `payroll:${m}:`);
+  const st = !entries.length ? "not_sent" : entries.every((e: Record<string, unknown>) => e.status === "posted") ? "posted" : "pending";
+  return { month: m, closed, total: rows.length, status: st, entries, rows };
+}
+
+/** GET ?action=payroll-status&month= */
+export async function payrollStatus(url: URL, token: string) {
+  const w = await who(token);
+  const m = text(url.searchParams.get("month"), 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
+  const s = await state(w.companyId, m);
+  return { month: m, closed: s.closed, total: s.total, status: s.status,
+    entries: s.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })) };
+}
+
+/** POST {action:"payroll.send", month} */
+export async function payrollSend(body: Record<string, unknown>, token: string, rid: string) {
+  const w = await who(token);
+  const m = text(body.month, 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
+  const s = await state(w.companyId, m);
+  if (!s.total) fail(409, "ยังไม่มีงวดเงินเดือนของเดือนนี้");
+  if (s.closed < s.total) fail(409, `ปิดงวดเงินเดือนก่อน (ปิดแล้ว ${s.closed}/${s.total} คน)`);
+  const entries = payrollEntries(m, s.rows);
+  return await db().begin(async (tx: Tx) => {
+    const [p] = await tx`select status from finance.accounting_periods where company_id = ${w.companyId}::uuid and starts_on <= ${lastDay(m)}::date and ends_on >= ${lastDay(m)}::date limit 1`;
+    if (!p) fail(409, "Finance ยังไม่มีรอบบัญชีของเดือนนี้ — ให้ Owner สร้างรอบบัญชีก่อน");
+    if (!["open", "reopened"].includes(String(p.status))) fail(409, "รอบบัญชีเดือนนี้ใน Finance ปิดแล้ว — ให้ Owner เปิดรอบบัญชีก่อน");
+    const out = await replaceEntries(tx, w.companyId, w.actorRef, `payroll:${m}:`, entries);
+    const total = round2(out.reduce((a: number, e: Record<string, unknown>) => a + num(e.total_debit), 0));
+    await audit(tx, { companyId: w.companyId, actorRef: w.actorRef }, "send", "payroll", m, { entries: out.length, total, people: s.total }, rid);
+    return { month: m, status: "pending", entries: out.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })), total };
+  });
+}
