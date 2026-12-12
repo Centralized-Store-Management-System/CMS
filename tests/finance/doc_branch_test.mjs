@@ -31,7 +31,8 @@ ok('รออนุมัติ: เอกสาร · เคลียร์ · 
 ok('ตรวจเอกสารจ่าย (Final Verifier)', has('modules/finance/js/fin-pages-verification.js', /F\.branch\(p\.branch_code, p\.department\)/) && /coalesce\(d\.branch_code, ''\) as branch_code/.test(api('verification.ts')));
 ok('เอกสาร (รายการ/รายละเอียด) · รับ-จ่าย · 50 ทวิ', (F('modules/finance/js/fin-pages-docs.js').match(/F\.branch\(/g) || []).length >= 4 && (F('modules/finance/js/fin-pages-wht.js').match(/F\.branch\(/g) || []).length >= 2);
 ok('หน้า Today / กล่องงาน (นอก Finance)', /it\.branch_code/.test(F('js/work-inbox.js')) && /it\.branch_code/.test(F('js/today-verifier.js')));
-ok('รายจ่ายจาก Manager > Accounting ส่งสาขาไป Finance', /branch_code: String\(row\.branch \|\| ''\)/.test(F('js/mod-acct.js')));
+// หน้ารายจ่ายหลังร้านถอดแล้ว (12 ธ.ค. 2569) — รายจ่ายทุกบาทบันทึกที่ Finance ซึ่งประทับสาขาเอง
+ok('หลังร้านไม่มีหน้าบันทึกรายจ่ายแยกแล้ว (ไม่มีเส้นทางส่งรายจ่ายโดยไม่ผ่าน Finance)', !/syncExpenseToFinance|source_system: 'manager_expenses'/.test(F('js/mod-acct.js')));
 // ไม่สังกัดสาขา = "Back Office · แผนก" (เจ้าของเลิกใช้คำว่า "ส่วนกลาง")
 const finUi = ['fin-core.js', 'fin-branch.js', 'fin-pages-main.js', 'fin-pages-flow.js', 'fin-pages-docs.js', 'fin-pages-export.js', 'fin-pages-statement.js', 'fin-pages-verification.js', 'fin-pages-wht.js']
   .map(f => F('modules/finance/js/' + f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n');
