@@ -19,6 +19,7 @@ PY_TESTS=(
   tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
   tests/hr/backoffice_label_test.py # คนไม่สังกัดสาขา = "Back Office" (บัญชียังใช้ "ส่วนกลาง")
   tests/hr/schedule_away_test.py    # ไปช่วยสาขาอื่น: Roster ต้นทาง →สาขา · ปลายทาง "จากสาขา" · พิมพ์/PDF/Excel
+  tests/hr/order_embed_keep_test.py # Live Orders: หน้าจอวาดใหม่ไม่ขอตั๋ว SSO / ไม่สร้างกรอบใหม่ (บั๊ก 12 ธ.ค. 2569)
   tests/hr/doc_close_test.py        # หน้าเอกสารที่เปิดหน้าต่างใหม่มีปุ่ม "ปิด ✕" (แอปมือถือไม่มีแถบเบราว์เซอร์)
   tests/hr/today_status_test.py     # วันนี้ของสาขา: เลิกกะไม่ลงเวลา = ทั้งกะ · ลงเข้าหลังเลิกกะ = ผิดปกติ · ลืมลงออก
   tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T05:03:58.461Z",
+ "generated_at": "2026-12-12T05:18:14.005Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 153,
+  "scripts": 154,
   "functions": 21,
   "tables": 81,
-  "edges": 480,
+  "edges": 481,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -897,6 +897,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/onereg.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/order-embed-keep.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/order-embed-keep.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2724,6 +2732,12 @@
    "to": "js/order-link.js",
    "kind": "script",
    "note": "v=4.9.5"
+  },
+  {
+   "from": "index.html",
+   "to": "js/order-embed-keep.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
