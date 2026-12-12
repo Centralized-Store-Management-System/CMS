@@ -139,7 +139,7 @@
       if (!L.length && !manual && g !== 'rev') return;
       h += `<tr class="sub"><td>${esc(t)}</td><td>${fmt(L.reduce((a, l) => a + l.amount, 0))}</td></tr>`;
       L.filter(l => !(manual && l.manual)).forEach(l => { h += `<tr class="ind"><td><span class="muted">${esc(l.code)}</span> ${esc(l.label)} ${srcChip(l.source)}</td><td>${fmt(l.amount)}</td></tr>`; });
-      if (manual) h += manualRows(d, view);
+      if (manual) h += `<tr class="ind"><td colspan="2"><small class="muted">ช่องว่าง = ยังไม่มีใบเบิกใน Finance · กรอกยอดทั้งเดือนแล้วกด "บันทึกค่าที่กรอก" ด้านล่าง</small></td></tr>` + manualRows(d, view);
       if (editable && g === 'rev') h += `<tr class="ind"><td><label>4100 รายได้อื่น <span class="chip info">กรอกเอง</span> <input class="pnlm-in" type="number" min="0" step="0.01" inputmode="decimal" data-k="other" value="${esc(num(view.saved && view.saved.other_income) || '')}" aria-label="รายได้อื่น"></label></td><td></td></tr>`;
     });
     const t = view.totals;
@@ -185,11 +185,13 @@
     if (pendAmt) notes.push(`ใบเบิกรออนุมัติ ${fmt(pendAmt)} บาท (ยังไม่หัก)`);
     if (d.past) { const ap = (d.finance || []).filter(r => r.state === 'approved' && (!b || r.branch_code === b)).reduce((a, r) => a + num(r.amount), 0); if (ap) notes.push(`<b>อนุมัติแล้วแต่ยังไม่ลงบัญชี ${fmt(ap)} บาท</b> — ยังไม่หัก ให้ผู้เบิกเคลียร์และผู้ตรวจลงบัญชีก่อนปิดเดือน`); }
     if (b && !closed) { const s = (d.sales || []).find(x => x.branch_code === b); const days = s ? s.days : 0, need = d.current ? new Date().getDate() - 1 : daysIn(m); if (days < need) notes.push(`ปิดยอดรายวันแล้ว ${days} จาก ${need} วัน`); if (s && s.over_short) notes.push(`เงินสดขาด/เกินสะสม ${fmt(s.over_short)} บาท`); }
+    // ทุกสาขา: ช่องกรอกค่าเช่า/ค่าไฟ/รายได้อื่น อยู่ในหน้าของแต่ละสาขา → ปุ่มเลือกสาขาให้เห็นชัด (เจ้าของร้านหาไม่เจอ 12 ธ.ค. 2569)
+    if (!b && B.bs.length) h += `<div class="group pad pnlm-pick"><p class="note" style="margin:0 0 8px"><b>กรอกค่าเช่า ค่าบริการพื้นที่ ค่าไฟ ค่าน้ำ ค่าเน็ต และรายได้อื่น</b> — เลือกสาขา${d.past ? ' (ปิดเดือนทีละสาขาในหน้านั้นด้วย)' : ''}</p><div class="actions" style="margin:0">${B.bs.map(x => `<button class="btn" data-a="pnlmBr:${esc(x)}">${esc(branchName(x))}</button>`).join('')}</div></div>`;
+    if (b) h += `<div class="actions" style="margin-top:0"><button class="btn sm" data-a="pnlmBr:">← ดูรวมทุกสาขา</button></div>`;
     h += notes.map(n => `<p class="note">${n}</p>`).join('');
     h += `<div class="group pad">${table(v, d, editable)}</div>`;
     if (editable) h += `<div class="actions"><button class="btn" data-a="pnlmSave">บันทึกค่าที่กรอก</button>${d.past ? `<button class="btn primary" data-a="pnlmClose">ปิดเดือน ${esc(branchName(b))}</button>` : ''}</div>`;
     if (b && closed) h += `<p class="note">ปิดเดือนเมื่อ ${esc(thDate(String(sv.closed_at || '').slice(0, 10)))} — ตัวเลขล็อกแล้ว</p><div class="actions"><button class="btn" data-a="pnlmReopen">เปิดเดือนเพื่อแก้ไข</button></div>`;
-    if (!b && d.past && !allClosed) h += `<p class="note">เลือกสาขาที่มุมบนเพื่อกรอกค่าเช่า/รายได้อื่น และปิดเดือนทีละสาขา</p>`;
     const sys = (d.finance || []).filter(r => SYS.includes(r.pnl_group) && deducted(d, r) && (!b || r.branch_code === b));
     if (sys.length) h += `<h3 class="h3">จ่ายจริงผ่าน Finance (ไว้เทียบ ไม่หักซ้ำ)</h3><div class="group">${sys.map(r => statRow(`${esc(r.account_code)} ${esc(r.account_name)}`, fmt(r.amount), esc(branchName(r.branch_code)) + ' · งบคิดจาก ' + ({ salary: 'HR', cogs: 'สต็อก', franchise: 'สัญญาสาขา', amort: 'สัญญาสาขา' }[r.pnl_group] || ''))).join('')}</div>`;
     const unc = (d.unclassified || []).filter(r => !b || r.branch_code === b);
@@ -242,6 +244,7 @@
     pnlmReopen: (a, btn) => reopen(btn).catch(e => toast(e.message)),
     pnlmCsv: () => csv(),
     pnlmGo: m => { S.month = m; App.render(); },
+    pnlmBr: c => { if (typeof setBranch === 'function') setBranch(c); else S.branch = c; App.render(); },
   });
 
   // เมนูย่อยใหม่ใต้ Accounting (สิทธิ์ pnl = Owner)
