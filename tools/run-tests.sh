@@ -18,6 +18,9 @@ PY_TESTS=(
   tests/hr/role_groups_test.py      # กลุ่มพนักงาน ทุก Role × ทุกหน้า (ใครเห็นใคร)
   tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
   tests/hr/backoffice_label_test.py # คนไม่สังกัดสาขา = "Back Office" (บัญชียังใช้ "ส่วนกลาง")
+  tests/hr/schedule_away_test.py    # ไปช่วยสาขาอื่น: Roster ต้นทาง →สาขา · ปลายทาง "จากสาขา" · พิมพ์/PDF/Excel
+  tests/hr/order_embed_keep_test.py # Live Orders: หน้าจอวาดใหม่ไม่ขอตั๋ว SSO / ไม่สร้างกรอบใหม่ (บั๊ก 12 ธ.ค. 2569)
+  tests/net/db_busy_retry_test.mjs # ฐานข้อมูลเต็มชั่วคราว → ลองใหม่อัตโนมัติ (บั๊ก 12 ธ.ค. 2569)
   tests/hr/doc_close_test.py        # หน้าเอกสารที่เปิดหน้าต่างใหม่มีปุ่ม "ปิด ✕" (แอปมือถือไม่มีแถบเบราว์เซอร์)
   tests/hr/today_status_test.py     # วันนี้ของสาขา: เลิกกะไม่ลงเวลา = ทั้งกะ · ลงเข้าหลังเลิกกะ = ผิดปกติ · ลืมลงออก
   tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office
@@ -51,11 +54,15 @@ PY_TESTS=(
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
   tests/applock/owner_lock_login_test.py  # หน้าปลดล็อก → "เข้าด้วยชื่อผู้ใช้ + PIN" ต้องไปหน้าเข้าสู่ระบบจริง ทิ้ง session (บั๊ก 11 ธ.ค. 2569)
   tests/applock/menu_backoffice_test.py
+  tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
+  tests/finance/menu_look_test.py  # เมนู Finance จัดหมวด + ไอคอน + หน้าตา fin-look.css (ครอบเฉพาะ Finance · 12 ธ.ค. 2569)
+  tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
+  tests/finance/expflow_scope_test.mjs  # เบิก–เคลียร์: ใครเห็นอะไร = docScope · Manager สาขาไม่เห็นใบ Back Office ของ Owner (บั๊ก 12 ธ.ค. 2569)
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs
   tests/finance/finance-calculations.test.cjs

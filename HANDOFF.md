@@ -2,6 +2,36 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## แก้: "remaining connection slots are reserved for roles with the SUPERUSER attribute" (12 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: ฐานข้อมูลรับได้ 60 การเชื่อมต่อ (ขนาดเครื่องปัจจุบัน) · ปกติใช้อยู่ ~48 (Storage 15 · pooler 15 · PostgREST 11 · อื่นๆ) เหลือที่ว่าง ~9
+  Edge Function แต่ละตัวเปิด pool ของตัวเอง (max 2–4 ต่อ instance) → คนใช้พร้อมกัน 12:26–12:27 เต็ม 31 ครั้ง แล้วหายเอง
+- `js/db-busy-retry.js` (ห่อ fetch เฉพาะ /functions/v1/): เจอ error ฐานข้อมูลเต็ม → รอแล้วส่งซ้ำ 3 ครั้ง · ยังไม่ได้ → ข้อความไทย · โหลดใน index / clock / owner
+- ยังไม่ได้แก้ต้นทาง (รอเจ้าของเลือก): เพิ่มขนาดเครื่อง Supabase (มีค่าใช้จ่าย) หรือลด pool ของ Edge Function / ใช้ pooler แบบ transaction (ต้อง deploy หลายฟังก์ชัน)
+- test: `tests/net/db_busy_retry_test.mjs` (9)
+
+## แก้: Live Orders ในหลังร้านขึ้น "เข้าสู่ระบบผ่าน Staff Portal" + หลังร้านซ้อนในกรอบ (12 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: `ownerPortalView()` (order-link.js) ขอตั๋ว SSO + สร้าง iframe ใหม่ทุกครั้งที่ `App.render` (ข้อมูลอัปเดต) → 2 กรอบแย่งกันเข้าระบบ · หลักฐาน SSO ใช้ครั้งเดียวของ Line-Order ถูกกรอบแรกใช้ไป
+- `js/order-embed-keep.js` (wrap `App.render`): อยู่หน้าเดิม + กรอบยังเปิด → ไม่วาดเนื้อหาใหม่ (อัปเดตแค่แถบเมนู) · ปุ่มโหลดใหม่ยังขอตั๋วใหม่ได้
+- ฝั่ง Line-Order (repo แยก): ปุ่ม "ไปที่ Staff Portal" เปิดเต็มหน้าต่าง (target=_top) ไม่ซ้อนในกรอบ · หลักฐาน SSO ผูกกับแท็บ (โหลดซ้ำในแท็บเดิมไม่หลุด)
+- test: `tests/hr/order_embed_keep_test.py` (7 · โค้ดเดิมตก 3)
+
+## แก้: ย้ายสาขา/ไปช่วยสาขาไม่ขึ้นในตาราง (12 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: Staff Request › Branch Transfer ย้ายแค่สาขาประจำ ไม่ย้ายแถวตารางงาน → Pae ไปช่วย B0002 วันที่ 11 (ย้ายไป 11 · ย้ายกลับ 12) แต่ตารางยังเป็น B0001
+- migration `20261212_transfer_moves_schedule.sql` (apply แล้ว): `private.sr_transfer_schedule()` + ต่อใน `sr_apply_due` → แถวตารางงานตั้งแต่วันที่มีผลที่อยู่สาขาเดิม ย้ายไปสาขาใหม่ · แก้ใบเก่า 2 ใบแล้ว (Pae 11 ธ.ค. = B0002)
+- หน้าจอ/พิมพ์/Excel รองรับอยู่แล้ว (ต้นทาง "→สาขา" · ปลายทาง "มาช่วยจากสาขาอื่น") — ใช้แถวตารางงานชุดเดียว
+- ข้อจำกัด: วันที่ไม่มีแถวตารางงาน (ใช้รูปแบบกะอย่างเดียว) ย้ายไม่ได้ · **ไปช่วยวันเดียวแนะนำให้ใช้ช่องในตาราง (เลือก "ไปช่วย…")** แทนการย้ายสาขาไปกลับ
+- test: `tests/hr/schedule_away_test.py` (6) · `tests/hr/transfer_schedule_test.mjs` (5)
+
+## แก้: หน้าเบิก–เคลียร์ค่าใช้จ่ายไม่โชว์สาขา (12 ธ.ค. 2569 · Claude Opus)
+- โค้ดโชว์สาขา (PR #190–192) merge แล้ว แต่ไม่ได้เพิ่ม `?v=` ของไฟล์หน้า Finance ใน `MODULES` (fin-core.js) → เบราว์เซอร์ใช้ไฟล์เก่า · ข้อมูลสาขาในเอกสารครบอยู่แล้ว
+- เพิ่มเลข 7 ไฟล์: fin-pages-main / docs / verification / flow / wht / export / statement · fin-core 1.3.6 · finance-embed 1.8.0
+- **กันซ้ำ:** `tests/finance/module_version_test.py` + `data/fin-module-versions.json` (ลายนิ้วมือไฟล์) — แก้ไฟล์หน้า Finance แล้วต้องเพิ่มเลขใน MODULES แล้วรัน `python3 tests/finance/module_version_test.py --update`
+
+## ใหม่: Finance — เมนูจัดหมวด + หน้าตาใหม่ (12 ธ.ค. 2569 · Claude)
+- `js/finance-embed.js` MENU: งานประจำวัน (ภาพรวม · เบิก–เคลียร์ · รออนุมัติ) อยู่บนสุด → รายรับ–รายจ่าย · ภาษี · บัญชี · รายงาน · ตั้งค่า · ทุกเมนู/หมวดมีไอคอน (`IP`, `GI`)
+- มือถือ: "เมนู Finance" กางเป็นแผงไอคอน 3 คอลัมน์ แยกหมวด (หัวหมวดไม่หุบ) · PC: แถบซ้ายมีไอคอน
+- หน้าตาอยู่ไฟล์เดียว `modules/finance/css/fin-look.css` ครอบเฉพาะ `.fin-subnav` / `.fin-mnav` / `.fin-embed` → ไม่แตะ UI หลัก · test `tests/finance/menu_look_test.py` (หน้าจำลอง `tests/finance/visual/look.html`)
+
 ## ใหม่: Finance — สาขาของเอกสาร + ขอบเขต Export (11 ธ.ค. 2569 · Claude Opus · PR #190)
 - **สาขาของเอกสารประทับตอนสร้าง** (`finance.documents.branch_code`): ไม่ส่งมา = สาขาผู้สร้าง ณ ตอนนั้น (`scope.ts actorBranch`) · ห้ามเดาจากสาขาปัจจุบันของผู้สร้างอีก (เคยทำให้ย้ายคนแล้วเอกสารย้ายตาม)
   migration `20261211_finance_doc_branch_backfill.sql` (apply แล้ว) เติมใบเก่าตามประวัติย้ายสาขา + audit `backfill_branch`

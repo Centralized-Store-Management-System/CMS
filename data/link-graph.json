@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T00:32:28.497Z",
+ "generated_at": "2026-12-12T09:32:33.344Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 8,
-  "scripts": 153,
+  "pages": 9,
+  "scripts": 155,
   "functions": 21,
   "tables": 81,
-  "edges": 479,
+  "edges": 484,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -340,6 +340,14 @@
    "layer": "หน้าเว็บ / แอป"
   },
   {
+   "id": "tests/finance/visual/look.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "tests/finance/visual/look.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
    "id": "js/alert.js",
    "status": "ok",
    "issues": 0,
@@ -505,6 +513,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/core.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/db-busy-retry.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/db-busy-retry.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -889,6 +905,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/onereg.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/order-embed-keep.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/order-embed-keep.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2257,6 +2281,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/db-busy-retry.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
    "note": "v=4.7.6"
@@ -2416,6 +2446,12 @@
    "to": "js/config.js",
    "kind": "script",
    "note": "v=4.6.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/db-busy-retry.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2719,6 +2755,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/order-embed-keep.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/bg-render.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -2841,7 +2883,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.8.1"
+   "note": "v=1.9.3"
   },
   {
    "from": "index.html",
@@ -2998,6 +3040,12 @@
    "to": "js/config.js",
    "kind": "script",
    "note": "v=4.6.1"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/db-busy-retry.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3178,6 +3226,12 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "tests/finance/visual/look.html",
+   "to": "js/finance-embed.js",
+   "kind": "script",
+   "note": ""
   },
   {
    "from": "fn:backoffice",
