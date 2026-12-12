@@ -18,8 +18,8 @@
     ['franchise', '4 · แฟรนไชส์ (ตามสัญญาสาขา)'], ['selling', '5 · ค่าใช้จ่ายการขาย'], ['operating', '6 · ค่าใช้จ่ายดำเนินงาน'], ['amort', '7 · ตัดจำหน่ายเงินลงทุน'], ['bo', '8 · Back Office (ปันส่วนตามยอดขาย)'],
   ];
   const SRC = { sales: 'ปิดยอดรายวัน', owner: 'กรอกเอง', hr: 'HR', hrEst: 'HR ประมาณการ', stock: 'สต็อก', contract: 'สัญญาสาขา', fin: 'Finance', finOk: 'Finance อนุมัติแล้ว', bo: 'Back Office' };
-  const P = { data: {}, loading: {}, err: {} };
-  if (!document.querySelector('link[href*="css/pnl-month.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/pnl-month.css?v=1.0.0'; document.head.appendChild(l); }
+  const P = { data: {}, loading: {}, err: {}, full: false, open: null };
+  if (!document.querySelector('link[href*="css/pnl-month.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/pnl-month.css?v=1.1.1'; document.head.appendChild(l); }
   const tok = () => String(S.token || '');
 
   async function call(method, params) {
@@ -162,7 +162,7 @@
     const mx = Math.max(1, ...ms.map(k => Math.abs(by[k])));
     return `<div class="pnlm-hist" role="img" aria-label="กำไรย้อนหลังเดือนที่ปิดแล้ว">${ms.map(k => `<button class="pnlm-bar" data-a="pnlmGo:${k}" title="${esc(thMonth(k))} ${fmt(by[k])}"><small>${fmt(by[k] / 1000)}k</small><i class="${by[k] < 0 ? 'neg' : ''}${k === d.month ? ' on' : ''}" style="height:${Math.max(4, Math.abs(by[k]) / mx * 70)}px"></i><small>${esc(thMonth(k).split(' ')[0].slice(0, 6))}</small></button>`).join('')}</div>`;
   }
-  function view() {
+  function detailView() {
     const m = S.month, d = P.data[m];
     if (!tok()) return empty('ต้องเข้าสู่ระบบก่อน');
     if (!d) { load(m); return P.err[m] ? `<p class="note warn">${esc(P.err[m])}</p><div class="actions"><button class="btn" data-a="pnlmReload">ลองใหม่</button></div>` : '<p class="note">กำลังโหลดข้อมูลจาก HR · สต็อก · Finance · ปิดยอดรายวัน…</p>'; }
@@ -187,7 +187,7 @@
     if (b && !closed) { const s = (d.sales || []).find(x => x.branch_code === b); const days = s ? s.days : 0, need = d.current ? new Date().getDate() - 1 : daysIn(m); if (days < need) notes.push(`ปิดยอดรายวันแล้ว ${days} จาก ${need} วัน`); if (s && s.over_short) notes.push(`เงินสดขาด/เกินสะสม ${fmt(s.over_short)} บาท`); }
     // ทุกสาขา: ช่องกรอกค่าเช่า/ค่าไฟ/รายได้อื่น อยู่ในหน้าของแต่ละสาขา → ปุ่มเลือกสาขาให้เห็นชัด (เจ้าของร้านหาไม่เจอ 12 ธ.ค. 2569)
     if (!b && B.bs.length) h += `<div class="group pad pnlm-pick"><p class="note" style="margin:0 0 8px"><b>กรอกค่าเช่า ค่าบริการพื้นที่ ค่าไฟ ค่าน้ำ ค่าเน็ต และรายได้อื่น</b> — เลือกสาขา${d.past ? ' (ปิดเดือนทีละสาขาในหน้านั้นด้วย)' : ''}</p><div class="actions" style="margin:0">${B.bs.map(x => `<button class="btn" data-a="pnlmBr:${esc(x)}">${esc(branchName(x))}</button>`).join('')}</div></div>`;
-    if (b) h += `<div class="actions" style="margin-top:0"><button class="btn sm" data-a="pnlmBr:">← ดูรวมทุกสาขา</button></div>`;
+    h = `<div class="actions" style="margin-top:0"><button class="btn sm" data-a="pnlmCards">← กลับหน้าการ์ด</button>${b ? '<button class="btn sm" data-a="pnlmBr:">ดูรวมทุกสาขา</button>' : ''}</div>` + h;
     h += notes.map(n => `<p class="note">${n}</p>`).join('');
     h += `<div class="group pad">${table(v, d, editable)}</div>`;
     if (editable) h += `<div class="actions"><button class="btn" data-a="pnlmSave">บันทึกค่าที่กรอก</button>${d.past ? `<button class="btn primary" data-a="pnlmClose">ปิดเดือน ${esc(branchName(b))}</button>` : ''}</div>`;
@@ -198,6 +198,188 @@
     if (unc.length) h += `<h3 class="h3">ค่าใช้จ่ายที่ยังไม่ระบุหมวด (${unc.length})</h3><p class="note">ลงบัญชีแล้วแต่ไม่ได้เลือกรหัสรายจ่าย จึงอยู่ใน "อื่น ๆ" — ให้ Finance ทำใบปรับปรุงย้ายเข้ารหัสที่ถูก</p><div class="group">${unc.map(r => statRow(esc(r.document_number) + ' · ' + esc(r.description || ''), fmt(r.amount), esc(r.branch_code ? branchName(r.branch_code) : 'Back Office' + (r.department ? ' · ' + r.department : '')))).join('')}</div>`;
     h += `<div class="actions"><button class="btn" data-a="pnlmReload">โหลดใหม่</button><button class="btn" data-a="pnlmCsv">ส่งออก CSV</button></div>`;
     return h;
+  }
+
+  /* ---------- หน้าการ์ด (แบบที่เจ้าของร้านเลือก 12 ธ.ค. 2569) ---------- */
+  const SVG = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ICO = {
+    labor: SVG('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M16 4.6a3 3 0 0 1 0 6M18 14.8c1.7.8 2.8 2.6 3 5.2"/>'),
+    cogs: SVG('<path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3c-.8 1 .8 2 0 3M13 3c-.8 1 .8 2 0 3"/>'),
+    rent: SVG('<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-5h5v5"/>'),
+    fr: SVG('<circle cx="12" cy="9" r="5"/><path d="m9 13.4-1.5 7 4.5-2.4 4.5 2.4-1.5-7"/>'),
+    other: SVG('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
+    bolt: SVG('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
+    drop: SVG('<path d="M12 3.5c3.3 4 5.5 7.1 5.5 10a5.5 5.5 0 0 1-11 0c0-2.9 2.2-6 5.5-10z"/>'),
+    wifi: SVG('<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.4a3 3 0 0 1 4 0"/><circle cx="12" cy="19.2" r=".8"/>'),
+    plus: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>'),
+    lock: SVG('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+    check: SVG('<path d="m5 12.5 4.2 4.2L19 7"/>'),
+  };
+  const CAT = [['labor', 'เงินเดือน', 's-labor', g => g === 'salary'], ['cogs', 'วัตถุดิบ', 's-cogs', g => g === 'cogs'], ['rent', 'ค่าเช่า น้ำ ไฟ', 's-rent', g => g === 'occupancy'],
+    ['fr', 'แฟรนไชส์', 's-fr', g => g === 'franchise'], ['other', 'อื่น ๆ', 's-other', g => !['salary', 'cogs', 'occupancy', 'franchise', 'rev'].includes(g)]];
+  const ENTRY = [['5201', 'ค่าเช่าพื้นที่', 'rent'], ['5202', 'ค่าบริการพื้นที่ (CAM)', 'rent'], ['5301', 'ค่าไฟฟ้า', 'bolt'], ['5302', 'ค่าน้ำประปา', 'drop'], ['5303', 'อินเทอร์เน็ต / โทรศัพท์', 'wifi']];
+  const curM = () => today().slice(0, 7);
+  const shortM = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
+  const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+
+  /** สถานะ 5 ขั้นของสาขา + สิ่งที่ค้าง */
+  function stepsOf(d, B, b) {
+    const sv = (d.saved || []).find(x => x.branch_code === b) || {}, closed = sv.status === 'closed';
+    if (closed) return { done: 5, todo: [], closed: true };
+    const todo = [];
+    const s = (d.sales || []).find(x => x.branch_code === b), days = s ? num(s.days) : 0;
+    const open = ((branchBy(b) || {}).openDate || '').slice(0, 10), first = open > d.month + '-01' && open.startsWith(d.month) ? Number(open.slice(8)) : 1;
+    const last = d.current ? new Date().getDate() - 1 : daysIn(d.month), need = Math.max(0, last - first + 1);
+    const salesOk = days >= need; if (!salesOk) todo.push(`ขาดปิดยอด ${need - days} วัน`);
+    const payOk = !B.ctx.pay.est; if (!payOk && !d.current) todo.push('เงินเดือนยังไม่ปิดงวด');
+    const fin = finFor(d, b), man = sv.manual || {};
+    const miss = ENTRY.filter(([c]) => !fin.some(r => r.account_code === c && num(r.amount)) && man[c] === undefined);
+    const fixOk = !miss.length; if (!fixOk) todo.push(miss.length === ENTRY.length ? 'ยังไม่กรอกค่าเช่า น้ำ ไฟ' : miss.map(x => x[1].split(' ')[0]).join(' ') + ' ยังไม่กรอก');
+    const waiting = (d.finance || []).filter(r => r.branch_code === b && r.state === 'approved').length, unc = (d.unclassified || []).filter(r => r.branch_code === b).length;
+    const finOk = !(d.past && waiting) && !unc;
+    if (d.past && waiting) todo.push(`ใบเบิกค้างลงบัญชี ${waiting} ใบ`);
+    if (unc) todo.push(`ใบเบิกไม่ระบุหมวด ${unc} ใบ`);
+    const pend = (d.finance || []).filter(r => r.branch_code === b && r.state === 'pending').length;
+    if (pend) todo.push(`รออนุมัติ ${pend} ใบ`);
+    return { done: [salesOk, payOk, fixOk, finOk].filter(Boolean).length, todo, closed: false };
+  }
+  function ring(n) {
+    const r = 19, c = 2 * Math.PI * r, full = n >= 5;
+    return `<svg class="pnlc-ring" viewBox="0 0 46 46" role="img" aria-label="ทำแล้ว ${n} จาก 5 ขั้น"><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="5"/>` +
+      `<circle cx="23" cy="23" r="${r}" fill="none" stroke="var(${full ? '--ok' : '--warn'})" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * n / 5).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 23 23)"/>` +
+      (full ? `<g transform="translate(14 14)" style="color:var(--ok)">${ICO.check}</g>` : `<text x="23" y="27" text-anchor="middle" font-size="12" fill="currentColor">${n}/5</text>`) + '</svg>';
+  }
+  function catsOf(lines) { return CAT.map(c => ({ key: c[0], label: c[1], color: c[2], v: lines.filter(l => c[3](l.group)).reduce((a, l) => a + l.amount, 0) })); }
+  function monthStrip(d) {
+    const cm = curM(), ms = [], addM = (x, n) => { const [y, k] = x.split('-').map(Number); return new Date(Date.UTC(y, k - 1 + n, 1)).toISOString().slice(0, 7); }; for (let i = 5; i >= 0; i--) ms.push(addM(cm, -i));
+    const by = {}; (d.history || []).filter(x => x.status === 'closed' && x.totals).forEach(x => { by[x.month] = (by[x.month] || 0) + num(x.totals.profit); });
+    return { ms, by, html: `<div class="pnlc-months" role="tablist" aria-label="เลือกเดือน">${ms.map(m => `<button role="tab" aria-selected="${m === d.month}" class="${m === d.month ? 'on' : ''}" data-a="pnlmGo:${m}">${esc(shortM(m))}<small>${m === cm ? 'สะสม' : by[m] !== undefined ? fmt(by[m] / 1000) + 'k' : 'รอปิด'}</small></button>`).join('')}</div>` };
+  }
+  function cardsView() {
+    const m = S.month, d = P.data[m];
+    const B = build(m, d), list = B.bs.map(b => ({ b, st: shown(d, B, b), step: stepsOf(d, B, b) }));
+    const all = merge(list.map(x => x.st)), t = all.totals, cm = curM();
+    const strip = monthStrip(d);
+    const spark = strip.ms.map(x => x === m ? t.profit : strip.by[x]), mx = Math.max(1, ...spark.filter(v => v !== undefined).map(Math.abs));
+    const allClosed = list.length && list.every(x => x.step.closed);
+    const status = allClosed ? 'ปิดเดือนแล้ว' : m === cm ? 'สะสมถึงวันนี้ · ยอดขายยังไม่โอน' : 'รอปิดเดือน';
+    let h = strip.html;
+    h += `<section class="pnlc-hero"><p class="pnlc-k">${m === cm ? 'กำไรสะสมถึงวันนี้' : 'กำไรสุทธิ'} · ${esc(thMonth(m))} · ทุกสาขา</p>
+      <p class="pnlc-big ${t.profit < 0 ? 'neg' : ''}">${fmt(t.profit)} <small>บาท</small></p>
+      <p class="pnlc-sub">ขายได้ ${fmt(t.revenue)} · อัตรากำไร ${pct(t.profit, t.revenue)} · ${status}</p>
+      <div class="pnlc-spark" aria-hidden="true">${strip.ms.map((x, i) => `<i class="${x === m ? 'on' : ''}${spark[i] !== undefined && spark[i] < 0 ? ' neg' : ''}" style="height:${spark[i] === undefined ? 4 : Math.max(4, Math.abs(spark[i]) / mx * 44)}px"></i>`).join('')}</div></section>`;
+    const drift = d.drift || [];
+    if (drift.length) h += `<p class="note warn"><b>ตัวเลขเปลี่ยนหลังปิดเดือน:</b> ${drift.map(x => esc(branchName(x.branch_code))).join(', ')} — แตะ "ดูงบเต็ม" ของสาขานั้นเพื่อดูส่วนต่าง</p>`;
+    if (!list.length) return h + empty('ยังไม่มีสาขาที่เปิดในเดือนนี้');
+    h += list.map(({ b, st, step }) => {
+      const T = st.totals, cats = catsOf(st.lines), ct = cats.reduce((a, c) => a + Math.max(0, c.v), 0) || 1, open = P.open === b;
+      return `<article class="pnlc-card${open ? ' open' : ''}"><div class="pnlc-tap" data-a="pnlmOpen:${esc(b)}" role="button" tabindex="0" aria-expanded="${open}">
+        <div class="pnlc-row">${ring(step.closed ? 5 : step.done)}<div class="pnlc-main"><b>${esc(branchName(b))}</b><span>ขาย ${fmt(T.revenue)} · จ่าย ${fmt(T.cost)}</span></div>
+          <div class="pnlc-amt ${T.profit < 0 ? 'neg' : ''}"><b>${fmt(T.profit)}</b><span>${pct(T.profit, T.revenue)}</span></div></div>
+        <div class="pnlc-stack" role="img" aria-label="สัดส่วนค่าใช้จ่าย">${cats.filter(c => c.v > 0).map(c => `<span style="width:${(c.v / ct * 100).toFixed(2)}%;background:var(--${c.color})"></span>`).join('')}</div>
+        <div class="pnlc-legend">${cats.filter(c => c.v > 0).map(c => `<span><i style="background:var(--${c.color})"></i>${esc(c.label)} ${Math.round(c.v / ct * 100)}%</span>`).join('')}</div>
+        ${step.todo.length ? `<div class="pnlc-todo">${step.todo.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : step.closed ? `<div class="pnlc-todo ok"><span>ปิดเดือนแล้ว · ตัวเลขล็อก</span></div>` : ''}
+        ${open ? '' : `<p class="pnlc-hint">แตะเพื่อดูรายการ${step.closed ? '' : ' และกรอกค่าเช่า ค่าไฟ'}</p>`}</div>
+        ${open ? cardDetail(d, b, st, step) : ''}
+      </article>`;
+    }).join('');
+    if (!allClosed) {
+      if (d.past) h += `<button class="btn primary block pnlc-close" data-a="pnlmCloseAll">ปิดเดือน${esc(thMonth(m).split(' ')[0])} ทุกสาขา</button>`;
+      h += `<button class="btn block pnlc-entry" data-a="pnlmEntry:">${ICO.plus} กรอกค่าเช่า น้ำ ไฟ รายได้อื่น ทุกสาขา</button>`;
+    }
+    h += `<div class="actions"><button class="btn sm" data-a="pnlmFull:">ดูงบเต็มทุกสาขา</button><button class="btn sm" data-a="pnlmCsv">ส่งออก CSV</button><button class="btn sm" data-a="pnlmReload">โหลดใหม่</button></div>`;
+    return h;
+  }
+  function cardDetail(d, b, st, step) {
+    const src = l => SRC[l.source] || l.source;
+    const iconOf = l => l.code === '5301' ? 'bolt' : l.code === '5302' ? 'drop' : l.code === '5303' ? 'wifi' : (CAT.find(c => c[3](l.group)) || ['other'])[0];
+    const colorOf = l => (CAT.find(c => c[3](l.group)) || [, , 's-other'])[2];
+    const missing = !step.closed ? ENTRY.filter(([c]) => !st.lines.some(l => l.code === c)) : [];
+    const rows = st.lines.filter(l => l.group !== 'rev').sort((a, c) => c.amount - a.amount).map(l =>
+      `<li><span class="pnlc-ic" style="--c:var(--${colorOf(l)})">${ICO[iconOf(l)]}</span><span class="pnlc-it"><b>${esc(l.label.split(' × ')[0])}</b><em>${esc(src(l))}</em></span><span class="pnlc-v">${fmt(l.amount)}</span></li>`).join('');
+    const miss = missing.map(([c, label, ic]) => `<li class="miss" data-a="pnlmEntry:${esc(b)}"><span class="pnlc-ic" style="--c:var(--warn)">${ICO[ic]}</span><span class="pnlc-it"><b>${esc(label)}</b><em>ยังไม่กรอก · แตะเพื่อกรอก</em></span><span class="pnlc-v">–</span></li>`).join('');
+    const rev = st.lines.filter(l => l.group === 'rev').map(l => `<li><span class="pnlc-ic" style="--c:var(--s-profit)">${ICO.plus}</span><span class="pnlc-it"><b>${esc(l.label)}</b><em>${esc(src(l))}</em></span><span class="pnlc-v">${fmt(l.amount)}</span></li>`).join('');
+    return `<div class="pnlc-detail"><p class="pnlc-h">รายรับ</p><ul>${rev || '<li class="muted">ยังไม่มียอดขาย</li>'}</ul><p class="pnlc-h">รายจ่าย</p><ul>${miss}${rows}</ul>
+      <div class="pnlc-acts">${step.closed ? `<button class="btn" data-a="pnlmReopenB:${esc(b)}">เปิดเดือนเพื่อแก้ไข</button>` : `<button class="btn primary" data-a="pnlmEntry:${esc(b)}">${ICO.plus} กรอก / แก้ ค่าเช่า น้ำ ไฟ</button>`}<button class="btn" data-a="pnlmFull:${esc(b)}">ดูงบเต็ม</button></div></div>`;
+  }
+  function view() {
+    const m = S.month, d = P.data[m];
+    if (!tok()) return empty('ต้องเข้าสู่ระบบก่อน');
+    if (!d) { load(m); return P.err[m] ? `<p class="note warn">${esc(P.err[m])}</p><div class="actions"><button class="btn" data-a="pnlmReload">ลองใหม่</button></div>` : '<div class="pnlc-skel"><i></i><i></i><i></i></div><p class="note">กำลังรวมข้อมูลจาก HR · สต็อก · Finance · ปิดยอดรายวัน…</p>'; }
+    return P.full ? detailView() : cardsView();
+  }
+
+  /* ---------- หน้ากรอก (sheet) ---------- */
+  function openEntry(only) {
+    const m = S.month, d = P.data[m]; if (!d) return;
+    const B = build(m, d);
+    const bs = B.bs.filter(b => (only ? b === only : true) && ((d.saved || []).find(x => x.branch_code === b) || {}).status !== 'closed');
+    if (!bs.length) return toast('เดือนนี้ปิดแล้ว — เปิดเดือนก่อนจึงแก้ได้');
+    const sec = b => {
+      const sv = (d.saved || []).find(x => x.branch_code === b) || {}, mine = sv.manual || {};
+      const prev = ((d.prev_manual || []).find(x => x.branch_code === b) || {}).manual || {}, fin = finFor(d, b);
+      const rows = ENTRY.map(([c, label, ic]) => {
+        const f = fin.filter(r => r.account_code === c).reduce((a, r) => a + num(r.amount), 0);
+        if (f) return `<li class="lock"><span class="pnlc-ic" style="--c:var(--s-rent)">${ICO[ic]}</span><span class="pnlc-it"><b>${esc(label)}</b><em>${ICO.lock} จากใบเบิก Finance</em></span><span class="pnlc-v">${fmt(f)}</span></li>`;
+        const v = mine[c] !== undefined ? mine[c] : '';
+        return `<li><span class="pnlc-ic" style="--c:var(--s-rent)">${ICO[ic]}</span><label class="pnlc-it" for="pe-${esc(b)}-${c}"><b>${esc(label)}</b>${prev[c] !== undefined ? `<button type="button" class="pnlc-prev" data-prev="${esc(b)}:${c}:${num(prev[c])}">เดือนก่อน ${fmt(prev[c])} · ใช้ค่านี้</button>` : '<em>ยังไม่เคยกรอก</em>'}</label>
+          <span class="pnlc-money"><input id="pe-${esc(b)}-${c}" class="pnlc-in" data-b="${esc(b)}" data-k="${c}" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${v === '' ? '' : esc(fmt(v))}"></span></li>`;
+      }).join('');
+      const other = num(sv.other_income);
+      return `<section class="pnlc-sec" data-sec="${esc(b)}"><header><b>${esc(branchName(b))}</b><span>รวม <b data-sum="${esc(b)}">0</b> บาท</span></header><ul>${rows}
+        <li><span class="pnlc-ic" style="--c:var(--s-profit)">${ICO.plus}</span><label class="pnlc-it" for="pe-${esc(b)}-other"><b>รายได้อื่น</b><em>บวกเข้ารายรับ เช่น ค่าเช่าช่วง ดอกเบี้ย</em></label><span class="pnlc-money"><input id="pe-${esc(b)}-other" class="pnlc-in" data-b="${esc(b)}" data-k="other" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${other ? esc(fmt(other)) : ''}"></span></li></ul></section>`;
+    };
+    const sh = openSheet(`<div class="pnlc-sheet"><div class="pnlc-sh-head"><div><b>ค่าเช่า น้ำ ไฟ · ${esc(thMonth(m))}</b><span>กรอกยอดทั้งเดือน · ช่องที่มีใบเบิกแล้วระบบใส่ให้</span></div><button class="btn sm" data-x="close" aria-label="ปิด">ปิด</button></div>
+      <div class="pnlc-sh-body">${bs.map(sec).join('')}</div>
+      <div class="pnlc-sh-foot"><button class="btn" data-x="prev">ใช้ค่าเดือนก่อน</button><button class="btn primary" data-x="save">บันทึก</button></div><p class="err" id="pnlc-err" role="alert"></p></div>`);
+    const parse = v => { const n = Number(String(v).replace(/[,\s฿]/g, '')); return Number.isFinite(n) && n >= 0 ? r2(n) : NaN; };
+    const sums = () => bs.forEach(b => { let t = 0; sh.querySelectorAll(`.pnlc-in[data-b="${b}"]`).forEach(i => { if (i.dataset.k !== 'other') { const n = parse(i.value || 0); if (!isNaN(n)) t += n; } }); finFor(d, b).filter(r => ENTRY.some(e => e[0] === r.account_code)).forEach(r => { t += num(r.amount); }); const el = sh.querySelector(`[data-sum="${b}"]`); if (el) el.textContent = fmt(t); });
+    sh.addEventListener('input', e => { if (e.target.classList.contains('pnlc-in')) { e.target.classList.toggle('bad', isNaN(parse(e.target.value || 0))); sums(); } });
+    sh.addEventListener('focusout', e => { const i = e.target; if (i.classList && i.classList.contains('pnlc-in') && i.value.trim()) { const n = parse(i.value); if (!isNaN(n)) i.value = fmt(n); } });
+    sh.addEventListener('click', async e => {
+      const pv = e.target.closest('[data-prev]');
+      if (pv) { const [b, c, v] = pv.dataset.prev.split(':'); const i = sh.querySelector(`.pnlc-in[data-b="${b}"][data-k="${c}"]`); if (i) { i.value = fmt(v); i.classList.remove('bad'); sums(); } return; }
+      const x = e.target.closest('[data-x]'); if (!x) return;
+      if (x.dataset.x === 'close') return closeSheet();
+      if (x.dataset.x === 'prev') { sh.querySelectorAll('[data-prev]').forEach(p => { const [b, c, v] = p.dataset.prev.split(':'); const i = sh.querySelector(`.pnlc-in[data-b="${b}"][data-k="${c}"]`); if (i && !i.value.trim()) i.value = fmt(v); }); sums(); return; }
+      if (x.dataset.x === 'save') {
+        const err = sh.querySelector('#pnlc-err'); err.textContent = '';
+        const bad = [...sh.querySelectorAll('.pnlc-in')].filter(i => i.value.trim() && isNaN(parse(i.value)));
+        if (bad.length) { err.textContent = 'ตัวเลขไม่ถูกต้อง ' + bad.length + ' ช่อง (ใส่ได้เฉพาะตัวเลข)'; bad[0].focus(); return; }
+        try {
+          await busy(x, async () => {
+            for (const b of bs) {
+              const manual = {}; let other = 0;
+              sh.querySelectorAll(`.pnlc-in[data-b="${b}"]`).forEach(i => { const v = i.value.trim(); if (i.dataset.k === 'other') other = v ? parse(v) : 0; else if (v) manual[i.dataset.k] = parse(v); });
+              await call('POST', { action: 'pnl.save', month: m, branch_code: b, manual, other_income: other });
+            }
+          });
+          closeSheet(); toast('บันทึกแล้ว'); load(m, true);
+        } catch (er) { err.textContent = er.message; }
+      }
+    });
+    sums();
+  }
+  async function closeAll(btn) {
+    const m = S.month;
+    P.data[m] = await call('GET', { action: 'pnl-month', month: m });
+    const d = P.data[m], B = build(m, d);
+    if (B.ctx.pay.est) { App.render(); return toast('งวดเงินเดือนเดือนนี้ยังไม่ปิด — ให้ HR ปิดงวดก่อน'); }
+    const bs = B.bs.filter(b => ((d.saved || []).find(x => x.branch_code === b) || {}).status !== 'closed');
+    if (!bs.length) return toast('ปิดครบทุกสาขาแล้ว');
+    const todo = bs.map(b => [b, stepsOf(d, B, b).todo]).filter(x => x[1].length);
+    const profit = bs.reduce((a, b) => a + B.st[b].totals.profit, 0);
+    return armed(btn, async () => {
+      const fail = [];
+      await busy(btn, async () => {
+        for (const b of bs) {
+          const s = B.st[b];
+          try { await call('POST', { action: 'pnl.close', month: m, branch_code: b, snapshot: { lines: s.lines, finance_deduct: s.finDeduct, sales: { store_gross: s.rv.store_gross, delivery_gross: s.rv.delivery_gross } } }); }
+          catch (e) { fail.push(branchName(b) + ': ' + e.message); }
+        }
+      }, 'กำลังปิดเดือน…');
+      toast(fail.length ? 'ปิดไม่สำเร็จ ' + fail.join(' · ') : 'ปิดเดือนแล้ว ยอดขายโอนเข้างบและล็อกตัวเลข'); load(m, true);
+    }, todo.length ? `ยังค้าง ${todo.length} สาขา — แตะอีกครั้งเพื่อปิดเลย (กำไร ${fmt(profit)})` : `ยืนยันปิด ${bs.length} สาขา · กำไร ${fmt(profit)} บาท`);
   }
 
   /* ---------- การกระทำ ---------- */
@@ -244,9 +426,16 @@
     pnlmReopen: (a, btn) => reopen(btn).catch(e => toast(e.message)),
     pnlmCsv: () => csv(),
     pnlmGo: m => { S.month = m; App.render(); },
+    pnlmOpen: b => { P.open = P.open === b ? null : b; App.render(); },
+    pnlmEntry: b => openEntry(b || ''),
+    pnlmFull: b => { P.full = true; if (typeof setBranch === 'function') setBranch(b || ''); else S.branch = b || ''; App.render(); },
+    pnlmCards: () => { P.full = false; App.render(); },
+    pnlmCloseAll: (a, btn) => closeAll(btn).catch(e => toast(e.message)),
+    pnlmReopenB: (b, btn) => { if (typeof setBranch === 'function') setBranch(b); else S.branch = b; return reopen(btn).catch(e => toast(e.message)); },
     pnlmBr: c => { if (typeof setBranch === 'function') setBranch(c); else S.branch = c; App.render(); },
   });
 
+  document.addEventListener('keydown', e => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.classList && t.classList.contains('pnlc-tap')) { e.preventDefault(); t.click(); } });
   // เมนูย่อยใหม่ใต้ Accounting (สิทธิ์ pnl = Owner)
   const acct = (typeof MODS !== 'undefined' ? MODS : []).find(x => x.key === 'acct');
   if (acct && Array.isArray(acct.subs) && !acct.subs.some(x => x.key === 'pnlm'))
@@ -254,5 +443,5 @@
   // หน้าปิดยอดรายวัน: บอกให้รู้ว่ายอดสะสมรอโอนเข้ากำไรขาดทุนตอนปิดเดือน
   const ds = acct && Array.isArray(acct.subs) ? acct.subs.find(x => x.key === 'sales') : null;
   if (ds && !ds.__pnlm) { const v0 = ds.view; ds.view = function () { return v0.apply(this, arguments) + '<p class="note">ยอดของเดือนนี้สะสมไว้ก่อน จะโอนเข้า <b>กำไรขาดทุนรายเดือน</b> เมื่อ Owner ปิดเดือน · แก้ยอดหลังปิดเดือน ระบบจะแจ้งส่วนต่างให้ Owner เห็น</p>'; }; ds.__pnlm = 1; }
-  window.PNLM = { build, statement, totals, merge, P };   // ให้ชุดทดสอบเรียกได้
+  window.PNLM = { build, statement, totals, merge, P, stepsOf, openEntry };   // ให้ชุดทดสอบเรียกได้
 })();

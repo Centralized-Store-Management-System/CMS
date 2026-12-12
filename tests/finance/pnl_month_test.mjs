@@ -15,7 +15,7 @@ const num = v => Number(v) || 0, r2 = n => Math.round(n * 100) / 100;
 const MODS = [{ key: 'acct', subs: [] }];
 const ctx = {
   console, num, r2, MODS, ACT: {}, S: { token: 'x', t: { branches: [{ code: 'B1', status: 'เปิด' }, { code: 'B2', status: 'เปิด' }] }, route: {} },
-  document: { querySelector: () => true, createElement: () => ({}), head: { appendChild() {} } },
+  document: { querySelector: () => true, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} },
   daysIn: () => 30, brOpenBy: () => true, esc: s => String(s), fmt: n => String(Math.round(n)),
   brFees: code => ({ royaltyPct: 3, marketingPct: 2, pos: code === 'B1' ? 1200 : 0, investment: 72000, amortMonths: 72 }),
   usage: (m, b) => b === 'B1' ? { issue: 1000, waste: 50, adj: 0 } : { issue: 500, waste: 0, adj: 10 },
@@ -88,6 +88,18 @@ Object.assign(ctx, { baht: n => String(Math.round(n)), thMonth: m => m, thDate: 
 const dd = data(true); dd.payroll = { closed: 2, total: 2 }; dd.history = [{ month: '2026-10', branch_code: 'B1', status: 'closed', totals: { profit: 1234 } }];
 ctx.S.month = '2026-11'; ctx.PNLM.P.data['2026-11'] = dd;
 const view = MODS[0].subs.find(s => s.key === 'pnlm').view;
+// หน้าการ์ด (ค่าเริ่มต้น): การ์ดทุกสาขา + วงขั้นตอน + แถบสัดส่วน + ปุ่มกรอก/ปิดเดือน
+Object.assign(ctx, { branchBy: () => null, today: () => '2026-12-12' });
+ctx.S.branch = ''; const card = view();
+t('การ์ด: มีแถบเดือน + กำไรรวม + การ์ดทุกสาขา', card.includes('pnlc-months') && card.includes('pnlc-hero') && (card.match(/class="pnlc-card/g) || []).length === 2);
+t('การ์ด: แถบสัดส่วนค่าใช้จ่ายใช้สี Theme', card.includes('var(--s-labor)') && card.includes('var(--s-rent)'));
+t('การ์ด: บอกสิ่งที่ค้าง (ขาดค่าเช่า/น้ำ/ไฟ)', card.includes('ยังไม่กรอก'));
+t('การ์ด: เดือนก่อนมีปุ่มปิดเดือนทุกสาขา + ปุ่มกรอกทุกสาขา', card.includes('pnlmCloseAll') && card.includes('pnlmEntry:'));
+ctx.PNLM.P.open = 'B1'; const opened = view();
+t('การ์ด: แตะแล้วกางรายการ + ช่องที่ยังไม่กรอกแตะเพื่อกรอก', opened.includes('pnlc-detail') && opened.includes('data-a="pnlmEntry:B1"'));
+const st = ctx.PNLM.stepsOf(dd, ctx.PNLM.build('2026-11', dd), 'B1');
+t('ขั้นตอน: ยังไม่ครบ 5 เมื่อค่าเช่า/น้ำยังไม่กรอก', st.done < 5 && !st.closed);
+ctx.PNLM.P.full = true; ctx.PNLM.P.open = null;
 ctx.S.branch = 'B1'; let html1 = view();
 t('สาขาเดียว: มีช่องกรอกค่าเช่า + รายได้อื่น', html1.includes('data-k="5201"') && html1.includes('data-k="other"'));
 t('สาขาเดียว: ค่าไฟมาจาก Finance จึงไม่มีช่องกรอกค่าไฟ', !html1.includes('data-k="5301"'));
