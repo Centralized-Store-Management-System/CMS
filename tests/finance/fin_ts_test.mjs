@@ -20,6 +20,7 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
     return keep.length ? `import { ${keep.join(', ')} } from "${from}";` : '';
   });
   s = s.replace(/^import type .*$/mg, '');
+  s = s.replace(/Deno\.serve\(/g, '((..._a: unknown[]) => {})(');   // ไม่เปิดพอร์ตตอนทดสอบ (Deno จริงต้องขอสิทธิ์เครือข่าย)
   writeFileSync(join(dir, f), s);
 }
 writeFileSync(join(dir, 'run.ts'), `
