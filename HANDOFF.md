@@ -7,6 +7,11 @@
 - เพิ่มเลข 7 ไฟล์: fin-pages-main / docs / verification / flow / wht / export / statement · fin-core 1.3.6 · finance-embed 1.8.0
 - **กันซ้ำ:** `tests/finance/module_version_test.py` + `data/fin-module-versions.json` (ลายนิ้วมือไฟล์) — แก้ไฟล์หน้า Finance แล้วต้องเพิ่มเลขใน MODULES แล้วรัน `python3 tests/finance/module_version_test.py --update`
 
+## ใหม่: Finance — เมนูจัดหมวด + หน้าตาใหม่ (12 ธ.ค. 2569 · Claude)
+- `js/finance-embed.js` MENU: งานประจำวัน (ภาพรวม · เบิก–เคลียร์ · รออนุมัติ) อยู่บนสุด → รายรับ–รายจ่าย · ภาษี · บัญชี · รายงาน · ตั้งค่า · ทุกเมนู/หมวดมีไอคอน (`IP`, `GI`)
+- มือถือ: "เมนู Finance" กางเป็นแผงไอคอน 3 คอลัมน์ แยกหมวด (หัวหมวดไม่หุบ) · PC: แถบซ้ายมีไอคอน
+- หน้าตาอยู่ไฟล์เดียว `modules/finance/css/fin-look.css` ครอบเฉพาะ `.fin-subnav` / `.fin-mnav` / `.fin-embed` → ไม่แตะ UI หลัก · test `tests/finance/menu_look_test.py` (หน้าจำลอง `tests/finance/visual/look.html`)
+
 ## ใหม่: Finance — สาขาของเอกสาร + ขอบเขต Export (11 ธ.ค. 2569 · Claude Opus · PR #190)
 - **สาขาของเอกสารประทับตอนสร้าง** (`finance.documents.branch_code`): ไม่ส่งมา = สาขาผู้สร้าง ณ ตอนนั้น (`scope.ts actorBranch`) · ห้ามเดาจากสาขาปัจจุบันของผู้สร้างอีก (เคยทำให้ย้ายคนแล้วเอกสารย้ายตาม)
   migration `20261211_finance_doc_branch_backfill.sql` (apply แล้ว) เติมใบเก่าตามประวัติย้ายสาขา + audit `backfill_branch`

@@ -6,21 +6,36 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.8.0', BASE = 'modules/finance/';
+  const V = '1.9.1', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
 
   // ---------- เมนูย่อย ----------
+  /* จัดหมวดใหม่ (12 ธ.ค. 2569 · เจ้าของร้าน: "จัดเป็นหมวดหมู่มากขึ้น") — งานประจำวันอยู่บนสุดเสมอ แล้วแยกตามงานบัญชี
+   * ไอคอน/หน้าตาอยู่ใน modules/finance/css/fin-look.css (เฉพาะเมนู Finance + หน้า Finance ไม่แตะ UI หลัก) */
   const MENU = [
-    ['', [['dashboard', 'ภาพรวม'], ['expflow', 'เบิก–เคลียร์ค่าใช้จ่าย']]],
-    ['รายการธุรกรรม', [['income', 'รายรับ / ลูกหนี้'], ['expense', 'รายจ่าย / เจ้าหนี้'], ['statement', 'Statement ค่าใช้จ่าย'], ['payments', 'รับ–จ่ายเงิน'], ['partners', 'คู่ค้า']]],
-    ['อนุมัติและตรวจสอบ', [['approvals', 'รออนุมัติ', 'approve']]],
+    ['', [['dashboard', 'ภาพรวม'], ['expflow', 'เบิก–เคลียร์ค่าใช้จ่าย'], ['approvals', 'รออนุมัติ', 'approve']]],
+    ['รายรับ–รายจ่าย', [['income', 'รายรับ / ลูกหนี้'], ['expense', 'รายจ่าย / เจ้าหนี้'], ['payments', 'รับ–จ่ายเงิน'], ['statement', 'Statement ค่าใช้จ่าย'], ['partners', 'คู่ค้า']]],
     ['ภาษี', [['vat', 'ภาษีซื้อ–ภาษีขาย (VAT)'], ['wht', 'ภาษีหัก ณ ที่จ่าย'], ['filings', 'แบบภาษี (ภ.พ.30 / ภ.ง.ด.)']]],
     ['บัญชี', [['journals', 'สมุดรายวัน'], ['accounts', 'ผังบัญชี'], ['periods', 'รอบบัญชี']]],
     ['รายงาน', [['profit-loss', 'งบกำไรขาดทุน'], ['balance-sheet', 'งบแสดงฐานะการเงิน'], ['trial-balance', 'งบทดลอง'], ['ledger', 'บัญชีแยกประเภท'], ['aging', 'อายุลูกหนี้ / เจ้าหนี้'], ['export', 'Export ทุกสาขา']]],
     ['ตั้งค่า', [['company', 'ข้อมูลบริษัท'], ['users', 'ผู้ใช้งาน Finance', 'admin'], ['audit', 'ประวัติการทำรายการ', 'approve'], ['settings', 'ตั้งค่าระบบ', 'admin']]],
   ];
+  // ไอคอนเส้น (24×24) ของแต่ละหน้า/หมวด
+  const IP = {
+    dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', expflow: 'M3 7h18v10H3zM12 9.5v5M9.5 12h5', approvals: 'M5 12.5l4 4L19 7',
+    income: 'M12 19V6M6.5 11.5L12 6l5.5 5.5', expense: 'M12 5v13M6.5 12.5L12 18l5.5-5.5', payments: 'M3 6h18v12H3zM3 10h18M7 15h3',
+    statement: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4', partners: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5c1.8.9 3 2.9 3 5.5',
+    vat: 'M5 19L19 5M7.5 9.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16.5 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4', wht: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', filings: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+    journals: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', accounts: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', periods: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    'profit-loss': 'M4 19V11M10 19V5M16 19v-6M2 21h20', 'balance-sheet': 'M12 4v16M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z', 'trial-balance': 'M4 5h16v14H4zM4 10h16M10 10v9',
+    ledger: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6', aging: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', export: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+    company: 'M4 21V5l8-2v18M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01', users: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.6-7 8-7s8 3 8 7',
+    audit: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1',
+  };
+  const GI = { 'รายรับ–รายจ่าย': 'payments', 'ภาษี': 'vat', 'บัญชี': 'journals', 'รายงาน': 'profit-loss', 'ตั้งค่า': 'settings' };
+  const ico = k => IP[k] ? `<svg class="fin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${IP[k]}"/></svg>` : '';
   // groups = ชื่อกลุ่มเมนูที่ผู้ใช้กางไว้ · ต้องเก็บใน ST ไม่ใช่อ่านจาก DOM
   // เพราะ renderNav() สร้างแถบ #nav ใหม่ทั้งแถบก่อน decorate() จะได้อ่าน กลุ่มจึงหุบเองทุกครั้งที่กด
   const ST = { page: 'dashboard', title: 'ภาพรวม', pending: 0, flow: 0, open: null, groups: [] };   // open: null = ตามหน้าปัจจุบัน
@@ -54,11 +69,12 @@
       const links = vis.map(([k, label]) => {
         const c = cnt(k);
         const n = c ? `<b class="${cls}-n">${c > 99 ? '99+' : c}</b>` : '';
-        return `<a href="#fin/${k}" data-fin-page="${k}"${k === cur ? ' aria-current="page"' : ''}>${esc(label)}${n}</a>`;
+        return `<a href="#fin/${k}" data-fin-page="${k}"${k === cur ? ' aria-current="page"' : ''}>${ico(k)}<span class="fin-lbl">${esc(label)}</span>${n}</a>`;
       }).join('');
-      if (!g) return links;
-      const active = vis.some(i => i[0] === cur) || ST.groups.indexOf(g) >= 0;
-      return `<details class="${cls}-group"${active ? ' open' : ''}><summary>${esc(g)}</summary><div class="${cls}-items">${links}</div></details>`;
+      if (!g) return `<div class="${cls}-top">${links}</div>`;
+      // มือถือ: กางทุกหมวดเป็นแผงไอคอน (เลือกครั้งเดียวถึง) · PC: กางเฉพาะหมวดของหน้าปัจจุบัน/ที่ผู้ใช้กางไว้
+      const active = cls === 'fin-mnav' || vis.some(i => i[0] === cur) || ST.groups.indexOf(g) >= 0;
+      return `<details class="${cls}-group"${active ? ' open' : ''}><summary>${GI[g] ? ico(GI[g]) : ''}<span class="fin-lbl">${esc(g)}</span></summary><div class="${cls}-items">${links}</div></details>`;
     }).join('');
   }
 
@@ -207,6 +223,7 @@
   document.addEventListener('click', e => {
     const s = e.target.closest('.fin-subnav-group > summary, .fin-mnav-group > summary');
     if (!s) return;
+    if (s.parentElement.classList.contains('fin-mnav-group')) { e.preventDefault(); return; }   // มือถือ: หมวดเป็นหัวข้อของแผงไอคอน กางไว้เสมอ
     const g = s.textContent, willOpen = !s.parentElement.open;
     ST.groups = ST.groups.filter(x => x !== g);
     if (willOpen) ST.groups.push(g);
@@ -225,6 +242,8 @@
   // ข้อมูลหลังร้าน (JSONP) อาจมาถึงก่อนไฟล์นี้โหลดเสร็จ → หน้าแรกถูกวาดโดยยังไม่มี Finance (เปิดลิงก์ #fin/… แล้วไปค้างที่ Today) → วาดใหม่
   if (typeof S === 'object' && S.me && location.hash.split('/')[0] === '#fin' && (!S.route || S.route.mod !== 'fin')) setTimeout(() => App.render(), 0);
 
+  // หน้าตาเมนู + หน้า Finance (ไฟล์แยก ครอบด้วย .fin-subnav / .fin-mnav / .fin-embed เท่านั้น ไม่แตะ UI หลัก)
+  if (!document.getElementById('fin-look-css')) { const l = document.createElement('link'); l.id = 'fin-look-css'; l.rel = 'stylesheet'; l.href = BASE + 'css/fin-look.css?v=' + V; document.head.appendChild(l); }
   const css = document.createElement('style');
   css.textContent = [
     '.nav a.fin-main::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none}',
