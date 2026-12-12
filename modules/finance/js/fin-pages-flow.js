@@ -107,8 +107,7 @@
     const d = item && item.document, l0 = item && item.lines[0];
     if (item && (item.lines.length > 1 || !item.actions.edit_request)) { F.nav('#document/edit:' + id); return; }
     const gross = l0 ? Number(l0.line_total) + Number(l0.vat_amount || 0) : '';
-    const accOpts = '<option value="">ค่าใช้จ่ายทั่วไป</option>' + accounts.filter(a => a.account_type === 'expense' && a.is_active !== false)
-      .map(a => `<option value="${esc(a.account_code)}" ${l0 && l0.account_code === a.account_code ? 'selected' : ''}>${esc(a.account_code + ' ' + a.account_name)}</option>`).join('');
+    const accOpts = F.codeOpts(accounts, ['expense'], l0 && l0.account_code);   // รหัสรายจ่ายกลาง ต้องเลือก (12 ธ.ค. 2569)
     const vat0 = l0 ? Number(l0.vat_rate) > 0 : false, wht0 = l0 ? Number(l0.wht_rate || 0) : 0;
     el.innerHTML = F.head('EXPENSE REQUEST', id ? 'แก้ไขคำขอ ' + d.document_number : 'ขอเบิกค่าใช้จ่าย', 'กรอกข้อมูล แนบใบเสนอราคา/เอกสารประกอบ แล้วกด "ส่งขออนุมัติ"',
       `<button class="fm-btn fm-btn-light" data-go="${id ? '#expflow/' + esc(id) : '#expflow'}">← กลับ</button>`) +
@@ -119,7 +118,7 @@
           <label class="fm-field"><span>จำนวนเงินที่ขอเบิก (บาท) *</span><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${esc(gross)}"></label>
           <label class="fm-field"><span>วันที่</span><input name="document_date" type="date" required value="${esc(d ? F.d10(d.document_date) : F.today())}"></label>
           <label class="fm-field"><span>จ่ายให้ (ร้าน / ผู้รับเงิน)</span><input name="reference" maxlength="120" value="${esc(d ? d.reference || '' : '')}"></label>
-          <label class="fm-field"><span>หมวดค่าใช้จ่าย</span><select name="account_code">${accOpts}</select></label>
+          <label class="fm-field"><span>หมวดค่าใช้จ่าย *</span><select name="account_code" required>${accOpts}</select></label>
           ${window.finBranchOpts ? `<label class="fm-field"><span>สาขา (Location)</span><select name="branch_code">${window.finBranchOpts(d)}</select><small class="sub">ค่าเริ่มต้นคือสาขาของคุณ · บันทึกแล้วเอกสารอยู่สาขานี้ แม้ย้ายสาขาทีหลัง</small></label>` : ''}
           ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษี (ยอดข้างบนรวม VAT 7% แล้ว)</label>` : ''}
           <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>

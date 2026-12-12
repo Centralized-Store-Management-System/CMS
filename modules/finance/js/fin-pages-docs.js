@@ -50,7 +50,9 @@
     const singleOwnerMode = F.session.actor.role === 'owner' && F.session.company.allowSelfApproval;
     const types = (kind === 'income' ? INCOME : EXPENSE).filter(t => t !== 'tax_invoice' || vatReg);
     const acTypes = kind === 'income' ? ['revenue'] : ['expense', 'asset'];
-    const accOpts = '<option value="">บัญชีมาตรฐาน</option>' + accounts.filter(a => acTypes.includes(a.account_type)).map(a => `<option value="${esc(a.account_code)}">${esc(a.account_code + ' ' + a.account_name)}</option>`).join('');
+    // รายจ่าย: ต้องเลือกรหัสรายจ่ายกลาง (12 ธ.ค. 2569) · รายรับ: ไม่เลือก = บัญชีรายได้มาตรฐาน
+    const accOpts = kind === 'income' ? '<option value="">บัญชีมาตรฐาน</option>' + accounts.filter(a => acTypes.includes(a.account_type) && a.allow_post !== false).map(a => `<option value="${esc(a.account_code)}">${esc(a.account_code + ' ' + a.account_name)}</option>`).join('')
+      : F.codeOpts(accounts, acTypes, null);
     const pOpts = '<option value="">— ไม่ระบุ —</option>' + partners.filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.display_name)}${p.tax_id ? ' · ' + esc(p.tax_id) : ''}</option>`).join('');
     const d = existing ? existing.document : null, lines = existing ? existing.lines : [{ description: '', quantity: 1, unit_price: '' }];
     const vatRate = d ? Number(existing.lines[0] && existing.lines[0].vat_rate || 0) : (vatReg ? 7 : 0);

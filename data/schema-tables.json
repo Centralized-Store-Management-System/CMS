@@ -1,6 +1,6 @@
 {
   "note": "รายชื่อตาราง มุมมอง และฟังก์ชันจริงใน Postgres · ใช้ให้ tools/link-check.mjs ตรวจว่า SQL ใน repo อ้างของที่มีอยู่จริง · อัปเดตเมื่อ schema เปลี่ยน",
-  "generated_at": "2026-12-09T11:00:00Z",
+  "generated_at": "2026-12-12T10:00:00Z",
   "project": "ytxbnqosenolojifeikf",
   "tables": [
     "backoffice.books",
@@ -34,6 +34,7 @@
     "finance.payment_events",
     "finance.payment_verifications",
     "finance.payments",
+    "finance.pnl_months",
     "finance.tax_filing_lines",
     "finance.tax_filings",
     "finance.tax_transactions",

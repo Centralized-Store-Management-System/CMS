@@ -145,13 +145,13 @@
   // แก้ไฟล์ fin-pages-*.js แล้วต้องเพิ่มเลข ?v= ที่นี่ด้วย (ไม่งั้นเบราว์เซอร์ใช้ไฟล์เก่าที่จำไว้) — tests/finance/module_version_test.py ตรวจให้
   const MODULES = {
     'js/fin-pages-main.js?v=1.2.1': ['dashboard', 'approvals'],
-    'js/fin-pages-docs.js?v=1.3.1': ['income', 'expense', 'document', 'payments'],
-    'js/fin-pages-acct.js?v=1.0.0': ['journals', 'journal', 'accounts', 'periods'],
+    'js/fin-pages-docs.js?v=1.3.2': ['income', 'expense', 'document', 'payments'],
+    'js/fin-pages-acct.js?v=1.0.1': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.0.0': ['vat', 'wht', 'filings'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.1': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.1': ['verification'],
-    'js/fin-pages-flow.js?v=1.1.1': ['expflow'],
+    'js/fin-pages-flow.js?v=1.1.2': ['expflow'],
     'js/fin-pages-wht.js?v=1.0.1': ['wht50'],
     'js/fin-pages-export.js?v=1.2.1': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
@@ -246,6 +246,22 @@
     bust(prefix) { Object.keys(FIN.cache).forEach(k => { if (k.startsWith(prefix)) delete FIN.cache[k]; }); },
     accounts: (all) => FIN.cached('accounts' + (all ? ':all' : ''), () => api.get('accounts', all ? { all: 1 } : {}).then(r => r.items)),
     partners: () => FIN.cached('partners', () => api.get('partners').then(r => r.items)),
+    // ช่องเลือกรหัสรายจ่าย (12 ธ.ค. 2569): จัดกลุ่มตามหมวดในหน้ากำไรขาดทุน · ซ่อนหัวข้อหมวด (allow_post=false) · ต้องเลือก ห้ามว่าง
+    codeOpts(accounts, types, selected) {
+      const G = [['occupancy', 'ค่าเช่า ค่าบริการพื้นที่ น้ำ ไฟ เน็ต'], ['operating', 'ดำเนินงาน'], ['selling', 'การขาย'], ['cogs_extra', 'วัตถุดิบ'], ['welfare', 'พนักงาน'],
+        ['franchise', 'แฟรนไชส์ (งบกำไรขาดทุนคิดจากสัญญา)'], ['salary', 'เงินเดือน (งบกำไรขาดทุนคิดจาก HR)'], ['cogs', 'วัตถุดิบ (งบกำไรขาดทุนคิดจากสต็อก)'], ['amort', 'ตัดจำหน่าย'],
+        ['rev_store', 'รายได้'], ['rev_delivery', 'รายได้'], ['rev_other', 'รายได้อื่น'], ['', 'อื่น ๆ / ทรัพย์สิน']];
+      const ok = (accounts || []).filter(a => types.includes(a.account_type) && a.is_active !== false && (a.allow_post !== false || a.account_code === selected));
+      const opt = a => `<option value="${esc(a.account_code)}" ${a.account_code === selected ? 'selected' : ''}>${esc(a.account_code + ' ' + a.account_name)}</option>`;
+      const seen = new Set();
+      let h = `<option value="" ${selected ? '' : 'selected'} disabled>— เลือกรหัสรายจ่าย —</option>`;
+      G.forEach(([g, label]) => {
+        const list = ok.filter(a => (a.pnl_group || '') === g && !seen.has(a.account_code));
+        if (!list.length) return; list.forEach(a => seen.add(a.account_code));
+        h += `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>`;
+      });
+      return h;
+    },
   };
 
   function renderLogin(msg) {
