@@ -1,0 +1,32 @@
+# Live Orders ในหลังร้าน: หน้าจอวาดใหม่ (ข้อมูลอัปเดต) ต้องไม่ขอตั๋ว SSO / สร้างกรอบใหม่ (เจ้าของร้านเจอ 12 ธ.ค. 2569:
+#   ตั๋ว 2 ใบในวินาทีเดียว → 2 กรอบแย่งกันเข้าระบบ → ขึ้น "เข้าสู่ระบบผ่าน Staff Portal" + หลังร้านซ้อนในกรอบ)
+exec(open(__file__.replace('order_embed_keep_test.py', 'ui_test.py')).read().split("urllib.request.urlopen('http://127.0.0.1:8798/reset')")[0])
+urllib.request.urlopen('http://127.0.0.1:8798/reset')
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    c, pg = ctx(p, b, 'tok_owner', path='css/app.css')
+    c.route(SUPA + 'hr-position-api**', lambda r: r.fulfill(status=200, headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}, body='{"ok":true,"positions":[],"departments":[]}'))
+    # ตั๋วไปหน้า handoff (?__order=) → ให้กรอบโหลดหน้าเปล่าแทน Supabase จริง
+    c.route(lambda u: '__order=' in u, lambda r: r.fulfill(status=200, headers={'content-type': 'text/html'}, body='<html><body>LIVE ORDERS (ทดสอบ)</body></html>'))
+    pg.goto(BASE + 'index.html#today'); pg.wait_for_timeout(3000)
+    pg.evaluate("""(()=>{window.__tk=0;const c0=API.call.bind(API);API.call=function(a,p){if(a==='orderTicket'){window.__tk++;return Promise.resolve({url:(S.cfg&&S.cfg.apiUrl||AMZ_API)+'?__order=t'+window.__tk});}return c0(a,p);};
+      if(!S.me.perms.includes('orders'))S.me.perms.push('orders');})()""")
+    pg.evaluate("location.hash='#orders'"); pg.wait_for_timeout(2500)
+    has = pg.evaluate("!!document.querySelector('#view .cms-live-orders-iframe')")
+    ok('เปิด Live Orders: ขอตั๋ว 1 ใบ + มีกรอบระบบออเดอร์', has and pg.evaluate("__tk") == 1, [has, pg.evaluate("__tk"), pg.inner_text('#view')[:200]])
+    pg.evaluate("window.__f=document.querySelector('#view .cms-live-orders-iframe')")
+    for _ in range(3): pg.evaluate("App.render()"); pg.wait_for_timeout(300)
+    pg.wait_for_timeout(800)
+    ok('หน้าจอวาดใหม่ 3 ครั้ง (ข้อมูลอัปเดต): ไม่ขอตั๋วเพิ่ม · กรอบเดิมไม่ถูกสร้างใหม่', pg.evaluate("__tk") == 1 and pg.evaluate("window.__f.isConnected && document.querySelector('#view .cms-live-orders-iframe')===window.__f"), pg.evaluate("__tk"))
+    ok('แถบเมนูยังอัปเดตได้ (Live Orders เป็นเมนูที่เลือกอยู่)', pg.evaluate("!!document.querySelector('#nav [aria-current=\"page\"], #nav .on, #nav a.active')"))
+    pg.click('[data-a="orderEmbedReload"], .cms-live-orders-acts button:has-text("โหลดใหม่")') if pg.locator('.cms-live-orders-acts button:has-text("โหลดใหม่")').count() else None
+    pg.wait_for_timeout(1200)
+    ok('กด "โหลดใหม่": ขอตั๋วใหม่ได้ตามเดิม', pg.evaluate("__tk") == 2, pg.evaluate("__tk"))
+    pg.evaluate("location.hash='#today'"); pg.wait_for_timeout(1200)
+    ok('ออกจาก Live Orders: วาดหน้าอื่นตามปกติ', not pg.evaluate("!!document.querySelector('#view .cms-live-orders-iframe')"))
+    pg.evaluate("location.hash='#orders'"); pg.wait_for_timeout(1500)
+    ok('กลับเข้า Live Orders: ขอตั๋วใหม่ 1 ใบ', pg.evaluate("__tk") == 3, pg.evaluate("__tk"))
+    c.close(); b.close()
+ok('ไม่มี error', not ERR, ERR[:3])
+print(f'ผ่าน {sum(R)} / {len(R)}')
+if not all(R): raise SystemExit(1)
