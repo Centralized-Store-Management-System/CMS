@@ -2,6 +2,11 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## แก้: หน้าเบิก–เคลียร์ค่าใช้จ่ายไม่โชว์สาขา (12 ธ.ค. 2569 · Claude Opus)
+- โค้ดโชว์สาขา (PR #190–192) merge แล้ว แต่ไม่ได้เพิ่ม `?v=` ของไฟล์หน้า Finance ใน `MODULES` (fin-core.js) → เบราว์เซอร์ใช้ไฟล์เก่า · ข้อมูลสาขาในเอกสารครบอยู่แล้ว
+- เพิ่มเลข 7 ไฟล์: fin-pages-main / docs / verification / flow / wht / export / statement · fin-core 1.3.6 · finance-embed 1.8.0
+- **กันซ้ำ:** `tests/finance/module_version_test.py` + `data/fin-module-versions.json` (ลายนิ้วมือไฟล์) — แก้ไฟล์หน้า Finance แล้วต้องเพิ่มเลขใน MODULES แล้วรัน `python3 tests/finance/module_version_test.py --update`
+
 ## ใหม่: Finance — สาขาของเอกสาร + ขอบเขต Export (11 ธ.ค. 2569 · Claude Opus · PR #190)
 - **สาขาของเอกสารประทับตอนสร้าง** (`finance.documents.branch_code`): ไม่ส่งมา = สาขาผู้สร้าง ณ ตอนนั้น (`scope.ts actorBranch`) · ห้ามเดาจากสาขาปัจจุบันของผู้สร้างอีก (เคยทำให้ย้ายคนแล้วเอกสารย้ายตาม)
   migration `20261211_finance_doc_branch_backfill.sql` (apply แล้ว) เติมใบเก่าตามประวัติย้ายสาขา + audit `backfill_branch`

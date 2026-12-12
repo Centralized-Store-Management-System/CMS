@@ -51,6 +51,7 @@ PY_TESTS=(
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
   tests/applock/owner_lock_login_test.py  # หน้าปลดล็อก → "เข้าด้วยชื่อผู้ใช้ + PIN" ต้องไปหน้าเข้าสู่ระบบจริง ทิ้ง session (บั๊ก 11 ธ.ค. 2569)
   tests/applock/menu_backoffice_test.py
+  tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
   tests/finance/statement_test.mjs
