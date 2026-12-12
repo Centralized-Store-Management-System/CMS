@@ -4,7 +4,7 @@
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
-import { actorBranch } from "./scope.ts";
+import { actorBranch, docScope, scopeWhere } from "./scope.ts";
 
 const METHODS = ["cash", "bank_transfer", "credit_card", "cheque", "other"] as const;
 const EDITABLE = ["draft", "returned"];
@@ -19,10 +19,10 @@ export async function canManage(sql: Tx, u: User, creator: string, branch?: stri
   if (u.role === "manager" && branch) {
     if ((await actorBranch(sql, u)) === branch) return;
   } else if (u.role === "manager") {
-    const [scope] = await sql`select 1 from public.staff ms
-      join public.staff rs on rs.cms_ref = ${creator} and rs.is_active = true
-      where ms.cms_ref = ${u.actorRef} and ms.is_active = true and ms.branch_id = rs.branch_id limit 1`;
-    if (scope) return;
+    // เอกสารไม่มีสาขา (Back Office / ใบเก่า): Manager จัดการแทนได้เฉพาะผู้เบิกที่อยู่สาขาเดียวกันใน CMS
+    // เดิมเทียบ ตารางพนักงานของระบบออเดอร์ (Owner ก็มีสาขาในนั้น) → Manager จัดการใบ Back Office ของ Owner ได้ (12 ธ.ค. 2569)
+    const mine = await actorBranch(sql, u), theirs = creator === "owner" ? null : await actorBranch(sql, { ...u, actorRef: creator } as User);
+    if (mine && theirs && mine === theirs) return;
   }
   fail(403, "ไม่มีสิทธิ์จัดการรายการนี้ หรือรายการอยู่นอกสาขาที่รับผิดชอบ");
 }
@@ -39,9 +39,13 @@ export function scopeSql(sql: Tx, u: User) {
         select coalesce(nullif(trim(usr.vals->>5), ''), nullif(trim(emp.vals->>3), '')) from backoffice.rows usr
         left join backoffice.rows emp on emp.sheet = 'พนักงาน' and emp.r > 2 and (emp.vals->>0) = nullif(trim(coalesce(usr.vals->>4, '')), '')
         where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2 and 'u:' || (usr.vals->>0) = ${u.actorRef} limit 1))
-      or (nullif(d.branch_code, '') is null and exists (select 1 from public.staff ms
-        join public.staff rs on rs.cms_ref = d.created_by and rs.is_active = true
-        where ms.cms_ref = ${u.actorRef} and ms.is_active = true and ms.branch_id = rs.branch_id)))))`;
+      or (nullif(d.branch_code, '') is null and d.created_by <> 'owner' and (
+        select coalesce(nullif(trim(cu.vals->>5), ''), nullif(trim(ce.vals->>3), '')) from backoffice.rows cu
+        left join backoffice.rows ce on ce.sheet = 'พนักงาน' and ce.r > 2 and (ce.vals->>0) = nullif(trim(coalesce(cu.vals->>4, '')), '')
+        where cu.sheet = 'ผู้ใช้ระบบ (Users)' and cu.r > 2 and 'u:' || (cu.vals->>0) = d.created_by limit 1) = (
+        select coalesce(nullif(trim(usr.vals->>5), ''), nullif(trim(emp.vals->>3), '')) from backoffice.rows usr
+        left join backoffice.rows emp on emp.sheet = 'พนักงาน' and emp.r > 2 and (emp.vals->>0) = nullif(trim(coalesce(usr.vals->>4, '')), '')
+        where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2 and 'u:' || (usr.vals->>0) = ${u.actorRef} limit 1)))))`;   // เดิมเทียบตารางพนักงานของระบบออเดอร์ (Owner ก็มีสาขาในนั้น) → เห็นใบ Back Office ของ Owner
 }
 
 export async function listClearances(url: URL, u: User) {
@@ -52,7 +56,7 @@ export async function listClearances(url: URL, u: User) {
       d.created_by as requester, d.status as document_status,
       (select count(*)::int from finance.document_files f where f.company_id = c.company_id and f.clearance_id = c.id and f.deleted_at is null) as file_count
     from finance.expense_clearances c join finance.documents d on d.id = c.document_id
-    where c.company_id = ${u.companyId}::uuid and ${scopeSql(sql, u)}
+    where c.company_id = ${u.companyId}::uuid and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, await docScope(sql, u))}
       and (${status} = '' or c.status = ${status})
     order by c.updated_at desc limit 200`;
   return { items: rows };

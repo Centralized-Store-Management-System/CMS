@@ -3,6 +3,7 @@ import { audit, db, fail, oneOf, text, Tx, uuid } from "./util.ts";
 import { CAN, need, User } from "./auth.ts";
 import { EXPENSE_DOCS } from "./posting.ts";
 import { canManage, canSee, scopeSql, storeFile } from "./expense-clearances.ts";
+import { docScope, DocScope, scopeWhere } from "./scope.ts";
 
 // ขั้นตอน (ตรงกับแผนภาพ): ร่าง → รอ Owner อนุมัติคำขอ → รอบันทึกจ่าย/เคลียร์ → รอ Owner ตรวจเคลียร์ → รอผู้ตรวจสุดท้าย → ปิดงาน
 export const STAGES = ["draft", "request_review", "to_clear", "clear_review", "verify", "closed", "cancelled"] as const;
@@ -34,7 +35,9 @@ function mine(u: User, r: Row) {
   return false;
 }
 
-const ROW_SQL = (sql: Tx, u: User) => sql`
+// ใครเห็นรายการไหน = กติกาเดียวกับเอกสารการเงินทุกหน้า (docScope · scope.ts) แบบ AND กับเงื่อนไขเดิม
+// (12 ธ.ค. 2569: Manager สาขาเห็นคำขอเบิก Back Office ของ Owner เพราะเงื่อนไขเดิมถอยไปเทียบสาขาในตารางพนักงานของระบบออเดอร์)
+const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
   select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department,
     coalesce(p.display_name, d.reference) as payee,
     (select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1) as title,
@@ -51,7 +54,7 @@ const ROW_SQL = (sql: Tx, u: User) => sql`
   left join finance.expense_clearances c on c.document_id = d.id
   left join finance.partners p on p.id = d.partner_id
   left join finance.user_roles cr on cr.company_id = d.company_id and cr.cms_actor_ref = d.created_by
-  where d.company_id = ${u.companyId}::uuid and d.document_type = any(${EXPENSE_DOCS}) and ${scopeSql(sql, u)}`;
+  where d.company_id = ${u.companyId}::uuid and d.document_type = any(${EXPENSE_DOCS}) and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, scope)}`;
 
 function shape(u: User, r: Row) {
   const stage = stageOf(r);
@@ -71,7 +74,7 @@ export async function listFlow(url: URL, u: User) {
   const tab = text(url.searchParams.get("tab"), 12) || "todo";
   const q = text(url.searchParams.get("q"), 80).toLowerCase();
   const sql = db();
-  const rows = await sql`select * from (${ROW_SQL(sql, u)}) x order by touched_at desc limit 400`;
+  const rows = await sql`select * from (${ROW_SQL(sql, u, await docScope(sql, u))}) x order by touched_at desc limit 400`;
   const all = rows.map((r: Row) => shape(u, r));
   const counts: Record<string, number> = { todo: 0 };
   for (const s of STAGES) counts[s] = 0;
@@ -88,7 +91,7 @@ export async function getFlowItem(url: URL, u: User) {
   need(u, "read");
   const id = uuid(url.searchParams.get("id"), "เอกสาร")!;
   const sql = db();
-  const [r] = await sql`select * from (${ROW_SQL(sql, u)}) x where x.id = ${id}::uuid`;
+  const [r] = await sql`select * from (${ROW_SQL(sql, u, await docScope(sql, u))}) x where x.id = ${id}::uuid`;
   if (!r) {
     const [exists] = await sql`select 1 from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
     fail(exists ? 403 : 404, exists ? "รายการนี้อยู่นอกสิทธิ์/สาขาที่รับผิดชอบ" : "ไม่พบคำขอเบิก");
