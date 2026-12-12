@@ -18,24 +18,24 @@
 .fin-subnav-group .fin-subnav-items{margin-left:8px;padding-left:8px;border-left:1px dashed color-mix(in srgb,currentColor 25%,transparent)}
 
 /* ---------- มือถือ: เมนู Finance เป็นแผงไอคอนแยกหมวด ---------- */
-.fin-mnav{border-radius:18px!important;overflow:hidden}
-.fin-mnav>summary{min-height:52px}
-.fin-mnav>summary::before{content:"";width:22px;height:22px;flex:none;background:var(--m-acct,var(--brand));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7'/%3E%3C/svg%3E") center/22px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7'/%3E%3C/svg%3E") center/22px no-repeat}   /* สีตามธีม (ไม่ตายตัว) */
-.fin-mnav>nav{padding:6px 12px 14px!important;gap:4px}
-.fin-mnav-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px}
-.fin-mnav-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0!important;padding:0!important;border:0!important}
-.fin-mnav a{position:relative;flex-direction:column;justify-content:center;gap:6px;min-height:82px;padding:10px 6px!important;border-radius:14px!important;background:var(--sunk,#f1f5f2);text-align:center;font-size:12.5px!important;line-height:1.25}
-.fin-mnav a .fin-ico{width:22px;height:22px;color:var(--m-acct,var(--brand))}
-.fin-mnav a .fin-lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.fin-mnav a[aria-current="page"]{background:var(--m-acct,var(--brand))!important;color:#fff!important}
-.fin-mnav a[aria-current="page"] .fin-ico{color:#fff}
-.fin-mnav a .fin-mnav-n{position:absolute;top:6px;right:6px;margin:0}
-.fin-mnav-top a{min-height:88px;background:color-mix(in srgb,var(--m-acct,var(--brand)) 9%,var(--surface))}
-.fin-mnav-group{margin:10px 0 0!important}
-.fin-mnav-group>summary{gap:8px;justify-content:flex-start!important;padding:4px 2px 8px!important;font-size:13px!important;color:var(--muted);cursor:default!important}
-.fin-mnav-group>summary::after{display:none!important}
-.fin-mnav-group>summary .fin-ico{width:16px;height:16px}
-@media (max-width:360px){.fin-mnav-top,.fin-mnav-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fin-embed .fin-mnav{border-radius:18px!important;overflow:hidden}
+.fin-embed .fin-mnav>summary{min-height:52px}
+.fin-embed .fin-mnav>summary::before{content:"";width:22px;height:22px;flex:none;background:var(--m-acct,var(--brand));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7'/%3E%3C/svg%3E") center/22px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7'/%3E%3C/svg%3E") center/22px no-repeat}   /* สีตามธีม (ไม่ตายตัว) */
+.fin-embed .fin-mnav>nav{padding:6px 12px 14px!important;gap:4px}
+.fin-embed .fin-mnav-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:8px}
+.fin-embed .fin-mnav-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0!important;padding:0!important;border:0!important}
+.fin-embed .fin-mnav a{position:relative;flex-direction:column;justify-content:center;gap:6px;min-height:66px;padding:8px 4px!important;border-radius:14px!important;background:var(--sunk,#f1f5f2);text-align:center;font-size:12px!important;line-height:1.2}
+.fin-embed .fin-mnav a .fin-ico{width:18px;height:18px;color:var(--m-acct,var(--brand))}
+.fin-embed .fin-mnav a .fin-lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fin-embed .fin-mnav a[aria-current="page"]{background:var(--m-acct,var(--brand))!important;color:#fff!important}
+.fin-embed .fin-mnav a[aria-current="page"] .fin-ico{color:#fff}
+.fin-embed .fin-mnav a .fin-mnav-n{position:absolute;top:6px;right:6px;margin:0}
+.fin-embed .fin-mnav-top a{min-height:66px;background:color-mix(in srgb,var(--m-acct,var(--brand)) 9%,var(--surface))}
+.fin-embed .fin-mnav-group{margin:10px 0 0!important}
+.fin-embed .fin-mnav-group>summary{gap:8px;justify-content:flex-start!important;padding:4px 2px 8px!important;font-size:13px!important;color:var(--muted);cursor:default!important}
+.fin-embed .fin-mnav-group>summary::after{display:none!important}
+.fin-embed .fin-mnav-group>summary .fin-ico{width:16px;height:16px}
+@media (max-width:360px){.fin-embed .fin-mnav-top,.fin-embed .fin-mnav-items{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ---------- หน้า Finance (เฉพาะใน .fin-embed) ---------- */
 .fin-embed #fmContent .fm-page-head{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
