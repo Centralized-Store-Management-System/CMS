@@ -35,7 +35,18 @@ const rows = [
   { period: "2026-11", status: "ปิดงวดแล้ว", branch: "B0002", branchSplit: "", base: "12000.33", absentDed: "0", lateDed: "33.33", otPay: "125.5", holPay: "0", allowance: "0", bonus: "0", employerSso: "600", sso: "600", tax: "0", otherDed: "0" },
 ];
 const E = P.payrollEntries("2026-11", rows as any);
-console.log(JSON.stringify({ load: out, entries: E }));
+// เอกสารประกอบ: ฐานข้อมูลจำลอง (ชีตหลังร้าน) — ต้องไม่หลุดเลขบัตร / บัญชี / อัตราค่าจ้าง
+const SH: Record<string, string[][]> = {
+  "พนักงาน": [["id", "code", "firstName", "lastName", "nickname", "position", "branch", "idCard", "bank", "bankAcct", "rate"], ["E1", "E001", "สมชาย", "ใจดี", "ชาย", "บาริสต้า", "B0001", "1234567890123", "KBANK", "999", "15000"]],
+  "ลงเวลา": [["date", "empId", "branch", "inTime", "outTime", "workMin", "lateMin", "otMin", "otOk", "otStatus", "inPhoto", "inDist", "decidedBy"], ["2026-11-03", "E1", "B0001", "07:58", "17:30", "540", "0", "30", "30", "อนุมัติ", "photo.jpg", "12", "Owner"], ["2026-12-01", "E1", "B0001", "08:00", "17:00", "480", "0", "0", "", "", "", "", ""]],
+  "คำขอ OT": [["date", "empId", "branch", "startTime", "endTime", "minutes", "otOk", "status", "reason", "by", "decidedBy", "decidedAt"], ["2026-11-03", "E1", "B0001", "17:00", "17:30", "30", "30", "อนุมัติ", "ปิดร้านช้า", "ชาย", "Mgr แนน", "2026-11-04T09:00:00Z"]],
+  "การลา": [["empId", "type", "dateFrom", "dateTo", "days", "status", "reason", "decidedBy", "decidedAt"], ["E1", "ลาป่วย", "2026-10-30", "2026-11-01", "3", "อนุมัติ", "ไข้", "HR", "2026-10-29"]],
+  "คำขอแก้เวลา": [["date", "empId", "inTime", "outTime", "reason", "status", "decidedBy", "decidedAt"]],
+  "เงินเดือน": [["period", "empId", "branch", "status", "workDays", "workMin", "lateMin", "otMin", "absent", "unpaid", "paidLeave", "base", "gross", "net", "rate"], ["2026-11", "E1", "B0001", "ปิดงวดแล้ว", "22", "10560", "5", "30", "0", "0", "1", "15000", "15300", "14500", "15000"]],
+};
+const fakeSql = (_s: TemplateStringsArray, ...v: unknown[]) => { const t = SH[String(v[0])] || []; return Promise.resolve(t.map((vals, i) => ({ r: i + 2, vals }))); };
+const EV = await P.buildEvidence(fakeSql, "2026-11");
+console.log(JSON.stringify({ load: out, entries: E, ev: EV }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -59,6 +70,12 @@ else {
   t('B0002 = 40% คนแรก + คนที่สามเต็ม', Math.abs(l(by.B0002, '5101').debit - (14500 * 0.4 + 12000.33 - 33.33)) < 0.02);
   t('Back Office (":1") ไม่ไปตกสาขาของพนักงาน', Math.abs(l(by[''], '5101').debit - 20000) < 0.01 && Math.abs(l(by[''], '2203').credit - 312.5) < 0.01);
   t('ประกันสังคมค้างจ่าย = ลูกจ้าง + นายจ้าง', Math.abs(l(by.B0001, '2202').credit - (750 + 750) * 0.6) < 0.01);
+  const ev = res.ev, txt = JSON.stringify(ev);
+  t('เอกสารประกอบ: มีชื่อ รหัส ตำแหน่ง ชั่วโมงทำงาน', ev.people.length === 1 && ev.people[0].name === 'สมชาย ใจดี' && ev.people[0].code === 'E001' && ev.people[0].workMin === 10560, ev.people);
+  t('เอกสารประกอบ: ไม่มีเลขบัตร / บัญชี / อัตราค่าจ้าง / เงินเดือน / รูป / ระยะ', !/1234567890123|KBANK|"bankAcct"|"rate"|"gross"|"net"|"base"|photo\.jpg|"inDist"/.test(txt), txt.slice(0, 300));
+  t('เอกสารประกอบ: ลงเวลาเฉพาะเดือนนี้', ev.attendance.length === 1 && ev.attendance[0].date === '2026-11-03');
+  t('เอกสารประกอบ: OT มีผู้อนุมัติ + เวลาอนุมัติ', ev.ot.length === 1 && ev.ot[0].decidedBy === 'Mgr แนน' && !!ev.ot[0].decidedAt);
+  t('เอกสารประกอบ: ลาที่คร่อมเดือนนับด้วย', ev.leaves.length === 1);
 }
 console.log(`fin_ts: ผ่าน ${ok} ไม่ผ่าน ${bad}`);
 process.exit(bad ? 1 : 0);

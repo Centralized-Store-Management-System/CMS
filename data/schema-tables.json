@@ -34,6 +34,7 @@
     "finance.payment_events",
     "finance.payment_verifications",
     "finance.payments",
+    "finance.payroll_evidence",
     "finance.pnl_months",
     "finance.recurring_runs",
     "finance.recurring_templates",

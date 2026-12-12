@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.6', BASE = 'modules/finance/';
+  const V = '1.9.7', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -18,7 +18,7 @@
     ['', [['dashboard', 'ภาพรวม'], ['expflow', 'เบิก–เคลียร์ค่าใช้จ่าย'], ['approvals', 'รออนุมัติ', 'approve']]],
     ['รายรับ–รายจ่าย', [['income', 'รายรับ / ลูกหนี้'], ['expense', 'รายจ่าย / เจ้าหนี้'], ['payments', 'รับ–จ่ายเงิน'], ['statement', 'Statement ค่าใช้จ่าย'], ['partners', 'คู่ค้า']]],
     ['ภาษี', [['vat', 'ภาษีซื้อ–ภาษีขาย (VAT)'], ['wht', 'ภาษีหัก ณ ที่จ่าย'], ['filings', 'แบบภาษี (ภ.พ.30 / ภ.ง.ด.)']]],
-    ['บัญชี', [['journals', 'สมุดรายวัน'], ['accounts', 'ผังบัญชี'], ['periods', 'รอบบัญชี']]],
+    ['บัญชี', [['journals', 'สมุดรายวัน'], ['paydocs', 'เอกสารประกอบเงินเดือน'], ['accounts', 'ผังบัญชี'], ['periods', 'รอบบัญชี']]],
     ['รายงาน', [['profit-loss', 'งบกำไรขาดทุน'], ['balance-sheet', 'งบแสดงฐานะการเงิน'], ['trial-balance', 'งบทดลอง'], ['ledger', 'บัญชีแยกประเภท'], ['aging', 'อายุลูกหนี้ / เจ้าหนี้'], ['export', 'Export ทุกสาขา']]],
     ['ตั้งค่า', [['company', 'ข้อมูลบริษัท'], ['users', 'ผู้ใช้งาน Finance', 'admin'], ['audit', 'ประวัติการทำรายการ', 'approve'], ['settings', 'ตั้งค่าระบบ', 'admin']]],
   ];
@@ -26,7 +26,7 @@
   const IP = {
     dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', expflow: 'M3 7h18v10H3zM12 9.5v5M9.5 12h5', approvals: 'M5 12.5l4 4L19 7',
     income: 'M12 19V6M6.5 11.5L12 6l5.5 5.5', expense: 'M12 5v13M6.5 12.5L12 18l5.5-5.5', payments: 'M3 6h18v12H3zM3 10h18M7 15h3',
-    statement: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4', partners: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5c1.8.9 3 2.9 3 5.5',
+    statement: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4', paydocs: 'M5 3h10l4 4v14H5zM8 11h8M8 15h5M15.5 17.5l1.5 1.5 3-3', partners: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5c1.8.9 3 2.9 3 5.5',
     vat: 'M5 19L19 5M7.5 9.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16.5 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4', wht: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', filings: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
     journals: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', accounts: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', periods: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
     'profit-loss': 'M4 19V11M10 19V5M16 19v-6M2 21h20', 'balance-sheet': 'M12 4v16M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z', 'trial-balance': 'M4 5h16v14H4zM4 10h16M10 10v9',
@@ -46,7 +46,7 @@
     const pages = {
       manager: ['dashboard', 'expflow', 'income', 'expense', 'statement', 'document', 'payments', 'verification'],
       staff: ['expflow', 'income', 'expense', 'statement', 'document', 'payments', 'verification'],
-      verifier: ['expflow', 'verification'],
+      verifier: ['expflow', 'verification', 'paydocs'],
     };
     return !pages[role] || pages[role].includes(key);
   };

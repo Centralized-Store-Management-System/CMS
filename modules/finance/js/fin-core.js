@@ -155,6 +155,7 @@
     'js/fin-pages-wht.js?v=1.0.1': ['wht50'],
     'js/fin-pages-export.js?v=1.2.1': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
+    'js/fin-pages-paydocs.js?v=1.0.0': ['paydocs'],
   };
   const loaded = {};
   function loadFor(key) {

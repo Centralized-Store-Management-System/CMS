@@ -41,7 +41,9 @@
     else h += `<button class="btn primary" data-a="pfSend">${d.status === 'pending' ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
     h += '</div>';
     if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office')} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
-    h += `<p class="note" style="margin:8px 0 0">ส่งเป็นยอดรวมต่อสาขา (Finance ไม่เห็นรายคน) · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน${d.status === 'posted' ? ' · ถ้าต้องแก้ ให้ Owner กลับรายการที่ Finance ก่อนแล้วส่งใหม่' : ''}</p></div>`;
+    // เอกสารประกอบ (ลงเวลา · OT · ลา · แก้เวลา + ผู้อนุมัติ) ให้ Finance ตรวจ — js/payroll-evidence.js
+    if (d.total && window.PAYDOC) h += `<div class="pf-docs"><span class="muted">เอกสารประกอบ${d.status === 'not_sent' ? ' (ตัวอย่างก่อนส่ง)' : ''}:</span><button class="btn sm" data-a="pfDoc:pdf">${typeof icon === 'function' ? icon('download') : ''}PDF</button><button class="btn sm" data-a="pfDoc:xlsx">${typeof icon === 'function' ? icon('download') : ''}Excel</button></div>`;
+    h += `<p class="note" style="margin:8px 0 0">ส่งเป็นยอดรวมต่อสาขา (Finance ไม่เห็นเงินรายคน · เห็นชั่วโมง OT และผู้อนุมัติในเอกสารประกอบ) · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน${d.status === 'posted' ? ' · ถ้าต้องแก้ ให้ Owner กลับรายการที่ Finance ก่อนแล้วส่งใหม่' : ''}</p></div>`;
     return h;
   }
   async function send(btn) {
@@ -54,7 +56,10 @@
       load(m, true);
     }, 'ยืนยันส่งเงินเดือนให้ Finance');
   }
-  if (typeof ACT === 'object') ACT.pfSend = (a, btn) => send(btn);
+  if (typeof ACT === 'object') {
+    ACT.pfSend = (a, btn) => send(btn);
+    ACT.pfDoc = (kind, btn) => busy(btn, () => window.PAYDOC.open(S.month, kind), 'กำลังสร้าง…').catch(e => toast(e.message));
+  }
   // หน้า Payroll ถูกแยกเป็นเมนูย่อยโดย ot-report.js (run = Payroll) → ต่อท้ายที่หน้าคำนวณเงินเดือน ไม่ว่าไฟล์ไหนโหลดก่อน
   function wrap() {
     const mod = MODS.find(x => x.key === 'pay'); if (!mod) return;
@@ -68,7 +73,7 @@
   if (!document.getElementById('pf-css')) {
     const st = document.createElement('style'); st.id = 'pf-css';
     st.textContent = '.pf-box{margin-bottom:12px}.pf-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pf-main{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}'
-      + '.pf-v{font-weight:600;font-variant-numeric:tabular-nums}.pf-list{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}';
+      + '.pf-v{font-weight:600;font-variant-numeric:tabular-nums}.pf-docs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.pf-list{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}';
     document.head.appendChild(st);
   }
   window.PAYROLL_FINANCE = { panel, ST };

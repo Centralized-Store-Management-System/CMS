@@ -3,7 +3,7 @@
 // Finance เห็นแค่ยอดรวมต่อสาขา ไม่เห็นรายคน · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน
 // สิทธิ์: Owner · HR · ผู้มีสิทธิ์ payroll (ไม่ต้องมีบทบาท Finance)
 import { audit, db, fail, num, round2, text, Tx } from "./util.ts";
-import { actorRefOf, cmsMe } from "./auth.ts";
+import { actorRefOf, authenticate, cmsMe } from "./auth.ts";
 import { entriesOf, lastDay, replaceEntries, SysEntry } from "./sys-journal.ts";
 
 type Row = Record<string, string>;
@@ -102,8 +102,57 @@ export async function payrollSend(body: Record<string, unknown>, token: string, 
     if (!p) fail(409, "Finance ยังไม่มีรอบบัญชีของเดือนนี้ — ให้ Owner สร้างรอบบัญชีก่อน");
     if (!["open", "reopened"].includes(String(p.status))) fail(409, "รอบบัญชีเดือนนี้ใน Finance ปิดแล้ว — ให้ Owner เปิดรอบบัญชีก่อน");
     const out = await replaceEntries(tx, w.companyId, w.actorRef, `payroll:${m}:`, entries);
+    const ev = await buildEvidence(tx, m, s.rows);
+    ev.units = entries.map(e => ({ branch_code: e.branch_code || "", total: round2(e.lines.reduce((a, l) => a + (l.debit || 0), 0)), people: e.description }));
+    await tx`insert into finance.payroll_evidence (company_id, month, data, sent_by, sent_by_name)
+      values (${w.companyId}::uuid, ${m}, ${tx.json(ev)}, ${w.actorRef}, ${w.name || null})
+      on conflict (company_id, month) do update set data = excluded.data, sent_by = excluded.sent_by, sent_by_name = excluded.sent_by_name, sent_at = now()`;
     const total = round2(out.reduce((a: number, e: Record<string, unknown>) => a + num(e.total_debit), 0));
     await audit(tx, { companyId: w.companyId, actorRef: w.actorRef }, "send", "payroll", m, { entries: out.length, total, people: s.total }, rid);
     return { month: m, status: "pending", entries: out.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })), total };
   });
+}
+
+/* ---------- เอกสารประกอบเงินเดือน (ลงเวลา · OT · ลา · แก้เวลา + ผู้อนุมัติ) ----------
+ * เก็บเฉพาะที่ต้องใช้ตรวจ: ชื่อ รหัส ตำแหน่ง สาขา เวลา ชั่วโมง สถานะ ผู้อนุมัติ — ไม่มีเงินรายคน เลขบัตร บัญชี รูป พิกัด */
+const pick = (r: Row, ks: string[]) => Object.fromEntries(ks.map(k => [k, r[k] ?? ""]));
+export async function buildEvidence(sql: Tx, m: string, payRows?: Row[]) {
+  const [emps, att, ots, lvs, fixes, pays] = await Promise.all([sheetRows(sql, "พนักงาน"), sheetRows(sql, "ลงเวลา"), sheetRows(sql, "คำขอ OT"),
+    sheetRows(sql, "การลา"), sheetRows(sql, "คำขอแก้เวลา"), payRows ? Promise.resolve(payRows) : sheetRows(sql, "เงินเดือน")]);
+  const P = pays.filter(r => r.period === m), ids = new Set(P.map(r => r.empId));
+  const first = m + "-01", last = lastDay(m), inM = (d: string) => String(d || "").startsWith(m);
+  const emp = (id: string) => emps.find(e => e.id === id) || ({} as Row);
+  const name = (e: Row) => [e.firstName, e.lastName].filter(Boolean).join(" ") || e.nickname || e.code || "";
+  return {
+    month: m, built_at: new Date().toISOString(),
+    people: P.map(r => { const e = emp(r.empId); return { empId: r.empId, code: e.code || "", name: name(e), nickname: e.nickname || "", position: e.position || "", branch: r.branch || "", split: r.branchSplit || "", status: r.status,
+      workDays: num(r.workDays), workMin: num(r.workMin), lateMin: num(r.lateMin), otMin: num(r.otMin), absent: num(r.absent), unpaid: num(r.unpaid), paidLeave: num(r.paidLeave) }; })
+      .sort((a, b) => (a.branch + a.code).localeCompare(b.branch + b.code)),
+    attendance: att.filter(a => inM(a.date) && ids.has(a.empId)).map(a => pick(a, ["date", "empId", "branch", "inTime", "outTime", "workMin", "lateMin", "otMin", "otOk", "otStatus", "holiday", "offWork", "offStatus", "source", "decidedBy", "note"]))
+      .sort((a, b) => String(a.date + a.empId).localeCompare(String(b.date + b.empId))),
+    ot: ots.filter(o => inM(o.date) && ids.has(o.empId)).map(o => pick(o, ["date", "empId", "branch", "startTime", "endTime", "minutes", "otOk", "status", "reason", "by", "decidedBy", "decidedAt", "decideNote"]))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    leaves: lvs.filter(l => ids.has(l.empId) && String(l.dateFrom) <= last && String(l.dateTo || l.dateFrom) >= first).map(l => pick(l, ["empId", "type", "dateFrom", "dateTo", "days", "status", "reason", "decidedBy", "decidedAt"])),
+    fixes: fixes.filter(f => inM(f.date) && ids.has(f.empId)).map(f => pick(f, ["date", "empId", "inTime", "outTime", "reason", "status", "decidedBy", "decidedAt"])),
+    units: [] as { branch_code: string; total: number; people: string }[],
+  };
+}
+
+/** GET ?action=payroll-evidence&month= — HR / Owner (สิทธิ์ payroll) หรือฝ่าย Finance (Owner · ผู้อนุมัติ · บัญชี · ผู้ตรวจสุดท้าย)
+ *  ส่งแล้ว = สำเนา ณ ตอนส่ง · ยังไม่ส่ง = ข้อมูลล่าสุด (live) */
+export async function payrollEvidence(url: URL, token: string) {
+  const m = text(url.searchParams.get("month"), 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
+  let companyId = "";
+  try { companyId = (await who(token)).companyId; }
+  catch (e) {
+    if ((e as { status?: number }).status !== 403) throw e;
+    const u = await authenticate(token);
+    if (!["owner", "approver", "accountant", "verifier"].includes(u.role)) fail(403, "เอกสารประกอบเงินเดือนดูได้เฉพาะ HR · Owner · ฝ่ายบัญชี · ผู้ตรวจสุดท้าย");
+    companyId = u.companyId;
+  }
+  const [saved] = await db()`select data, sent_by, sent_by_name, sent_at from finance.payroll_evidence where company_id = ${companyId}::uuid and month = ${m}`;
+  const st = await state(companyId, m);
+  const status = { closed: st.closed, total: st.total, status: st.status, entries: st.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })) };
+  if (saved) return { ...status, snapshot: true, sent_by: saved.sent_by_name || saved.sent_by, sent_at: saved.sent_at, data: saved.data };
+  return { ...status, snapshot: false, data: await buildEvidence(db(), m, st.rows) };
 }

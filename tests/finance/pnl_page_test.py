@@ -24,6 +24,12 @@ BASE = {
 }
 STATE = {'fix': copy.deepcopy(BASE), 'pay': {'month': '2026-11', 'closed': 3, 'total': 3, 'status': 'not_sent', 'entries': []}}
 H = {'access-control-allow-origin': '*'}
+EVID = {'month': '2026-11', 'status': 'pending', 'snapshot': True, 'sent_by': 'HR จอย', 'sent_at': '2026-12-01T03:00:00Z',
+  'entries': [{'journal_number': 'JV-202611-00009', 'status': 'pending_review', 'branch_code': 'B0001', 'total': 30000}],
+  'data': {'people': [{'empId': 'E1', 'code': 'E001', 'name': 'สมชาย ใจดี', 'position': 'บาริสต้า', 'branch': 'B0001', 'workDays': 22, 'workMin': 10560, 'lateMin': 5, 'otMin': 60, 'absent': 0, 'unpaid': 0, 'paidLeave': 0}],
+    'ot': [{'date': '2026-11-03', 'empId': 'E1', 'branch': 'B0001', 'startTime': '17:00', 'endTime': '18:00', 'minutes': 60, 'otOk': 60, 'status': 'อนุมัติ', 'reason': 'ปิดร้าน', 'decidedBy': 'Mgr แนน', 'decidedAt': '2026-11-04T09:00:00Z'}],
+    'leaves': [], 'fixes': [], 'attendance': [{'date': '2026-11-03', 'empId': 'E1', 'branch': 'B0001', 'inTime': '08:00', 'outTime': '18:00', 'workMin': 540, 'lateMin': 0, 'otMin': 60, 'otOk': 60, 'otStatus': 'อนุมัติ', 'decidedBy': 'Mgr แนน'}],
+    'units': [{'branch_code': 'B0001', 'total': 30000}]}}
 def fin(r):
     req = r.request
     if req.method == 'OPTIONS': return r.fulfill(status=200, headers={**H, 'access-control-allow-headers': '*'})
@@ -38,6 +44,9 @@ def fin(r):
         if body.get('action') == 'month-end.create': data = {'month': '2026-11', 'created': 3, 'skipped': []}
         return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': data}))
     if 'action=payroll-status' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': STATE['pay']}))
+    if 'action=payroll-evidence' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': EVID}))
+    if 'action=session' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': {'company': {'name': 'PJD', 'environment': 'production'}, 'me': {'displayName': 'บัญชี', 'role': 'accountant'}, 'capabilities': {'approve': True}}}))
+    if 'action=summary' in req.url or 'action=expense-flow' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': {}}))
     if 'action=pnl-month' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': STATE['fix']}))
     return r.fulfill(status=403, content_type='application/json', headers=H, body='{"ok":false,"error":"no"}')
 
@@ -115,7 +124,25 @@ with sync_playwright() as p:
     pg.click('[data-a="pfSend"]'); pg.wait_for_timeout(1500)
     ok('ยืนยัน → payroll.send เดือนที่เลือก (ไม่ส่งตัวเลขจากหน้าเว็บ)', [x for x in POSTS if x.get('action') == 'payroll.send' and x.get('month') == '2026-11' and set(x.keys()) <= {'action', 'month'}])
     ok('หลังส่ง: สถานะรอ Owner อนุมัติ + เลขที่รายการ', 'รอ Owner อนุมัติ' in pg.inner_text('.pf-box') and 'JV-202611-00009' in pg.inner_text('.pf-box'), pg.inner_text('.pf-box'))
+    ok('Payroll: ปุ่ม PDF / Excel เอกสารประกอบ', pg.locator('[data-a="pfDoc:pdf"]').count() == 1 and pg.locator('[data-a="pfDoc:xlsx"]').count() == 1)
+    with pg.expect_popup() as pop: pg.click('[data-a="pfDoc:pdf"]')
+    d = pop.value; d.wait_for_timeout(700); t = d.inner_text('body')
+    ok('PDF เอกสารประกอบ: หัวเรื่อง + OT + ผู้อนุมัติ + ลงเวลารายวัน + ช่องเซ็น', all(k in t for k in ['เอกสารประกอบการจ่ายเงินเดือน', 'คำขอ OT และผู้อนุมัติ', 'Mgr แนน', 'บันทึกลงเวลารายวัน', 'ผู้ตรวจสอบ (Finance)']), t[:500])
+    ok('PDF เอกสารประกอบ: บอกว่าเป็นสำเนาที่ HR ส่ง', 'HR จอย' in t)
+    d.screenshot(path='/tmp/paydoc_pdf.png', full_page=True); d.close()
     c.close()
+    # ---- Finance › เอกสารประกอบเงินเดือน ----
+    for dev in [None, 'iPhone 13']:
+        c, pg = ctx(p, b, dev); login(pg, 'tok_owner', '#fin/paydocs'); pg.wait_for_timeout(2500)
+        pg.evaluate("document.querySelector('#pdM') && (document.querySelector('#pdM').value='2026-11', document.querySelector('#pdM').dispatchEvent(new Event('change',{bubbles:true})))"); pg.wait_for_timeout(1200)
+        v = pg.inner_text('#view')
+        ok(f'Finance{" มือถือ" if dev else ""}: หน้าเอกสารประกอบ สถานะ + OT + ผู้อนุมัติ + เลขที่รายการ', 'เอกสารประกอบเงินเดือน' in v and 'รอ Owner อนุมัติ' in v and 'Mgr แนน' in v and 'JV-202611-00009' in v, v[:600])
+        ok(f'Finance{" มือถือ" if dev else ""}: ไม่ล้นจอ', pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+        if dev: pg.screenshot(path='/tmp/paydocs_fin_m.png', full_page=True)
+        else:
+            with pg.expect_popup() as pop: pg.click('[data-pd="pdf"]')
+            ok('Finance: ปุ่ม PDF เปิดเอกสาร', 'เอกสารประกอบการจ่ายเงินเดือน' in pop.value.inner_text('body')); pop.value.close()
+        c.close()
     c, pg = ctx(p, b); login(pg, 'tok_staff', '#pay'); pg.wait_for_timeout(300)
     ok('Staff: ไม่เห็นกล่องส่งเงินเดือน', pg.locator('.pf-box').count() == 0)
     c.close()

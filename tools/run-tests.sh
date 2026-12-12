@@ -61,6 +61,7 @@ NODE_TESTS=(
   tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)
   tests/net/db_busy_retry_test.mjs # ฐานข้อมูลเต็มชั่วคราว → ลองใหม่อัตโนมัติ (บั๊ก 12 ธ.ค. 2569)
   tests/finance/pnl_month_test.mjs  # กำไรขาดทุนรายเดือน + รหัสรายจ่ายกลาง: กติกาหัก/ไม่หัก · ปัน Back Office · ปิดเดือน (12 ธ.ค. 2569)
+  tests/finance/paydoc_test.mjs  # เอกสารประกอบเงินเดือน (ลงเวลา · OT · ลา + ผู้อนุมัติ) ให้ Finance ตรวจ · ไม่มีเงินรายคน (12 ธ.ค. 2569)
   tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
