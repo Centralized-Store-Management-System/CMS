@@ -49,7 +49,7 @@ function pDash() {
     ${statRow('ยอดขาย', baht(p.gross), `${fmt(p.cups)} แก้ว${p.cups ? `, เฉลี่ย ${fmt(p.gross / p.cups)} บาทต่อแก้ว` : ''}`)}
     ${statRow(p.profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ', baht(p.profit), rev > 0 ? `อัตรากำไร ${per(p.profit)}%` : '')}
     ${p.be ? statRow('จุดคุ้มทุน', baht(p.be) + '/วัน', p.beCups ? `ต้องขายประมาณวันละ ${fmt(p.beCups)} แก้ว` : '') : ''}
-    <a class="row" href="#acct/pnl"><span class="main"><span class="t">ดูงบกำไรขาดทุนเต็ม</span></span><span class="v" aria-hidden="true">›</span></a>
+    <a class="row" href="#acct/pnlm"><span class="main"><span class="t">ดูงบกำไรขาดทุนเต็ม</span></span><span class="v" aria-hidden="true">›</span></a>
   </div>
   <h3 class="h3">ยอดขายรายวัน</h3><div class="group pad" data-mod="acct">${salesChart(S.month)}</div>`;
   return h;

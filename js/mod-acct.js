@@ -14,13 +14,6 @@ const F_SALE = () => [
   { k: 'other', label: 'อื่นๆ', half: 1, type: 'number', help: 'เช่น คูปอง แอปสมาชิก' }, { k: 'cashCounted', label: 'เงินสดที่นับได้จริง', half: 1, type: 'number', help: 'ไม่รวมเงินทอนตั้งต้น' },
   { k: 'note', label: 'บันทึก', type: 'textarea' }
 ];
-const F_EXP = () => [
-  ...(myBranches().length > 1 || allBranch() ? [{ k: 'branch', label: 'สาขา', type: 'select', options: [...branchOpts(), ...(allBranch() ? [['', 'ส่วนกลาง (ปันส่วนให้ทุกสาขาตามยอดขาย)']] : [])] }] : []),
-  { k: 'date', label: 'วันที่', half: 1, type: 'date', req: 1 }, { k: 'category', label: 'หมวด', half: 1, type: 'select', options: EXP_CATS },
-  { k: 'amount', label: 'จำนวนเงิน (บาท)', half: 1, type: 'number', req: 1 }, { k: 'payMethod', label: 'จ่ายโดย', half: 1, type: 'select', options: ['เงินสด', 'โอน', 'บัตร'] },
-  { k: 'vendor', label: 'จ่ายให้', half: 1 }, { k: 'ref', label: 'เลขที่ใบเสร็จ', half: 1 },
-  { k: 'note', label: 'บันทึก', type: 'textarea' }
-];
 /** ค่าแฟรนไชส์และเงินลงทุนตามสัญญาของแต่ละสาขา (ไม่ได้ใส่ ใช้ค่าตั้งต้นในตั้งค่า) */
 function brFees(code) {
   const x = branchBy(code) || {}, st = S.settings, v = k => x[k] !== undefined && x[k] !== '' ? num(x[k]) : num(st[k]);
@@ -132,56 +125,6 @@ function openSale(id) {
     onDelete: sid ? () => DB.remove('sales', sid) : null
   });
 }
-function pExp() {
-  const m = S.month, list = S.t.expenses.filter(x => (x.date || '').startsWith(m) && (x.branch ? inBr(x.branch) : !S.branch)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const by = {}; list.forEach(x => { by[x.category] = (by[x.category] || 0) + num(x.amount); });
-  return `<div class="sumbox"><p class="big">${baht(sum(list, 'amount'))}</p><p>รายจ่ายที่บันทึกใน${thMonth(m)}</p><p class="muted">เงินเดือน วัตถุดิบ ค่า Royalty ค่าการตลาด และค่าเช่า POS ระบบดึงจากระบบอื่นให้เอง ไม่ต้องบันทึกซ้ำที่นี่</p></div>
-  <div class="actions"><button class="btn primary" data-a="newExp">บันทึกรายจ่าย</button></div>
-  ${list.length ? `<div class="group">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => statRow(esc(k), fmt(v), '')).join('')}</div>` : ''}
-  <h3 class="h3">รายการ</h3><div class="group">${list.map(x => `<button class="row" data-a="exp:${x.id}"><span class="main"><span class="t">${esc(x.category)}${x.vendor ? ', ' + esc(x.vendor) : ''} ${x.branch ? (S.branch ? '' : branchChip(x.branch)) : '<span class="chip br">ส่วนกลาง</span>'}</span><span class="s">${thDate(x.date)}${x.payMethod ? ', ' + esc(x.payMethod) : ''}${x.note ? ', ' + esc(x.note) : ''}</span></span><span class="v">${fmt(x.amount)}</span></button>`).join('') || empty('ยังไม่มีรายจ่ายเดือนนี้')}</div>`;
-}
-async function syncExpenseToFinance(row) {
-  const token = String(S.token || '');
-  if (!token) throw new Error('ไม่พบรหัสเข้าใช้งาน จึงยังส่งรายการเข้า Finance ไม่ได้');
-  const url = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
-  const payload = {
-    action: 'document.create',
-    document_type: 'expense',
-    document_date: row.date || today(),
-    lines: [{ description: [row.category || 'รายจ่าย', row.note || '', row.vendor ? 'ผู้รับเงิน: ' + row.vendor : ''].filter(Boolean).join(' · '), quantity: 1, unit_price: num(row.amount), account_code: null }],
-    vat_rate: 0,
-    wht_rate: 0,
-    notes: 'นำเข้าจาก Manager > Accounting > Expenses · สาขา: ' + (row.branch || 'ส่วนกลาง') + ' · วิธีจ่าย: ' + (row.payMethod || 'ไม่ระบุ') + (row.ref ? ' · เลขที่ใบเสร็จ: ' + row.ref : ''),
-    reference: row.ref || ('MANAGER-' + row.id),
-    branch_code: String(row.branch || ''),   // สาขาของรายจ่าย → ประทับลงเอกสาร Finance ('' = ส่วนกลาง) · 11 ธ.ค. 2569
-    source_system: 'manager_expenses',
-    source_record_id: String(row.id),
-    submit: true
-  };
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-cms-session': token, 'idempotency-key': 'manager-expense-' + row.id },
-    body: JSON.stringify(payload),
-    cache: 'no-store'
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.error || 'ส่งข้อมูลเข้า Finance ไม่สำเร็จ');
-  return data.data;
-}
-function openExp(id) {
-  const x = id ? S.t.expenses.find(e => e.id === id) : { date: today(), category: 'วัสดุสิ้นเปลือง', payMethod: 'เงินสด', branch: oneBranch() };
-  openForm({ title: id ? 'แก้ไขรายจ่าย' : 'บันทึกรายจ่าย', sub: myBranches().length > 1 || allBranch() ? '' : esc(branchName(x.branch)), fields: F_EXP(), data: x, onSave: async v => {
-    if (v.branch === undefined) v.branch = oneBranch();
-    const saved = await DB.upsert('expenses', v);
-    try {
-      const financeDoc = await syncExpenseToFinance(saved);
-      toast('บันทึกรายจ่ายและส่ง Finance แล้ว' + (financeDoc.document_number ? ' · ' + financeDoc.document_number : ''));
-    } catch (err) {
-      toast('บันทึกรายจ่ายแล้ว แต่ยังส่ง Finance ไม่สำเร็จ: ' + err.message);
-    }
-    return saved;
-  }, onDelete: id ? () => DB.remove('expenses', id) : null });
-}
 function pPnl() {
   const p = pnl(S.month), st = S.settings;
   const snap = S.t.pnl_monthly.find(x => x.month === S.month && (x.branch || '') === (S.branch || ''));
@@ -231,12 +174,12 @@ async function pnlSnap(btn) {
 }
 
 defMod({
-  key: 'acct', mod: 'acct', label: 'Accounting', icon: 'acct', group: 'Operations', desc: 'ปิดยอดรายวัน รายจ่าย กำไรขาดทุน', perm: ['sales', 'pnl'],
+  key: 'acct', mod: 'acct', label: 'Accounting', icon: 'acct', group: 'Operations', desc: 'ปิดยอดรายวัน กำไรขาดทุน', perm: ['sales', 'pnl'],
   subs: [
     { key: 'sales', label: 'Daily Sales', perm: ['sales'], month: true, view: pSales },
-    { key: 'exp', label: 'Expenses', perm: ['sales'], month: true, view: pExp },
-    { key: 'pnl', label: 'P&L', perm: ['pnl'], month: true, view: pPnl }
+    // ถอดแท็บ Expenses + P&L เดิม (12 ธ.ค. 2569 · เจ้าของร้าน): รายจ่ายทุกบาทผ่าน Finance (เบิก–เคลียร์ / บิล) แล้ว
+    // กำไรขาดทุนใช้ Monthly P&L (js/pnl-month.js) ที่อ่านจาก Finance ที่อนุมัติแล้ว — ฟังก์ชัน pnl() ยังอยู่ให้หน้า Today/Dashboard
   ],
   summary: () => { const l = S.t.sales.filter(x => x.date === today() && inBr(x.branch)); return l.length ? `วันนี้ปิดยอดแล้ว ${baht(sum(l, saleTotal))}` : 'วันนี้ยังไม่ปิดยอด'; },
-  acts: { newSale: () => openSale(), sale: id => openSale(id), newExp: () => openExp(), exp: id => openExp(id), pnlCsv: () => pnlCsv(), pnlSnap: (a, b) => pnlSnap(b) }
+  acts: { newSale: () => openSale(), sale: id => openSale(id) }
 });

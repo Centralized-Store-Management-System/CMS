@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T13:19:52.379Z",
+ "generated_at": "2026-12-12T16:24:51.537Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,10 +82,10 @@
   "scripts": 160,
   "functions": 21,
   "tables": 85,
-  "edges": 492,
+  "edges": 491,
   "errors": 0,
   "warns": 1,
-  "debt": 15,
+  "debt": 14,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -765,8 +765,8 @@
   },
   {
    "id": "js/mod-acct.js",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "js/mod-acct.js",
    "layer": "ไฟล์โปรแกรม"
@@ -2667,7 +2667,7 @@
    "from": "index.html",
    "to": "js/mod-acct.js",
    "kind": "script",
-   "note": "v=4.5.6"
+   "note": "v=4.5.7"
   },
   {
    "from": "index.html",
@@ -2679,7 +2679,7 @@
    "from": "index.html",
    "to": "js/mod-today.js",
    "kind": "script",
-   "note": "v=4.5.7"
+   "note": "v=4.5.8"
   },
   {
    "from": "index.html",
@@ -2691,7 +2691,7 @@
    "from": "index.html",
    "to": "js/mod-dash.js",
    "kind": "script",
-   "note": "v=4.6.2"
+   "note": "v=4.6.3"
   },
   {
    "from": "index.html",
@@ -3003,7 +3003,7 @@
    "from": "index.html",
    "to": "js/report-export.js",
    "kind": "script",
-   "note": "v=1.1.2"
+   "note": "v=1.1.3"
   },
   {
    "from": "index.html",
@@ -4825,11 +4825,6 @@
    "kind": "call"
   },
   {
-   "from": "js/mod-acct.js",
-   "to": "fn:finance-api",
-   "kind": "call"
-  },
-  {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
    "kind": "call"
@@ -5048,19 +5043,6 @@
    "detail": "js/it-ops.js มี https://ytxbnqosenolojifeikf.supabase.co เขียนไว้ตรงๆ",
    "fix": "อ่านจาก AMZ_API ใน js/config.js ตามกติกาใน AGENTS.md",
    "where": "js/it-ops.js",
-   "baselined": true
-  },
-  {
-   "key": "api-hardcoded|js/mod-acct.js",
-   "code": "api-hardcoded",
-   "level": "error",
-   "at": [
-    "js/mod-acct.js"
-   ],
-   "title": "ฝังที่อยู่เซิร์ฟเวอร์ไว้ในไฟล์",
-   "detail": "js/mod-acct.js มี https://ytxbnqosenolojifeikf.supabase.co เขียนไว้ตรงๆ",
-   "fix": "อ่านจาก AMZ_API ใน js/config.js ตามกติกาใน AGENTS.md",
-   "where": "js/mod-acct.js",
    "baselined": true
   },
   {
