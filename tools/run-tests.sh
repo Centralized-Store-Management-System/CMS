@@ -56,6 +56,7 @@ PY_TESTS=(
 NODE_TESTS=(
   tests/finance/statement_test.mjs
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
+  tests/finance/expflow_scope_test.mjs  # เบิก–เคลียร์: ใครเห็นอะไร = docScope · Manager สาขาไม่เห็นใบ Back Office ของ Owner (บั๊ก 12 ธ.ค. 2569)
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs
   tests/finance/finance-calculations.test.cjs
