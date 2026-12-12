@@ -54,12 +54,13 @@ PY_TESTS=(
   tests/applock/owner_lock_test.py  # แอป Owner: ล็อกแอป
   tests/applock/owner_lock_login_test.py  # หน้าปลดล็อก → "เข้าด้วยชื่อผู้ใช้ + PIN" ต้องไปหน้าเข้าสู่ระบบจริง ทิ้ง session (บั๊ก 11 ธ.ค. 2569)
   tests/applock/menu_backoffice_test.py
+  tests/finance/menu_look_test.py  # เมนู Finance จัดหมวด + ไอคอน + หน้าตา fin-look.css (ครอบเฉพาะ Finance · 12 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
-  tests/finance/menu_look_test.py  # เมนู Finance จัดหมวด + ไอคอน + หน้าตา fin-look.css (ครอบเฉพาะ Finance · 12 ธ.ค. 2569)
   tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
   tests/finance/expflow_scope_test.mjs  # เบิก–เคลียร์: ใครเห็นอะไร = docScope · Manager สาขาไม่เห็นใบ Back Office ของ Owner (บั๊ก 12 ธ.ค. 2569)
