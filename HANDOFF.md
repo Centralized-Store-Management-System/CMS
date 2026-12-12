@@ -2,6 +2,13 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## แก้: "remaining connection slots are reserved for roles with the SUPERUSER attribute" (12 ธ.ค. 2569 · Claude Opus)
+- ต้นเหตุ: ฐานข้อมูลรับได้ 60 การเชื่อมต่อ (ขนาดเครื่องปัจจุบัน) · ปกติใช้อยู่ ~48 (Storage 15 · pooler 15 · PostgREST 11 · อื่นๆ) เหลือที่ว่าง ~9
+  Edge Function แต่ละตัวเปิด pool ของตัวเอง (max 2–4 ต่อ instance) → คนใช้พร้อมกัน 12:26–12:27 เต็ม 31 ครั้ง แล้วหายเอง
+- `js/db-busy-retry.js` (ห่อ fetch เฉพาะ /functions/v1/): เจอ error ฐานข้อมูลเต็ม → รอแล้วส่งซ้ำ 3 ครั้ง · ยังไม่ได้ → ข้อความไทย · โหลดใน index / clock / owner
+- ยังไม่ได้แก้ต้นทาง (รอเจ้าของเลือก): เพิ่มขนาดเครื่อง Supabase (มีค่าใช้จ่าย) หรือลด pool ของ Edge Function / ใช้ pooler แบบ transaction (ต้อง deploy หลายฟังก์ชัน)
+- test: `tests/net/db_busy_retry_test.mjs` (9)
+
 ## แก้: Live Orders ในหลังร้านขึ้น "เข้าสู่ระบบผ่าน Staff Portal" + หลังร้านซ้อนในกรอบ (12 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: `ownerPortalView()` (order-link.js) ขอตั๋ว SSO + สร้าง iframe ใหม่ทุกครั้งที่ `App.render` (ข้อมูลอัปเดต) → 2 กรอบแย่งกันเข้าระบบ · หลักฐาน SSO ใช้ครั้งเดียวของ Line-Order ถูกกรอบแรกใช้ไป
 - `js/order-embed-keep.js` (wrap `App.render`): อยู่หน้าเดิม + กรอบยังเปิด → ไม่วาดเนื้อหาใหม่ (อัปเดตแค่แถบเมนู) · ปุ่มโหลดใหม่ยังขอตั๋วใหม่ได้
