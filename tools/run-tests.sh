@@ -58,6 +58,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)
   tests/net/db_busy_retry_test.mjs # ฐานข้อมูลเต็มชั่วคราว → ลองใหม่อัตโนมัติ (บั๊ก 12 ธ.ค. 2569)
   tests/finance/pnl_month_test.mjs  # กำไรขาดทุนรายเดือน + รหัสรายจ่ายกลาง: กติกาหัก/ไม่หัก · ปัน Back Office · ปิดเดือน (12 ธ.ค. 2569)
   tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)

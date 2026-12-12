@@ -139,8 +139,9 @@ export function jeUnitJoin(sql: Tx) {
     left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)`;
 }
 export function jeUnitCols(sql: Tx) {
-  return sql`coalesce(jsd.branch_code, '') as branch_code,
-    coalesce(jsd.department, case when je.created_by = 'owner' then 'ผู้บริหาร' else (
+  // สมุดรายวันที่ระบบสร้าง (เงินเดือน / วัตถุดิบ / ตัดจำหน่าย / ยอดขาย) มีสาขา/แผนกในตัวเอง (12 ธ.ค. 2569)
+  return sql`coalesce(jsd.branch_code, je.branch_code, '') as branch_code,
+    coalesce(jsd.department, je.department, case when je.created_by = 'owner' then 'ผู้บริหาร' else (
       select nullif(trim(pos.department), '') from backoffice.rows usr
       join backoffice.rows emp on emp.sheet = 'พนักงาน' and emp.r > 2 and (emp.vals->>0) = nullif(trim(usr.vals->>4), '')
       join public.hr_positions pos on pos.position_code = nullif(trim(emp.vals->>39), '')

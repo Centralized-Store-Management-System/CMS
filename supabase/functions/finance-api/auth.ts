@@ -49,7 +49,7 @@ export async function cmsCall(action: string, token: string, timeoutMs = 8000) {
   return p.data !== undefined ? p.data : p;
 }
 
-async function cmsMe(token: string): Promise<CmsMe> {
+export async function cmsMe(token: string): Promise<CmsMe> {
   if (!token || token.length < 8 || token.length > 4096) fail(401, "ไม่พบ CMS Session กรุณาเข้าสู่ระบบหลังร้าน (จัดการร้าน) ก่อน");
   const key = await sha256(token);
   const hit = cache.get(key);
