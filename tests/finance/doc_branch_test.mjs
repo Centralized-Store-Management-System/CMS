@@ -47,4 +47,6 @@ ok('สมุดรายวัน (รายการ · รายละเอ�
 ok('บัญชีแยกประเภท + อายุหนี้ (จอ + CSV)', (pages('fin-pages-reports.js').match(/F\.branch\(r\.branch_code, r\.department\)/g) || []).length >= 3 && /coalesce\(d\.branch_code, ''\) as branch_code, coalesce\(d\.department, ''\) as department, p\.id as partner_id/.test(rep));
 ok('รายงานภาษี VAT / หัก ณ ที่จ่าย (จอ + CSV)', (pages('fin-pages-tax.js').match(/F\.branch\(x\.branch_code, x\.department\)/g) || []).length >= 4 && /as branch_code, coalesce\(d\.department, ''\) as department, pt\.display_name/.test(api('tax.ts')));
 ok('CSV รายการเอกสาร + ป้ายเอกสารตอนรับ/จ่าย', /'สาขา \/ แผนก', 'ประเภท'/.test(pages('fin-pages-docs.js')) && /label: d\.document_number \+ ' · ' \+ F\.branch/.test(pages('fin-pages-docs.js')));
+const flow2 = F('modules/finance/js/fin-pages-flow.js');
+ok('ขอเบิก/เคลียร์ แสดงเลขที่เอกสาร (ฟอร์ม · หน้ารายละเอียด · ขั้นเคลียร์ · แจ้งเตือนหลังบันทึก)', /เลขที่เอกสาร: \$\{id \? esc\(d\.document_number\) : 'ออกให้อัตโนมัติเมื่อบันทึก'\}/.test(flow2) && /<dt>เลขที่เอกสาร<\/dt><dd><b>\$\{esc\(d\.document_number/.test(flow2) && /บันทึกจ่ายเงิน \+ เคลียร์ · \$\{esc\(d\.document_number/.test(flow2) && /'เลขที่ ' \+ x\.no/.test(flow2));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`); if (R.some(x => !x)) process.exit(1);

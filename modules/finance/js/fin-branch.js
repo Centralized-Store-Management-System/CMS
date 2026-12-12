@@ -12,27 +12,34 @@
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  /* สถานะของหลังร้าน: core.js ประกาศ `const S` / `const myBranches` (ไม่ใช่ window.S) → ต้องเรียกชื่อตรง
+   * (บั๊ก 12 ธ.ค. 2569: อ่าน window.S ได้ undefined → ไม่มีรายชื่อสาขา · ค่าเริ่มต้นตกเป็น Back Office · ชื่อสาขาขึ้นแค่รหัส) */
+  const cms = () => (typeof S !== 'undefined' ? S : window.S);
+  const fn = name => { try { const f = name === 'myBranches' ? (typeof myBranches === 'function' ? myBranches : window.myBranches) : (typeof roleIsCompany === 'function' ? roleIsCompany : window.roleIsCompany); return typeof f === 'function' ? f : null; } catch (_) { return null; } };
+
   /** สาขาที่ผู้ใช้คนนี้เห็น — ใช้ตัวช่วยของ CMS ถ้ามี ไม่งั้นใช้ทั้งหมด */
   function list() {
-    const S = window.S;
+    const S = cms();
     if (!S || !S.t || !Array.isArray(S.t.branches)) return [];
-    const mine = typeof window.myBranches === 'function' ? window.myBranches() : S.t.branches;
+    const mine = fn('myBranches') ? fn('myBranches')() : S.t.branches;
     return (mine || []).filter(b => b && b.code);
   }
 
   /** สาขาของผู้ใช้ปัจจุบัน — ว่าง = ไม่สังกัดสาขา (Owner · HR · Admin · Final Verifier) */
   function mine() {
-    const S = window.S;
+    const S = cms();
     const me = S && S.me;
     if (!me) return '';
-    if (typeof window.roleIsCompany === 'function' && window.roleIsCompany(me.role)) return '';
+    if (fn('roleIsCompany') && fn('roleIsCompany')(me.role)) return '';
     // สาขาหลักของบัญชี → สาขาที่กำลังดูอยู่ → ถ้าดูแลสาขาเดียว ใช้สาขานั้น (กันค่าเริ่มต้นตกไปเป็น Back Office · 11 ธ.ค. 2569)
     const one = list(); return String(me.branch || S.branch || (one.length === 1 ? one[0].code : '') || '').trim();
   }
 
   function nameOf(code) {
     if (!String(code || '').trim()) return 'Back Office';
-    const b = list().find(x => x.code === code);
+    // ชื่อสาขาหาจากทะเบียนสาขาทั้งหมด ไม่ใช่เฉพาะสาขาที่ตัวเองดูแล (เอกสารของสาขาอื่นต้องขึ้นชื่อ ไม่ใช่แค่รหัส · 12 ธ.ค. 2569)
+    const S = cms(), all = (S && S.t && S.t.branches) || [];
+    const b = list().find(x => x.code === code) || all.find(x => x && x.code === code);
     return (b && b.name) || code;
   }
 

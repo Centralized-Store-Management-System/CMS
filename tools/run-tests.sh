@@ -54,6 +54,7 @@ PY_TESTS=(
 )
 NODE_TESTS=(
   tests/finance/statement_test.mjs
+  tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs

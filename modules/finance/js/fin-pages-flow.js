@@ -113,6 +113,7 @@
     el.innerHTML = F.head('EXPENSE REQUEST', id ? 'แก้ไขคำขอ ' + d.document_number : 'ขอเบิกค่าใช้จ่าย', 'กรอกข้อมูล แนบใบเสนอราคา/เอกสารประกอบ แล้วกด "ส่งขออนุมัติ"',
       `<button class="fm-btn fm-btn-light" data-go="${id ? '#expflow/' + esc(id) : '#expflow'}">← กลับ</button>`) +
       `<form class="fm-panel" id="ffReq" autocomplete="off">
+        <div class="fm-notice" style="margin:0 0 12px"><span>#</span><div><b>เลขที่เอกสาร: ${id ? esc(d.document_number) : 'ออกให้อัตโนมัติเมื่อบันทึก'}</b><small>${id ? esc(F.branch(d.branch_code, d.department)) : 'ขึ้นต้น EXP- ตามเดือน · บันทึกแล้วจะแสดงเลขที่ให้ทันที'}</small></div></div>
         <div class="fm-form-grid">
           <label class="fm-field fm-field-full"><span>ซื้อ / จ่ายค่าอะไร *</span><input name="description" required maxlength="300" placeholder="เช่น ซื้อแก้วกาแฟ 500 ใบ" value="${esc(l0 ? l0.description : '')}"></label>
           <label class="fm-field"><span>จำนวนเงินที่ขอเบิก (บาท) *</span><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${esc(gross)}"></label>
@@ -146,15 +147,15 @@
         vat_rate: v.vat ? 7 : 0, vat_inclusive: v.vat, wht_rate: v.wht,
         lines: [{ description: v.fd.get('description'), quantity: 1, unit_price: v.amount, account_code: v.fd.get('account_code') || null }] };
       const r = await run(b, async () => {
-        let docId = id;
+        let docId = id, docNo = id ? d.document_number : '';
         if (id) await api.post('document.update', { ...body, document_id: id });
-        else docId = (await api.post('document.create', body, { idem: F.idem() })).id;
+        else { const cr = await api.post('document.create', body, { idem: F.idem() }); docId = cr.id; docNo = cr.document_number || ''; }
         const files = !id && form.querySelector('[name=files]') ? [...form.querySelector('[name=files]').files] : [];
         for (const f of files) await F.upload('expense-request.file.upload', { document_id: docId, category: v.fd.get('cat') }, f);
         if (submit) await api.post('document.submit', { document_id: docId });
-        return docId;
-      }, submit ? 'ส่งขออนุมัติแล้ว' : wht ? 'บันทึกคำขอแล้ว — กรอกหนังสือรับรองหัก ณ ที่จ่ายต่อ' : 'บันทึกร่างแล้ว');
-      if (r) { F.refreshBadges(); F.nav(wht ? '#wht50/new:' + r : '#expflow/' + r); }
+        return { id: docId, no: docNo };
+      }, x => (x && x.no ? 'เลขที่ ' + x.no + ' · ' : '') + (submit ? 'ส่งขออนุมัติแล้ว' : wht ? 'บันทึกคำขอแล้ว — กรอกหนังสือรับรองหัก ณ ที่จ่ายต่อ' : 'บันทึกร่างแล้ว'));
+      if (r) { F.refreshBadges(); F.nav(wht ? '#wht50/new:' + r.id : '#expflow/' + r.id); }
     });
   }
 
@@ -199,16 +200,16 @@
       (block ? `<div class="fm-notice"><span>ⓘ</span><div><b>${esc(block)}</b></div></div>` : '') + act +
       `<div class="fm-grid2">
         <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage)}</div>
-          <dl class="fm-dl"><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
+          <dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b></dd><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
           ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
           <dt>รายการ</dt><dd>${r.lines.map(l => esc(l.description) + (r.lines.length > 1 ? ' · ' + baht(Number(l.line_total) + Number(l.vat_amount || 0)) : '')).join('<br>')}</dd>
           ${d.notes ? `<dt>หมายเหตุ</dt><dd>${esc(d.notes)}</dd>` : ''}${d.approved_by_name ? `<dt>อนุมัติคำขอโดย</dt><dd>${esc(d.approved_by_name)}</dd>` : ''}</dl>
           <h3 class="ff-h3">เอกสารตอนขอเบิก</h3>${fileList(reqFiles, canDelReq)}</section>
         <section class="fm-panel"><div class="fm-panel-head"><h2>การจ่ายเงิน / เคลียร์</h2></div>
-          ${c ? `${sumBox(c)}<dl class="fm-dl"><dt>วันที่จ่าย</dt><dd>${esc(thDate(c.payment_date))}</dd><dt>ช่องทาง</dt><dd>${esc(F.L.method[c.payment_method] || c.payment_method)}${c.payment_account_name ? ' · ' + esc(c.payment_account_code + ' ' + c.payment_account_name) : ''}</dd>
+          ${c ? `${sumBox(c)}<dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b> · ${esc(F.branch(d.branch_code, d.department))}</dd>${c.journal_number ? `<dt>เลขที่ลงบัญชี</dt><dd>${esc(c.journal_number)}</dd>` : ''}<dt>วันที่จ่าย</dt><dd>${esc(thDate(c.payment_date))}</dd><dt>ช่องทาง</dt><dd>${esc(F.L.method[c.payment_method] || c.payment_method)}${c.payment_account_name ? ' · ' + esc(c.payment_account_code + ' ' + c.payment_account_name) : ''}</dd>
             ${c.reference_number ? `<dt>เลขอ้างอิง</dt><dd>${esc(c.reference_number)}</dd>` : ''}${c.notes ? `<dt>หมายเหตุ</dt><dd>${esc(c.notes)}</dd>` : ''}
             ${c.owner_approved_by_name ? `<dt>Owner อนุมัติเคลียร์</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>ผู้ตรวจสุดท้าย</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
-            <h3 class="ff-h3">หลักฐานการจ่าย / ใบเสร็จ</h3>${fileList(clrFiles, canDelClr)}` : '<p class="fm-muted" style="margin:0">ยังไม่ได้บันทึกการจ่ายเงิน</p>'}</section>
+            <h3 class="ff-h3">หลักฐานการจ่าย / ใบเสร็จ</h3>${fileList(clrFiles, canDelClr)}` : `<p class="fm-muted" style="margin:0">เลขที่เอกสาร <b>${esc(d.document_number || '–')}</b> · ยังไม่ได้บันทึกการจ่ายเงิน</p>`}</section>
       </div>
       ${whtPanel(d, wht, a)}
       <section class="fm-panel"><div class="fm-panel-head"><h2>ประวัติ</h2></div>${events.length ? `<ol class="ff-time">${events.map(e => `<li class="${/return/.test(e.action) ? 'bad' : ''}"><div><b>${esc(EVENT[e.entity_type + ':' + e.action] || e.action)}</b>
@@ -237,7 +238,7 @@
     const amount = Number(d.grand_total), paid = c ? Number(c.actual_paid_amount) : amount, exp = c ? Number(c.actual_expense_amount) : amount;
     const method = c ? c.payment_method : 'cash';
     const accOpts = '<option value="">— เลือกบัญชี —</option>' + (accounts || []).map(x => `<option value="${esc(x.id)}" ${c && c.payment_account_id === x.id ? 'selected' : ''}>${esc(x.code + ' ' + x.name)}</option>`).join('');
-    return `<section class="fm-panel ff-act"><h2>ขั้นที่ 3 · บันทึกจ่ายเงิน + เคลียร์</h2><p>วงเงินที่อนุมัติ ${baht(amount)} · แนบสลิป/ใบเสร็จ ถ้าใช้ไม่หมดให้ใส่ยอดใช้จริง ระบบคำนวณเงินคืนให้</p>
+    return `<section class="fm-panel ff-act"><h2>ขั้นที่ 3 · บันทึกจ่ายเงิน + เคลียร์ · ${esc(d.document_number || '')}</h2><p>${esc(F.branch(d.branch_code, d.department))} · วงเงินที่อนุมัติ ${baht(amount)} · แนบสลิป/ใบเสร็จ ถ้าใช้ไม่หมดให้ใส่ยอดใช้จริง ระบบคำนวณเงินคืนให้</p>
       <form id="ffClr" class="fm-form-grid three" autocomplete="off">
         <label class="fm-field"><span>วันที่จ่ายเงิน *</span><input type="date" name="payment_date" required value="${esc(c ? F.d10(c.payment_date) : F.today())}"></label>
         <label class="fm-field"><span>จ่ายด้วย *</span><select name="payment_method">${Object.entries(F.L.method).map(([k, v]) => `<option value="${k}" ${k === method ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>

@@ -24,7 +24,7 @@
   const lastDay = (y, m) => new Date(y, m, 0).getDate();
   const ST = { rows: [], from: `${Y}-${pad(Mo)}-01`, to: `${Y}-${pad(Mo)}-${pad(lastDay(Y, Mo))}`, branch: '', status: 'active', loading: false, err: '', scope: '', scopeLabel: '' };
 
-  const cmsBranches = () => (window.S && window.S.t && window.S.t.branches) || [];
+  const cmsBranches = () => { const S0 = (typeof S !== 'undefined' ? S : window.S); return (S0 && S0.t && S0.t.branches) || []; };
   const brName = code => { if (!String(code || '').trim()) return 'Back Office'; const b = cmsBranches().find(x => x.code === code); return (b && b.name) || code; };
   const brOf = d => String(d.branch_eff || d.branch_code || '').trim();
   const day = v => String(v || '').slice(0, 10);
