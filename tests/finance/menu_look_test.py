@@ -18,6 +18,11 @@ with sync_playwright() as p:
             ok('มือถือ: ทุกเมนูมีไอคอน', pg.evaluate("[...document.querySelectorAll('.fin-mnav a[data-fin-page]')].every(a=>a.querySelector('svg.fin-ico'))"))
             ok('มือถือ: ไอคอนขนาดพอดี (ไม่ใช่รูปดำใหญ่)', pg.evaluate("Math.round(document.querySelector('.fin-mnav a .fin-ico').getBoundingClientRect().width)") == 22)
             ok('มือถือ: เมนูเป็นแผง 3 คอลัมน์ ปุ่มสูงพอกด (≥ 44px)', pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav-items')).gridTemplateColumns.split(' ').length") == 3 and pg.evaluate("document.querySelector('.fin-mnav-items a').getBoundingClientRect().height") >= 44)
+            css = open('modules/finance/css/fin-look.css', encoding='utf-8').read()
+            ok('สีทั้งหมดมาจากธีมเดิม (ไม่มีสีเขียวตายตัว)', '#0b6b47' not in css and '0b6b47' not in css)
+            for th, col in [('rgb(200, 0, 0)', 'rgb(200, 0, 0)')]:
+                pg.evaluate("document.documentElement.style.setProperty('--m-acct','rgb(200, 0, 0)')"); pg.wait_for_timeout(100)
+                ok('เปลี่ยนสีธีม → ไอคอนเมนูเปลี่ยนตาม', pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav a .fin-ico')).color") == col and pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav>summary'),'::before').backgroundColor") == col)
             ok('มือถือ: ไม่ล้นจอ', pg.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1)
         else:
             ok('PC: แถบซ้ายมีไอคอน 16px', pg.evaluate("Math.round(document.querySelector('#finSubnav a .fin-ico').getBoundingClientRect().width)") == 16)
