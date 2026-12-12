@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "8fe94fb839872be7c89ed279810318b6e953204a6b94ff6dd8983a5f33de3cf3",
-      "version": 25,
+      "sha256": "61d0f4c7b8c157c142f143f5bc10add2debb08d04e40afabfe364ad339e898ad",
+      "version": 26,
       "deployed_at": "2026-12-12",
       "verified": true,
-      "pinned_sha": "02eab68dd60721c827363bd73fc7e7caefd03c12",
-      "note": "v25: กำไรขาดทุนอ่านจาก Finance ทั้งหมด · payroll.send/payroll-status (HR) · month-end.create · recurring.set/recurring · pnl.save เลิกใช้"
+      "pinned_sha": "368dbd579386a4b25e3ac01d180f64382c35b853",
+      "note": "v26: payroll-evidence (เอกสารประกอบเงินเดือน + สำเนาตอนส่ง) · v25: กำไรขาดทุนอ่านจาก Finance ทั้งหมด · payroll.send/payroll-status (HR) · month-end.create · recurring.set/recurring · pnl.save เลิกใช้"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
