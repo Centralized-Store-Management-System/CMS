@@ -22,7 +22,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -79,6 +79,7 @@ Deno.serve(async (req: Request) => {
     // HR ส่งเงินเดือนเข้า Finance: ไม่ต้องมีบทบาท Finance (ตรวจสิทธิ์ HR/Owner/payroll ใน payroll.ts) — 12 ธ.ค. 2569
     const qa = url.searchParams.get("action") || "";
     if (qa === "payroll-status" && req.method === "GET") return json({ ok: true, data: await PR.payrollStatus(url, req.headers.get("x-cms-session") || "") }, 200, origin);
+    if (qa === "payroll-evidence" && req.method === "GET") return json({ ok: true, data: await PR.payrollEvidence(url, req.headers.get("x-cms-session") || "") }, 200, origin);
     if (qa === "payroll.send" && req.method === "POST") {
       const raw = await req.text(); let b: Record<string, unknown> = {};
       try { b = JSON.parse(raw || "{}"); } catch (_) { throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง"); }

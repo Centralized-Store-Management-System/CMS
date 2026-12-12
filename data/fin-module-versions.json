@@ -44,6 +44,10 @@
     "js/fin-pages-statement.js": {
       "v": "1.0.2",
       "sha256": "c0e6e7204794dabbffaebd923e168d6f3633f1b0114eb8e5daabc1e3bffe5d32"
+    },
+    "js/fin-pages-paydocs.js": {
+      "v": "1.0.0",
+      "sha256": "73e52cd5c7c925550e029e20f44ab4183cb11a2d78f8dc87db3ac1d5bb3cfd75"
     }
   }
 }
