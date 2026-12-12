@@ -83,11 +83,11 @@
       const load = async () => {
         d = await api.get('ledger', { account_id: el.querySelector('#fmAcc').value, from: el.querySelector('#fmFrom').value, to: el.querySelector('#fmTo').value });
         el.querySelector('#fmR').innerHTML = `<section class="fm-panel"><b>${esc(d.account.account_code + ' ' + d.account.account_name)}</b> <span class="fm-muted">· ยอดยกมา ${money(d.opening)} · ยอดยกไป ${money(d.closing)}</span></section>` +
-          table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#journal/${r.journal_id}">${esc(r.journal_number)}</a>` }, { h: 'รายการ', f: r => esc(r.description || '') + (r.partner_name ? `<span class="sub">${esc(r.partner_name)}</span>` : '') }, { h: 'เดบิต', num: 1, f: r => Number(r.debit) ? money(r.debit) : '' }, { h: 'เครดิต', num: 1, f: r => Number(r.credit) ? money(r.credit) : '' }, { h: 'คงเหลือ', num: 1, f: r => money(r.balance) }],
+          table([{ h: 'วันที่', f: r => thDate(r.journal_date) }, { h: 'เลขที่', f: r => `<a class="fm-link" href="#journal/${r.journal_id}">${esc(r.journal_number)}</a><span class="sub">${esc(F.branch(r.branch_code, r.department))}${r.source_document_number ? ' · ' + esc(r.source_document_number) : ''}</span>` }, { h: 'รายการ', f: r => esc(r.description || '') + (r.partner_name ? `<span class="sub">${esc(r.partner_name)}</span>` : '') }, { h: 'เดบิต', num: 1, f: r => Number(r.debit) ? money(r.debit) : '' }, { h: 'เครดิต', num: 1, f: r => Number(r.credit) ? money(r.credit) : '' }, { h: 'คงเหลือ', num: 1, f: r => money(r.balance) }],
             d.items, { empty: 'ไม่มีความเคลื่อนไหวในช่วงนี้', compact: true });
       };
       quick(el, load); el.querySelector('#fmAcc').onchange = load;
-      el.querySelector('#fmCsv').onclick = () => d && F.csv('ledger-' + d.account.account_code + '.csv', [['วันที่', 'เลขที่', 'รายการ', 'เดบิต', 'เครดิต', 'คงเหลือ'], ['', '', 'ยอดยกมา', '', '', d.opening]].concat(d.items.map(r => [F.d10(r.journal_date), r.journal_number, r.description || '', r.debit, r.credit, r.balance])));
+      el.querySelector('#fmCsv').onclick = () => d && F.csv('ledger-' + d.account.account_code + '.csv', [['วันที่', 'เลขที่', 'สาขา / แผนก', 'เอกสารต้นทาง', 'รายการ', 'เดบิต', 'เครดิต', 'คงเหลือ'], ['', '', '', '', 'ยอดยกมา', '', '', d.opening]].concat(d.items.map(r => [F.d10(r.journal_date), r.journal_number, F.branch(r.branch_code, r.department), r.source_document_number || '', r.description || '', r.debit, r.credit, r.balance])));
       await load();
     },
   });
@@ -101,7 +101,7 @@
       const load = async () => {
         d = await api.get('aging', { kind: el.querySelector('#fmK .on').dataset.k, as_of: el.querySelector('#fmAsOf').value });
         el.querySelector('#fmR').innerHTML = table([{ h: 'คู่ค้า', k: 'partner_name' }].concat(B.map(([k, h]) => ({ h, num: 1, f: r => money(r[k]) }))), d.partners, { empty: 'ไม่มียอดค้าง', compact: true, foot: ['รวม'].concat(B.map(([k]) => ({ v: money(d.totals[k] || 0), num: 1 }))) }) +
-          '<h3 style="font-size:14px;margin:18px 0 8px">รายเอกสาร</h3>' + table([{ h: 'เอกสาร', f: r => `<a class="fm-link" href="#document/${r.id}">${esc(r.document_number)}</a>` }, { h: 'คู่ค้า', k: 'partner_name' }, { h: 'ครบกำหนด', f: r => thDate(r.due_date || r.document_date) }, { h: 'เกินกำหนด (วัน)', num: 1, f: r => Math.max(0, r.days_over) }, { h: 'คงค้าง', num: 1, f: r => money(r.outstanding) }], d.documents, { empty: 'ไม่มี', compact: true });
+          '<h3 style="font-size:14px;margin:18px 0 8px">รายเอกสาร</h3>' + table([{ h: 'เอกสาร', f: r => `<a class="fm-link" href="#document/${r.id}">${esc(r.document_number)}</a><span class="sub">${esc(F.branch(r.branch_code, r.department))}</span>` }, { h: 'คู่ค้า', k: 'partner_name' }, { h: 'ครบกำหนด', f: r => thDate(r.due_date || r.document_date) }, { h: 'เกินกำหนด (วัน)', num: 1, f: r => Math.max(0, r.days_over) }, { h: 'คงค้าง', num: 1, f: r => money(r.outstanding) }], d.documents, { empty: 'ไม่มี', compact: true });
       };
       el.querySelector('#fmK').onclick = e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('#fmK button').forEach(x => x.classList.toggle('on', x === b)); load(); };
       el.querySelector('#fmAsOf').onchange = load;

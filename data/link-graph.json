@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T05:30:49.748Z",
+ "generated_at": "2026-12-12T10:08:37.515Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 155,
+  "scripts": 157,
   "functions": 21,
-  "tables": 81,
-  "edges": 484,
+  "tables": 82,
+  "edges": 488,
   "errors": 0,
   "warns": 1,
   "debt": 15,
@@ -465,6 +465,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/calc.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/clock-daily-sales.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/clock-daily-sales.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1073,6 +1081,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/photo-ux.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/pnl-month.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/pnl-month.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1796,6 +1812,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:finance.pnl_months",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.pnl_months",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:finance.tax_filing_lines",
    "status": "ok",
    "issues": 0,
@@ -2401,6 +2425,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/clock-daily-sales.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/liff-focus.js",
    "kind": "script",
    "note": "v=4.5.4"
@@ -2590,6 +2620,12 @@
    "to": "js/mod-acct.js",
    "kind": "script",
    "note": "v=4.5.6"
+  },
+  {
+   "from": "index.html",
+   "to": "js/pnl-month.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2853,7 +2889,7 @@
    "from": "index.html",
    "to": "js/today-verifier.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.0.4"
   },
   {
    "from": "index.html",
@@ -2865,7 +2901,7 @@
    "from": "index.html",
    "to": "js/work-inbox.js",
    "kind": "script",
-   "note": "v=1.2.2"
+   "note": "v=1.2.3"
   },
   {
    "from": "index.html",
@@ -2883,7 +2919,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.2"
+   "note": "v=1.9.5"
   },
   {
    "from": "index.html",
@@ -3003,7 +3039,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.3.6"
+   "note": "v=1.3.8"
   },
   {
    "from": "owner.html",
@@ -4654,6 +4690,11 @@
    "kind": "call"
   },
   {
+   "from": "js/clock-daily-sales.js",
+   "to": "fn:staff-request-api",
+   "kind": "call"
+  },
+  {
    "from": "js/config.js",
    "to": "fn:backoffice",
    "kind": "call"
@@ -4761,6 +4802,11 @@
   {
    "from": "js/payroll-view.js",
    "to": "fn:staff-request-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/pnl-month.js",
+   "to": "fn:finance-api",
    "kind": "call"
   },
   {

@@ -131,5 +131,22 @@ export function scopeLabel(s: DocScope) {
   return "เฉพาะเอกสารที่คุณสร้าง";
 }
 
+/* สาขา / แผนกของสมุดรายวัน (11 ธ.ค. 2569 · ทุกหน้าจอเอกสาร Finance ต้องบอกสาขา หรือ Back Office · แผนก)
+ * ต้นทาง = เอกสารที่สร้างรายการนี้ (ตรง หรือผ่านรายการรับ/จ่าย) · รายการที่บันทึกเอง (ไม่มีต้นทาง) = แผนกของผู้บันทึก
+ * ใช้คู่กัน: ตาราง journal_entries ต้องใช้ชื่อย่อ je */
+export function jeUnitJoin(sql: Tx) {
+  return sql`left join finance.payments jsp on jsp.id = je.source_payment_id
+    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)`;
+}
+export function jeUnitCols(sql: Tx) {
+  return sql`coalesce(jsd.branch_code, '') as branch_code,
+    coalesce(jsd.department, case when je.created_by = 'owner' then 'ผู้บริหาร' else (
+      select nullif(trim(pos.department), '') from backoffice.rows usr
+      join backoffice.rows emp on emp.sheet = 'พนักงาน' and emp.r > 2 and (emp.vals->>0) = nullif(trim(usr.vals->>4), '')
+      join public.hr_positions pos on pos.position_code = nullif(trim(emp.vals->>39), '')
+      where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2 and 'u:' || (usr.vals->>0) = je.created_by limit 1) end, '') as department,
+    jsd.document_number as source_document_number`;
+}
+
 export function clearScopeCache() { cache.clear(); }
 export const _db = db;

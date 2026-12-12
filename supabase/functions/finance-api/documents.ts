@@ -2,6 +2,7 @@
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
 import { actorBranch, actorDept, docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
+import { requireExpenseCodes } from "./expense-codes.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
 const TYPES = [...REVENUE_DOCS, ...EXPENSE_DOCS] as const;
@@ -44,7 +45,8 @@ async function checkPartner(tx: Tx, u: User, id: string | null) {
   const [p] = await tx`select id from finance.partners where id = ${id}::uuid and company_id = ${u.companyId}::uuid and is_active`;
   if (!p) fail(400, "ไม่พบคู่ค้าในบริษัทนี้ หรือคู่ค้าถูกปิดใช้งาน");
 }
-async function checkLineAccounts(tx: Tx, u: User, type: string, c: Calc) {
+async function checkLineAccounts(tx: Tx, u: User, type: string, c: Calc, source: string | null = null) {
+  if (EXPENSE_DOCS.includes(type)) await requireExpenseCodes(tx, u, c.lines, source);   // รหัสรายจ่ายกลาง (12 ธ.ค. 2569)
   const types = REVENUE_DOCS.includes(type) ? ["revenue"] : ["expense", "asset"];
   for (const l of c.lines) if (l.account_code) await accountByCode(tx, u, l.account_code, types);
 }
@@ -72,7 +74,7 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
       if (ex) return { ...ex, duplicate: true };
     }
     await checkPartner(tx, u, partnerId);
-    await checkLineAccounts(tx, u, type, c);
+    await checkLineAccounts(tx, u, type, c, opt(body.source_system, 60));
     const no = await nextDocNumber(tx, u, type, d);
     // สาขาของเอกสาร: ฟอร์มส่งมา (เลือกเองได้ · '' = ส่วนกลาง) ไม่ส่งมา = ประทับสาขาปัจจุบันของผู้สร้าง ณ ตอนสร้าง (ย้ายสาขาคนทีหลัง เอกสารไม่ย้ายตาม)
     // คนประจำสาขาส่งค่าว่างมา (ฟอร์มเลือกค่าเริ่มต้นไม่ถูก) = ใช้สาขาตัวเอง · ไม่สังกัดสาขาได้เฉพาะ Owner / Back Office (11 ธ.ค. 2569)

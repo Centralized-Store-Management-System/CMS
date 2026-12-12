@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "dfd146e5dd99cf55c4e9fea01fb90c818f7bb4a7edadd42c18a2a7b0a3fbcbd9",
-      "version": 22,
-      "deployed_at": "2026-12-11",
+      "sha256": "7214dd820b390ecd7ff2d70ce7328840558ef28852ed53499f15a39767e29b87",
+      "version": 24,
+      "deployed_at": "2026-12-12",
       "verified": true,
-      "pinned_sha": "d438f33d1998a2e108f913536e6a2f9b7caa5c2c",
-      "note": "v22: สาขา/แผนกของเอกสารประทับตอนสร้าง (คนประจำสาขาส่งว่าง = สาขาตัวเอง) · ทุกหน้าจอเบิก/อนุมัติแสดงสาขา หรือ Back Office · แผนก · Export strict"
+      "pinned_sha": "f3ff519e63ddb0d7fd4e16e47f2d548e11f0dafb",
+      "note": "v24: รหัสรายจ่ายกลาง (บังคับเลือกรหัสในเอกสารรายจ่าย) + กำไรขาดทุนรายเดือน pnl-month / pnl.save / pnl.close / pnl.reopen (Owner) · รวม #194"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

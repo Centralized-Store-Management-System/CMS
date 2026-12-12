@@ -1,0 +1,10 @@
+/* Accounting › Monthly P&L (js/pnl-month.js) — ใช้สีจาก Theme เดิม */
+.pnlm-hist{display:flex;align-items:flex-end;gap:6px;height:112px;margin:4px 0 12px}
+.pnlm-bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%;border:0;background:none;padding:0;cursor:pointer;color:var(--muted)}
+.pnlm-bar i{display:block;width:70%;border-radius:4px;background:var(--ok)}
+.pnlm-bar i.neg{background:var(--bad)}
+.pnlm-bar i.on{outline:2px solid var(--mc, var(--accent));outline-offset:1px}
+.pnlm-bar small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;max-width:100%}
+.pnlm-in{width:120px;max-width:40vw;margin-left:6px;text-align:right}
+.stmt.pnlm td:first-child label{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.sumbox .big.neg{color:var(--bad)}

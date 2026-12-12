@@ -34,7 +34,7 @@
         el.querySelector('#fmSt').onclick = e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('#fmSt button').forEach(x => x.classList.toggle('on', x === b)); load(); };
         let t; el.querySelector('#fmQ').oninput = () => { clearTimeout(t); t = setTimeout(load, 350); };
         el.querySelector('#fmList').onclick = e => { const tr = e.target.closest('[data-open]'); if (tr) F.nav('#document/' + tr.dataset.open); };
-        el.querySelector('#fmCsv').onclick = () => F.csv(kind + '-' + F.today() + '.csv', [['วันที่', 'เลขที่', 'ประเภท', 'คู่ค้า', 'อ้างอิง', 'ก่อนภาษี', 'VAT', 'หัก ณ ที่จ่าย', 'ยอดรวม', 'รับ/จ่ายแล้ว', 'สถานะ']].concat(rows.map(x => [F.d10(x.document_date), x.document_number, L.docType[x.document_type], x.partner_name || '', x.reference || '', x.subtotal, x.vat_total, x.wht_total, x.grand_total, x.paid_total, (L.status[x.status] || [x.status])[0]])));
+        el.querySelector('#fmCsv').onclick = () => F.csv(kind + '-' + F.today() + '.csv', [['วันที่', 'เลขที่', 'สาขา / แผนก', 'ประเภท', 'คู่ค้า', 'อ้างอิง', 'ก่อนภาษี', 'VAT', 'หัก ณ ที่จ่าย', 'ยอดรวม', 'รับ/จ่ายแล้ว', 'สถานะ']].concat(rows.map(x => [F.d10(x.document_date), x.document_number, F.branch(x.branch_eff != null ? x.branch_eff : x.branch_code, x.department), L.docType[x.document_type], x.partner_name || '', x.reference || '', x.subtotal, x.vat_total, x.wht_total, x.grand_total, x.paid_total, (L.status[x.status] || [x.status])[0]])));
         await load();
       },
     };
@@ -50,7 +50,9 @@
     const singleOwnerMode = F.session.actor.role === 'owner' && F.session.company.allowSelfApproval;
     const types = (kind === 'income' ? INCOME : EXPENSE).filter(t => t !== 'tax_invoice' || vatReg);
     const acTypes = kind === 'income' ? ['revenue'] : ['expense', 'asset'];
-    const accOpts = '<option value="">บัญชีมาตรฐาน</option>' + accounts.filter(a => acTypes.includes(a.account_type)).map(a => `<option value="${esc(a.account_code)}">${esc(a.account_code + ' ' + a.account_name)}</option>`).join('');
+    // รายจ่าย: ต้องเลือกรหัสรายจ่ายกลาง (12 ธ.ค. 2569) · รายรับ: ไม่เลือก = บัญชีรายได้มาตรฐาน
+    const accOpts = kind === 'income' ? '<option value="">บัญชีมาตรฐาน</option>' + accounts.filter(a => acTypes.includes(a.account_type) && a.allow_post !== false).map(a => `<option value="${esc(a.account_code)}">${esc(a.account_code + ' ' + a.account_name)}</option>`).join('')
+      : F.codeOpts(accounts, acTypes, null);
     const pOpts = '<option value="">— ไม่ระบุ —</option>' + partners.filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.display_name)}${p.tax_id ? ' · ' + esc(p.tax_id) : ''}</option>`).join('');
     const d = existing ? existing.document : null, lines = existing ? existing.lines : [{ description: '', quantity: 1, unit_price: '' }];
     const vatRate = d ? Number(existing.lines[0] && existing.lines[0].vat_rate || 0) : (vatReg ? 7 : 0);
@@ -242,7 +244,7 @@
         if (a === 'return') { const n = await F.ask('ตีกลับเอกสาร', 'เอกสารจะกลับเป็นฉบับร่าง', { input: true, required: true }); if (n) ok = await run(b, () => api.post('document.return', { document_id: d.id, note: n }), 'ตีกลับแล้ว'); }
         if (a === 'void') { const n = await F.ask('ยกเลิกเอกสาร', 'เอกสารที่ยกเลิกแล้วจะใช้ต่อไม่ได้ (เลขที่เอกสารไม่ถูกนำกลับมาใช้)', { input: true, required: true, danger: true, ok: 'ยกเลิกเอกสาร' }); if (n) ok = await run(b, () => api.post('document.void', { document_id: d.id, reason: n }), 'ยกเลิกแล้ว'); }
         if (a === 'reverse') { const n = await F.ask('กลับรายการเอกสาร', 'ระบบจะลงบัญชีกลับด้าน (ใช้เมื่อบันทึกผิด) — ถ้าเป็นการคืนสินค้า/ลดราคา ให้ออกใบลดหนี้แทน', { input: true, required: true, danger: true, ok: 'กลับรายการ' }); if (n) ok = await run(b, () => api.post('document.reverse', { document_id: d.id, reason: n }), x => 'กลับรายการแล้ว · ' + x.reversal_journal); }
-        if (a === 'pay') { payForm(kind === 'income' ? 'receipt' : 'disbursement', { id: d.id, label: d.document_number + (d.partner_name ? ' · ' + d.partner_name : ''), left }); return; }
+        if (a === 'pay') { payForm(kind === 'income' ? 'receipt' : 'disbursement', { id: d.id, label: d.document_number + ' · ' + F.branch(d.branch_code, d.department) + (d.partner_name ? ' · ' + d.partner_name : ''), left }); return; }
         if (ok) { F.refreshBadges(); F.reload(); }
       };
     },

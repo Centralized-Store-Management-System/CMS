@@ -1,6 +1,7 @@
 // ข้อมูลหลักและการดูแลระบบ: บริษัท, ตั้งค่าเริ่มต้น, ผังบัญชี, คู่ค้า, ผู้ใช้งาน Finance, รายการรออนุมัติ, ประวัติ, ล้างข้อมูลทดสอบ, เริ่มใช้งานจริง
 import { audit, db, fail, money, oneOf, opt, text, todayBangkok, Tx, uuid } from "./util.ts";
 import { cmsCall, need, User } from "./auth.ts";
+import { jeUnitCols, jeUnitJoin } from "./scope.ts";
 import { createYearPeriods, ensureDefaults } from "./posting.ts";
 
 export async function getCompany(_url: URL, u: User) {
@@ -43,10 +44,19 @@ export async function setupDefaults(body: Record<string, unknown>, u: User, rid:
 
 export async function listAccounts(url: URL, u: User) {
   const all = url.searchParams.get("all") === "1";
-  const rows = await db()`select a.id, a.account_code, a.account_name, a.account_type, a.system_key, a.is_active, a.description, a.parent_id,
+  const rows = await db()`select a.id, a.account_code, a.account_name, a.account_type, a.system_key, a.is_active, a.description, a.parent_id, a.pnl_group, a.allow_post,
       exists(select 1 from finance.journal_lines jl where jl.account_id = a.id) as used
     from finance.chart_of_accounts a where a.company_id = ${u.companyId}::uuid and (${all} or a.is_active) order by a.account_code`;
   return { items: rows };
+}
+
+// หมวดในหน้ากำไรขาดทุน (ตรงกับ check constraint ใน migration 20261212_pnl_expense_codes.sql)
+const PNL_GROUPS = ["rev_store", "rev_delivery", "rev_other", "salary", "welfare", "occupancy", "cogs", "cogs_extra", "franchise", "selling", "operating", "amort"];
+function pnlGroup(v: unknown): string | null {
+  const g = text(v, 20);
+  if (!g) return null;
+  if (!PNL_GROUPS.includes(g)) fail(400, "หมวดกำไรขาดทุนไม่ถูกต้อง");
+  return g;
 }
 
 export async function saveAccount(body: Record<string, unknown>, u: User, rid: string) {
@@ -60,16 +70,19 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
       if (!old) fail(404, "ไม่พบบัญชี");
       const active = body.is_active !== false;
       if (!active && old.system_key) fail(409, "บัญชีระบบ (ใช้ลงบัญชีอัตโนมัติ) ปิดใช้งานไม่ได้");
-      const [a] = await tx`update finance.chart_of_accounts set account_name = ${name}, description = ${opt(body.description, 300)}, is_active = ${active}
-        where id = ${id}::uuid returning id, account_code, account_name, account_type, is_active`;
+      const grp = body.pnl_group === undefined ? old.pnl_group : pnlGroup(body.pnl_group);
+      const [a] = await tx`update finance.chart_of_accounts set account_name = ${name}, description = ${opt(body.description, 300)}, is_active = ${active}, pnl_group = ${grp}
+        where id = ${id}::uuid returning id, account_code, account_name, account_type, is_active, pnl_group`;
       await audit(tx, u, "update", "chart_of_account", id, a, rid, { account_name: old.account_name, is_active: old.is_active });
       return a;
     }
     const code = text(body.account_code, 20);
     if (!/^[0-9A-Za-z.-]{2,20}$/.test(code)) fail(400, "รหัสบัญชีต้องเป็นตัวเลข/ตัวอักษร 2–20 ตัว");
     const type = oneOf(body.account_type, ["asset", "liability", "equity", "revenue", "expense"] as const, "ประเภทบัญชี");
-    const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description)
-      values (${u.companyId}::uuid, ${code}, ${name}, ${type}, ${opt(body.description, 300)}) returning id, account_code, account_name, account_type, is_active`;
+    const grp = pnlGroup(body.pnl_group);
+    if (type === "expense" && !grp) fail(400, "บัญชีค่าใช้จ่ายใหม่ต้องเลือกหมวดในหน้ากำไรขาดทุน");
+    const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group)
+      values (${u.companyId}::uuid, ${code}, ${name}, ${type}, ${opt(body.description, 300)}, ${grp}) returning id, account_code, account_name, account_type, is_active, pnl_group`;
     await audit(tx, u, "create", "chart_of_account", a.id, a, rid);
     return a;
   });
@@ -164,7 +177,7 @@ export async function approvalsQueue(_url: URL, u: User) {
         where p.company_id = ${u.companyId}::uuid and p.status = 'pending' order by p.payment_date limit 100`,
     sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, p.approved_by, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'approved' order by p.payment_date limit 100`,
-    sql`select id, journal_number, journal_date, description, total_debit, created_by from finance.journal_entries where company_id = ${u.companyId}::uuid and status = 'pending_review' order by journal_date limit 100`,
+    sql`select je.id, je.journal_number, je.journal_date, je.description, je.total_debit, je.created_by, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)} where je.company_id = ${u.companyId}::uuid and je.status = 'pending_review' order by je.journal_date limit 100`,
     sql`select id, form_code, tax_period, return_amount, prepared_by, due_date from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review' order by due_date limit 50`,
   ]);
   return { documents: docs, payments: pays, to_pay: toPay, journals, filings };

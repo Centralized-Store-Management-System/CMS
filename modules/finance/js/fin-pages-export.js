@@ -28,7 +28,7 @@
 
   /* ทะเบียนสาขาและผู้ใช้จากฝั่ง CMS (หน้านี้ฝังอยู่ในหลังร้าน จึงอ่านได้ตรง ๆ ไม่ต้องยิง API เพิ่ม) */
   function cmsBranches() {
-    const t = window.S && window.S.t;
+    const S0 = (typeof S !== 'undefined' ? S : window.S), t = S0 && S0.t;
     return (t && t.branches) || [];
   }
   function branchNameOf(code) {

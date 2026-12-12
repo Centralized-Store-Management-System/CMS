@@ -2,6 +2,19 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: กำไรขาดทุนรายเดือน + รหัสรายจ่ายกลาง (12 ธ.ค. 2569 · Claude Opus · PR ต่อจาก #194)
+- **รหัสรายจ่ายกลาง** = บัญชีย่อย 4 หลักในผังบัญชี Finance + `chart_of_accounts.pnl_group` (หมวดในหน้ากำไรขาดทุน) · หัวข้อหมวด `allow_post=false` (migration `20261212_pnl_expense_codes.sql`)
+  - เอกสารรายจ่ายต้องเลือกรหัสทุกบรรทัด (`finance-api/expense-codes.ts` · ฟอร์มใช้ `F.codeOpts` จัดกลุ่ม) · รายจ่ายจากหน้าหลังร้านเติมรหัสจากหมวดเอง (`MANAGER_CATS`)
+  - รหัสใหม่: Finance › ผังบัญชี เลือก "หมวดในหน้ากำไรขาดทุน" แล้วเข้าที่เอง ไม่ต้องแก้โค้ด
+- **Accounting › Monthly P&L** (`js/pnl-month.js` · Owner/สิทธิ์ pnl) ← finance-api `pnl-month` / `pnl.save` / `pnl.close` / `pnl.reopen` (Owner เท่านั้น) · ตาราง `finance.pnl_months`
+  - รายรับ = ชีต "ยอดขายรายวัน" (โอนเข้างบตอนปิดเดือน) + รายได้อื่นที่ Owner กรอก · เงินเดือน = HR (`payAll` แบ่งตามชั่วโมง) · วัตถุดิบ = สต็อก · แฟรนไชส์/POS/ตัดจำหน่าย = สัญญาสาขา
+  - ค่าเช่า/CAM/ไฟ/น้ำ/เน็ต: ใช้ใบเบิก Finance ของรหัสนั้นก่อน ไม่มีจึงใช้ค่าที่ Owner กรอก (`MANUAL_CODES`)
+  - Finance: เดือนนี้หัก approved+posted · เดือนก่อนหักเฉพาะ posted · pending ไม่หัก · หมวดระบบ (salary/cogs/franchise/amort) ไม่หักซ้ำ แสดงเทียบ
+  - Back Office (เงินเดือน + ใบเบิกไม่สังกัดสาขา) ปันตามยอดขาย · ปิดเดือนต้องปิดงวดเงินเดือนก่อน · เซิร์ฟเวอร์ตรวจยอดขาย/Finance ซ้ำก่อนล็อก · เปลี่ยนหลังปิด = แจ้งส่วนต่าง (`drift`)
+- แอปพนักงาน: ปุ่ม "ปิดยอดรายวัน" เฉพาะ Manager (`js/clock-daily-sales.js`) เปิดหน้า Daily Sales ของหลังร้าน
+- finance-api v24 ปัก f3ff519 · ชุดทดสอบ `tests/finance/pnl_month_test.mjs` + `tests/finance/pnl_page_test.py`
+- **ยังไม่ทำ:** ลงบัญชีเงินเดือน (JV) เข้า Finance จากงวดที่ปิด · ใบเบิก 7 รายการเก่าไม่มีรหัส (อยู่ "อื่น ๆ") ให้ Finance ทำใบปรับปรุง · `setupDefaults` บริษัทใหม่ยังไม่สร้างบัญชีย่อย
+
 ## แก้: "remaining connection slots are reserved for roles with the SUPERUSER attribute" (12 ธ.ค. 2569 · Claude Opus)
 - ต้นเหตุ: ฐานข้อมูลรับได้ 60 การเชื่อมต่อ (ขนาดเครื่องปัจจุบัน) · ปกติใช้อยู่ ~48 (Storage 15 · pooler 15 · PostgREST 11 · อื่นๆ) เหลือที่ว่าง ~9
   Edge Function แต่ละตัวเปิด pool ของตัวเอง (max 2–4 ต่อ instance) → คนใช้พร้อมกัน 12:26–12:27 เต็ม 31 ครั้ง แล้วหายเอง

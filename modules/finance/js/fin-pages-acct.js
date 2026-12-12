@@ -14,7 +14,7 @@
          <input type="date" id="fmJFrom" value="${F.thisMonth()}-01"> – <input type="date" id="fmJTo" value="${F.today()}"></div><div id="fmJList">${F.loading()}</div>`;
       const load = async () => {
         const r = await api.get('journals', { status: el.querySelector('#fmJSt').value, source: el.querySelector('#fmJSrc').value, from: el.querySelector('#fmJFrom').value, to: el.querySelector('#fmJTo').value, limit: 200 });
-        el.querySelector('#fmJList').innerHTML = table([{ h: 'วันที่', f: x => thDate(x.journal_date) }, { h: 'เลขที่', f: x => `<b>${esc(x.journal_number)}</b><span class="sub">${esc(L.source[x.source_type] || x.source_type)}</span>` }, { h: 'รายการ', f: x => esc(x.description) + (x.review_note ? `<span class="sub">ตีกลับ: ${esc(x.review_note)}</span>` : '') }, { h: 'จำนวนเงิน', num: 1, f: x => money(x.total_debit) }, { h: 'สถานะ', f: x => badge(x.status) }],
+        el.querySelector('#fmJList').innerHTML = table([{ h: 'วันที่', f: x => thDate(x.journal_date) }, { h: 'เลขที่', f: x => `<b>${esc(x.journal_number)}</b><span class="sub">${esc(F.branch(x.branch_code, x.department))} · ${esc(L.source[x.source_type] || x.source_type)}${x.source_document_number ? ' · ' + esc(x.source_document_number) : ''}</span>` }, { h: 'รายการ', f: x => esc(x.description) + (x.review_note ? `<span class="sub">ตีกลับ: ${esc(x.review_note)}</span>` : '') }, { h: 'จำนวนเงิน', num: 1, f: x => money(x.total_debit) }, { h: 'สถานะ', f: x => badge(x.status) }],
           r.items, { empty: 'ไม่มีรายการในช่วงนี้', rowAttr: x => `data-open="${x.id}"` }).replace('class="fm-table"', 'class="fm-table cards"');
       };
       el.querySelector('.fm-toolbar').onchange = load;
@@ -61,7 +61,7 @@
       if (j.status === 'posted' && manual && F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="reverse">กลับรายการ</button>');
       if (j.source_document_id) acts.push(`<button class="fm-btn fm-btn-light" data-go="#document/${j.source_document_id}">เปิดเอกสารต้นทาง</button>`);
       acts.push('<button class="fm-btn fm-btn-light" onclick="window.print()">พิมพ์</button>');
-      el.innerHTML = F.head('JOURNAL ENTRY', j.journal_number, badge(j.status) + ' · ' + esc(L.source[j.source_type] || j.source_type) + ' · ' + thDate(j.journal_date), acts.join('')) +
+      el.innerHTML = F.head('JOURNAL ENTRY', j.journal_number, esc(F.branch(j.branch_code, j.department)) + (j.source_document_number ? ' · ' + esc(j.source_document_number) : '') + ' · ' + badge(j.status) + ' · ' + esc(L.source[j.source_type] || j.source_type) + ' · ' + thDate(j.journal_date), acts.join('')) +
         `<section class="fm-panel"><dl class="fm-dl"><dt>คำอธิบาย</dt><dd>${esc(j.description)}</dd><dt>ผู้บันทึก / ผู้ลงบัญชี</dt><dd>${esc(j.created_by_name || j.created_by || '–')} / ${esc(j.posted_by_name || j.posted_by || j.approved_by || '–')}</dd>${j.review_note ? `<dt>หมายเหตุการตรวจ</dt><dd>${esc(j.review_note)}</dd>` : ''}</dl></section>` +
         table([{ h: 'บัญชี', f: x => `<b>${esc(x.account_code)}</b> ${esc(x.account_name)}` }, { h: 'คำอธิบาย', f: x => esc(x.description || '') + (x.partner_name ? `<span class="sub">${esc(x.partner_name)}</span>` : '') }, { h: 'เดบิต', num: 1, f: x => Number(x.debit) ? money(x.debit) : '' }, { h: 'เครดิต', num: 1, f: x => Number(x.credit) ? money(x.credit) : '' }],
           r.lines, { foot: ['รวม', '', { v: money(j.total_debit), num: 1 }, { v: money(j.total_credit), num: 1 }] });
@@ -89,20 +89,24 @@
       el.innerHTML = F.head('CHART OF ACCOUNTS', 'ผังบัญชี', 'บัญชีที่มีป้าย "ระบบ" ใช้ลงบัญชีอัตโนมัติ ปิดใช้งานไม่ได้', F.can('admin') ? '<button class="fm-btn fm-btn-primary" id="fmNewA">＋ เพิ่มบัญชี</button>' : '') +
         (items.length ? '' : `<div class="fm-notice warn"><span>!</span><div><b>ยังไม่มีผังบัญชี</b><small>${F.can('admin') ? 'กด "ตั้งค่าเริ่มต้น" ที่หน้าภาพรวม หรือ ตั้งค่าระบบ' : 'ให้ Owner ตั้งค่าเริ่มต้น'}</small></div></div>`) +
         Object.entries(L.acType).map(([t, label]) => `<section class="fm-panel"><div class="fm-panel-head"><h2>${label}</h2></div>${table([
-          { h: 'รหัส', f: a => `<b>${esc(a.account_code)}</b>` }, { h: 'ชื่อบัญชี', f: a => esc(a.account_name) + (a.system_key ? ' <span class="fm-badge info">ระบบ</span>' : '') + (a.description ? `<span class="sub">${esc(a.description)}</span>` : '') },
+          { h: 'รหัส', f: a => `<b>${esc(a.account_code)}</b>` }, { h: 'ชื่อบัญชี', f: a => esc(a.account_name) + (a.system_key ? ' <span class="fm-badge info">ระบบ</span>' : '') + (a.allow_post === false ? ' <span class="fm-badge mute">หัวข้อหมวด</span>' : '') + (a.description ? `<span class="sub">${esc(a.description)}</span>` : '') },
           { h: 'สถานะ', f: a => a.is_active ? '<span class="fm-badge ok">ใช้งาน</span>' : '<span class="fm-badge mute">ปิด</span>' },
           { h: '', cls: 'acts', f: a => `<button class="fm-btn fm-btn-sm" data-ledger="${a.id}">แยกประเภท</button>${F.can('admin') ? ` <button class="fm-btn fm-btn-sm" data-edit="${a.id}">แก้ไข</button>` : ''}` },
         ], items.filter(a => a.account_type === t), { empty: 'ไม่มีบัญชี', compact: true })}</section>`).join('');
+      // หมวดในหน้ากำไรขาดทุน (12 ธ.ค. 2569) — รหัสใหม่เลือกหมวดแล้วเข้าที่ถูกเองโดยไม่ต้องแก้โค้ด
+      const PNL_G = { occupancy: 'ค่าเช่า ค่าบริการพื้นที่ น้ำ ไฟ เน็ต', operating: 'ดำเนินงาน', selling: 'การขาย', cogs_extra: 'วัตถุดิบ (ซื้อผ่าน Finance)', welfare: 'สวัสดิการพนักงาน',
+        franchise: 'แฟรนไชส์ (คิดจากสัญญา)', salary: 'เงินเดือน (คิดจาก HR)', cogs: 'วัตถุดิบ (คิดจากสต็อก)', amort: 'ตัดจำหน่าย', rev_store: 'รายได้หน้าร้าน', rev_delivery: 'รายได้เดลิเวอรี่', rev_other: 'รายได้อื่น' };
       const edit = a => {
         const m = F.modal(a ? 'แก้ไขบัญชี ' + a.account_code : 'เพิ่มบัญชี', `<form id="fmA" class="fm-form-grid">
           <label class="fm-field"><span>รหัสบัญชี *</span><input name="account_code" required maxlength="20" ${a ? 'disabled value="' + esc(a.account_code) + '"' : 'placeholder="เช่น 5110"'}></label>
           <label class="fm-field"><span>ประเภท *</span><select name="account_type" ${a ? 'disabled' : ''}>${Object.entries(L.acType).map(([k, v]) => `<option value="${k}" ${a && a.account_type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>ชื่อบัญชี *</span><input name="account_name" required maxlength="200" value="${esc(a ? a.account_name : '')}"></label>
           <label class="fm-field fm-field-full"><span>คำอธิบาย</span><input name="description" maxlength="300" value="${esc(a ? a.description || '' : '')}"></label>
+          <label class="fm-field fm-field-full"><span>หมวดในหน้ากำไรขาดทุน (บัญชีค่าใช้จ่ายต้องเลือก)</span><select name="pnl_group"><option value="">— ไม่อยู่ในงบกำไรขาดทุน —</option>${Object.entries(PNL_G).map(([k, v]) => `<option value="${k}" ${a && a.pnl_group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           ${a ? `<label class="fm-check fm-field-full"><input type="checkbox" name="is_active" ${a.is_active ? 'checked' : ''} ${a.system_key ? 'disabled' : ''}> ใช้งาน${a.system_key ? ' (บัญชีระบบ ปิดไม่ได้)' : ''}</label>` : ''}
           <div class="fm-form-actions fm-field-full"><button type="button" class="fm-btn fm-btn-light" data-close>ยกเลิก</button><button class="fm-btn fm-btn-primary">บันทึก</button></div></form>`);
         const f = m.el.querySelector('#fmA');
-        f.onsubmit = async e => { e.preventDefault(); const body = { id: a ? a.id : null, account_code: f.account_code.value, account_type: f.account_type.value, account_name: f.account_name.value, description: f.description.value, is_active: a ? (a.system_key ? true : f.is_active.checked) : true }; if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), 'บันทึกแล้ว')) { m.close(); F.bust('accounts'); F.reload(); } };
+        f.onsubmit = async e => { e.preventDefault(); const body = { id: a ? a.id : null, account_code: f.account_code.value, account_type: f.account_type.value, account_name: f.account_name.value, description: f.description.value, pnl_group: f.pnl_group.value, is_active: a ? (a.system_key ? true : f.is_active.checked) : true }; if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), 'บันทึกแล้ว')) { m.close(); F.bust('accounts'); F.reload(); } };
       };
       const nb = el.querySelector('#fmNewA'); if (nb) nb.onclick = () => edit(null);
       el.onclick = e => { const b = e.target.closest('[data-edit]'); if (b) edit(items.find(a => a.id === b.dataset.edit)); const l = e.target.closest('[data-ledger]'); if (l) F.nav('#ledger/' + l.dataset.ledger); };
