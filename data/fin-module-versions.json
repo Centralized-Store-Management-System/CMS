@@ -10,8 +10,8 @@
       "sha256": "68c7e2d0818623473192734193a0aab33d89d29a779f03936f7fec419dfedf02"
     },
     "js/fin-pages-acct.js": {
-      "v": "1.0.1",
-      "sha256": "7b6fec2e5230f866502d2bddc36866a7f6b6cf8abe6dddaa86c552043033ab9e"
+      "v": "1.0.2",
+      "sha256": "40cd3da356de2fbc030525d9b8c430ef4367e358324e479c27773075b76f3edb"
     },
     "js/fin-pages-tax.js": {
       "v": "1.0.0",
