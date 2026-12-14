@@ -7,28 +7,40 @@
   F.page('vat', {
     title: 'ภาษีซื้อ–ภาษีขาย',
     async render(el) {
-      el.innerHTML = F.head('VAT', 'รายงานภาษีซื้อ–ภาษีขาย', 'จากเอกสารที่อนุมัติ/ลงบัญชีแล้ว ตามเดือนภาษี', periodPicker('fmVP') + '<button class="fm-btn fm-btn-light" id="fmVCsv">↓ CSV</button><button class="fm-btn fm-btn-primary" data-go="#filings">จัดทำ ภ.พ.30</button>') +
+      el.innerHTML = F.head('VAT', 'รายงานภาษีซื้อ–ภาษีขาย', 'จากเอกสารที่อนุมัติ/ลงบัญชีแล้ว ตามเดือนภาษี', periodPicker('fmVP') + '<button class="fm-btn fm-btn-light" id="fmVCsv">↓ CSV</button><button class="fm-btn fm-btn-light" id="fmVXls">Excel</button><button class="fm-btn fm-btn-light" id="fmVPdf">PDF</button><button class="fm-btn fm-btn-primary" data-go="#filings">จัดทำ ภ.พ.30</button>') +
         (F.session.company.vatRegistered ? '' : '<div class="fm-notice warn"><span>!</span><div><b>บริษัทยังไม่ได้จดทะเบียน VAT</b><small>ไม่ต้องยื่น ภ.พ.30 · ภาษีซื้อจะรวมเป็นต้นทุนค่าใช้จ่าย</small></div></div>') + `<div id="fmV">${F.loading()}</div>`;
       let data;
       const load = async () => {
         data = await api.get('tax-report', { period: el.querySelector('#fmVP').value });
-        const t = data.totals, cols = [{ h: 'วันที่', f: x => thDate(x.document_date) }, { h: 'เลขที่', f: x => `${esc(x.document_number)}<span class="sub">${esc(F.branch(x.branch_code, x.department))}${x.reference ? ' · อ้างอิง ' + esc(x.reference) : ''}</span>` }, { h: 'คู่ค้า', f: x => esc(x.partner_name || '–') + `<span class="sub">${esc(x.partner_tax_id || '')}${x.partner_branch ? ' สาขา ' + esc(x.partner_branch) : ''}</span>` }, { h: 'มูลค่า', num: 1, f: x => money(x.tax_base) }, { h: 'VAT', num: 1, f: x => money(x.tax_amount) }, { h: '', f: x => badge(x.status) }];
+        const t = data.totals, cols = [{ h: 'วันที่', f: x => thDate(x.document_date) }, { h: 'เลขที่', f: x => `${esc(x.document_number)}<span class="sub">${esc(F.branch(x.branch_code, x.department))}${x.reference ? ' · อ้างอิง ' + esc(x.reference) : ''}${x.tax_invoice_no ? ' · ใบกำกับ ' + esc(x.tax_invoice_no) + (x.tax_invoice_date ? ' (' + esc(thDate(x.tax_invoice_date)) + ')' : '') : ''}</span>` }, { h: 'คู่ค้า', f: x => esc(x.partner_name || '–') + `<span class="sub">${esc(x.partner_tax_id || '')}${x.partner_branch ? ' สาขา ' + esc(x.partner_branch) : ''}</span>` }, { h: 'มูลค่า', num: 1, f: x => money(x.tax_base) }, { h: 'VAT', num: 1, f: x => money(x.tax_amount) }, { h: '', f: x => badge(x.status) }];
         const out = data.items.filter(x => x.tax_type === 'vat_output'), inp = data.items.filter(x => x.tax_type === 'vat_input');
         el.querySelector('#fmV').innerHTML = `<div class="fm-kpis"><article class="fm-kpi"><div class="fm-kpi-label">ภาษีขาย</div><strong>${money(t.vat_output)}</strong><small>ยอดขาย ${money(t.sales_base)}</small></article><article class="fm-kpi"><div class="fm-kpi-label">ภาษีซื้อ</div><strong>${money(t.vat_input)}</strong><small>ยอดซื้อ ${money(t.purchase_base)}</small></article><article class="fm-kpi"><div class="fm-kpi-label">${t.vat_net >= 0 ? 'ต้องชำระ' : 'ชำระเกิน (ขอคืน/ยกไป)'}</div><strong>${money(Math.abs(t.vat_net))}</strong><small>ภาษีขาย − ภาษีซื้อ</small></article><article class="fm-kpi"><div class="fm-kpi-label">กำหนดยื่น (e-Filing)</div><strong style="font-size:17px">${thDate(nextDue(data.period, 23))}</strong><small>ภ.พ.30</small></article></div>
           <section class="fm-panel"><div class="fm-panel-head"><h2>รายงานภาษีขาย</h2></div>${table(cols, out, { empty: 'ไม่มีภาษีขายในเดือนนี้', compact: true, foot: ['รวม', '', '', { v: money(t.sales_base), num: 1 }, { v: money(t.vat_output), num: 1 }, ''] })}</section>
           <section class="fm-panel"><div class="fm-panel-head"><h2>รายงานภาษีซื้อ</h2></div>${table(cols, inp, { empty: 'ไม่มีภาษีซื้อในเดือนนี้', compact: true, foot: ['รวม', '', '', { v: money(t.purchase_base), num: 1 }, { v: money(t.vat_input), num: 1 }, ''] })}</section>`;
       };
       el.querySelector('#fmVP').onchange = load;
-      el.querySelector('#fmVCsv').onclick = () => data && F.csv('vat-' + data.period + '.csv', [['ประเภท', 'วันที่', 'เลขที่', 'สาขา / แผนก (ร้าน)', 'อ้างอิง', 'คู่ค้า', 'เลขผู้เสียภาษี', 'สาขาของคู่ค้า', 'มูลค่า', 'VAT']].concat(data.items.filter(x => x.tax_type !== 'wht').map(x => [x.tax_type === 'vat_output' ? 'ภาษีขาย' : 'ภาษีซื้อ', F.d10(x.document_date), x.document_number, F.branch(x.branch_code, x.department), x.reference || '', x.partner_name || '', x.partner_tax_id || '', x.partner_branch || '', x.tax_base, x.tax_amount])));
+      el.querySelector('#fmVCsv').onclick = () => data && F.csv('vat-' + data.period + '.csv', [['ประเภท', 'วันที่', 'เลขที่', 'สาขา / แผนก (ร้าน)', 'อ้างอิง', 'คู่ค้า', 'เลขผู้เสียภาษี', 'สาขาของคู่ค้า', 'เลขที่ใบกำกับภาษี', 'วันที่ใบกำกับภาษี', 'มูลค่า', 'VAT']].concat(data.items.filter(x => x.tax_type !== 'wht').map(x => [x.tax_type === 'vat_output' ? 'ภาษีขาย' : 'ภาษีซื้อ', F.d10(x.document_date), x.document_number, F.branch(x.branch_code, x.department), x.reference || '', x.partner_name || '', x.partner_tax_id || '', x.partner_branch || '', x.tax_invoice_no || '', x.tax_invoice_date ? F.d10(x.tax_invoice_date) : '', x.tax_base, x.tax_amount])));
+      exportBtns(el, 'V', 'vat', () => data);
       await load();
     },
   });
+  // PDF / Excel (14 ธ.ค. 2569) — ตัวสร้างอยู่ใน fin-tax-export.js (โหลดเมื่อกด)
+  function exportBtns(el, k, kind, get) {
+    ['Pdf', 'Xls'].forEach(f => {
+      const b = el.querySelector('#fm' + k + f); if (!b) return;
+      // PDF เปิดหน้าต่างใหม่ ต้องเรียกทันทีในจังหวะกด (ไม่งั้นเบราว์เซอร์บล็อก) → โหลดไฟล์ไว้ก่อนตั้งแต่เปิดหน้า
+      b.onclick = () => { if (!get()) return; const fmt = f === 'Pdf' ? 'pdf' : 'xlsx';
+        if (F.taxExport && fmt === 'pdf') return F.taxExport(kind, fmt, get());
+        return run(b, async () => { await F.load('taxexport'); await F.taxExport(kind, fmt, get()); }); };
+    });
+    F.load('taxexport').catch(() => {});
+  }
   function nextDue(p, day) { const [y, m] = p.split('-').map(Number); const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; return ny + '-' + String(nm).padStart(2, '0') + '-' + String(day).padStart(2, '0'); }
 
   F.page('wht', {
     title: 'ภาษีหัก ณ ที่จ่าย',
     async render(el) {
-      el.innerHTML = F.head('WITHHOLDING TAX', 'ภาษีหัก ณ ที่จ่าย', 'ที่เราหักผู้ขาย (ต้องนำส่ง ภ.ง.ด.3 บุคคล / ภ.ง.ด.53 นิติบุคคล) และที่ลูกค้าหักเรา (เครดิตภาษี)', periodPicker('fmWP') + '<button class="fm-btn fm-btn-light" id="fmWCsv">↓ CSV</button><button class="fm-btn fm-btn-primary" data-go="#filings">จัดทำแบบ</button>') + `<div id="fmW">${F.loading()}</div>`;
+      el.innerHTML = F.head('WITHHOLDING TAX', 'ภาษีหัก ณ ที่จ่าย', 'ที่เราหักผู้ขาย (ต้องนำส่ง ภ.ง.ด.3 บุคคล / ภ.ง.ด.53 นิติบุคคล) และที่ลูกค้าหักเรา (เครดิตภาษี)', periodPicker('fmWP') + '<button class="fm-btn fm-btn-light" id="fmWCsv">↓ CSV</button><button class="fm-btn fm-btn-light" id="fmWXls">Excel</button><button class="fm-btn fm-btn-light" id="fmWPdf">PDF</button><button class="fm-btn fm-btn-primary" data-go="#filings">จัดทำแบบ</button>') + `<div id="fmW">${F.loading()}</div>`;
       let data;
       const load = async () => {
         data = await api.get('tax-report', { period: el.querySelector('#fmWP').value });
@@ -40,6 +52,7 @@
       };
       el.querySelector('#fmWP').onchange = load;
       el.querySelector('#fmWCsv').onclick = () => data && F.csv('wht-' + data.period + '.csv', [['แบบ', 'วันที่', 'เลขที่', 'สาขา / แผนก (ร้าน)', 'คู่ค้า', 'เลขผู้เสียภาษี', 'เงินได้', 'อัตรา', 'ภาษี']].concat(data.items.filter(x => x.tax_type === 'wht').map(x => [x.tax_form_code, F.d10(x.document_date), x.document_number, F.branch(x.branch_code, x.department), x.partner_name || '', x.partner_tax_id || '', x.tax_base, x.tax_rate, x.tax_amount])));
+      exportBtns(el, 'W', 'wht', () => data);
       await load();
     },
   });

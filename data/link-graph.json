@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T12:21:06.359Z",
+ "generated_at": "2026-12-14T13:22:57.395Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,7 +79,7 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 164,
+  "scripts": 165,
   "functions": 21,
   "tables": 91,
   "edges": 498,
@@ -1497,6 +1497,14 @@
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/fin-pages-wht.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "modules/finance/js/fin-tax-export.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-tax-export.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3065,7 +3073,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.15"
+   "note": "v=1.9.16"
   },
   {
    "from": "index.html",
@@ -3101,7 +3109,7 @@
    "from": "index.html",
    "to": "js/report-export.js",
    "kind": "script",
-   "note": "v=1.1.3"
+   "note": "v=1.1.4"
   },
   {
    "from": "index.html",
@@ -3197,7 +3205,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.4.6"
+   "note": "v=1.4.7"
   },
   {
    "from": "owner.html",

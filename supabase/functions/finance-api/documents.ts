@@ -3,6 +3,7 @@ import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, t
 import { actorBranch, actorDept, actorDeptNo, docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { requireExpenseCodes } from "./expense-codes.ts";
+import { claimsInputVat } from "./tax-invoice.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
 const TYPES = [...REVENUE_DOCS, ...EXPENSE_DOCS] as const;
@@ -216,7 +217,8 @@ export async function approveDocument(body: Record<string, unknown>, u: User, ri
     } else {
       const defExp = await sysAccount(tx, u, "expense");
       const ap = await sysAccount(tx, u, "ap");
-      const claimVat = u.vatRegistered && vat > 0;   // ไม่ได้จด VAT → ภาษีซื้อเป็นต้นทุน
+      // ไม่ได้จด VAT / ใบกำกับอย่างย่อ / ไม่มีใบกำกับ → ภาษีซื้อเป็นต้นทุน (ยังไม่ระบุชนิด = แบบเดิม)
+      const claimVat = claimsInputVat(u.vatRegistered, vat, doc.tax_invoice_type, false);
       for (const l of lines) {
         const acc = l.account_code ? await accountByCode(tx, u, l.account_code, ["expense", "asset"]) : defExp;
         jl.push({ account_id: acc, debit: round2(num(l.line_total) + (claimVat ? 0 : num(l.vat_amount))), credit: 0, description: l.description });
@@ -228,7 +230,7 @@ export async function approveDocument(body: Record<string, unknown>, u: User, ri
     const je = await postEntry(tx, u, { date: dd, description: "ลงบัญชีเอกสาร " + desc, source_type: "document", source_document_id: id, created_by: doc.created_by, lines: jl });
     // ภาษีของงวด (ใช้ทำรายงานภาษีซื้อ/ขาย และแบบ ภ.พ.30 / ภ.ง.ด.3 / 53)
     const tp = dd.slice(0, 7), sg = credit ? -1 : 1;
-    if (vat && (isRev || u.vatRegistered)) {
+    if (vat && (isRev || claimsInputVat(u.vatRegistered, vat, doc.tax_invoice_type, false))) {
       await tx`insert into finance.tax_transactions (company_id, document_id, tax_type, tax_period, tax_base, tax_rate, tax_amount, counterparty_id, tax_form_code, status)
         values (${u.companyId}::uuid, ${id}::uuid, ${isRev ? "vat_output" : "vat_input"}, ${tp}, ${sg * sub}, ${num(lines[0]?.vat_rate)}, ${sg * vat}, ${pid}::uuid, 'PP30', 'reviewed')
         on conflict (document_id, tax_type, tax_period) do update set tax_base = excluded.tax_base, tax_amount = excluded.tax_amount, status = 'reviewed'`;

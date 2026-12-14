@@ -135,7 +135,7 @@
           <label class="fm-field"><span>จ่ายให้ (ร้าน / ผู้รับเงิน)</span><input name="reference" maxlength="120" value="${esc(d ? d.reference || '' : '')}"></label>
           <label class="fm-field"><span>หมวดค่าใช้จ่าย *</span><select name="account_code" required>${accOpts}</select></label>
           ${window.finBranchOpts ? `<label class="fm-field"><span>สาขา (Location)</span><select name="branch_code">${window.finBranchOpts(d)}</select><small class="sub">ค่าเริ่มต้นคือสาขาของคุณ · บันทึกแล้วเอกสารอยู่สาขานี้ แม้ย้ายสาขาทีหลัง</small></label>` : ''}
-          ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษี (ยอดข้างบนรวม VAT 7% แล้ว)</label>` : ''}
+          ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษีเต็มรูป (มีชื่อและเลขผู้เสียภาษีของบริษัท) · ยอดข้างบนรวม VAT 7% แล้ว<small class="sub">ใบเสร็จธรรมดา / ใบกำกับอย่างย่อจากปั๊มหรือร้านสะดวกซื้อ ไม่ต้องติ๊ก — ยืนยันชนิดใบกำกับอีกครั้งตอนเคลียร์</small></label>` : ''}
           <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5, 10].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>หมายเหตุ</span><textarea name="notes" rows="2" maxlength="2000">${esc(d ? d.notes || '' : '')}</textarea></label>
         </div>
@@ -196,17 +196,18 @@
     else if (a.approve_request || a.return_request) act = `<section class="fm-panel ff-act"><h2>อนุมัติคำขอเบิก ${baht(amount)}</h2><p>อนุมัติ = ให้ผู้เบิกจ่ายเงินได้ไม่เกินวงเงินนี้ (ยังไม่ลงบัญชีจนกว่าจะเคลียร์และปิดงาน)</p>
         <div class="ff-btns">${a.approve_request ? '<button class="fm-btn fm-btn-primary" data-do="approve-request">อนุมัติวงเงิน</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-request">ส่งกลับให้แก้</button></div></section>`;
     else if (a.clear) act = clearForm(d, c, r.pay_accounts, evidence, clrFiles);
-    else if (a.approve_clearance || a.return_clearance) act = `<section class="fm-panel ff-act"><h2>ตรวจเคลียร์</h2><p>ตรวจยอดจ่ายจริง ใบเสร็จ และเงินคืน แล้วอนุมัติ หรือส่งกลับให้แก้</p>${sumBox(c)}
+    else if (a.approve_clearance || a.return_clearance) act = `<section class="fm-panel ff-act"><h2>ตรวจเคลียร์</h2><p>ตรวจยอดจ่ายจริง ใบเสร็จ และเงินคืน แล้วอนุมัติ หรือส่งกลับให้แก้</p>${sumBox(c)}${taxInvReview(d, a)}
         <div class="ff-btns">${a.approve_clearance ? '<button class="fm-btn fm-btn-primary" data-do="approve-clearance">อนุมัติเคลียร์</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-clearance">ส่งกลับให้แก้</button></div></section>`;
-    else if (a.verify) act = `<section class="fm-panel ff-act"><h2>ตรวจขั้นสุดท้าย</h2><p>ยืนยันแล้วระบบจะปิดงาน ลงบัญชี และอัปเดตรายงาน/แดชบอร์ดให้ทันที</p>${sumBox(c)}
+    else if (a.verify) act = `<section class="fm-panel ff-act"><h2>ตรวจขั้นสุดท้าย</h2><p>ยืนยันแล้วระบบจะปิดงาน ลงบัญชี และอัปเดตรายงาน/แดชบอร์ดให้ทันที</p>${sumBox(c)}${taxInvReview(d, a)}
         <ul class="ff-check"><li class="${reqFiles.length ? 'ok' : 'no'}">เอกสารตอนขอเบิก ${reqFiles.length} ไฟล์</li><li class="${evidence ? 'ok' : 'no'}">หลักฐานการจ่ายเงิน ${evidence} ไฟล์</li>
-        <li class="${clrFiles.some(f => ['receipt_invoice', 'tax_invoice'].includes(f.file_category)) ? 'ok' : 'no'}">ใบเสร็จ / ใบกำกับภาษี</li>${Number(d.wht_total) > 0 || whtOn.length ? `<li class="${whtOn.length ? 'ok' : 'no'}">หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ${whtOn.length} ฉบับ</li>` : ''}${Number(c.refund_amount) > 0 ? `<li class="${clrFiles.some(f => f.file_category === 'refund_evidence') ? 'ok' : 'no'}">หลักฐานคืนเงิน ${baht(c.refund_amount)}</li>` : ''}</ul>
+        <li class="${clrFiles.some(f => ['receipt_invoice', 'tax_invoice'].includes(f.file_category)) ? 'ok' : 'no'}">ใบเสร็จ / ใบกำกับภาษี</li>${Number(d.vat_total) > 0 ? `<li class="${d.tax_invoice_type ? 'ok' : 'no'}">ระบุชนิดใบกำกับภาษีแล้ว${d.tax_invoice_type ? ' · ' + esc(TI_LABEL[d.tax_invoice_type]) : ' (ยังไม่ระบุ — ปิดงานไม่ได้)'}</li>` : ''}${Number(d.wht_total) > 0 || whtOn.length ? `<li class="${whtOn.length ? 'ok' : 'no'}">หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ${whtOn.length} ฉบับ</li>` : ''}${Number(c.refund_amount) > 0 ? `<li class="${clrFiles.some(f => f.file_category === 'refund_evidence') ? 'ok' : 'no'}">หลักฐานคืนเงิน ${baht(c.refund_amount)}</li>` : ''}</ul>
         <label class="fm-check"><input type="checkbox" id="ffConfirm"> ตรวจเอกสารและหลักฐานทั้งหมดแล้ว ครบถ้วนและถูกต้อง</label>
         <div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="verify">ยืนยัน ปิดงาน</button><button class="fm-btn fm-btn-light" data-do="verifier-return">ส่งกลับให้แก้</button></div></section>`;
     else if (it.stage === 'closed') act = `<div class="fm-notice"><span>✓</span><div><b>ปิดงานแล้ว${c && c.journal_number ? ' · ลงบัญชี ' + esc(c.journal_number) : ''}</b><small>${c ? 'ค่าใช้จ่ายจริง ' + baht(c.actual_expense_amount) + (Number(c.refund_amount) > 0 ? ' · คืนเงิน ' + baht(c.refund_amount) : '') + ' · ' : ''}รายงานและแดชบอร์ดอัปเดตแล้ว
         ${c && c.journal_entry_id && !['manager', 'staff', 'verifier'].includes(role()) ? ` · <a href="#journal/${esc(c.journal_entry_id)}">ดูรายการบัญชี</a>` : ''}</small></div></div>`;
     else if (it.stage !== 'cancelled') act = `<div class="fm-notice warn"><span>⏳</span><div><b>รอ ${esc(WAIT[it.stage] || '')}</b><small>${a.attach_request ? 'แนบเอกสารเพิ่มได้ด้านล่าง' : 'ระบบจะขึ้นในรายการ "ต้องทำ" ของผู้รับผิดชอบ'}</small></div></div>` +
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
+    if (!a.clear && !a.approve_clearance && !a.return_clearance && !a.verify && a.tax_invoice_edit) act += `<section class="fm-panel">${taxInvReview(d, a)}</section>`;
     const block = a.self_blocked || a.sod_blocked;
 
     el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `${esc(F.branch(d.branch_code, d.department))} · ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
@@ -217,7 +218,7 @@
       `<div class="fm-grid2">
         <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage)}</div>
           <dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b></dd><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
-          ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
+          ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd><dt>ใบกำกับภาษี</dt><dd>${taxInvText(d)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
           <dt>รายการ</dt><dd>${r.lines.map(l => esc(l.description) + (r.lines.length > 1 ? ' · ' + baht(Number(l.line_total) + Number(l.vat_amount || 0)) : '')).join('<br>')}</dd>
           ${d.notes ? `<dt>หมายเหตุ</dt><dd>${esc(d.notes)}</dd>` : ''}${d.approved_by_name ? `<dt>อนุมัติคำขอโดย</dt><dd>${esc(d.approved_by_name)}</dd>` : ''}</dl>
           <h3 class="ff-h3">เอกสารตอนขอเบิก</h3>${fileList(reqFiles, canDelReq)}</section>
@@ -246,6 +247,40 @@
         : '<p class="fm-muted" style="margin:0">ยังไม่มีหนังสือรับรอง</p>'}</section>`;
   }
 
+  // ใบกำกับภาษี (14 ธ.ค. 2569 · เจ้าของร้าน): เต็มรูปเท่านั้นที่ขอคืนภาษีซื้อได้ · อย่างย่อ / ไม่มี = VAT เป็นค่าใช้จ่ายเต็มจำนวน
+  const TI_LABEL = { full: 'ใบกำกับภาษีเต็มรูป', abbreviated: 'ใบกำกับภาษีอย่างย่อ', none: 'ไม่มีใบกำกับภาษี' };
+  const TI_HINT = { full: 'มีชื่อ ที่อยู่ และเลขผู้เสียภาษีของบริษัท → ขอคืนภาษีซื้อได้', abbreviated: 'ใบเสร็จจากปั๊ม / ร้านสะดวกซื้อ → ภาษีเป็นค่าใช้จ่าย', none: 'บิลเงินสด / ไม่มีใบกำกับ → ภาษีเป็นค่าใช้จ่าย' };
+  function taxInvText(d) {
+    if (!d.tax_invoice_type) return '<span class="fm-badge warn">ยังไม่ระบุ</span>';
+    return esc(TI_LABEL[d.tax_invoice_type]) + (d.tax_invoice_type === 'full' ? ` · เลขที่ ${esc(d.tax_invoice_no || '–')} · ${esc(thDate(d.tax_invoice_date))}` : ' · ภาษีรวมเป็นค่าใช้จ่าย');
+  }
+  function taxInvFields(d, id) {
+    if (!(Number(d.vat_total) > 0)) return '';
+    const t = d.tax_invoice_type || '';
+    return `<div class="ff-ti" id="${id}"><h3 class="ff-h3">ใบกำกับภาษี ${baht(d.vat_total)} <span class="fm-badge${t ? '' : ' warn'}">${t ? esc(TI_LABEL[t]) : 'ต้องเลือกก่อนส่ง'}</span></h3>
+      <div class="fa-radio"><div class="wt-chips">${Object.keys(TI_LABEL).map(k => `<label class="wt-chip" title="${esc(TI_HINT[k])}"><input type="radio" name="${id}_type" value="${k}" ${t === k ? 'checked' : ''}> ${esc(TI_LABEL[k])}</label>`).join('')}</div></div>
+      <p class="fm-muted ff-ti-hint">${esc(t ? TI_HINT[t] : 'เลือกตามใบที่ได้รับจริง — ใบกำกับเต็มรูปเท่านั้นที่ขอคืนภาษีได้')}</p>
+      <div class="fm-form-grid ff-ti-full" ${t === 'full' ? '' : 'hidden'}>
+        <label class="fm-field"><span>เลขที่ใบกำกับภาษี *</span><input name="${id}_no" maxlength="40" value="${esc(d.tax_invoice_no || '')}"></label>
+        <label class="fm-field"><span>วันที่ใบกำกับภาษี *</span><input type="date" name="${id}_date" max="${F.today()}" value="${esc(d.tax_invoice_date ? F.d10(d.tax_invoice_date) : '')}"></label>
+      </div></div>`;
+  }
+  function taxInvRead(el, id) {
+    const box = F.$('#' + id, el); if (!box) return {};
+    const type = (box.querySelector(`[name=${id}_type]:checked`) || {}).value || '';
+    return { tax_invoice_type: type || null, tax_invoice_no: type === 'full' ? box.querySelector(`[name=${id}_no]`).value.trim() : null, tax_invoice_date: type === 'full' ? box.querySelector(`[name=${id}_date]`).value || null : null };
+  }
+  function taxInvCheck(v) {
+    if (!v.tax_invoice_type) return 'เลือกชนิดใบกำกับภาษีก่อน (เต็มรูป / อย่างย่อ / ไม่มี)';
+    if (v.tax_invoice_type === 'full' && (!v.tax_invoice_no || !v.tax_invoice_date)) return 'ใบกำกับเต็มรูป: กรอกเลขที่และวันที่ใบกำกับภาษี';
+    return '';
+  }
+  function taxInvReview(d, a) {
+    if (!(Number(d.vat_total) > 0)) return '';
+    if (!a.tax_invoice_edit) return `<p class="ff-ti-line"><b>ใบกำกับภาษี:</b> ${taxInvText(d)}</p>`;
+    return taxInvFields(d, 'ffTiR') + `<div class="ff-btns"><button class="fm-btn fm-btn-light" data-do="save-tax-invoice">บันทึกข้อมูลใบกำกับภาษี</button><small class="fm-muted">Owner / ฝ่ายบัญชี ตรวจและแก้ให้ได้จนกว่าจะปิดงาน</small></div>`;
+  }
+
   function sumBox(c) {
     return `<div class="ff-sum"><div><small>จ่ายไป</small><b>${baht(c.actual_paid_amount)}</b></div><div><small>ใช้จริง</small><b>${baht(c.actual_expense_amount)}</b></div><div><small>คืนเงิน</small><b>${baht(c.refund_amount)}</b></div></div>`;
   }
@@ -265,6 +300,7 @@
         <label class="fm-field"><span>เลขอ้างอิง (สลิป/ใบเสร็จ)</span><input name="reference_number" maxlength="120" value="${esc(c && c.reference_number || '')}"></label>
         <label class="fm-field fm-field-full"><span>หมายเหตุ</span><input name="notes" maxlength="1000" value="${esc(c && c.notes || '')}"></label>
       </form>
+      ${taxInvFields(d, 'ffTi')}
       ${Number(d.wht_total) > 0 ? `<div class="fm-notice"><span>ⓘ</span><div><b>มีหัก ณ ที่จ่าย ${baht(d.wht_total)}</b><small>สร้าง/พิมพ์หนังสือรับรอง 50 ทวิ ได้ที่ส่วน "หนังสือรับรองหัก ณ ที่จ่าย" ด้านล่าง แล้วแนบสแกนฉบับที่เซ็นแล้วเป็น "หนังสือรับรองหัก ณ ที่จ่าย"</small></div></div>` : ''}
       <h3 class="ff-h3">แนบหลักฐาน ${evidence ? `<span class="fm-badge ok">สลิป ${evidence} ไฟล์</span>` : '<span class="fm-badge warn">ต้องแนบสลิปอย่างน้อย 1 ไฟล์</span>'}</h3>
       ${uploader('clr', CLR_FILES, 'PDF / รูปภาพ ไม่เกิน 20 MB · แนบได้หลายไฟล์')}
@@ -279,8 +315,14 @@
       return { document_id: d.id, submit, payment_date: fd.get('payment_date'), payment_method: fd.get('payment_method'),
         payment_account_id: ['credit_card', 'other'].includes(fd.get('payment_method')) ? fd.get('payment_account_id') || null : null,
         actual_paid_amount: Number(fd.get('actual_paid_amount')), actual_expense_amount: Number(fd.get('actual_expense_amount')),
-        reference_number: fd.get('reference_number'), notes: fd.get('notes') };
+        reference_number: fd.get('reference_number'), notes: fd.get('notes'), ...taxInvRead(el, 'ffTi') };
     };
+    // เลือกชนิดใบกำกับ → แสดงช่องเลขที่/วันที่ เฉพาะเต็มรูป
+    el.querySelectorAll('.ff-ti').forEach(box => box.addEventListener('change', e => {
+      if (!e.target.matches('input[type=radio]')) return;
+      box.querySelector('.ff-ti-full').hidden = e.target.value !== 'full';
+      box.querySelector('.ff-ti-hint').textContent = TI_HINT[e.target.value] || '';
+    }));
     if (clr) {
       clr.addEventListener('input', () => {
         const p = Number(clr.actual_paid_amount.value || 0), x = Number(clr.actual_expense_amount.value || 0);
@@ -322,7 +364,13 @@
           const v = clrVals(true);
           if (v.actual_expense_amount > v.actual_paid_amount) { F.toast('ค่าใช้จ่ายจริงมากกว่ายอดที่จ่าย — ถ้าใช้เกิน ให้ขอเบิกเพิ่ม', 'bad'); return; }
           if (!r.files.some(f => f.stage === 'clearance' && f.file_category === 'payment_evidence')) { F.toast('แนบหลักฐานการจ่ายเงิน (สลิป) อย่างน้อย 1 ไฟล์ก่อนส่ง', 'bad'); return; }
+          if (Number(d.vat_total) > 0) { const m = taxInvCheck(v); if (m) { F.toast(m, 'bad'); return; } }
           return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ผู้ตรวจสุดท้าย' : 'ส่งเคลียร์แล้ว — รอ Owner ตรวจ')(() => api.post('expense-clearance.submit', v));
+        }
+        case 'save-tax-invoice': {
+          const v = taxInvRead(el, 'ffTiR'), m = taxInvCheck(v);
+          if (m) { F.toast(m, 'bad'); return; }
+          return done('บันทึกข้อมูลใบกำกับภาษีแล้ว')(() => api.post('expense-clearance.tax-invoice', { document_id: d.id, ...v }));
         }
         case 'approve-clearance': return done('อนุมัติเคลียร์แล้ว — รอผู้ตรวจสุดท้าย')(() => api.post('expense-clearance.approve', { clearance_id: c.id }));
         case 'return-clearance': { const why = await F.ask('ส่งเคลียร์กลับให้แก้', 'บอกผู้เบิกว่าต้องแก้อะไร', { input: true, required: true, label: 'เหตุผล', ok: 'ส่งกลับ' }); if (why) return done('ส่งกลับแล้ว')(() => api.post('expense-clearance.return', { clearance_id: c.id, note: why })); return; }

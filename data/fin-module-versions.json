@@ -14,8 +14,12 @@
       "sha256": "7dc61bc7404b6d2d4645da0f85f64cc71e75722144227c9bd9c26d2164898c15"
     },
     "js/fin-pages-tax.js": {
+      "v": "1.1.0",
+      "sha256": "f71b14c5a2a6f81f91909f93bcf3818c13310484c944a33b1bb0fd1dd20337b6"
+    },
+    "js/fin-tax-export.js": {
       "v": "1.0.0",
-      "sha256": "22e4ed5d0ca53a54b27166d7beedcfd9071f1289a7c8a8850e20ddf577f18b1b"
+      "sha256": "9a4c2f909ae7a909bee2189b8b000cafa54f7c63671184b473b79e52cc2447df"
     },
     "js/fin-pages-reports.js": {
       "v": "1.0.0",
@@ -30,8 +34,8 @@
       "sha256": "61953ff30b387f63d0590a1c2ca72fdbf888286d0cb4fbaa6232e06100d55509"
     },
     "js/fin-pages-flow.js": {
-      "v": "1.2.1",
-      "sha256": "f678734df43f60cda501578219a0ab37fc14803316c39168edcf2a3f9d94c375"
+      "v": "1.3.0",
+      "sha256": "ccb7a5a7ba1539a1c0573c386b1eb59c00ecc5af0bfe35a52b3dd08625edbcee"
     },
     "js/fin-pages-wht.js": {
       "v": "1.1.0",
