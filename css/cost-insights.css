@@ -1,0 +1,38 @@
+/* Accounting › Cost Insights (14 ธ.ค. 2569) — ใช้ตัวแปรสีของธีม (เหมือน Monthly P&L) */
+.ci-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.ci-seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:3px}
+.ci-seg button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font:inherit;color:var(--muted);cursor:pointer}
+.ci-seg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ci-hero,.ci-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.ci-hero{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--surface)),var(--surface))}
+.ci-k{margin:0 0 4px;color:var(--muted);font-size:13px}
+.ci-big{margin:0;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ci-big small{font-size:15px;font-weight:500;color:var(--muted)}
+.ci-sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.ci-h{margin:0 0 10px;font-weight:600}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.ci-bars{display:flex;align-items:flex-end;gap:6px;height:168px;padding-top:6px;overflow-x:auto}
+.ci-col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.ci-col.cur .ci-stack{opacity:.45}
+.ci-stack{width:70%;min-height:2px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;background:var(--sunk)}
+.ci-stack i{display:block;width:100%}
+.ci-col small{font-size:10px;min-height:12px}
+.ci-list{list-style:none;margin:0;padding:0}
+.ci-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.ci-list li:first-child{border-top:0}
+.ci-list span{display:flex;flex-direction:column;min-width:0}
+.ci-list em{font-style:normal;font-size:12px;color:var(--muted)}
+.ci-list b small{display:block;font-size:11px;font-weight:500;text-align:right}
+.ci-tw{overflow-x:auto}
+.ci-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ci-t th,.ci-t td{padding:8px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.ci-t th{color:var(--muted);font-weight:500;border-top:0}
+.ci-t th:first-child,.ci-t td:first-child{text-align:left;white-space:normal}
+.ci-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.ci-aih{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ci-ask{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ci-ask input{flex:1 1 240px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--surface);color:var(--ink)}
+.ci-ans{margin-top:12px;padding:14px;border-radius:14px;background:var(--sunk);line-height:1.65}
+.ci-ans h4{margin:14px 0 6px;font-size:15px}.ci-ans h4:first-of-type{margin-top:0}
+.ci-ans p{margin:4px 0}.ci-ans ul,.ci-ans ol{margin:4px 0;padding-left:20px}
+.ci-link{border:0;background:none;padding:0;font:inherit;color:var(--brand);cursor:pointer;text-align:left}

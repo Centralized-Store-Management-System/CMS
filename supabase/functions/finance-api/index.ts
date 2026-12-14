@@ -14,6 +14,7 @@ import * as C from "./expense-clearances.ts";
 import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
+import * as CI from "./insights.ts";
 import * as PR from "./payroll.ts";
 import * as ME from "./monthend.ts";
 
@@ -22,7 +23,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -38,7 +39,7 @@ const READ: Record<string, Reader> = {
   "expense-clearances": C.listClearances, "expense-clearance-files": C.listClearanceFiles, "expense-clearance-file-url": C.clearanceFileUrl,
   journals: J.listJournals, journal: J.getJournal, periods: J.listPeriods,
   "tax-report": T.taxReport, filings: T.listFilings,
-  "pnl-month": PL.pnlMonth, recurring: PL.recurringOf,
+  "pnl-month": PL.pnlMonth, recurring: PL.recurringOf, "cost-insights": CI.costInsights, "cost-insights.item": CI.costInsightItem,
   summary: R.summary, "trial-balance": R.trialBalance, "profit-loss": R.profitLoss, "balance-sheet": R.balanceSheet, ledger: R.ledger, aging: R.aging,
 };
 const WRITE: Record<string, Writer> = {
@@ -53,7 +54,7 @@ const WRITE: Record<string, Writer> = {
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
-  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "recurring.set": PL.recurringSet,
+  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "cost-insights.ai": CI.costInsightsAI, "recurring.set": PL.recurringSet,
   "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid,
 };
 

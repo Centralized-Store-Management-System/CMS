@@ -13,6 +13,7 @@
     "backoffice.sheets",
     "backoffice.triggers",
     "finance.accounting_periods",
+    "finance.ai_insights",
     "finance.approval_events",
     "finance.audit_events",
     "finance.categories",

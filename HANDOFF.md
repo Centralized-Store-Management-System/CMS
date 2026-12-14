@@ -2,6 +2,11 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## เมนูค่าใช้จ่ายเมนูเดียว + Cost Insights (14 ธ.ค. 2569 · PR feat/expense-menu-ai-insights)
+- Finance: ถอดเมนู รายรับ/ลูกหนี้ + รายจ่าย/เจ้าหนี้ · "ค่าใช้จ่าย" มีปุ่มบิลผู้ขาย + แท็บค้างจ่าย (Owner/บัญชี) · ภาพรวม Finance ปุ่ม รายได้อื่น / บิลผู้ขาย / ขอเบิก
+- Accounting › Cost Insights + finance-api 1.10.0 (`insights.ts` · `cost-insights` · `cost-insights.item` · `cost-insights.ai`) · migration `20261214_ai_insights.sql` (ใช้แล้ว)
+- AI ใช้ secret `OPENAI_API_KEY` ตัวเดียวกับ IT AI Advisor — ถ้ายังไม่ตั้ง หน้าแสดงตัวเลขได้ ปุ่ม AI ขึ้นให้ตั้งค่า
+
 ## รหัสแผนก · Finance ตรวจเงินเดือน · รหัสค่าใช้จ่ายรันเอง (14 ธ.ค. 2569 · PR feat/dept-code-payroll-check)
 - migration `20261214_dept_no_payroll_check.sql` (ใช้แล้ว): D01 Finance · D02 Finance & Accounting (ปิด) · D03 MGR Shop · D04 HR · D05 IT Advance · D00 ผู้บริหาร
 - finance-api 1.9.0: `dept.ts` · `payroll.check` · ขั้นเงินเดือน not_sent/returned/pending/checked/posted · account.save `auto: sub|group`

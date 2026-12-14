@@ -4,7 +4,7 @@
 (function () {
   const F = window.FIN;
   if (!F) return;
-  const { api, esc, baht, money, thDate, thDateTime, run } = F;
+  const { api, esc, baht, money, thDate, thDateTime, run, table } = F;
 
   const STEPS = [
     ['draft', 'ขอเบิก', 'กรอก + แนบเอกสาร'],
@@ -70,15 +70,17 @@
   // ---------- รายการ ----------
   async function list(el) {
     const canNew = F.can('request');
-    el.innerHTML = F.head('EXPENSE', 'เบิก–เคลียร์ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Owner ตรวจ → ผู้ตรวจสุดท้าย → ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
-      canNew ? '<button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '') +
+    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Owner ตรวจ → ผู้ตรวจสุดท้าย → ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
+      (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
       `<div class="fm-tabs" id="ffTabs"></div><div class="fm-toolbar"><input type="search" id="ffQ" placeholder="ค้นหา รายการ / เลขที่ / ผู้เบิก / ร้าน" style="flex:1;min-width:200px"></div><div id="ffList">${F.loading()}</div>`;
     let data = null;
     const draw = () => {
       const c = data.counts || {};
       const open = ['draft', 'request_review', 'to_clear', 'clear_review', 'verify'].reduce((a, k) => a + (c[k] || 0), 0);
-      F.$('#ffTabs', el).innerHTML = [['todo', 'ต้องทำ', c.todo], ['open', 'กำลังดำเนินการ', open], ['closed', 'ปิดแล้ว', c.closed], ['all', 'ทั้งหมด', null]]
+      // ค้างจ่าย (Owner · ฝ่ายบัญชี) แทนเมนู รายจ่าย / เจ้าหนี้ เดิม (14 ธ.ค. 2569)
+      F.$('#ffTabs', el).innerHTML = [['todo', 'ต้องทำ', c.todo], ['open', 'กำลังดำเนินการ', open], ['closed', 'ปิดแล้ว', c.closed], ['all', 'ทั้งหมด', null], ...(F.can('write') ? [['ap', 'ค้างจ่าย', data.ap ? data.ap.length : null]] : [])]
         .map(([k, t, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}${n != null ? ' (' + n + ')' : ''}</button>`).join('');
+      if (tab === 'ap') { F.$('#ffList', el).innerHTML = apView(data.ap || []); return; }
       const items = data.items || [];
       F.$('#ffList', el).innerHTML = items.length ? `<div class="ff-list">${items.map(it => `<a class="ff-item" href="#expflow/${esc(it.id)}">
           <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${' · ' + esc(F.branch(it.branch_code, it.department))} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
@@ -91,9 +93,22 @@
     };
     const load = async () => {
       F.$('#ffList', el).innerHTML = F.loading();
-      data = await api.get('expense-flow', { tab, q: F.$('#ffQ', el).value.trim() });
+      const q = F.$('#ffQ', el).value.trim();
+      const [d, ap] = await Promise.all([api.get('expense-flow', { tab: tab === 'ap' ? 'all' : tab, q }),
+        F.can('write') ? api.get('documents', { kind: 'expense', status: 'posted', q, limit: 200 }).then(r => (r.items || []).filter(x => Number(x.grand_total) - Number(x.paid_total || 0) > 0.004)).catch(() => []) : Promise.resolve(null)]);
+      data = { ...d, ap };
       draw();
     };
+    /** แท็บค้างจ่าย: เอกสารรายจ่ายที่ลงบัญชีแล้วแต่ยังจ่ายไม่ครบ (บิลผู้ขาย · ใบเบิกที่ยังไม่โอน) */
+    const apView = rows => rows.length ? `<section class="fm-panel">${table([
+        { h: 'วันที่', f: x => thDate(x.document_date) },
+        { h: 'เลขที่', f: x => `<b>${esc(x.document_number)}</b><span class="sub">${esc(F.L.docType[x.document_type] || '')} · ${esc(F.branch(x.branch_eff != null ? x.branch_eff : x.branch_code, x.department))}</span>` },
+        { h: 'จ่ายให้', f: x => esc(x.partner_name || x.reference || '–') },
+        { h: 'ยอดรวม', num: 1, f: x => money(x.grand_total) },
+        { h: 'ค้างจ่าย', num: 1, f: x => `<b>${money(Number(x.grand_total) - Number(x.paid_total || 0))}</b>` },
+        { h: '', cls: 'acts', f: x => `<button class="fm-btn fm-btn-sm" data-go="#document/${esc(x.id)}">เปิด / บันทึกจ่าย</button>` },
+      ], rows)}<p class="sub" style="margin:10px 0 0">รวมค้างจ่าย ${money(rows.reduce((a, x) => a + Number(x.grand_total) - Number(x.paid_total || 0), 0))} บาท · ${rows.length} รายการ</p></section>`
+      : '<div class="fm-panel"><div class="fm-empty"><b>ไม่มียอดค้างจ่าย</b><small>เอกสารที่ลงบัญชีแล้วจ่ายครบทุกใบ</small></div></div>';
     el.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; load().catch(err => { F.$('#ffList', el).innerHTML = F.errorBox(err.message); }); } });
     let t; F.$('#ffQ', el).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => load().catch(() => {}), 300); });
     await load();
@@ -127,7 +142,7 @@
         <p class="ff-preview" id="ffPrev"></p>
         ${id ? '' : `<div class="fm-field fm-field-full"><span>แนบเอกสาร (ไม่บังคับ)</span><div class="ff-up"><select name="cat">${REQ_FILES.map(c => `<option value="${c}">${esc(FILE[c])}</option>`).join('')}</select><input type="file" name="files" multiple accept="${ACCEPT}"></div></div>`}
         <div class="fm-form-actions"><button type="button" class="fm-btn fm-btn-light" data-save="wht" title="บันทึกคำขอเป็นร่าง แล้วกรอกหนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ต่อ">บันทึก + สร้างหนังสือหัก ณ ที่จ่าย</button><button type="button" class="fm-btn fm-btn-light" data-save="draft">บันทึกร่าง</button><button type="button" class="fm-btn fm-btn-primary" data-save="submit">ส่งขออนุมัติ</button></div>
-        <small class="fm-muted">หลายรายการ / เลือกผู้ขายในระบบ → <a href="#expense/new">ใช้ฟอร์มรายจ่ายแบบละเอียด</a></small>
+        ${F.can('write') ? `<small class="fm-muted">หลายรายการ / เลือกผู้ขายในระบบ → <a href="#expense/new">ใช้ฟอร์มรายจ่ายแบบละเอียด</a></small>` : ''}
       </form>`;
     const form = F.$('#ffReq', el);
     const vals = () => {

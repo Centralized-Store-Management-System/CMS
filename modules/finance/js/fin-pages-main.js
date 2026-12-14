@@ -30,10 +30,10 @@
       </div></section>` : '';
       const todo = [
         [p.documents, 'เอกสารรออนุมัติ', '#approvals'], [p.payments, 'รายการรับ/จ่ายรออนุมัติ', '#approvals'], [p.to_pay, 'รายการที่อนุมัติแล้ว รอบันทึกรับ/จ่ายจริง', '#approvals'],
-        [p.journals, 'สมุดรายวันรอลงบัญชี', '#approvals'], [p.filings, 'แบบภาษีรอตรวจ', '#filings'], [p.drafts, 'เอกสารฉบับร่าง', '#expense'],
-      ].filter(x => x[0]).map(x => scoped ? [x[0], x[1], '#expense'] : x).map(x => `<button class="fm-step" data-go="${x[2]}" style="cursor:pointer;text-align:left;font:inherit"><div><b>${x[0]} ${esc(x[1])}</b></div><span>›</span></button>`).join('');
+        [p.journals, 'สมุดรายวันรอลงบัญชี', '#approvals'], [p.filings, 'แบบภาษีรอตรวจ', '#filings'], [p.drafts, 'เอกสารฉบับร่าง', '#expflow'],
+      ].filter(x => x[0]).map(x => scoped ? [x[0], x[1], '#expflow'] : x).map(x => `<button class="fm-step" data-go="${x[2]}" style="cursor:pointer;text-align:left;font:inherit"><div><b>${x[0]} ${esc(x[1])}</b></div><span>›</span></button>`).join('');
       el.innerHTML = F.head('FINANCE OVERVIEW', 'ภาพรวมการเงิน', esc(co.name) + ' · ' + esc(F.session.actor.displayName) + ' (' + esc(L.role[F.session.actor.role]) + ')',
-        F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#income/new">＋ รายรับ</button><button class="fm-btn fm-btn-primary" data-go="#expense/new">＋ รายจ่าย</button>' : '') +
+        F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#income/new">＋ รายได้อื่น</button><button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button><button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิก</button>' : '') +
         (co.environment !== 'production' ? '<div class="fm-notice warn"><span>!</span><div><b>โหมดทดสอบ (UAT)</b><small>รายการทั้งหมดในโหมดนี้เป็นข้อมูลทดสอบ เมื่อบริษัทเปิดจริง Owner กด "เริ่มใช้งานจริง" ที่ ตั้งค่าระบบ — ระบบจะล้างรายการทดสอบทั้งหมด (เก็บผังบัญชี คู่ค้า ผู้ใช้ไว้)</small></div></div>' : '') +
         steps +
         `<div class="fm-kpis">
