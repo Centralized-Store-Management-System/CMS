@@ -43,3 +43,4 @@ body.fm-noscroll{overflow:hidden}
 .fin-embed .fm-page-head h1{font-size:21px;margin-top:0}
 .fin-embed .fm-table th{top:0}
 @media (max-width:959px){.fin-embed .fm-page-head h1{font-size:19px}}
+.fin-embed .wt-item .wt-type{grid-column:1/-1;max-width:560px}.fin-embed .wt-item .wt-where{display:block;margin-top:4px;font-size:12px}.fin-embed .wt-edit .fm-panel-head p{line-height:1.6}.fin-embed .wt-revs{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.7}

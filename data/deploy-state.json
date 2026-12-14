@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "ec596fc4f2e9c315b96ae44c2c887f10194b27bd64182d43b9c44e94cd264b18",
-      "version": 38,
+      "version": 39,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "df2f2d1ae7ef87b2104a48f13f28c32e6280b7c5",
-      "note": "v38: ซ่อม JSON ที่ AI เขียนพลาด · ผลข้อความเดิมไม่ใช้ซ้ำ (แสดงเป็นการ์ดเสมอ)"
+      "pinned_sha": "65d0713abc83d8fdfa7f41145c00f73c0a0de276",
+      "note": "v39: 50 ทวิ ประเภทค่าใช้จ่ายตามหัวข้อ · ผูกรหัสค่าใช้จ่าย · แก้ใบเดิม + ประวัติ (migration wht_types)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

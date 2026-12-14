@@ -78,3 +78,4 @@
 .wt-pick small{color:var(--muted);font-weight:400}
 .wt-preview{overflow:auto;padding:10px;background:var(--sunk)}.wt-frame{display:block;width:560px;max-width:none;min-height:780px;border:0;margin:0 auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 @media (max-width:900px){.wt-item{grid-template-columns:1fr 1fr}.wt-item .wt-code,.wt-item .wt-lab{grid-column:1/-1}}
+.wt-item .wt-type{grid-column:1/-1;max-width:560px}.wt-item .wt-where{display:block;margin-top:4px;font-size:12px}.wt-edit .fm-panel-head p{line-height:1.6}.wt-revs{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.7}

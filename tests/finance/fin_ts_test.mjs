@@ -69,6 +69,12 @@ const PFIX = I.parseInsight('{"overview":{"headline":"h","points":["a [x] {y}"]}
 const PCUT = I.parseInsight('{"overview":{"headline":"ตัดกลาง","points":["a"');
 const PBAD = I.parseInsight("## สรุป\\n- ไม่ใช่ JSON");
 const LATE = I.analyze(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], [{ month: "2026-10", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1000 }, { month: "2026-11", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1200 }], {}, "2026-12");
+const WT = await import("./wht-types.ts");
+const WPL = WT.planItems([{ description: "ค่าเช่าพื้นที่", line_total: 10000, wht_type: "rent" }, { description: "ค่าแอร์", line_total: 2000, wht_type: "service" }, { description: "แก้วกาแฟ", line_total: 500, wht_type: "none" }, { description: "ค่าบริการ", line_total: 1000, wht_type: "service" }], true, 1, "2026-12-14", 3);
+const WIN = WT.planItems([{ line_total: 1000, wht_type: "interest" }], false, 0.5, "2026-12-14", 3);
+const WOLD = { form_type: "pnd53", payee: { name: "บริษัท ก", tax_id: "0105555000001" }, items: [{ code: "5", amount: 10000, rate: 5, tax: 500 }] };
+const WEC = [WT.editCheck(WOLD, { ...WOLD, items: [{ code: "5", amount: 10000, rate: 3, tax: 300 }] }, true), WT.editCheck(WOLD, { ...WOLD, payee: { name: "บริษัท ข", tax_id: "0105555000001" } }, true),
+  WT.editCheck(WOLD, { ...WOLD, items: [{ code: "5", amount: 9000, rate: 5, tax: 450 }] }, false)];
 const PP = await import("./insights-plus.ts");
 const UR: any[] = [];
 for (const m of ["2026-10", "2026-11"]) { UR.push({ month: m, unit: "B0001", code: "5401", name: "วัตถุดิบ", group: "cogs", amount: 30000 }, { month: m, unit: "B0001", code: "5101", name: "เงินเดือน", group: "salary", amount: 20000 }, { month: m, unit: "B0001", code: "5301", name: "ค่าไฟฟ้า", group: "occupancy", amount: m === "2026-11" ? 8500 : 10000 }); }
@@ -82,7 +88,7 @@ const QU = PP.quality([...UR, { month: "2026-11", unit: "B0001", code: "5900", n
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -121,6 +127,13 @@ else {
     t('ความครบของข้อมูล: รหัสกว้าง > 20% เตือน · ปิดยอดครบ ok · เดือนนี้ยังไม่ปิดยอด เตือน · ประวัติ < 3 เดือน เตือน', q.generic === false && q.sales_days === true && q.sales_mtd === false && q.history === false && q.cups === true && res.qu.of === 6, res.qu); }
   t('การ์ด AI: ซ่อม JSON ที่โมเดลเขียนพลาด (ปิด units ด้วย } · ลูกน้ำเกิน) · วงเล็บในข้อความไม่แตะ', res.pfix && res.pfix.units[0].key === 'B0001' && res.pfix.data_needed[0] === 'd' && res.pfix.overview.points[0] === 'a [x] {y}' && res.pfix.expenses.savings[0].code === '5102', res.pfix);
   t('การ์ด AI: คำตอบถูกตัดกลาง → ปิดวงเล็บให้', res.pcut && res.pcut.overview.headline === 'ตัดกลาง', res.pcut);
+  { const m = Object.fromEntries(res.wtypes.map(x => [x[0], x]));
+    t('50 ทวิ อัตราตามหัวข้อ: ขนส่ง/ประกัน/ดอกเบี้ย 1% · โฆษณา 2% · บริการ/จ้างทำของ/วิชาชีพ 3% · ค่าเช่า/รางวัล 5% · ปันผล 10%', m.transport[1] === 1 && m.insurance[1] === 1 && m.interest[1] === 1 && m.advertising[1] === 2 && m.service[1] === 3 && m.hire[1] === 3 && m.professional[1] === 3 && m.rent[1] === 5 && m.prize[1] === 5 && m.dividend[1] === 10, m);
+    t('50 ทวิ ข้อในแบบ: ค่าเช่า/บริการ/ขนส่ง/โฆษณา = ข้อ 5 · ดอกเบี้ย = 4(ก) · วิชาชีพอิสระ = 6 · นายหน้า = 2 · ลิขสิทธิ์ = 3 · ปันผล = 4(ข)', m.rent[2] === '5' && m.service[2] === '5' && m.transport[2] === '5' && m.advertising[2] === '5' && m.interest[2] === '4a' && m.professional[2] === '6' && m.commission[2] === '2' && m.royalty[2] === '3' && m.dividend[2].startsWith('4b'), m); }
+  t('50 ทวิ จากเอกสาร: รวมตามประเภทของรหัสค่าใช้จ่าย · ไม่หักข้าม · ป้าย "ค่าเช่า"/"ค่าบริการ"', res.wpl.length === 2 && res.wpl[0].type === 'rent' && res.wpl[0].rate === 5 && res.wpl[0].tax === 500 && res.wpl[0].label === 'ค่าเช่า' && res.wpl[1].amount === 3000 && res.wpl[1].tax === 90, res.wpl);
+  t('50 ทวิ บุคคลธรรมดา: ดอกเบี้ย 15% · เคลียร์บางส่วนตามสัดส่วน', res.win[0].rate === 15 && res.win[0].amount === 500 && res.win[0].tax === 75, res.win);
+  t('แบบที่ยื่น: นิติบุคคล = ภ.ง.ด.53 เสมอ · บุคคลธรรมดา = ภ.ง.ด.3 · ดอกเบี้ยบุคคล = ภ.ง.ด.2 · เลข 0 นำหน้า = นิติบุคคล', JSON.stringify(res.wform) === JSON.stringify(['pnd53', 'pnd3', 'pnd2', true, false]), res.wform);
+  t('แก้ใบเดิม: ยื่นแบบแล้วห้ามเปลี่ยนยอด/อัตรา · แก้ชื่อได้แต่เตือน ป.ป.01 · ยังไม่ยื่นแก้ได้ทุกช่อง', !!res.wec[0].block && !res.wec[1].block && /ป\.ป\.01/.test(res.wec[1].warn) && !res.wec[2].block && !res.wec[2].warn, res.wec);
   t('การ์ด AI: ไม่ใช่ JSON → เก็บข้อความเดิม (null)', res.pbad === null, res.pbad);
   t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
   t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);

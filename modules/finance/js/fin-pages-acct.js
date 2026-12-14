@@ -84,12 +84,16 @@
   F.page('accounts', {
     title: 'ผังบัญชี',
     async render(el) {
-      const items = (await api.get('accounts', { all: 1 })).items;
+      const ar = await api.get('accounts', { all: 1 }), items = ar.items, WT = ar.wht_types || [];
+      // หัก ณ ที่จ่ายของรหัสค่าใช้จ่าย (14 ธ.ค. 2569) — ใบเบิกเติมอัตรา + ใบ 50 ทวิ เลือกข้อ/อัตราให้เอง · รหัสใหม่ในอนาคตตั้งได้ตอนสร้าง
+      const whtName = k => k === 'none' ? 'ไม่หัก' : (WT.find(t => t.key === k) ? WT.find(t => t.key === k).label + ' ' + WT.find(t => t.key === k).rate + '%' : '');
+      const whtOpts = sel => `<option value="" ${!sel ? 'selected' : ''}>— ยังไม่ระบุ —</option><option value="none" ${sel === 'none' ? 'selected' : ''}>ไม่ต้องหัก ณ ที่จ่าย</option>` + [1, 2, 3, 5, 10].map(r => `<optgroup label="อัตรา ${r}% (นิติบุคคล)">${WT.filter(t => t.group === r).map(t => `<option value="${t.key}" ${t.key === sel ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
       FIN.bust('accounts');
       el.innerHTML = F.head('CHART OF ACCOUNTS', 'ผังบัญชี', 'บัญชีที่มีป้าย "ระบบ" ใช้ลงบัญชีอัตโนมัติ ปิดใช้งานไม่ได้', F.can('admin') ? '<button class="fm-btn fm-btn-primary" id="fmNewC">＋ รหัสค่าใช้จ่าย</button> <button class="fm-btn fm-btn-light" id="fmNewA">＋ บัญชีอื่น (กำหนดรหัสเอง)</button>' : '') +
         (items.length ? '' : `<div class="fm-notice warn"><span>!</span><div><b>ยังไม่มีผังบัญชี</b><small>${F.can('admin') ? 'กด "ตั้งค่าเริ่มต้น" ที่หน้าภาพรวม หรือ ตั้งค่าระบบ' : 'ให้ Owner ตั้งค่าเริ่มต้น'}</small></div></div>`) +
         Object.entries(L.acType).map(([t, label]) => `<section class="fm-panel"><div class="fm-panel-head"><h2>${label}</h2></div>${table([
           { h: 'รหัส', f: a => `<b>${esc(a.account_code)}</b>` }, { h: 'ชื่อบัญชี', f: a => esc(a.account_name) + (a.system_key ? ' <span class="fm-badge info">ระบบ</span>' : '') + (a.allow_post === false ? ' <span class="fm-badge mute">หัวข้อหมวด</span>' : '') + (a.description ? `<span class="sub">${esc(a.description)}</span>` : '') },
+          ...(t === 'expense' ? [{ h: 'หัก ณ ที่จ่าย', f: a => a.allow_post === false ? '' : a.wht_type ? `<span class="fm-badge ${a.wht_type === 'none' ? 'mute' : 'info'}">${esc(whtName(a.wht_type))}</span>` : '<span class="fm-badge warn">ยังไม่ระบุ</span>' }] : []),
           { h: 'สถานะ', f: a => a.is_active ? '<span class="fm-badge ok">ใช้งาน</span>' : '<span class="fm-badge mute">ปิด</span>' },
           { h: '', cls: 'acts', f: a => `<button class="fm-btn fm-btn-sm" data-ledger="${a.id}">แยกประเภท</button>${F.can('admin') ? ` <button class="fm-btn fm-btn-sm" data-edit="${a.id}">แก้ไข</button>` : ''}` },
         ], items.filter(a => a.account_type === t), { empty: 'ไม่มีบัญชี', compact: true })}</section>`).join('');
@@ -103,10 +107,11 @@
           <label class="fm-field fm-field-full"><span>ชื่อบัญชี *</span><input name="account_name" required maxlength="200" value="${esc(a ? a.account_name : '')}"></label>
           <label class="fm-field fm-field-full"><span>คำอธิบาย</span><input name="description" maxlength="300" value="${esc(a ? a.description || '' : '')}"></label>
           <label class="fm-field fm-field-full"><span>หมวดในหน้ากำไรขาดทุน (บัญชีค่าใช้จ่ายต้องเลือก)</span><select name="pnl_group"><option value="">— ไม่อยู่ในงบกำไรขาดทุน —</option>${Object.entries(PNL_G).map(([k, v]) => `<option value="${k}" ${a && a.pnl_group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+          <label class="fm-field fm-field-full" data-wht><span>หัก ณ ที่จ่าย (ใช้กับใบเบิก + ใบ 50 ทวิ)</span><select name="wht_type">${whtOpts(a ? a.wht_type : '')}</select></label>
           ${a ? `<label class="fm-check fm-field-full"><input type="checkbox" name="is_active" ${a.is_active ? 'checked' : ''} ${a.system_key ? 'disabled' : ''}> ใช้งาน${a.system_key ? ' (บัญชีระบบ ปิดไม่ได้)' : ''}</label>` : ''}
           <div class="fm-form-actions fm-field-full"><button type="button" class="fm-btn fm-btn-light" data-close>ยกเลิก</button><button class="fm-btn fm-btn-primary">บันทึก</button></div></form>`);
         const f = m.el.querySelector('#fmA');
-        f.onsubmit = async e => { e.preventDefault(); const body = { id: a ? a.id : null, account_code: f.account_code.value, account_type: f.account_type.value, account_name: f.account_name.value, description: f.description.value, pnl_group: f.pnl_group.value, is_active: a ? (a.system_key ? true : f.is_active.checked) : true }; if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), 'บันทึกแล้ว')) { m.close(); F.bust('accounts'); F.reload(); } };
+        f.onsubmit = async e => { e.preventDefault(); const body = { id: a ? a.id : null, account_code: f.account_code.value, account_type: f.account_type.value, account_name: f.account_name.value, description: f.description.value, pnl_group: f.pnl_group.value, wht_type: f.account_type.value === 'expense' ? f.wht_type.value : undefined, is_active: a ? (a.system_key ? true : f.is_active.checked) : true }; if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), 'บันทึกแล้ว')) { m.close(); F.bust('accounts'); F.reload(); } };
       };
       /* Owner เพิ่มรหัสค่าใช้จ่าย / หมวดใหม่ — ระบบรันรหัสต่อจากเดิมเอง (14 ธ.ค. 2569 · เจ้าของร้าน) */
       const EXP_G = ['occupancy', 'operating', 'selling', 'cogs_extra', 'welfare', 'franchise', 'salary', 'cogs', 'amort'];
@@ -121,12 +126,13 @@
           <label class="fm-field fm-field-full"><span id="fmCnL">ชื่อรายการค่าใช้จ่าย *</span><input name="account_name" required maxlength="200" placeholder="เช่น ค่าจ้างทำความสะอาดแอร์"></label>
           <label class="fm-field fm-field-full" id="fmCg" hidden><span>หมวดใหม่อยู่ส่วนไหนของงบกำไรขาดทุน *</span><select name="pnl_group">${EXP_G.map(k => `<option value="${k}" ${k === 'operating' ? 'selected' : ''}>${esc(PNL_G[k] || k)}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>คำอธิบาย (ไม่บังคับ)</span><input name="description" maxlength="300"></label>
+          <label class="fm-field fm-field-full" id="fmCw"><span>หัก ณ ที่จ่าย</span><select name="wht_type">${whtOpts('')}</select><small class="fm-muted">ใบเบิกที่เลือกรหัสนี้จะเติมอัตราให้ และใบ 50 ทวิ จะเลือกข้อ/อัตราให้เอง</small></label>
           <div class="fm-notice fm-field-full" style="margin:0"><span>#</span><div><b id="fmCno"></b><small>ระบบรันรหัสต่อจากรหัสล่าสุดในหมวดให้เอง · รหัสใหม่ใช้ได้ทันทีในใบเบิก บิล และขึ้นในงบกำไรขาดทุนตามหมวด</small></div></div>
           <div class="fm-form-actions fm-field-full"><button type="button" class="fm-btn fm-btn-light" data-close>ยกเลิก</button><button class="fm-btn fm-btn-primary">สร้างรหัส</button></div></form>`);
         const f = m.el.querySelector('#fmC');
         const sync = () => {
           const isNew = f.parent.value === '__new', h = heads.find(x => x.id === f.parent.value);
-          m.el.querySelector('#fmCg').hidden = !isNew;
+          m.el.querySelector('#fmCg').hidden = !isNew; m.el.querySelector('#fmCw').hidden = isNew;
           m.el.querySelector('#fmCnL').textContent = isNew ? 'ชื่อหมวดใหม่ *' : 'ชื่อรายการค่าใช้จ่าย *';
           const no = isNew ? nextHead() : (h ? nextSub(h) : '');
           m.el.querySelector('#fmCno').textContent = no ? (isNew ? 'รหัสหมวดที่จะได้: ' : 'รหัสที่จะได้: ') + no : (isNew ? 'ไม่มีรหัสหมวดว่างแล้ว' : 'หมวดนี้ใช้รหัสครบแล้ว — สร้างหมวดใหม่แทน');
@@ -136,7 +142,7 @@
           e.preventDefault();
           const isNew = f.parent.value === '__new';
           const body = isNew ? { auto: 'group', account_name: f.account_name.value, pnl_group: f.pnl_group.value, description: f.description.value }
-            : { auto: 'sub', parent_id: f.parent.value, account_name: f.account_name.value, description: f.description.value };
+            : { auto: 'sub', parent_id: f.parent.value, account_name: f.account_name.value, description: f.description.value, wht_type: f.wht_type.value };
           if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), r => 'สร้างรหัส ' + ((r && r.account_code) || '') + ' แล้ว')) { m.close(); F.bust('accounts'); F.reload(); }
         };
       };
