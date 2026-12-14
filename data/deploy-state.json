@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "ec596fc4f2e9c315b96ae44c2c887f10194b27bd64182d43b9c44e94cd264b18",
-      "version": 30,
+      "version": 34,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "504492d82452add9e910d0c9fd22539255736296",
-      "note": "v30: Cost Insights ใช้ Cloudflare Workers AI + วิเคราะห์อัตโนมัติ (cost-insights.cron)"
+      "pinned_sha": "9a8a3ea97df4d24ac9729a5a5acd758cebed9c73",
+      "note": "v34: Cost Insights ตัดข้อความคิดของโมเดล · เริ่มนับจากเดือนแรกที่มีข้อมูล (Cloudflare ใช้งานได้จริงแล้ว)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
