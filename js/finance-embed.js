@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.11', BASE = 'modules/finance/';
+  const V = '1.9.12', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -35,7 +35,7 @@
     company: 'M4 21V5l8-2v18M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01', users: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.6-7 8-7s8 3 8 7',
     audit: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1',
   };
-  const GI = { 'รายรับ–รายจ่าย': 'payments', 'ภาษี': 'vat', 'บัญชี': 'journals', 'รายงาน': 'profit-loss', 'ตั้งค่า': 'settings' };
+  const GI = { 'รับ–จ่ายเงิน': 'payments', 'ภาษี': 'vat', 'บัญชี': 'journals', 'รายงาน': 'profit-loss', 'ตั้งค่า': 'settings' };
   const ico = k => IP[k] ? `<svg class="fin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${IP[k]}"/></svg>` : '';
   // groups = ชื่อกลุ่มเมนูที่ผู้ใช้กางไว้ · ต้องเก็บใน ST ไม่ใช่อ่านจาก DOM
   // เพราะ renderNav() สร้างแถบ #nav ใหม่ทั้งแถบก่อน decorate() จะได้อ่าน กลุ่มจึงหุบเองทุกครั้งที่กด

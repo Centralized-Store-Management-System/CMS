@@ -21,12 +21,10 @@ if (!/[?&]standalone=1/.test(location.search)) location.replace('../../index.htm
     <nav class="fm-nav" id="fmNav">
       <button class="fm-nav-item" data-page="dashboard"><span class="fm-icon">▦</span><span>ภาพรวม</span></button>
       <button class="fm-nav-item" data-page="approvals" data-need="approve" hidden><span class="fm-icon">✓</span><span>รออนุมัติ</span><b class="fm-count" id="fmApprovalsBadge" hidden>0</b></button>
-      <button class="fm-nav-item" data-page="expflow"><span class="fm-icon">⇄</span><span>เบิก–เคลียร์ค่าใช้จ่าย</span></button>
+      <button class="fm-nav-item" data-page="expflow"><span class="fm-icon">⇄</span><span>ค่าใช้จ่าย (เบิก–เคลียร์ · บิล)</span></button>
       <div class="fm-nav-group">
-        <button class="fm-nav-item fm-group-toggle" aria-expanded="true" aria-controls="fmGroupBusiness"><span class="fm-icon">▤</span><span>รายรับ–รายจ่าย</span><span class="fm-chevron">⌄</span></button>
+        <button class="fm-nav-item fm-group-toggle" aria-expanded="true" aria-controls="fmGroupBusiness"><span class="fm-icon">▤</span><span>รับ–จ่ายเงิน</span><span class="fm-chevron">⌄</span></button>
         <div class="fm-subnav" id="fmGroupBusiness">
-          <button data-page="income">รายรับ / ลูกหนี้</button>
-          <button data-page="expense">รายจ่าย / เจ้าหนี้</button>
           <button data-page="payments">รับ–จ่ายเงิน</button>
           <button data-page="partners">คู่ค้า</button>
         </div>

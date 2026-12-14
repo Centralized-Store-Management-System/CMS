@@ -115,7 +115,7 @@ with sync_playwright() as p:
     ok('มือถือ: เมนูครบเท่า PC/iPad (Owner เห็น รออนุมัติ / ผู้ใช้งาน / ตั้งค่าระบบ)', all(k in mob for k in ['approvals', 'users', 'audit', 'settings']), mob)
     # 12 ธ.ค. 2569: เมนูมือถือเป็นแผงไอคอนแยกหมวด (งานประจำวัน · รายรับ–รายจ่าย · ภาษี · บัญชี · รายงาน · ตั้งค่า) กางทุกหมวดไว้เสมอ
     ok('มือถือ: รออนุมัติอยู่แถวบนสุด (งานประจำวัน)', pg.locator('.fin-mnav-top a[data-fin-page="approvals"]').count() == 1)
-    ok('มือถือ: มีหมวด รายรับ–รายจ่าย / ภาษี / บัญชี / รายงาน', all(pg.locator('.fin-mnav-group > summary', has_text=t).count() == 1 for t in ['รายรับ–รายจ่าย', 'ภาษี', 'บัญชี', 'รายงาน']))
+    ok('มือถือ: มีหมวด รับ–จ่ายเงิน / ภาษี / บัญชี / รายงาน', all(pg.locator('.fin-mnav-group > summary', has_text=t).count() == 1 for t in ['รับ–จ่ายเงิน', 'ภาษี', 'บัญชี', 'รายงาน']))
     pg.click('.fin-mnav-group > summary'); pg.wait_for_timeout(150)
     ok('มือถือ: แตะหัวหมวด → หมวดไม่หุบ (เป็นหัวข้อของแผงไอคอน)', pg.locator('.fin-mnav-group[open] .fin-mnav-items a').first.is_visible())
     pg.evaluate("App.render()"); pg.wait_for_timeout(200)
