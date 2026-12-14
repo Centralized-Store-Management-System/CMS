@@ -111,6 +111,12 @@ with sync_playwright() as p:
         c.close()
     # ผลอัตโนมัติยังใหม่ (< 1 วัน) → แสดงเลย ไม่เรียก AI ซ้ำ
     import datetime
+    # ผลแบบข้อความเดิม (ก่อนมีการ์ด) แม้ยังใหม่ → วิเคราะห์ใหม่ให้เป็นการ์ดทันที (เจ้าของร้าน: "AI ไม่เห็นเป็น Card")
+    ST['latest'] = {**ANS, 'id': 'old1', 'created_by': 'system', 'created_at': datetime.datetime.utcnow().isoformat() + 'Z'}
+    n1 = len([x for x in POSTS if x.get('action') == 'cost-insights.ai'])
+    c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights'); pg.wait_for_timeout(800)
+    ok('ผลข้อความเดิมยังใหม่ → วิเคราะห์ใหม่อัตโนมัติ (auto)', any(x.get('auto') for x in POSTS[n1:] if x.get('action') == 'cost-insights.ai'), POSTS[n1:])
+    c.close()
     ST['latest'] = {**ANS, 'id': 'auto1', 'created_by': 'system', 'created_at': datetime.datetime.utcnow().isoformat() + 'Z', 'answer': json.dumps(CARD, ensure_ascii=False)}
     n0 = len([x for x in POSTS if x.get('action') == 'cost-insights.ai'])
     c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights'); pg.wait_for_timeout(800)

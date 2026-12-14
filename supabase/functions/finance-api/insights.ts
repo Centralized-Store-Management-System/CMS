@@ -112,7 +112,7 @@ export async function costInsights(url: URL, u: User) {
   const cur = curMonth();
   const [rows, sd, hist, latest, up, recs] = await Promise.all([costRows(sql, u, months), P.salesDetail(sql, [...new Set([...months, cur])]),
     sql`select id, created_at, months, question, model, created_by from finance.ai_insights where company_id = ${u.companyId}::uuid order by created_at desc limit 20`,
-    sql`select id, created_at, months, question, answer, model, created_by, data_points from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null order by created_at desc limit 1`,
+    sql`select id, created_at, months, question, answer, model, created_by, data_points from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and answer like '{%' order by created_at desc limit 1`,   // ผลหลัก = แบบการ์ดเท่านั้น (ข้อความเดิมอยู่ในประวัติ)
     P.upcomingData(sql, u.companyId, u.vatRegistered, cur),
     sql`select created_at, answer from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and answer like '{%' order by created_at desc limit 60`]);
   const a = analyze(months, rows, P.salesMap(sd), cur);
@@ -257,7 +257,7 @@ export async function costInsightsAI(body: Record<string, unknown>, u: User, _ri
   const n = Math.min(24, Math.max(3, num(body.months) || 12)), question = text(body.question, 600);
   // กันกดซ้ำ/เปิดหลายแท็บ: ผลอัตโนมัติไม่เกิน 6 ชม. ใช้ของเดิม
   if (!question && body.auto === true) {
-    const [r] = await db()`select id, created_at, months, question, answer, model, created_by from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and months = ${n} and created_at > now() - interval '6 hours' order by created_at desc limit 1`;
+    const [r] = await db()`select id, created_at, months, question, answer, model, created_by from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and months = ${n} and created_at > now() - interval '6 hours' and answer like '{%' order by created_at desc limit 1`;   // ผลแบบข้อความเดิม (ก่อนการ์ด) ไม่ใช้ซ้ำ
     if (r) return r;
   }
   return await runInsight(u, n, question);
