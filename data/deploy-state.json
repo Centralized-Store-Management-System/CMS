@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "ec596fc4f2e9c315b96ae44c2c887f10194b27bd64182d43b9c44e94cd264b18",
-      "version": 40,
+      "sha256": "d9014da6f6d239bf1832547ab00796e02ff7362e8651c5ecd7178378105445d9",
+      "version": 41,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "f7bf38a95c6ceb59569e3140142d22beb5d4a6a5",
-      "note": "v40: ตรวจบัญชี — Dashboard สาขาใช้สมุดรายวัน · Cost Insights ก่อน VAT/กติกาเดือนก่อน · ห้ามเดบิตหัวหมวด (migration finance_findings)"
+      "pinned_sha": "56df703e255426c3c2813533192a23bb28c26f8a",
+      "note": "v41: สินทรัพย์ถาวร (assets.ts · ค่าเสื่อมในรายการสิ้นเดือน · ตัดจำหน่าย/ทดแทน) · migrations fixed_assets + asset_findings"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
