@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "ec596fc4f2e9c315b96ae44c2c887f10194b27bd64182d43b9c44e94cd264b18",
-      "version": 36,
+      "version": 38,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "f828f0cd5ccd03b0d85b88808643f2bb586ba8cf",
-      "note": "v36: Cost Insights ส่วนเติม (เดือนนี้จะจบที่ · ต้นทุนต่อแก้ว/จุดคุ้มทุน · ติดตามผล · ความครบของข้อมูล) + การ์ด AI"
+      "pinned_sha": "df2f2d1ae7ef87b2104a48f13f28c32e6280b7c5",
+      "note": "v38: ซ่อม JSON ที่ AI เขียนพลาด · ผลข้อความเดิมไม่ใช้ซ้ำ (แสดงเป็นการ์ดเสมอ)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
