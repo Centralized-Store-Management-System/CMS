@@ -13,7 +13,7 @@ with sync_playwright() as p:
             pg.add_style_tag(content='.side{display:none}')
             ok('มือถือ: ไม่มี error', not errs, errs)
             groups = pg.evaluate("[...document.querySelectorAll('.fin-mnav-group > summary')].map(s=>s.textContent.trim())")
-            ok('มือถือ: หมวดเรียงตามงาน', groups[:4] == ['รายรับ–รายจ่าย', 'ภาษี', 'บัญชี', 'รายงาน'], groups)
+            ok('มือถือ: หมวดเรียงตามงาน', groups[:4] == ['รับ–จ่ายเงิน', 'ภาษี', 'บัญชี', 'รายงาน'], groups)
             ok('มือถือ: ทุกหมวดกางไว้ (แผงไอคอน)', pg.evaluate("[...document.querySelectorAll('.fin-mnav-group')].every(d=>d.open)"))
             ok('มือถือ: ทุกเมนูมีไอคอน', pg.evaluate("[...document.querySelectorAll('.fin-mnav a[data-fin-page]')].every(a=>a.querySelector('svg.fin-ico'))"))
             cols = pg.evaluate("getComputedStyle(document.querySelector('.fin-mnav-items')).gridTemplateColumns.split(' ').length")

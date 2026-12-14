@@ -53,7 +53,19 @@ const SH: Record<string, string[][]> = {
 };
 const fakeSql = (_s: TemplateStringsArray, ...v: unknown[]) => { const t = SH[String(v[0])] || []; return Promise.resolve(t.map((vals, i) => ({ r: i + 2, vals }))); };
 const EV = await P.buildEvidence(fakeSql, "2026-11");
-console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK }));
+const I = await import("./insights.ts");
+const MS = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+const CR: any[] = [];
+MS.forEach((m, i) => {
+  CR.push({ month: m, unit: "B0001", unit_label: "B0001", code: "5301", name: "ค่าไฟฟ้า", group: "occupancy", amount: m === "2026-11" ? 9000 : 5000 + i * 10 });   // พ.ย. พุ่ง
+  CR.push({ month: m, unit: "BO:D04", unit_label: "Back Office · D04 HR", code: "5101", name: "เงินเดือน", group: "salary", amount: 20000 + i * 500 });           // ขึ้นช้า ๆ
+});
+const AN = I.analyze(MS, CR, { "2026-11": { B0001: 100000 } }, "2026-12");
+let AIERR = ""; try { await I.costInsightsAI({ months: 6 }, { role: "owner", companyId: "c", actorRef: "owner", vatRegistered: false } as any, "r"); } catch (e) { AIERR = String((e as any).status || (e as Error).message); }
+let AIOWN = ""; try { await I.costInsightsAI({ months: 6 }, { role: "approver", companyId: "c" } as any, "r"); } catch (e) { AIOWN = String((e as any).status || ""); }
+const TR = I.trend([100, 200, 300, 400]);
+console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -70,6 +82,15 @@ else {
   t('รหัสแผนก: ของเก่าที่ไม่มีรหัส เทียบจากชื่อ · มีรหัสแล้วใช้ตามเดิม · ไม่พบ = ว่าง', res.dept.legacy === 'D04' && res.dept.kept === 'D09' && res.dept.none === '' && res.dept.name === 'HR ใหม่', res.dept);
   t('ขั้นเงินเดือน: ไม่ส่ง · รอ Finance ตรวจ · รอ Owner · ตีกลับ · ลงบัญชี', JSON.stringify(res.stage) === JSON.stringify({ none: 'not_sent', pend: 'pending', chk: 'checked', ret: 'returned', post: 'posted' }), res.stage);
   t('Owner ตรวจแทน Finance ไม่ได้ (ขั้นตรวจต้องเป็นฝ่าย Finance)', res.chk === '403', res.chk);
+  const an = res.an;
+  t('วิเคราะห์: เดือนล่าสุดที่จบแล้ว = พ.ย. (ธ.ค. = สะสม)', an.last === '2026-11' && an.done === 5, an);
+  t('วิเคราะห์: ค่าไฟ พ.ย. พุ่งเทียบประวัติตัวเอง → ผิดปกติ', an.elec.unusual === true && an.elec.diff > 3900 && an.elec.last === 9000, an.elec);
+  t('วิเคราะห์: เงินเดือนขึ้นทีละน้อยตามปกติ → ไม่ผิดปกติ + แนวโน้มขึ้น', an.sal.unusual === false && an.sal.slope > 0, an.sal);
+  t('วิเคราะห์: % ของยอดขาย = ค่าใช้จ่าย / ยอดขาย', Math.abs(an.ratio - (9000 + 22000) / 100000 * 100) < 0.01, an.ratio);
+  t('วิเคราะห์: แยกสาขา และ Back Office ตามแผนก', an.units.includes('B0001') && an.units.includes('BO:D04'), an.units);
+  t('แนวโน้มเส้นตรง: 100,200,300,400 → เดือนหน้า 500', res.tr.next === 500 && res.tr.slope === 100, res.tr);
+  t('AI: ยังไม่ตั้งคีย์ → 503 (ตัวเลขยังดูได้)', res.aierr === '503', res.aierr);
+  t('AI: เฉพาะ Owner', res.aiown === '403', res.aiown);
   for (const e of E) {
     const dr = e.lines.reduce((a, l) => a + (l.debit || 0), 0), cr = e.lines.reduce((a, l) => a + (l.credit || 0), 0);
     t('เดบิต = เครดิต: ' + e.key, Math.abs(dr - cr) < 0.006, [dr, cr]);

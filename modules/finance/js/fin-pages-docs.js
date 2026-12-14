@@ -8,7 +8,7 @@
   // ---------- รายการเอกสาร ----------
   function listPage(kind) {
     return {
-      title: kind === 'income' ? 'รายรับ / ลูกหนี้' : 'รายจ่าย / เจ้าหนี้',
+      title: kind === 'income' ? 'รายได้อื่น / ลูกหนี้' : 'บิลผู้ขาย / เจ้าหนี้',
       async render(el, arg) {
         if (arg === 'new') return docForm(el, kind, null);
         const st = (F.cache['docStatus:' + kind] || {}).v || '';
@@ -83,7 +83,7 @@
         <div class="fm-totals" id="fmTot"></div>
         <label class="fm-field fm-field-full" style="margin-top:10px"><span>หมายเหตุ</span><textarea name="notes" rows="2" maxlength="2000">${esc(d ? d.notes || '' : '')}</textarea></label>
         ${F.session.actor.role === 'owner' && !F.session.company.allowSelfApproval ? '<div class="fm-notice warn"><span>!</span><div><b>โหมดผู้ใช้คนเดียวยังไม่เปิด</b><small>เปิด “อนุมัติรายการที่ตัวเองบันทึกได้” ในข้อมูลบริษัท เพื่อบันทึกและลงบัญชีได้ในขั้นตอนเดียว</small><button type="button" class="fm-btn fm-btn-sm" data-go="#company">เปิดข้อมูลบริษัท</button></div></div>' : ''}
-        <div class="fm-form-actions"><button type="button" class="fm-btn fm-btn-light" data-go="${d ? '#document/' + d.id : '#' + kind}">ยกเลิก</button><button type="submit" class="fm-btn fm-btn-light" data-mode="draft">บันทึกร่าง</button><button type="submit" class="fm-btn fm-btn-primary" data-mode="submit">${singleOwnerMode ? 'บันทึกและลงบัญชี' : 'บันทึกและส่งอนุมัติ'}</button></div>
+        <div class="fm-form-actions"><button type="button" class="fm-btn fm-btn-light" data-go="${d ? '#document/' + d.id : kind === 'income' ? '#dashboard' : '#expflow'}">ยกเลิก</button><button type="submit" class="fm-btn fm-btn-light" data-mode="draft">บันทึกร่าง</button><button type="submit" class="fm-btn fm-btn-primary" data-mode="submit">${singleOwnerMode ? 'บันทึกและลงบัญชี' : 'บันทึกและส่งอนุมัติ'}</button></div>
       </form>`;
     const form = el.querySelector('#fmDoc'), body = el.querySelector('#fmLines');
     if (d && d.partner_id) form.partner_id.value = d.partner_id;

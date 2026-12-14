@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T04:44:38.085Z",
+ "generated_at": "2026-12-14T05:47:46.237Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 160,
+  "scripts": 161,
   "functions": 21,
-  "tables": 85,
-  "edges": 494,
+  "tables": 86,
+  "edges": 496,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -521,6 +521,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/core.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/cost-insights.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/cost-insights.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1700,6 +1708,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:finance.ai_insights",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.ai_insights",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:finance.approval_events",
    "status": "ok",
    "issues": 0,
@@ -2673,7 +2689,13 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.4.0"
+   "note": "v=1.4.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/cost-insights.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2967,7 +2989,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.10"
+   "note": "v=1.9.12"
   },
   {
    "from": "index.html",
@@ -3099,7 +3121,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.4.3"
+   "note": "v=1.4.4"
   },
   {
    "from": "owner.html",
@@ -4772,6 +4794,11 @@
   {
    "from": "js/config.js",
    "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/cost-insights.js",
+   "to": "fn:finance-api",
    "kind": "call"
   },
   {

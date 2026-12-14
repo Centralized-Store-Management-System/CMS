@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "4303ac1917a40e58d18be1bd9689dcce8bc79d982d2f1dfb8f0f2f31e27ba492",
-      "version": 28,
+      "sha256": "79db4551a2fce355c3275e18e590f34d908787432fcbd25e9e684368aafa1c0a",
+      "version": 29,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "9a8f171206c5d2072b366bc5b6d029c3b7a473e4",
-      "note": "v28: รหัสแผนก · Finance ตรวจเงินเดือน · รหัสค่าใช้จ่ายรันเอง"
+      "pinned_sha": "fb50a25280a5d9967cb7e464d21056cab5c84daa",
+      "note": "v29: Cost Insights (cost-insights · cost-insights.ai) · ก่อนหน้า v28 รหัสแผนก/Finance ตรวจเงินเดือน"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

@@ -250,7 +250,7 @@
     if (boX) h += `<p class="pnlc-h pnlc-sec">Back Office · ต้นทุนบริษัท (แยกแผนก)</p>` + boCard(d, boX);
     if (!allClosed && d.past) h += `<button class="btn primary block pnlc-close" data-a="pnlmCloseAll">ปิดเดือน${esc(thMonth(m).split(' ')[0])} ทุกสาขา${boX ? ' + Back Office' : ''}</button>`;
     h += recurringBox(d);
-    h += `<div class="actions"><a class="btn sm" href="#fin/expflow">${ICO.plus} บันทึกค่าใช้จ่ายใน Finance</a><button class="btn sm" data-a="pnlmFull:">ดูงบเต็มทั้งบริษัท</button><button class="btn sm" data-a="pnlmReload">โหลดใหม่</button></div>`;
+    h += `<div class="actions"><a class="btn sm" href="#fin/expflow">${ICO.plus} บันทึกค่าใช้จ่ายใน Finance</a><a class="btn sm" href="#fin/income/new" title="เงินคืนจากผู้ขาย ค่าส่งเสริมการขาย ขายของเก่า ฯลฯ (ไม่ใช่ยอดขายหน้าร้าน)">${ICO.plus} รายได้อื่น</a><button class="btn sm" data-a="pnlmFull:">ดูงบเต็มทั้งบริษัท</button><button class="btn sm" data-a="pnlmReload">โหลดใหม่</button></div>`;
     return h;
   }
   const DEPT_C = ['s-labor', 's-rent', 's-fr', 's-cogs', 's-other', 'brand'];
