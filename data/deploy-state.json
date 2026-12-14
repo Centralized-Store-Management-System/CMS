@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "6be35b3f57433307f512b277eface2164ec9f74795f137f8a586a468ab3acc27",
-      "version": 44,
+      "sha256": "83b9c4d36b52b37e89bf1692a0ce9bbb66d6cc6e9937e3a519221fc43da340ec",
+      "version": 45,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "fda5604f0ec150f422a4a7aeace4eb9efa45848c",
-      "note": "v44: ใบกำกับภาษีตอนเคลียร์ + ผู้ขาย (ชื่อ เลขภาษี สาขา → partners) · แยก VAT เมื่อได้ใบเต็มรูปแต่ขอเบิกไม่ได้ติ๊ก VAT · Owner/บัญชีติ๊กได้ทุกคำขอ"
+      "pinned_sha": "1e755aee57572aea8e569b87c67d08ec7219959f",
+      "note": "v45: ไม่อนุมัติ (Reject) ทุกลำดับอนุมัติ (reject.ts · document/expense-clearance/journal/tax · payroll.check + asset decision reject) · migration finance_reject_status"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
