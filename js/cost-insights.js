@@ -29,7 +29,7 @@
   function load(force) {
     const n = C.n; if (C.loading[n] || (C.data[n] && !force)) return;
     C.loading[n] = true; C.err[n] = '';
-    call('GET', { action: 'cost-insights', months: n }).then(d => { C.data[n] = d; if (d.latest && (!C.ai || C.ai.months !== n)) C.ai = d.latest; autoRun(d, n); })
+    call('GET', { action: 'cost-insights', months: n }).then(d => { C.data[n] = d; if (d.latest && (!C.ai || C.ai.months !== n || !card(C.ai))) C.ai = d.latest; autoRun(d, n); })
       .catch(e => { C.err[n] = e.message; }).finally(() => { C.loading[n] = false; rerender(); });
   }
 
@@ -143,7 +143,8 @@
   /** ไม่ต้องกด (เจ้าของร้าน 14 ธ.ค. 2569): ยังไม่มีผล หรือผลอัตโนมัติเก่ากว่า 1 วัน → วิเคราะห์ให้เองเบื้องหลัง (ครั้งเดียวต่อการเปิด) */
   function autoRun(d, n) {
     if (!d.ai || !d.ai.configured || !d.data_points || C.auto[n] || C.aiBusy) return;
-    const last = d.latest && d.latest.months === n ? new Date(d.latest.created_at).getTime() : 0;
+    // ผลแบบข้อความเดิม (ก่อนมีการ์ด) = ถือว่าเก่า วิเคราะห์ใหม่ให้เป็นการ์ดทันที
+    const last = d.latest && d.latest.months === n && card(d.latest) ? new Date(d.latest.created_at).getTime() : 0;
     if (last && Date.now() - last < STALE_MS) return;
     C.auto[n] = true; runAI(true);
   }
