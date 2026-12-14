@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "726a5a1d70294b5790886dddb6c93a0409e604208477229d8215d4972f0d1ae7",
-      "version": 27,
+      "sha256": "4303ac1917a40e58d18be1bd9689dcce8bc79d982d2f1dfb8f0f2f31e27ba492",
+      "version": 28,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "c00f65a6835f7ee607fed5d4306dd95a714137bb",
-      "note": "v27: Back Office แยกแผนก (เงินเดือน + P&L) · v26: payroll-evidence (เอกสารประกอบเงินเดือน + สำเนาตอนส่ง) · v25: กำไรขาดทุนอ่านจาก Finance ทั้งหมด · payroll.send/payroll-status (HR) · month-end.create · recurring.set/recurring · pnl.save เลิกใช้"
+      "pinned_sha": "9a8f171206c5d2072b366bc5b6d029c3b7a473e4",
+      "note": "v28: รหัสแผนก · Finance ตรวจเงินเดือน · รหัสค่าใช้จ่ายรันเอง"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
@@ -17,12 +17,12 @@
       "verified": false
     },
     "hr-position-api": {
-      "sha256": "67d6b8cad72d32cdb27af500ccf3955a0ad2d8bbc91cfb4b299dacbb0234a99d",
-      "version": 8,
-      "deployed_at": "2026-12-10 (ตรวจ)",
+      "sha256": "7f2ca18d57b4623390e09774ac07eab1cd720c6b29c991b73a3da44837df523b",
+      "version": 9,
+      "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "20fe462ffee92a48e0a876831cdfe026c83922ae",
-      "note": "ตรวจ 10 ธ.ค. 2569: live v8 ปัก 20fe462 ตรงกับ main (บันทึกตามจริง)"
+      "pinned_sha": "9a8f171206c5d2072b366bc5b6d029c3b7a473e4",
+      "note": "v9: สร้างแผนกไม่ต้องกรอกรหัส (D01…) · เปลี่ยนชื่อด้วย id"
     },
     "it-ai-ops": {
       "sha256": "8d441b8630fe58e4fc765772e90610b6e873fdac0c07c6543e62363578b5811f",
