@@ -64,11 +64,23 @@ const AN = I.analyze(MS, CR, { "2026-11": { B0001: 100000 } }, "2026-12");
 let AIERR = ""; try { await I.costInsightsAI({ months: 6 }, { role: "owner", companyId: "c", actorRef: "owner", vatRegistered: false } as any, "r"); } catch (e) { AIERR = String((e as any).status || (e as Error).message); }
 let AIOWN = ""; try { await I.costInsightsAI({ months: 6 }, { role: "approver", companyId: "c" } as any, "r"); } catch (e) { AIOWN = String((e as any).status || ""); }
 const TR = I.trend([100, 200, 300, 400]);
+const PJ = I.parseInsight('ok {"overview":{"headline":"h","points":["a"],"confidence":"มาก"},"expenses":{"savings":[{"action":"x","save_min":"100","save_max":200},{"action":"y","save_min":1,"save_max":900}],"forecast":{"low":-5,"high":10}},"units":[{"key":"B0001","comment":"c"}]} ท้าย');
+const PBAD = I.parseInsight("## สรุป\\n- ไม่ใช่ JSON");
 const LATE = I.analyze(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], [{ month: "2026-10", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1000 }, { month: "2026-11", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1200 }], {}, "2026-12");
+const PP = await import("./insights-plus.ts");
+const UR: any[] = [];
+for (const m of ["2026-10", "2026-11"]) { UR.push({ month: m, unit: "B0001", code: "5401", name: "วัตถุดิบ", group: "cogs", amount: 30000 }, { month: m, unit: "B0001", code: "5101", name: "เงินเดือน", group: "salary", amount: 20000 }, { month: m, unit: "B0001", code: "5301", name: "ค่าไฟฟ้า", group: "occupancy", amount: m === "2026-11" ? 8500 : 10000 }); }
+UR.push({ month: "2026-11", unit: "BO:D04", code: "5101", name: "เงินเดือน", group: "salary", amount: 10000 });
+const USD = { "2026-10": { B0001: { sales: 100000, cups: 2000, days: 31, no_cups: 0 } }, "2026-11": { B0001: { sales: 100000, cups: 2000, days: 30, no_cups: 0 } } };
+const UE = PP.unitEconomics(UR, USD, ["2026-10", "2026-11"], false);
+const PROJ = PP.projection("2026-12", 1000, { docs: 500, docs_n: 2, journals: 0, journals_n: 0 }, { amount: 3000, n: 1 }, { sent: false, estimate: 20000 }, { done: true, estimate: 9 }, 50000);
+const FU = PP.followUp({ created_at: "2026-10-20", answer: JSON.stringify({ v: 2, expenses: { savings: [{ action: "ตั้งเวลาแอร์", code: "5301", base_month: "2026-10", base: 10000, save_min: 1000, save_max: 2000 }, { action: "ใหม่", code: "5301", base_month: "2026-11", base: 1 }] } }) }, UR, "2026-11", 3);
+const ST = PP.stampSavings({ expenses: { savings: [{ action: "ลด 5301 ค่าไฟ" }, { action: "ไม่มีรหัส" }] } }, UR, "2026-11");
+const QU = PP.quality([...UR, { month: "2026-11", unit: "B0001", code: "5900", name: "ค่าใช้จ่ายอื่น", group: "operating", amount: 80000 }], USD, ["2026-10", "2026-11"], "2026-12", "2026-12-14");
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2 }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -95,6 +107,17 @@ else {
   t('AI: ยังไม่ตั้งคีย์ → 503 (ตัวเลขยังดูได้)', res.aierr === '503', res.aierr);
   t('AI: เฉพาะ Owner', res.aiown === '403', res.aiown);
   t('วิเคราะห์: เริ่มนับจากเดือนแรกที่มีข้อมูล (เดือนก่อนใช้ระบบไม่ใช่ 0) → ไม่จับผิดปกติเพราะประวัติน้อย', res.late.start === '2026-10' && res.late.done.join() === '2026-10,2026-11' && res.late.unusual === false, res.late);
+  t('การ์ด AI: แปลง JSON · ความเชื่อมั่นนอกค่า → ต่ำ · ตัวเลขติดลบ → 0 · ทางลดเรียงมากไปน้อย', res.pj && res.pj.v === 2 && res.pj.overview.confidence === 'ต่ำ' && res.pj.expenses.forecast.low === 0 && res.pj.expenses.savings[0].action === 'y' && res.pj.expenses.savings[1].save_min === 100 && res.pj.units[0].key === 'B0001', res.pj);
+  { const b = res.ue.branches[0];
+    t('จุดคุ้มทุน: คงที่ (ค่ากลาง 29,250) ÷ (1 − วัตถุดิบ 30%) = 41,786/เดือน · 1,392.86/วัน · 28 แก้ว/วัน · เผื่อ 58%', b.ready && b.fixed === 29250 && b.be_month === 41785.71 && b.be_day === 1392.86 && b.be_cups_day === 28 && b.margin_pct === 58.21 && b.variable_pct === 30, b);
+    t('ต้นทุนต่อแก้ว: 58,500 ÷ 2,000 = 29.25 · วัตถุดิบ 15 · ราคาเฉลี่ย 50 · ค่ากลางเดือนก่อน 30', b.cost_per_cup === 29.25 && b.per_cup.material === 15 && b.ticket === 50 && b.cost_per_cup_median === 30, b);
+    t('จุดคุ้มทุนทั้งบริษัท รวม Back Office (ไม่ปันเข้าสาขา)', res.ue.company && res.ue.company.bo_fixed === 10000 && res.ue.company.be_month > b.be_month, res.ue.company); }
+  t('เดือนนี้จะจบที่: จ่ายแล้ว + รออนุมัติ + บิลประจำ + เงินเดือนประมาณ (สต็อกปิดแล้วไม่ประมาณ · 0 ไม่แสดง)', res.proj.total === 24500 && res.proj.sure === 4500 && res.proj.diff === -25500 && res.proj.lines.length === 4 && !res.proj.lines.some(l => /วัตถุดิบ/.test(l.label)), res.proj);
+  t('ติดตามผล: ค่าไฟจาก 10,000 → 8,500 = ลดได้ 1,500 ตามคาด · คำแนะนำเดือนเดียวกับที่วัดไม่นับ', res.fu.items.length === 1 && res.fu.items[0].saved === 1500 && res.fu.items[0].status === 'done' && res.fu.waiting === 3, res.fu);
+  t('ใส่ยอดฐานตอนบันทึก: ดึงรหัสจากข้อความ · ไม่มีรหัสข้าม', res.st.expenses.savings[0].code === '5301' && res.st.expenses.savings[0].base === 8500 && res.st.expenses.savings[0].base_month === '2026-11' && !res.st.expenses.savings[1].code, res.st);
+  { const q = Object.fromEntries(res.qu.checks.map(c => [c.key, c.ok]));
+    t('ความครบของข้อมูล: รหัสกว้าง > 20% เตือน · ปิดยอดครบ ok · เดือนนี้ยังไม่ปิดยอด เตือน · ประวัติ < 3 เดือน เตือน', q.generic === false && q.sales_days === true && q.sales_mtd === false && q.history === false && q.cups === true && res.qu.of === 6, res.qu); }
+  t('การ์ด AI: ไม่ใช่ JSON → เก็บข้อความเดิม (null)', res.pbad === null, res.pbad);
   t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
   t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);
   for (const e of E) {
