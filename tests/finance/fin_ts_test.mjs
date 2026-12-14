@@ -64,11 +64,13 @@ const AN = I.analyze(MS, CR, { "2026-11": { B0001: 100000 } }, "2026-12");
 let AIERR = ""; try { await I.costInsightsAI({ months: 6 }, { role: "owner", companyId: "c", actorRef: "owner", vatRegistered: false } as any, "r"); } catch (e) { AIERR = String((e as any).status || (e as Error).message); }
 let AIOWN = ""; try { await I.costInsightsAI({ months: 6 }, { role: "approver", companyId: "c" } as any, "r"); } catch (e) { AIOWN = String((e as any).status || ""); }
 const TR = I.trend([100, 200, 300, 400]);
+const PJ = I.parseInsight('ok {"overview":{"headline":"h","points":["a"],"confidence":"มาก"},"expenses":{"savings":[{"action":"x","save_min":"100","save_max":200},{"action":"y","save_min":1,"save_max":900}],"forecast":{"low":-5,"high":10}},"units":[{"key":"B0001","comment":"c"}]} ท้าย');
+const PBAD = I.parseInsight("## สรุป\\n- ไม่ใช่ JSON");
 const LATE = I.analyze(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], [{ month: "2026-10", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1000 }, { month: "2026-11", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1200 }], {}, "2026-12");
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2 }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2 }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -95,6 +97,8 @@ else {
   t('AI: ยังไม่ตั้งคีย์ → 503 (ตัวเลขยังดูได้)', res.aierr === '503', res.aierr);
   t('AI: เฉพาะ Owner', res.aiown === '403', res.aiown);
   t('วิเคราะห์: เริ่มนับจากเดือนแรกที่มีข้อมูล (เดือนก่อนใช้ระบบไม่ใช่ 0) → ไม่จับผิดปกติเพราะประวัติน้อย', res.late.start === '2026-10' && res.late.done.join() === '2026-10,2026-11' && res.late.unusual === false, res.late);
+  t('การ์ด AI: แปลง JSON · ความเชื่อมั่นนอกค่า → ต่ำ · ตัวเลขติดลบ → 0 · ทางลดเรียงมากไปน้อย', res.pj && res.pj.v === 2 && res.pj.overview.confidence === 'ต่ำ' && res.pj.expenses.forecast.low === 0 && res.pj.expenses.savings[0].action === 'y' && res.pj.expenses.savings[1].save_min === 100 && res.pj.units[0].key === 'B0001', res.pj);
+  t('การ์ด AI: ไม่ใช่ JSON → เก็บข้อความเดิม (null)', res.pbad === null, res.pbad);
   t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
   t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);
   for (const e of E) {

@@ -15,7 +15,7 @@
   const gName = k => (G[k] || [k])[0], gCol = k => (G[k] || [, 's-other'])[1];
   const shortM = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
   const sign = v => (v > 0 ? '+' : '') + fmt(v);
-  if (!document.querySelector('link[href*="css/cost-insights.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/cost-insights.css?v=1.1.0'; document.head.appendChild(l); }
+  if (!document.querySelector('link[href*="css/cost-insights.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/cost-insights.css?v=1.2.0'; document.head.appendChild(l); }
 
   async function call(method, params) {
     const h = { 'x-cms-session': tok() };
@@ -92,6 +92,33 @@
     h += aiBox(d);
     return h;
   }
+  /** ผล AI แบบการ์ด 3 ใบ (เจ้าของร้าน 14 ธ.ค. 2569): 1 ภาพรวม · 2 ค่าใช้จ่าย · 3 รายสาขา/แผนก */
+  function card(a) { try { const j = JSON.parse(a.answer); return j && j.v === 2 ? j : null; } catch (_) { return null; } }
+  function aiCards(d, a, j) {
+    const conf = { 'ต่ำ': 'warn', 'กลาง': '', 'สูง': 'ok' }[j.overview.confidence] || 'warn';
+    const li = xs => xs.length ? `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    const lm = d.last_month, unitOf = k => (d.units || []).find(u => u.key === k);
+    const save = j.expenses.savings, tot = save.reduce((x, s) => [x[0] + s.save_min, x[1] + s.save_max], [0, 0]);
+    let h = `<p class="muted ci-meta">${a.question ? 'คำตอบ: ' + esc(a.question) : 'วิเคราะห์' + (a.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${esc(thDateTime(a.created_at))} · ${a.months} เดือน</p>`;
+    // 1 ภาพรวม
+    h += `<article class="ci-ac"><header><span class="ci-no">1</span><b>วิเคราะห์ภาพรวม</b><span class="chip ${conf}" title="${esc(j.overview.confidence_reason)}">ความเชื่อมั่น${esc(j.overview.confidence)}</span></header>
+      <p class="ci-head">${esc(j.overview.headline)}</p>${li(j.overview.points)}${j.overview.confidence_reason ? `<p class="muted ci-small">${esc(j.overview.confidence_reason)}</p>` : ''}</article>`;
+    // 2 ค่าใช้จ่าย
+    const f = j.expenses.forecast;
+    h += `<article class="ci-ac"><header><span class="ci-no">2</span><b>วิเคราะห์ค่าใช้จ่าย</b>${tot[1] ? `<span class="chip ok">ลดได้ราว ${fmt(tot[0])}–${fmt(tot[1])} บาท/เดือน</span>` : ''}</header>${li(j.expenses.points)}
+      ${j.expenses.unusual.length ? `<p class="ci-sh">เปลี่ยนผิดจากปกติ</p><ul class="ci-list">${j.expenses.unusual.map(u => `<li><span><b>${esc(u.item)}</b><em>${esc(u.detail)}</em></span></li>`).join('')}</ul>` : ''}
+      ${f.high ? `<div class="ci-fc"><span>คาดการณ์เดือนหน้า</span><b>${fmt(f.low)} – ${fmt(f.high)} บาท</b><em>${esc(f.note)}</em></div>` : ''}
+      ${save.length ? `<p class="ci-sh">ทางลดค่าใช้จ่าย (เรียงตามเงินที่ประหยัดได้)</p><ol class="ci-save">${save.map(s => `<li><div><b>${esc(s.action)}</b><span class="ci-amt">${fmt(s.save_min)}–${fmt(s.save_max)} บาท/เดือน</span></div><p>${s.owner ? `<span class="chip">${esc(s.owner)}</span>` : ''}${s.where ? `<span class="chip">${esc(s.where)}</span>` : ''}${s.risk ? `<em>ความเสี่ยง: ${esc(s.risk)}</em>` : ''}</p></li>`).join('')}</ol>` : ''}</article>`;
+    // 3 รายสาขา / แผนก (ตัวเลขจากระบบ + ความเห็น AI)
+    const units = (d.units || []).map(u => ({ u, ai: j.units.find(x => x.key === u.key) || {} }));
+    h += `<article class="ci-ac"><header><span class="ci-no">3</span><b>รายสาขา และ Back Office</b></header><div class="ci-units">${units.map(({ u, ai }) => {
+      const s = u.sales ? u.sales[lm] : null;
+      return `<div class="ci-unit"><div class="ci-uh"><b>${esc(u.key.startsWith('BO:') ? u.label : branchName(u.key))}</b><span>${fmt(u.last)} บาท${s ? ` · ${r2(u.last / s * 100)}% ของยอดขาย` : u.sales ? '' : ' · ต้นทุนบริษัท'}</span></div>
+        ${ai.comment ? `<p>${esc(ai.comment)}</p>` : '<p class="muted">ไม่มีความเห็นจาก AI</p>'}${ai.action ? `<p class="ci-do">→ ${esc(ai.action)}</p>` : ''}</div>`;
+    }).join('')}</div></article>`;
+    if (j.data_needed.length) h += `<details class="ci-more"><summary>ข้อมูลที่ควรเก็บเพิ่ม (${j.data_needed.length})</summary>${li(j.data_needed)}</details>`;
+    return h;
+  }
   function aiBox(d) {
     const ai = d.ai || {}, when = x => esc(thDateTime(x.created_at));
     let h = `<section class="ci-card ci-ai"><div class="ci-aih"><p class="ci-h" style="margin:0">AI วิเคราะห์ค่าใช้จ่าย · คาดการณ์ · ทางลดค่าใช้จ่าย</p>${ai.configured ? `<span class="chip">${esc(ai.provider === 'cloudflare' ? 'Cloudflare' : 'OpenAI')} · ${esc(String(ai.model || '').replace(/^@cf\//, ''))}</span>` : '<span class="chip warn">ยังไม่ได้ตั้งค่า AI</span>'}</div>`;
@@ -99,7 +126,9 @@
     h += `<p class="muted" style="margin:6px 0 0;font-size:12px">ระบบวิเคราะห์ให้อัตโนมัติทุกเช้า 05:13 และเมื่อเปิดหน้านี้แล้วผลเก่ากว่า 1 วัน — ไม่ต้องกด · ส่งเฉพาะยอดรวมตามรหัส สาขา แผนก (ไม่มีชื่อพนักงาน คู่ค้า หรือเงินรายคน) · ผลจาก AI เป็นข้อเสนอ ควรตรวจกับตัวเลขก่อนตัดสินใจ</p>`;
     if (C.aiBusy === 'auto') h += '<div class="ci-ans ci-wait"><div class="pnlc-skel"><i></i><i></i><i></i></div><p class="muted" style="margin:6px 0 0">AI กำลังวิเคราะห์ให้อัตโนมัติ… ประมาณ 1 นาที</p></div>';
     if (C.aiErr) h += `<p class="note warn">${esc(C.aiErr)}</p>`;
-    if (C.ai && C.aiBusy !== 'auto') h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${C.ai.question ? 'คำตอบ: ' + esc(C.ai.question) : 'วิเคราะห์' + (C.ai.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${when(C.ai)} · ${C.ai.months} เดือน</p>${md(C.ai.answer)}</article>`;
+    const j = C.ai && C.aiBusy !== 'auto' ? card(C.ai) : null;
+    if (j) h += aiCards(d, C.ai, j);
+    else if (C.ai && C.aiBusy !== 'auto') h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${C.ai.question ? 'คำตอบ: ' + esc(C.ai.question) : 'วิเคราะห์' + (C.ai.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${when(C.ai)} · ${C.ai.months} เดือน</p>${md(C.ai.answer)}</article>`;
     else if (!C.ai && !C.aiBusy && !C.aiErr) h += '<p class="muted">ยังไม่มีผลวิเคราะห์</p>';
     h += `<details class="ci-more"${C.q ? ' open' : ''}><summary>ถามเพิ่มเอง (ไม่บังคับ)</summary><div class="ci-ask"><input id="ciQ" maxlength="600" value="${esc(C.q || '')}" placeholder="เช่น ค่าไฟสาขาไหนควรลดก่อน · ถ้าลดวัตถุดิบเสีย 20% จะประหยัดเท่าไร"><button class="btn" data-a="ciAI"${C.aiBusy ? ' disabled' : ''}>${C.aiBusy === 'ask' ? 'กำลังถาม…' : 'ถาม AI'}</button></div></details>`;
     const hist = (d.history || []).filter(x => !C.ai || x.id !== C.ai.id);
@@ -144,8 +173,13 @@
         { name: 'สาขาและแผนก', heading: 'ค่าใช้จ่ายรายเดือนตามสาขา และ Back Office (แผนก)', cols, rows: rowsOf(d.units, u => u.key.startsWith('BO:') ? u.label : branchName(u.key)) },
         { name: 'ตามรหัส', heading: 'ค่าใช้จ่ายรายเดือนตามรหัสค่าใช้จ่าย', cols, rows: rowsOf(d.accounts, a => a.label) },
       ],
-      note: 'ค่าใช้จ่ายที่อนุมัติ/ลงบัญชีแล้วใน Finance · เปลี่ยน = เดือนล่าสุดที่จบแล้วเทียบค่ากลาง 6 เดือนก่อนหน้าของบริษัทเอง · คาดการณ์ = แนวโน้มเส้นตรงจากข้อมูลจริง' + (C.ai ? '\n\nAI (' + (C.ai.model || '') + '):\n' + C.ai.answer.replace(/[#*]/g, '') : ''),
+      note: 'ค่าใช้จ่ายที่อนุมัติ/ลงบัญชีแล้วใน Finance · เปลี่ยน = เดือนล่าสุดที่จบแล้วเทียบค่ากลาง 6 เดือนก่อนหน้าของบริษัทเอง · คาดการณ์ = แนวโน้มเส้นตรงจากข้อมูลจริง' + (C.ai ? '\n\nAI (' + (C.ai.model || '') + '):\n' + aiText(C.ai) : ''),
     };
+  }
+  function aiText(a) {
+    const j = card(a); if (!j) return String(a.answer || '').replace(/[#*|]/g, '');
+    return ['ภาพรวม: ' + j.overview.headline, ...j.overview.points.map(x => '- ' + x), 'ค่าใช้จ่าย:', ...j.expenses.points.map(x => '- ' + x),
+      ...j.expenses.savings.map((s, i) => `${i + 1}. ${s.action} (${s.save_min}–${s.save_max} บาท/เดือน · ${s.owner} · ${s.where})`)].join('\n');
   }
   function regExport() { if (window.ReportExport && window.ReportExport.R && !window.ReportExport.R['acct/insights']) window.ReportExport.R['acct/insights'] = report; }
   regExport(); window.addEventListener('load', regExport);
@@ -154,5 +188,5 @@
   const acct = (typeof MODS !== 'undefined' ? MODS : []).find(x => x.key === 'acct');
   if (acct && Array.isArray(acct.subs) && !acct.subs.some(x => x.key === 'insights'))
     acct.subs.push({ key: 'insights', label: 'Cost Insights', perm: ['pnl'], view });
-  window.COSTI = { C, md, view, report };   // ให้ชุดทดสอบเรียกได้
+  window.COSTI = { C, md, view, report, card, aiCards };   // ให้ชุดทดสอบเรียกได้
 })();

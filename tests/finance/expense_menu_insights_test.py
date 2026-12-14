@@ -15,6 +15,10 @@ INS = {'months': MS, 'done': MS[:-1], 'last_month': '2026-11', 'current_month': 
   'units': [{'key': 'B0001', 'label': 'B0001', 'months': ser([5000] * 6), 'sales': ser([0, 0, 0, 0, 100000, 20000]), 'last': 9000, 'base': 5000, 'diff': 4000, 'pct': 80, 'enough': True, 'slope': 0, 'forecast': 0},
             {'key': 'BO:D04', 'label': 'Back Office · D04 HR', 'months': ser([20000] * 6), 'sales': None, 'last': 22000, 'base': 20750, 'diff': 1250, 'pct': 6, 'enough': True, 'slope': 0, 'forecast': 0}],
   'history': [{'id': 'h1', 'created_at': '2026-12-01T03:00:00Z', 'months': 12, 'question': 'ค่าไฟ', 'model': 'm'}]}
+CARD = {'v': 2, 'overview': {'headline': 'ค่าใช้จ่ายรวมสูงกว่าปกติ 20%', 'points': ['ค่าไฟพุ่ง 80%', 'เงินเดือนขึ้นตามปกติ'], 'confidence': 'กลาง', 'confidence_reason': 'มี 5 เดือน'},
+  'expenses': {'points': ['ค่าเช่าน้ำไฟเป็นตัวขับหลัก'], 'unusual': [{'item': '5301 ค่าไฟฟ้า', 'detail': '9,000 เทียบปกติ 5,000'}], 'forecast': {'low': 29000, 'high': 32000, 'note': 'ตามแนวโน้ม'},
+    'savings': [{'action': 'ตั้งเวลาแอร์', 'save_min': 1000, 'save_max': 2000, 'owner': 'ผู้จัดการสาขา', 'where': 'สาขาตลาด', 'risk': 'ลูกค้าร้อน'}]},
+  'units': [{'key': 'B0001', 'comment': 'ค่าไฟสูงผิดปกติ', 'action': 'เช็กแอร์'}, {'key': 'BO:D04', 'comment': 'เงินเดือนตามแผน', 'action': ''}], 'data_needed': ['มิเตอร์ไฟแยกสาขา']}
 ANS = {'id': 'n1', 'created_at': '2026-12-14T05:00:00Z', 'months': 12, 'question': '', 'model': 'm', 'answer': '## สรุปผู้บริหาร\n- ค่าไฟ **สูงขึ้น 80%**\n<script>window.__x=1</script>\n---\n| หมวด | ยอด |\n|---|---|\n| ค่าไฟ | 9,000 |\n## ทางลดค่าใช้จ่าย\n1. ตั้งเวลาแอร์'}
 H = {'access-control-allow-origin': '*'}
 def fin(r):
@@ -90,10 +94,19 @@ with sync_playwright() as p:
         c.close()
     # ผลอัตโนมัติยังใหม่ (< 1 วัน) → แสดงเลย ไม่เรียก AI ซ้ำ
     import datetime
-    ST['latest'] = {**ANS, 'id': 'auto1', 'created_by': 'system', 'created_at': datetime.datetime.utcnow().isoformat() + 'Z', 'answer': '## สรุปผู้บริหาร\n- ผลอัตโนมัติของเช้านี้'}
+    ST['latest'] = {**ANS, 'id': 'auto1', 'created_by': 'system', 'created_at': datetime.datetime.utcnow().isoformat() + 'Z', 'answer': json.dumps(CARD, ensure_ascii=False)}
     n0 = len([x for x in POSTS if x.get('action') == 'cost-insights.ai'])
     c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights'); pg.wait_for_timeout(800)
-    ok('ผลอัตโนมัติยังใหม่: แสดงทันที ไม่เรียก AI ซ้ำ', 'ผลอัตโนมัติของเช้านี้' in pg.inner_text('.ci-ai') and len([x for x in POSTS if x.get('action') == 'cost-insights.ai']) == n0)
+    t = pg.inner_text('.ci-ai')
+    ok('ผลอัตโนมัติยังใหม่: แสดงทันที ไม่เรียก AI ซ้ำ', 'ค่าใช้จ่ายรวมสูงกว่าปกติ 20%' in t and len([x for x in POSTS if x.get('action') == 'cost-insights.ai']) == n0)
+    ok('การ์ด 3 ใบ: ภาพรวม · ค่าใช้จ่าย · รายสาขา', pg.locator('.ci-ac').count() == 3 and all(k in t for k in ['วิเคราะห์ภาพรวม', 'วิเคราะห์ค่าใช้จ่าย', 'รายสาขา และ Back Office']), t[:300])
+    ok('การ์ดค่าใช้จ่าย: ผิดปกติ + คาดการณ์ + ทางลด (บาท/เดือน · ผู้รับผิดชอบ)', '5301 ค่าไฟฟ้า' in t and '29,000 – 32,000' in t and 'ตั้งเวลาแอร์' in t and '1,000–2,000 บาท/เดือน' in t and 'ผู้จัดการสาขา' in t)
+    ok('การ์ดรายสาขา: ตัวเลขจากระบบ + ความเห็น AI ต่อหน่วย', pg.locator('.ci-unit').count() == 2 and 'ค่าไฟสูงผิดปกติ' in t and 'Back Office · D04 HR' in t and '→ เช็กแอร์' in t)
+    pg.screenshot(path='/tmp/ci_cards.png', full_page=True)
+    for dev in ['iPhone 13']:
+        c2, pg2 = ctx(p, b, dev); go(pg2, 'tok_owner', '#acct/insights'); pg2.wait_for_timeout(800)
+        ok('การ์ด มือถือ: ไม่ล้นจอ', pg2.locator('.ci-ac').count() == 3 and pg2.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+        pg2.screenshot(path='/tmp/ci_cards_m.png', full_page=True); c2.close()
     c.close(); ST['latest'] = None
     ST['configured'] = False
     c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights')

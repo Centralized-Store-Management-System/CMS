@@ -39,3 +39,26 @@
 .ci-more{margin-top:12px}
 .ci-more summary{cursor:pointer;color:var(--muted);font-size:13px}
 .ci-wait .pnlc-skel{margin:0}
+/* การ์ดผล AI 3 ใบ */
+.ci-meta{margin:10px 0 8px;font-size:12px}
+.ci-ac{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
+.ci-ac header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ci-ac header .chip{margin-left:auto}
+.ci-no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--brand);color:#fff;font-size:13px;font-weight:700}
+.ci-head{margin:4px 0 6px;font-weight:600;font-size:15px}
+.ci-ac ul,.ci-ac ol{margin:4px 0;padding-left:20px;line-height:1.6}
+.ci-small{font-size:12px;margin:6px 0 0}
+.ci-sh{margin:12px 0 4px;font-weight:600;font-size:13px}
+.ci-fc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--sunk)}
+.ci-fc span{color:var(--muted);font-size:13px}.ci-fc em{flex-basis:100%;font-style:normal;font-size:12px;color:var(--muted)}
+.ci-save{list-style:decimal}
+.ci-save li{padding:6px 0;border-top:1px solid var(--line)}.ci-save li:first-child{border-top:0}
+.ci-save div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ci-amt{color:var(--ok);font-weight:600;white-space:nowrap}
+.ci-save p{margin:4px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}
+.ci-save em{font-style:normal;color:var(--muted)}
+.ci-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ci-unit{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ci-uh{display:flex;flex-direction:column;margin-bottom:4px}.ci-uh span{font-size:12px;color:var(--muted)}
+.ci-unit p{margin:4px 0;font-size:13px;line-height:1.55}
+.ci-do{color:var(--brand);font-weight:600}
