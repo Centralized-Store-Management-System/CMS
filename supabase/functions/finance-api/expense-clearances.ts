@@ -5,7 +5,7 @@ import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, t
 import { makerChecker, need, User } from "./auth.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
 import { actorBranch, docScope, scopeWhere } from "./scope.ts";
-import { claimsInputVat, parseTaxInvoice, writeTaxInvoice } from "./tax-invoice.ts";
+import { applyTaxInvoice, claimsInputVat } from "./tax-invoice.ts";
 
 const METHODS = ["cash", "bank_transfer", "credit_card", "cheque", "other"] as const;
 const EDITABLE = ["draft", "returned"];
@@ -110,10 +110,9 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
         Math.abs(num(ex.actual_paid_amount) - paid) < 0.005 && Math.abs(num(ex.actual_expense_amount) - expense) < 0.005;
       status = keepOwner ? "owner_approved" : "pending_owner_review";
     }
-    // ใบกำกับภาษี (14 ธ.ค. 2569): เอกสารที่มี VAT ต้องเลือกชนิดใบกำกับตอนส่งเคลียร์ · บันทึกร่างยังไม่บังคับ
-    const hasVat = num(doc.vat_total) > 0;
-    const taxInv = hasVat ? parseTaxInvoice(body, submit) : null;
-    if (taxInv && (taxInv.type || submit)) await writeTaxInvoice(tx, documentId, taxInv, u.actorRef);
+    // ใบกำกับภาษี (14 ธ.ค. 2569): บริษัทจด VAT → ผู้เบิกระบุชนิดใบกำกับ (+ ผู้ขาย ถ้าเต็มรูป) · เอกสารที่มี VAT บังคับตอนส่ง · ร่างไม่บังคับ
+    // ขอเบิกโดยไม่ติ๊ก VAT แต่ได้ใบกำกับเต็มรูป → แยก VAT ออกจากยอดเดิม (applyTaxInvoice)
+    if (u.vatRegistered) await applyTaxInvoice(tx, u, documentId, body, submit && num(doc.vat_total) > 0, rid, submit);
     const vals = { paid, expense, refund, payAcc, refundAcc, paidOn, method, ref: opt(body.reference_number, 120), notes: opt(body.notes, 1000) };
     let row;
     if (ex) {
@@ -195,7 +194,7 @@ export async function verifyClearance(body: Record<string, unknown>, u: User, ri
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
     const [c] = await tx`select c.*, d.id as doc_id, d.document_type, d.document_number, d.status as doc_status, d.created_by,
-      d.partner_id, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, p.default_wht_type, p.display_name as partner_name
+      d.partner_id, d.subtotal, d.vat_total, d.wht_total, d.grand_total, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, p.default_wht_type, p.display_name as partner_name, p.tax_id as partner_tax_id
       from finance.expense_clearances c join finance.documents d on d.id = c.document_id
       left join finance.partners p on p.id = d.partner_id
       where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c, d`;
@@ -204,6 +203,7 @@ export async function verifyClearance(body: Record<string, unknown>, u: User, ri
     if (c.status !== "owner_approved") fail(409, "รายการนี้ยังไม่ผ่าน Owner ตรวจเคลียร์");
     if (c.doc_status !== "approved") fail(409, "สถานะเอกสารเบิกไม่ถูกต้อง");
     if (num(c.vat_total) > 0 && c.tax_invoice_type === "full" && (!c.tax_invoice_no || !c.tax_invoice_date)) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีเลขที่หรือวันที่ — กรอกให้ครบก่อนปิดงาน");
+    if (c.tax_invoice_type === "full" && !c.partner_tax_id) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีข้อมูลผู้ขาย (ชื่อ + เลขประจำตัวผู้เสียภาษี) — Owner หรือฝ่ายบัญชีกรอกให้ได้ที่ส่วน \"ใบกำกับภาษี\"");
     if (num(c.vat_total) > 0 && !c.tax_invoice_type) fail(409, "ยังไม่ได้ระบุชนิดใบกำกับภาษี (เต็มรูป / อย่างย่อ / ไม่มี) — Owner หรือฝ่ายบัญชีระบุให้ได้ที่ส่วน \"ใบกำกับภาษี\" หรือส่งกลับให้ผู้เบิกแก้");
     if ([c.created_by, c.submitted_by, c.owner_approved_by].filter(Boolean).includes(u.actorRef))
       fail(403, "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ ไม่สามารถเป็นผู้ตรวจสุดท้ายของรายการเดียวกัน");
