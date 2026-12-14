@@ -152,7 +152,7 @@
   const routeKey = () => S.route ? S.route.mod + '/' + (S.route.sub || '') : '';
   // rep.docNo / period / branch / lock แทนค่าตั้งต้นได้ (Finance statement · สลิปเงินเดือน ใช้ช่วงวันที่ของตัวเอง)
   const meta = (rep, m) => ({
-    shop: (S.settings && S.settings.shopName) || 'Café Amazon',
+    shop: rep.shop || (S.settings && S.settings.shopName) || 'Café Amazon',   // rep.shop: Finance ใช้ชื่อบริษัท (14 ธ.ค. 2569)
     docNo: rep.docNo || `RPT-${rep.key}-${m.replace('-', '')}-${brCode()}`,
     period: rep.period || 'ประจำเดือน' + thMonth(m),
     branch: rep.branch || brLabel(),

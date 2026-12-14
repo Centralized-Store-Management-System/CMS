@@ -11,6 +11,7 @@ import * as R from "./reports.ts";
 import * as A from "./admin.ts";
 import * as V from "./verification.ts";
 import * as C from "./expense-clearances.ts";
+import { setTaxInvoice } from "./tax-invoice.ts";
 import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
@@ -52,7 +53,7 @@ const WRITE: Record<string, Writer> = {
   "payment.create": P.createPayment, "payment.approve": P.approvePayment, "payment.reject": P.rejectPayment, "payment.cancel": P.cancelPayment, "payment.mark-paid": P.markPaid,
   "payment.verify-documents": V.verifyPaymentDocuments,
   "expense-clearance.submit": C.submitClearance, "expense-clearance.approve": C.approveClearance, "expense-clearance.return": C.returnClearance, "expense-clearance.verify": C.verifyClearance,
-  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-file.delete": EF.deleteFile,
+  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-clearance.tax-invoice": setTaxInvoice, "expense-file.delete": EF.deleteFile,
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,

@@ -98,7 +98,7 @@ export async function getFlowItem(url: URL, u: User) {
   }
   const it = shape(u, r);
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
-      d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
+      d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;
   const lines = await sql`select line_no, description, quantity, unit_price, vat_rate, vat_amount, wht_rate, wht_amount, account_code, line_total
     from finance.document_lines where document_id = ${id}::uuid order by line_no`;
@@ -146,6 +146,8 @@ export async function getFlowItem(url: URL, u: User) {
     wht_create: st !== "cancelled" && manage,
     // แก้หนังสือรับรองที่ออกผิด: ผู้เบิก (ก่อนปิดงาน) · Owner/ผู้อนุมัติ/ฝ่ายบัญชี ได้ทุกขั้น (14 ธ.ค. 2569)
     wht_edit: st !== "cancelled" && ((st !== "closed" && manage) || can(u, "write")),
+    // ใบกำกับภาษี: ผู้เบิกกรอกในฟอร์มเคลียร์ · Owner / ผู้อนุมัติ / ฝ่ายบัญชี แก้ได้ระหว่างตรวจ (ก่อนปิดงาน) (14 ธ.ค. 2569)
+    tax_invoice_edit: Number(doc.vat_total) > 0 && ["to_clear", "clear_review", "verify"].includes(st) && can(u, "write"),
     sod_blocked: st === "verify" && can(u, "verify") && !sod ? "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ เป็นผู้ตรวจสุดท้ายของรายการเดียวกันไม่ได้" : null,
   };
   let pay_accounts: Row[] = [];
