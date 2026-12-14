@@ -62,6 +62,15 @@ function navItem(m, cur, bottom) {
  * Role ที่ไม่ต้องลงเวลา ตั้งที่ settings.noClockRoles (คั่นด้วย , · ค่าเริ่มต้น Final Verifier) */
 const noClockRoles = () => new Set(String(S.settings && S.settings.noClockRoles != null ? S.settings.noClockRoles : 'verifier').split(',').map(x => x.trim()).filter(Boolean));
 const myWorkspace = () => !!(S.me && S.me.empId) && !noClockRoles().has(S.me.role);
+/** บรรทัดใต้ชื่อผู้ใช้: ประจำสาขา = Role · สาขา · ไม่สังกัดสาขา (Back Office) = Role · ตำแหน่ง (14 ธ.ค. 2569 · เจ้าของร้าน: HR ไม่มีอะไรห้อยท้าย) */
+function meLine() {
+  const role = ROLE_NAME[S.me.role] || '';
+  if (S.me.branch) return role + ' · ' + branchName(S.me.branch);
+  const e = ((S.t && S.t.employees) || []).find(x => x.id === S.me.empId);
+  const pos = String((e && e.position) || '').trim();
+  if (pos && pos !== role) return role + ' · ' + pos;
+  return S.me.role === 'owner' ? role : role + ' · Back Office';
+}
 function renderNav(cur) {
   const vis = visibleMods();
   $('#sb-shop').textContent = (S.branch ? branchName(S.branch) : multiBranch() ? 'All branches' : 'Back Office') + (S.demo ? ' (Demo)' : '');   // ชื่อร้านอยู่บรรทัดบนแล้ว แสดงแค่สาขา
@@ -74,7 +83,7 @@ function renderNav(cur) {
     if (!items.length) return '';
     return (g ? `<h4>${g}</h4>` : '') + items.map(m => navItem(m, cur)).join('');
   }).join('') + (myWorkspace() ? `<h4>My Workspace</h4><a href="${esc(clockLink())}" data-mod="time"><span class="ic">${icon('clock')}</span>Time Clock · ตารางของฉัน · ขอลา</a>` : '');
-  $('#userbox').innerHTML = `<button class="userbtn" data-a="myAccount" title="บัญชีของฉัน">${avatar({ nickname: S.me.name })}<span class="main"><span class="t">${esc(S.me.name)}</span><span class="s">${esc(ROLE_NAME[S.me.role] || '')}${S.me.branch ? ' · ' + esc(branchName(S.me.branch)) : ''}</span></span></button><span class="mini"><button class="btn sm" data-a="refresh" title="โหลดข้อมูลล่าสุด">Refresh</button><button class="btn sm" data-a="logout">Sign out</button></span>`;
+  $('#userbox').innerHTML = `<button class="userbtn" data-a="myAccount" title="บัญชีของฉัน">${avatar({ nickname: S.me.name })}<span class="main"><span class="t">${esc(S.me.name)}</span><span class="s">${esc(meLine())}</span></span></button><span class="mini"><button class="btn sm" data-a="refresh" title="โหลดข้อมูลล่าสุด">Refresh</button><button class="btn sm" data-a="logout">Sign out</button></span>`;
   const pri = ['today', 'approve', 'sched', 'time', 'stock', 'acct', 'hr', 'pay', 'dash'];
   const bottom = pri.map(k => vis.find(m => m.key === k)).filter(Boolean).slice(0, 4);
   let bh = bottom.map(m => navItem({ ...m, short: SHORT[m.key] }, cur, true)).join('');
@@ -91,7 +100,7 @@ function viewMenu() {
   }).join('');
   if (!vis.length) h += '<p class="note">บัญชีนี้ยังไม่ได้รับสิทธิ์ใช้ระบบหลังร้าน ติดต่อ Owner หรือ Admin</p>';
   if (myWorkspace()) h += `<h3 class="h3">My Workspace</h3><div class="tiles"><a class="tile" href="${esc(clockLink())}" data-mod="time"><span class="mi">${icon('clock')}</span><span><b>Time Clock</b><span>เข้า-ออกงาน ตารางของฉัน ขอลา แจ้งลืมลงเวลา</span></span></a></div>`;
-  h += `<h3 class="h3">My Account</h3><div class="group"><div class="row">${avatar({ nickname: S.me.name })}<button class="rowmain" data-a="myAccount"><span class="main"><span class="t">${esc(S.me.name)} <span class="muted">${esc(S.me.code || '')}</span></span><span class="s">${esc(ROLE_NAME[S.me.role] || '')}${S.me.branch ? ' · ' + esc(branchName(S.me.branch)) : ''}, ดูแล${allBranch() ? 'ทุกสาขา' : myBranches().map(b => esc(b.name)).join(', ')}${S.demo ? ', Demo mode' : ''}</span></span></button><span class="mini"><button class="btn sm" data-a="refresh">Refresh</button><button class="btn sm" data-a="logout">Sign out</button></span></div></div>`;
+  h += `<h3 class="h3">My Account</h3><div class="group"><div class="row">${avatar({ nickname: S.me.name })}<button class="rowmain" data-a="myAccount"><span class="main"><span class="t">${esc(S.me.name)} <span class="muted">${esc(S.me.code || '')}</span></span><span class="s">${esc(meLine())}, ดูแล${allBranch() ? 'ทุกสาขา' : myBranches().map(b => esc(b.name)).join(', ')}${S.demo ? ', Demo mode' : ''}</span></span></button><span class="mini"><button class="btn sm" data-a="refresh">Refresh</button><button class="btn sm" data-a="logout">Sign out</button></span></div></div>`;
   return h;
 }
 
