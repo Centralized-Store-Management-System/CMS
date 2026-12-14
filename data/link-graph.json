@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T13:22:57.395Z",
+ "generated_at": "2026-12-14T14:25:18.829Z",
  "rules": [
   {
    "code": "script-missing",
@@ -81,7 +81,7 @@
   "pages": 9,
   "scripts": 165,
   "functions": 21,
-  "tables": 91,
+  "tables": 92,
   "edges": 498,
   "errors": 0,
   "warns": 1,
@@ -1812,6 +1812,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:finance.company_tax_profiles",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.company_tax_profiles",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:finance.document_files",
    "status": "ok",
    "issues": 0,
@@ -3073,7 +3081,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.16"
+   "note": "v=1.9.17"
   },
   {
    "from": "index.html",
@@ -3205,7 +3213,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.4.7"
+   "note": "v=1.4.8"
   },
   {
    "from": "owner.html",
