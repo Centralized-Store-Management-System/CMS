@@ -39,16 +39,20 @@
     let h = '', list = '';
     const flush = () => { if (list) { h += `<${list}>` + buf.join('') + `</${list}>`; list = ''; buf = []; } };
     let buf = [];
+    let tbl = null;   // ตาราง markdown | a | b |
+    const endTbl = () => { if (tbl) { h += `<div class="ci-tw"><table class="ci-t">${tbl.map((r, i) => `<tr>${r.map(c => i ? `<td>${inl(c)}</td>` : `<th>${inl(c)}</th>`).join('')}</tr>`).join('')}</table></div>`; tbl = null; } };
     String(t || '').split('\n').forEach(line => {
       const s = line.trim();
       let m;
-      if (!s) { flush(); return; }
+      if (/^\|.*\|$/.test(s)) { flush(); if (/^\|[\s:|-]+\|$/.test(s)) return; (tbl = tbl || []).push(s.slice(1, -1).split('|').map(c => c.trim())); return; }
+      endTbl();
+      if (!s || /^(-{3,}|\*{3,})$/.test(s)) { flush(); return; }
       if ((m = s.match(/^#{1,4}\s+(.*)$/))) { flush(); h += `<h4>${inl(m[1])}</h4>`; return; }
       if ((m = s.match(/^[-*•]\s+(.*)$/))) { if (list !== 'ul') { flush(); list = 'ul'; } buf.push(`<li>${inl(m[1])}</li>`); return; }
       if ((m = s.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { flush(); list = 'ol'; } buf.push(`<li>${inl(m[1])}</li>`); return; }
       flush(); h += `<p>${inl(s)}</p>`;
     });
-    flush();
+    flush(); endTbl();
     return h;
   }
 
