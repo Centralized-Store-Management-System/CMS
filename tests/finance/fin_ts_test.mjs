@@ -64,8 +64,10 @@ const AN = I.analyze(MS, CR, { "2026-11": { B0001: 100000 } }, "2026-12");
 let AIERR = ""; try { await I.costInsightsAI({ months: 6 }, { role: "owner", companyId: "c", actorRef: "owner", vatRegistered: false } as any, "r"); } catch (e) { AIERR = String((e as any).status || (e as Error).message); }
 let AIOWN = ""; try { await I.costInsightsAI({ months: 6 }, { role: "approver", companyId: "c" } as any, "r"); } catch (e) { AIOWN = String((e as any).status || ""); }
 const TR = I.trend([100, 200, 300, 400]);
+const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
+const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, ex1: EX1, ex2: EX2 }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -91,6 +93,8 @@ else {
   t('แนวโน้มเส้นตรง: 100,200,300,400 → เดือนหน้า 500', res.tr.next === 500 && res.tr.slope === 100, res.tr);
   t('AI: ยังไม่ตั้งคีย์ → 503 (ตัวเลขยังดูได้)', res.aierr === '503', res.aierr);
   t('AI: เฉพาะ Owner', res.aiown === '403', res.aiown);
+  t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
+  t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);
   for (const e of E) {
     const dr = e.lines.reduce((a, l) => a + (l.debit || 0), 0), cr = e.lines.reduce((a, l) => a + (l.credit || 0), 0);
     t('เดบิต = เครดิต: ' + e.key, Math.abs(dr - cr) < 0.006, [dr, cr]);

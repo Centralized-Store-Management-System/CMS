@@ -140,9 +140,19 @@ function digest(a: ReturnType<typeof analyze>) {
     pnl_group_meaning: { salary: "เงินเดือน/ค่าแรง", welfare: "สวัสดิการ", occupancy: "ค่าเช่า น้ำ ไฟ เน็ต", cogs: "วัตถุดิบจากสต็อก", cogs_extra: "วัตถุดิบ/บรรจุภัณฑ์ซื้อผ่าน Finance", franchise: "แฟรนไชส์", selling: "ค่าใช้จ่ายการขาย", operating: "ดำเนินงาน", amort: "ตัดจำหน่าย" },
   };
 }
-function extractText(d: any): string {
-  if (typeof d.output_text === "string") return d.output_text;
-  return (d.output || []).flatMap((o: any) => (o.content || []).map((c: any) => c.text || "")).join("\n").trim();
+/** เอาเฉพาะคำตอบสุดท้าย (output_text ใน message) — ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) ที่ gpt-oss ส่งมาด้วย · 14 ธ.ค. 2569 */
+export function extractText(d: any): string {
+  if (typeof d.output_text === "string" && d.output_text.trim()) return cleanAnswer(d.output_text);
+  const msgs = (d.output || []).filter((o: any) => o && o.type !== "reasoning" && (!o.type || o.type === "message"));
+  const txt = msgs.flatMap((o: any) => (o.content || []).filter((c: any) => !c.type || c.type === "output_text" || c.type === "text").map((c: any) => c.text || "")).join("\n").trim();
+  const chat = d.choices && d.choices[0] && d.choices[0].message ? String(d.choices[0].message.content || "") : "";
+  return cleanAnswer(txt || chat || (typeof d.response === "string" ? d.response : ""));
+}
+/** กันหลุด: ถ้ายังมีข้อความก่อนหัวข้อแรก (เช่น ร่างความคิดภาษาอังกฤษ) ตัดทิ้ง เริ่มที่หัวข้อ markdown แรก */
+export function cleanAnswer(t: string) {
+  const s = String(t || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const i = s.search(/^#{1,4}\s/m);
+  return (i > 0 ? s.slice(i) : s).trim();
 }
 /** เรียก AI ตามผู้ให้บริการที่ตั้งไว้ · Responses API ทั้งสองเจ้า (Cloudflare /ai/v1/responses รับรูปแบบเดียวกับ OpenAI) */
 async function askAI(instructions: string, input: string) {
@@ -160,7 +170,7 @@ async function askAI(instructions: string, input: string) {
   finally { clearTimeout(to); }
   if (!res.ok) { console.error("cost-insights provider error", PROVIDER, res.status); fail(502, "AI ตอบกลับไม่สำเร็จ ตรวจสอบโควตาและการตั้งค่า " + (PROVIDER === "cloudflare" ? "Cloudflare (CF_ACCOUNT_ID / CF_AI_TOKEN)" : "OpenAI")); }
   const out = await res.json(), body = out && out.result && !out.output ? out.result : out;   // /ai/run ห่อใน result
-  const answer = extractText(body).replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, "").trim();
+  const answer = extractText(body);
   if (!answer) fail(502, "AI ไม่ส่งคำตอบกลับมา");
   return { answer, model: String(body.model || MODEL) };
 }
