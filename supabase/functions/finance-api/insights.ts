@@ -116,8 +116,9 @@ export async function costInsights(url: URL, u: User) {
     P.upcomingData(sql, u.companyId, u.vatRegistered, cur),
     sql`select created_at, answer from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and answer like '{%' order by created_at desc limit 60`]);
   const a = analyze(months, rows, P.salesMap(sd), cur);
+  const lt = latest[0] ? asCard(latest[0]) : null;
   // ผลล่าสุดแสดงเองทันที (ระบบวิเคราะห์อัตโนมัติทุกวัน · Owner ไม่ต้องกด)
-  return { ...a, plus: plusOf(a, rows, sd, up, recs, u.vatRegistered), ai: { configured: !!PROVIDER, provider: PROVIDER, model: MODEL }, history: hist, latest: latest[0] || null };
+  return { ...a, plus: plusOf(a, rows, sd, up, recs, u.vatRegistered), ai: { configured: !!PROVIDER, provider: PROVIDER, model: MODEL }, history: hist, latest: lt };
 }
 /** การ์ดส่วนเติม (insights-plus.ts): เดือนนี้จะจบที่เท่าไร · ต้นทุนต่อแก้ว/จุดคุ้มทุน · ติดตามผลคำแนะนำ · ความครบของข้อมูล */
 const iso = (v: unknown) => v instanceof Date ? v.toISOString() : String(v || "");
@@ -137,12 +138,18 @@ export function plusOf(a: ReturnType<typeof analyze>, rows: CostRow[], sd: P.Sal
   const waiting = recs.filter(r => iso(r.created_at).slice(0, 7) >= a.last_month).length;
   return { projection: { ...proj, ap: up.ap }, economics: ue, follow: P.followUp(before, rows, a.last_month, waiting), quality: P.quality(rows, sd, a.done, cur, todayBangkok()) };
 }
+/** ผลที่เก็บเป็น JSON ดิบ (โมเดลเขียนพลาด) → ซ่อมเป็นการ์ดตอนอ่าน */
+function asCard<T extends Record<string, any>>(r: T): T {
+  const ans = String(r.answer || "");
+  if (!ans.startsWith("{") || ans.startsWith('{"v":2')) return r;
+  const c = parseInsight(ans); return c ? { ...r, answer: JSON.stringify(c) } : r;
+}
 export async function costInsightItem(url: URL, u: User) {
   owner(u);
   const id = text(url.searchParams.get("id"), 40);
   const [r] = await db()`select id, created_at, months, question, answer, model from finance.ai_insights where company_id = ${u.companyId}::uuid and id::text = ${id}`;
   if (!r) fail(404, "ไม่พบผลวิเคราะห์");
-  return r;
+  return asCard(r);
 }
 
 /** ย่อข้อมูลก่อนส่ง AI: ตัวเลขรวมเท่านั้น · รหัส/หมวด/สาขา/แผนก */
@@ -213,11 +220,26 @@ const INSTRUCTIONS = [
   "ใช้ branch_unit_economics (ต้นทุนต่อแก้ว จุดคุ้มทุนต่อวัน ส่วนเผื่อความปลอดภัย) และ this_month_projection ประกอบการวิเคราะห์ units/overview · ถ้า data_quality_issues มี ให้ลดความเชื่อมั่นและบอกใน data_needed",
   "savings เรียงจากเงินที่น่าจะประหยัดได้ต่อเดือนมากไปน้อย (ตัวเลขเป็นบาท ไม่ใส่หน่วย) · units ใส่ทุกหน่วยใน by_unit",
 ].join("\n");
+/** ซ่อม JSON ที่โมเดลเขียนพลาดบ่อย: วงเล็บปิดผิดชนิด (] ↔ }) · ลูกน้ำเกินท้าย · วงเล็บปิดไม่ครบ — ข้อความในเครื่องหมายคำพูดไม่แตะ */
+export function repairJson(t: string) {
+  const st: string[] = []; let out = "", inStr = false, esc = false;
+  for (const ch of t) {
+    if (inStr) { out += ch; if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; out += ch; continue; }
+    if (ch === "{" || ch === "[") { st.push(ch === "{" ? "}" : "]"); out += ch; continue; }
+    if (ch === "}" || ch === "]") { if (!st.length) continue; out = out.replace(/,\s*$/, ""); out += st.pop(); continue; }
+    out += ch;
+  }
+  if (inStr) out += '"';
+  out = out.replace(/,\s*$/, "");
+  while (st.length) out += st.pop();
+  return out;
+}
 /** แปลงคำตอบ AI เป็นโครงการ์ด · ไม่ใช่ JSON ที่ถูกต้อง = null */
 export function parseInsight(t: string): Record<string, any> | null {
   const s = String(t || ""), a = s.indexOf("{"), b = s.lastIndexOf("}");
-  if (a < 0 || b <= a) return null;
-  let j: any; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { return null; }
+  if (a < 0) return null;
+  let j: any; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { try { j = JSON.parse(repairJson(s.slice(a))); } catch (_) { return null; } }
   if (!j || typeof j !== "object" || !j.overview) return null;
   const str = (v: unknown, n = 400) => String(v == null ? "" : v).slice(0, n);
   const arr = (v: unknown) => Array.isArray(v) ? v : [];
