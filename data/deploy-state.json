@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "6be35b3f57433307f512b277eface2164ec9f74795f137f8a586a468ab3acc27",
-      "version": 43,
+      "version": 44,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "1d9040362fa2c2825be78fdd6350f1c410c46531",
-      "note": "v43: ใบกำกับภาษีตอนเคลียร์ (tax-invoice.ts · เต็มรูปเท่านั้นขอคืนภาษีซื้อ · expense-clearance.tax-invoice) · รายงานภาษีส่งเลขที่/วันที่ใบกำกับ · migration tax_invoice"
+      "pinned_sha": "fda5604f0ec150f422a4a7aeace4eb9efa45848c",
+      "note": "v44: ใบกำกับภาษีตอนเคลียร์ + ผู้ขาย (ชื่อ เลขภาษี สาขา → partners) · แยก VAT เมื่อได้ใบเต็มรูปแต่ขอเบิกไม่ได้ติ๊ก VAT · Owner/บัญชีติ๊กได้ทุกคำขอ"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

@@ -83,4 +83,6 @@
 .fa-radio .wt-chips{display:flex;flex-wrap:wrap;gap:8px}.fa-radio .wt-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font-size:13.5px;white-space:nowrap}.fa-radio .wt-chip input{width:auto;height:auto;min-height:0;margin:0;padding:0;box-shadow:none;flex:none}.fa-radio .wt-chip:has(input:checked){border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface));font-weight:600}
 
 /* ใบกำกับภาษีตอนเคลียร์ (14 ธ.ค. 2569) */
-.ff-ti{margin-top:14px}.ff-ti .ff-ti-full{margin-top:10px}.ff-ti-hint{margin:6px 0 0;font-size:13px}.ff-ti-line{margin:10px 0 0}
+.ff-ti{margin-top:14px}.ff-ti .ff-ti-full{margin-top:10px}.ff-ti-hint,.ff-ti-split{margin:6px 0 0;font-size:13px}.ff-ti-line{margin:10px 0 0}
+.ff-ti-sub{margin:14px 0 4px;font-size:14px}
+.ff-ti-split{margin:6px 0 0;font-size:13px}
