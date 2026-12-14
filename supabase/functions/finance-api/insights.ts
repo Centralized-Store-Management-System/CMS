@@ -49,6 +49,8 @@ async function costRows(sql: Tx, u: User, months: string[]): Promise<CostRow[]> 
     left join finance.chart_of_accounts a on a.company_id = d.company_id and a.account_code = l.account_code
     where d.company_id = ${u.companyId}::uuid and d.document_type in ('expense', 'bill', 'payment_voucher') and d.status = 'approved'
       and coalesce(a.account_type, 'expense') = 'expense' and d.document_date >= ${from}::date and d.document_date < ${to}::date
+      -- กติกาเดียวกับ Monthly P&L: เดือนนี้ = อนุมัติแล้ว + ลงบัญชีแล้ว · เดือนก่อน = ลงบัญชีแล้วเท่านั้น (ตรวจบัญชี 14 ธ.ค. 2569)
+      and d.document_date >= ${curMonth() + "-01"}::date
     group by 1, 2, 3, 4, 5, 6, 7`;
   const cat = await deptCatalog(sql);
   return [...j, ...d].map((r: Record<string, unknown>) => {
@@ -115,7 +117,7 @@ export async function costInsights(url: URL, u: User) {
     sql`select id, created_at, months, question, answer, model, created_by, data_points from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and answer like '{%' order by created_at desc limit 1`,   // ผลหลัก = แบบการ์ดเท่านั้น (ข้อความเดิมอยู่ในประวัติ)
     P.upcomingData(sql, u.companyId, u.vatRegistered, cur),
     sql`select created_at, answer from finance.ai_insights where company_id = ${u.companyId}::uuid and question is null and answer like '{%' order by created_at desc limit 60`]);
-  const a = analyze(months, rows, P.salesMap(sd), cur);
+  const a = analyze(months, rows, P.salesMap(sd, u.vatRegistered), cur);
   const lt = latest[0] ? asCard(latest[0]) : null;
   // ผลล่าสุดแสดงเองทันที (ระบบวิเคราะห์อัตโนมัติทุกวัน · Owner ไม่ต้องกด)
   return { ...a, plus: plusOf(a, rows, sd, up, recs, u.vatRegistered), ai: { configured: !!PROVIDER, provider: PROVIDER, model: MODEL }, history: hist, latest: lt };
@@ -129,7 +131,8 @@ export function plusOf(a: ReturnType<typeof analyze>, rows: CostRow[], sd: P.Sal
   const medOf = (keys: string[]) => keys.reduce((s, k) => s + (g(k) ? (g(k)!.base || g(k)!.last) : 0), 0);
   // ยอดขายที่คาดทั้งเดือน = เฉลี่ยต่อวันที่ปิดยอดแล้ว × จำนวนวันของเดือน
   const salesCur = Object.values(sd[cur] || {}).reduce((s, c) => s + (c.days ? c.sales / c.days * P.daysIn(cur) : 0), 0) / (vat ? 1.07 : 1);
-  const cogsPct = (() => { const xs = a.done.map(m => { const sv = (a.total.sales[m] || 0) / (vat ? 1.07 : 1), c = g("cogs") ? g("cogs")!.months[m] || 0 : 0; return sv && c ? c / sv : null; }).filter(x => x != null) as number[];
+  const cogsPct = (() => { const xs = a.done.map(m => { const sv = a.total.sales[m] || 0,   // analyze ได้ยอดก่อน VAT แล้ว
+      c = g("cogs") ? g("cogs")!.months[m] || 0 : 0; return sv && c ? c / sv : null; }).filter(x => x != null) as number[];
     return xs.length ? xs.sort((x, y) => x - y)[xs.length >> 1] : 0; })();
   const proj = P.projection(cur, a.total.months[cur] || 0, up.pending, up.recurring, { sent: up.payroll_sent, estimate: medOf(["salary", "welfare"]) },
     { done: up.stock_done, estimate: round2(cogsPct * salesCur) }, a.total.base || a.total.last);
@@ -262,7 +265,7 @@ async function runInsight(u: { companyId: string; vatRegistered: boolean; actorR
   const cur = curMonth();
   const [rows, sd, up] = await Promise.all([costRows(sql, u as User, months), P.salesDetail(sql, [...new Set([...months, cur])]), P.upcomingData(sql, u.companyId, u.vatRegistered, cur)]);
   if (!rows.length) fail(409, "ยังไม่มีค่าใช้จ่ายที่อนุมัติ/ลงบัญชีในช่วงนี้ ให้ AI วิเคราะห์ไม่ได้");
-  const a = analyze(months, rows, P.salesMap(sd), cur);
+  const a = analyze(months, rows, P.salesMap(sd, u.vatRegistered), cur);
   const data = digest(a, plusOf(a, rows, sd, up, [], u.vatRegistered));
   const input = (question ? "คำถามเพิ่มเติมจาก Owner: " + question + "\n\n" : "") + "ข้อมูลค่าใช้จ่ายจริงของบริษัท (JSON):\n" + JSON.stringify(data);
   const r = await askAI(INSTRUCTIONS, input);

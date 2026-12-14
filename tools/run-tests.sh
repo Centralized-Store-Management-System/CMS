@@ -60,6 +60,7 @@ PY_TESTS=(
   tests/finance/dept_code_test.py  # รหัสแผนก D01… · Finance ตรวจเงินเดือนก่อน Owner · Owner สร้างรหัสค่าใช้จ่ายรันเลขเอง (14 ธ.ค. 2569)
   tests/finance/expense_menu_insights_test.py  # เมนูค่าใช้จ่ายเมนูเดียว (บิลผู้ขาย · ค้างจ่าย) + Accounting › Cost Insights วิเคราะห์จริง + AI · Cloudflare + วิเคราะห์อัตโนมัติ (14 ธ.ค. 2569)
   tests/finance/wht_types_test.py  # ใบ 50 ทวิ ตามหัวข้อ: ประเภท → ข้อ/อัตรา · ผูกรหัสค่าใช้จ่าย (รวมรหัสใหม่) · ใบเบิกเติมอัตรา · แก้ใบเดิม + ประวัติ (14 ธ.ค. 2569)
+  tests/finance/accounting_validation_test.py  # ตรวจบัญชี: Dashboard สาขาใช้สมุดรายวัน · Cost Insights ก่อน VAT/กติกาเดือนก่อน = P&L · ห้ามเดบิตหัวหมวด · ข้อตรวจอัตโนมัติ IT Monitor (14 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
