@@ -156,6 +156,7 @@
     'js/fin-pages-export.js?v=1.2.1': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
     'js/fin-pages-paydocs.js?v=1.1.0': ['paydocs'],
+    'js/fin-pages-assets.js?v=1.0.0': ['assets', 'asset'],
   };
   const loaded = {};
   function loadFor(key) {
@@ -173,9 +174,9 @@
     const role = FIN.session && FIN.session.actor && FIN.session.actor.role;
     // คู่กับ canSeePage ใน js/finance-embed.js — เพิ่มหน้าให้ role ไหน ต้องแก้ทั้งสองที่
     const rolePages = {
-      manager: ['dashboard', 'expflow', 'wht50', 'statement', 'document', 'payments', 'verification'],   // บิลผู้ขาย / รายได้อื่น = Owner · ฝ่ายบัญชี (14 ธ.ค. 2569)
+      manager: ['dashboard', 'expflow', 'wht50', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // สินทรัพย์ของสาขา: ดู + แจ้งชำรุด (14 ธ.ค. 2569) · บิลผู้ขาย / รายได้อื่น = Owner · ฝ่ายบัญชี (14 ธ.ค. 2569)
       staff: ['expflow', 'wht50', 'statement', 'document', 'payments', 'verification'],
-      verifier: ['expflow', 'wht50', 'verification'],
+      verifier: ['expflow', 'wht50', 'verification', 'assets', 'asset'],
     };
     // Staff / ผู้ตรวจสุดท้าย เริ่มที่หน้าเบิก–เคลียร์ (งานหลักของบทบาท)
     if ((role === 'staff' || role === 'verifier') && key === 'dashboard') { key = 'expflow'; W.location.hash = EMB ? '#fin/expflow' : '#expflow'; return go('#' + key, opt0); }

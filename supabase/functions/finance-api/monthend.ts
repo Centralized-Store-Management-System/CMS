@@ -7,6 +7,7 @@ import { audit, db, fail, num, round2, text, todayBangkok, Tx } from "./util.ts"
 import { User } from "./auth.ts";
 import { sheetRows } from "./payroll.ts";
 import { entriesOf, lastDay, replaceEntries, SysEntry } from "./sys-journal.ts";
+import { monthEndDepreciation } from "./assets.ts";
 
 const MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
 const counted = (s: string) => !s || s === "อนุมัติ";
@@ -64,7 +65,10 @@ export async function monthEndCreate(body: Record<string, unknown>, u: User, rid
         done.push(...await replaceEntries(tx, u.companyId, "system", e.key, [e]));
       }
     }
-    await audit(tx, u, "create", "month_end", m, { created: done.length, skipped }, rid);
-    return { month: m, created: done.length, skipped };
+    // ค่าเสื่อมราคาสินทรัพย์ถาวร (ทะเบียนสินทรัพย์ · 14 ธ.ค. 2569) Dr 5802 / Cr 1590 ต่อหน่วย
+    const dep = await monthEndDepreciation(tx, u, m);
+    skipped.push(...dep.skipped);
+    await audit(tx, u, "create", "month_end", m, { created: done.length + dep.created, skipped }, rid);
+    return { month: m, created: done.length + dep.created, skipped };
   });
 }

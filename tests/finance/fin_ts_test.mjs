@@ -69,6 +69,14 @@ const PFIX = I.parseInsight('{"overview":{"headline":"h","points":["a [x] {y}"]}
 const PCUT = I.parseInsight('{"overview":{"headline":"ตัดกลาง","points":["a"');
 const PBAD = I.parseInsight("## สรุป\\n- ไม่ใช่ JSON");
 const LATE = I.analyze(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], [{ month: "2026-10", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1000 }, { month: "2026-11", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1200 }], {}, "2026-12");
+const FA = await import("./assets.ts");
+const A1 = { cost: 36001, salvage_value: 1, useful_life_months: 36, in_service_date: "2026-01-01", source: "purchase" };
+const A2 = { ...A1, in_service_date: "2026-01-16" };
+const FAR = { a1: [FA.depFor(A1, "2025-12"), FA.depFor(A1, "2026-01"), FA.depFor(A1, "2028-12"), FA.depFor(A1, "2029-01"), FA.depThrough(A1, "2026-12"), FA.depThrough(A1, "2030-01")],
+  a2: [FA.depFor(A2, "2026-01"), FA.depFor(A2, "2026-02"), FA.depFor(A2, "2029-01"), FA.depFor(A2, "2029-02"), FA.depThrough(A2, "2029-12")],
+  legacy: FA.depFor({ ...A1, source: "legacy" }, "2026-05"), disp: [FA.depFor({ ...A1, disposed_at: "2026-06-10" }, "2026-05"), FA.depFor({ ...A1, disposed_at: "2026-06-10" }, "2026-06")],
+  loss: FA.disposalLines({ cost: 36001 }, 12000, 0), sold: FA.disposalLines({ cost: 36001 }, 12000, 30000), leg: FA.disposalLines({ cost: 5000, source: "legacy" }, 0, 0),
+  code: [FA.nextCode("EQ", ["FA-EQ-0001", "FA-EQ-0009", "FA-IT-0050"]), FA.nextCode("IT", [])] };
 const WT = await import("./wht-types.ts");
 const WPL = WT.planItems([{ description: "ค่าเช่าพื้นที่", line_total: 10000, wht_type: "rent" }, { description: "ค่าแอร์", line_total: 2000, wht_type: "service" }, { description: "แก้วกาแฟ", line_total: 500, wht_type: "none" }, { description: "ค่าบริการ", line_total: 1000, wht_type: "service" }], true, 1, "2026-12-14", 3);
 const WIN = WT.planItems([{ line_total: 1000, wht_type: "interest" }], false, 0.5, "2026-12-14", 3);
@@ -89,7 +97,7 @@ const QU = PP.quality([...UR, { month: "2026-11", unit: "B0001", code: "5900", n
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), smv: SMV, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, far: FAR, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), smv: SMV, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -136,6 +144,14 @@ else {
   t('แบบที่ยื่น: นิติบุคคล = ภ.ง.ด.53 เสมอ · บุคคลธรรมดา = ภ.ง.ด.3 · ดอกเบี้ยบุคคล = ภ.ง.ด.2 · เลข 0 นำหน้า = นิติบุคคล', JSON.stringify(res.wform) === JSON.stringify(['pnd53', 'pnd3', 'pnd2', true, false]), res.wform);
   t('แก้ใบเดิม: ยื่นแบบแล้วห้ามเปลี่ยนยอด/อัตรา · แก้ชื่อได้แต่เตือน ป.ป.01 · ยังไม่ยื่นแก้ได้ทุกช่อง', !!res.wec[0].block && !res.wec[1].block && /ป\.ป\.01/.test(res.wec[1].warn) && !res.wec[2].block && !res.wec[2].warn, res.wec);
   t('Cost Insights ยอดขายก่อน VAT = P&L (36,346 ÷ 1.07 = 33,968.22 · ตรงกับสมุดรายวันยอดขาย พ.ย.)', res.smv[0]['2026-11'].B0001 === 33968.22 && res.smv[1]['2026-11'].B0001 === 36346, res.smv);
+  { const f = res.far, bal = L => Math.round(L.reduce((a, l) => a + (l.debit || 0) - (l.credit || 0), 0) * 100) / 100, by = (L, c) => L.find(l => l.code === c) || {};
+    t('ค่าเสื่อม: เส้นตรง (36,001 − ซาก 1) ÷ 36 = 1,000/เดือน · ก่อนเริ่มใช้ 0 · ครบ 36 เดือนแล้วหยุด · สะสมไม่เกินฐาน', JSON.stringify(f.a1) === JSON.stringify([0, 1000, 1000, 0, 12000, 36000]), f.a1);
+    t('ค่าเสื่อม: เริ่มกลางเดือน (16 ม.ค.) คิดตามวัน 16/31 = 516.13 · เดือนสุดท้ายเก็บเศษ 483.87 ให้ครบ 36,000 พอดี', JSON.stringify(f.a2) === JSON.stringify([516.13, 1000, 483.87, 0, 36000]), f.a2);
+    t('ค่าเสื่อม: ของเดิม (เงินลงทุนเปิดร้าน) ไม่คิดซ้ำ · ตัดจำหน่ายแล้วหยุดตั้งแต่เดือนนั้น', f.legacy === 0 && f.disp[0] === 1000 && f.disp[1] === 0, [f.legacy, f.disp]);
+    t('ตัดจำหน่าย (ชำรุด): Dr ค่าเสื่อมสะสม 12,000 · Dr ขาดทุน 24,001 / Cr ราคาทุน 36,001 · สมดุล', by(f.loss, '1590').debit === 12000 && by(f.loss, '5803').debit === 24001 && by(f.loss, '1500').credit === 36001 && bal(f.loss) === 0, f.loss);
+    t('ขาย 30,000 (มูลค่าคงเหลือ 24,001): Dr เงินสด 30,000 · Cr กำไร 5,999 · สมดุล', by(f.sold, '1000').debit === 30000 && by(f.sold, '4101').credit === 5999 && !by(f.sold, '5803').debit && bal(f.sold) === 0, f.sold);
+    t('ตัดจำหน่ายของเดิม: ไม่ลงบัญชี (มูลค่าอยู่ในเงินลงทุนเปิดร้าน)', f.leg.length === 0);
+    t('รหัสสินทรัพย์รันต่อในหมวด: FA-EQ-0010 · หมวดใหม่ FA-IT-0001', f.code[0] === 'FA-EQ-0010' && f.code[1] === 'FA-IT-0001', f.code); }
   t('การ์ด AI: ไม่ใช่ JSON → เก็บข้อความเดิม (null)', res.pbad === null, res.pbad);
   t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
   t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);
