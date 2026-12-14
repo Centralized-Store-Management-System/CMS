@@ -209,7 +209,7 @@
       if (d.status === 'draft' && maker) acts.push(`<button class="fm-btn fm-btn-light" data-go="#document/edit:${d.id}">แก้ไข</button>`, '<button class="fm-btn fm-btn-light" data-a="void">ยกเลิกเอกสาร</button>', '<button class="fm-btn fm-btn-primary" data-a="submit">ส่งอนุมัติ</button>');
       if (d.status === 'pending_review') {
         if (maker) acts.push('<button class="fm-btn fm-btn-light" data-a="void">ยกเลิกเอกสาร</button>');
-        if (F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="return">ตีกลับ</button>', mineBlocked ? '<span class="fm-badge warn" title="Maker–Checker">เอกสารของคุณ — ให้ผู้อื่นอนุมัติ</span>' : `<button class="fm-btn fm-btn-primary" data-a="approve">${approveLabel}</button>`);
+        if (F.can('approve')) acts.push('<button class="fm-btn fm-btn-ghost ff-rej" data-a="reject-doc">ไม่อนุมัติ</button>', '<button class="fm-btn fm-btn-light" data-a="return">ส่งกลับ</button>', mineBlocked ? '<span class="fm-badge warn" title="Maker–Checker">เอกสารของคุณ — ให้ผู้อื่นอนุมัติ</span>' : `<button class="fm-btn fm-btn-primary" data-a="approve">${approveLabel}</button>`);
       }
       if (d.status === 'posted') {
         if (F.can('request') && d.document_type !== 'credit_note' && left > 0.004) acts.push(`<button class="fm-btn fm-btn-primary" data-a="pay">${kind === 'income' ? 'รับเงิน' : 'จ่ายเงิน'}</button>`);
@@ -236,7 +236,7 @@
         <div class="fm-grid2"><section class="fm-panel"><div class="fm-panel-head"><h2>รับ/จ่ายเงิน</h2></div>${table([{ h: 'วันที่', f: x => thDate(x.payment_date) }, { h: 'ช่องทาง', f: x => esc(L.method[x.method]) }, { h: 'จำนวน', num: 1, f: x => money(x.amount) }, { h: 'สถานะ', f: x => badge(x.status) }], r.payments, { empty: 'ยังไม่มี', compact: true })}</section>
         <section class="fm-panel"><div class="fm-panel-head"><h2>บันทึกบัญชีและประวัติ</h2></div>
           ${r.journals.map(j => `<div><a class="fm-link" href="#journal/${j.id}">${esc(j.journal_number)}</a> ${badge(j.status)} <small class="fm-muted">${thDate(j.journal_date)}</small></div>`).join('') || '<small class="fm-muted">ยังไม่ลงบัญชี</small>'}
-          <ul style="margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted)">${r.events.map(ev => `<li>${F.thDateTime(ev.created_at)} · ${esc({ submitted: 'ส่งอนุมัติ', approved: 'อนุมัติ', returned: 'ตีกลับ', cancelled: 'ยกเลิก', reversed: 'กลับรายการ', posted: 'ลงบัญชี', rejected: 'ปฏิเสธ' }[ev.action] || ev.action)} โดย ${esc(ev.actor_name || ev.actor_ref)}${ev.note ? ' — ' + esc(ev.note) : ''}</li>`).join('')}</ul></section></div>`;
+          <ul style="margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted)">${r.events.map(ev => `<li>${F.thDateTime(ev.created_at)} · ${esc({ submitted: 'ส่งอนุมัติ', approved: 'อนุมัติ', returned: 'ตีกลับ', cancelled: 'ยกเลิก', reversed: 'กลับรายการ', posted: 'ลงบัญชี', rejected: 'ไม่อนุมัติ' }[ev.action] || ev.action)} โดย ${esc(ev.actor_name || ev.actor_ref)}${ev.note ? ' — ' + esc(ev.note) : ''}</li>`).join('')}</ul></section></div>`;
       el.querySelector('.fm-head-actions').onclick = async e => {
         const b = e.target.closest('[data-a]'); if (!b) return;
         const a = b.dataset.a;
@@ -246,6 +246,7 @@
         if (a === 'submit') ok = await run(b, () => api.post('document.submit', { document_id: d.id }), 'ส่งอนุมัติแล้ว');
         if (a === 'approve') ok = await run(b, () => api.post('document.approve', { document_id: d.id }), x => x && x.accounting_posted === false ? 'อนุมัติคำขอเบิกแล้ว — รอผู้เบิกจ่ายเงินและเคลียร์ (ลงบัญชีตอนปิดงาน)' : 'อนุมัติแล้ว · ลงบัญชี ' + x.journal_number);
         if (a === 'return') { const n = await F.ask('ตีกลับเอกสาร', 'เอกสารจะกลับเป็นฉบับร่าง', { input: true, required: true }); if (n) ok = await run(b, () => api.post('document.return', { document_id: d.id, note: n }), 'ตีกลับแล้ว'); }
+        if (a === 'reject-doc') ok = await F.reject(b, d.document_number, n => api.post('document.reject', { document_id: d.id, note: n }));
         if (a === 'void') { const n = await F.ask('ยกเลิกเอกสาร', 'เอกสารที่ยกเลิกแล้วจะใช้ต่อไม่ได้ (เลขที่เอกสารไม่ถูกนำกลับมาใช้)', { input: true, required: true, danger: true, ok: 'ยกเลิกเอกสาร' }); if (n) ok = await run(b, () => api.post('document.void', { document_id: d.id, reason: n }), 'ยกเลิกแล้ว'); }
         if (a === 'reverse') { const n = await F.ask('กลับรายการเอกสาร', 'ระบบจะลงบัญชีกลับด้าน (ใช้เมื่อบันทึกผิด) — ถ้าเป็นการคืนสินค้า/ลดราคา ให้ออกใบลดหนี้แทน', { input: true, required: true, danger: true, ok: 'กลับรายการ' }); if (n) ok = await run(b, () => api.post('document.reverse', { document_id: d.id, reason: n }), x => 'กลับรายการแล้ว · ' + x.reversal_journal); }
         if (a === 'pay') { payForm(kind === 'income' ? 'receipt' : 'disbursement', { id: d.id, label: d.document_number + ' · ' + F.branch(d.branch_code, d.department) + (d.partner_name ? ' · ' + d.partner_name : ''), left }); return; }
@@ -373,7 +374,7 @@
           { h: 'จำนวน', num: 1, f: x => money(x.amount) }, { h: 'สถานะ', f: x => badge(x.status) },
           { h: '', cls: 'acts', f: x => {
             const o = [];
-            if (x.status === 'pending' && F.can('approve')) o.push(x.created_by === me && !self ? '<small class="fm-muted">รายการของคุณ</small>' : `<button class="fm-btn fm-btn-sm fm-btn-primary" data-a="approve" data-id="${x.id}">อนุมัติ</button> <button class="fm-btn fm-btn-sm" data-a="reject" data-id="${x.id}">ปฏิเสธ</button>`);
+            if (x.status === 'pending' && F.can('approve')) o.push(x.created_by === me && !self ? '<small class="fm-muted">รายการของคุณ</small>' : `<button class="fm-btn fm-btn-sm fm-btn-primary" data-a="approve" data-id="${x.id}">อนุมัติ</button> <button class="fm-btn fm-btn-sm" data-a="reject" data-id="${x.id}">ไม่อนุมัติ</button>`);
             const canRecordPaid = F.can('request') && (x.created_by === me || ['owner', 'manager', 'approver'].includes(F.session.actor.role));
             if (x.status === 'approved' && canRecordPaid) o.push(`<button class="fm-btn fm-btn-sm fm-btn-primary" data-a="paid" data-id="${x.id}">บันทึกว่า${x.payment_type === 'receipt' ? 'รับ' : 'จ่าย'}แล้ว</button>`);
             if (['pending', 'approved'].includes(x.status) && F.can('request') && (x.created_by === me || ['owner', 'manager', 'approver'].includes(F.session.actor.role))) o.push(`<button class="fm-btn fm-btn-sm" data-a="cancel" data-id="${x.id}">ยกเลิก</button>`);

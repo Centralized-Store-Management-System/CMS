@@ -43,7 +43,7 @@ export async function prepareFiling(body: Record<string, unknown>, u: User, rid:
   const f = FORMS[form];
   return await db().begin(async (tx: Tx) => {
     const [ex] = await tx`select id, status from finance.tax_filings where company_id = ${u.companyId}::uuid and tax_period = ${p} and form_code = ${form} for update`;
-    if (ex && ex.status !== "preparing") fail(409, "แบบ " + f.label + " งวด " + p + " อยู่ในขั้นตอน " + ex.status + " แล้ว — จัดทำใหม่ไม่ได้");
+    if (ex && !["preparing", "rejected"].includes(ex.status)) fail(409, "แบบ " + f.label + " งวด " + p + " อยู่ในขั้นตอน " + ex.status + " แล้ว — จัดทำใหม่ไม่ได้");
     const txs = form === "PP30"
       ? await tx`select id, tax_type, tax_base, tax_rate, tax_amount, counterparty_id from finance.tax_transactions where company_id = ${u.companyId}::uuid and tax_period = ${p} and status = 'reviewed' and tax_type in ('vat_output','vat_input')`
       : await tx`select id, tax_type, tax_base, tax_rate, tax_amount, counterparty_id from finance.tax_transactions where company_id = ${u.companyId}::uuid and tax_period = ${p} and status = 'reviewed' and tax_type = 'wht' and tax_form_code = ${form}`;
@@ -65,7 +65,7 @@ export async function prepareFiling(body: Record<string, unknown>, u: User, rid:
     if (ex) {
       id = ex.id;
       await tx`delete from finance.tax_filing_lines where filing_id = ${id}::uuid`;
-      await tx`update finance.tax_filings set return_amount = ${Math.abs(amount)}, totals = ${tx.json(totals)}, prepared_by = ${u.actorRef}, notes = ${opt(body.notes, 500)} where id = ${id}::uuid`;
+      await tx`update finance.tax_filings set status = 'preparing', return_amount = ${Math.abs(amount)}, totals = ${tx.json(totals)}, prepared_by = ${u.actorRef}, notes = ${opt(body.notes, 500)} where id = ${id}::uuid`;
     } else {
       const [r] = await tx`insert into finance.tax_filings (company_id, tax_type, tax_period, form_code, due_date, status, return_amount, prepared_by, totals, notes)
         values (${u.companyId}::uuid, ${f.type}, ${p}, ${form}, ${dueDate(p, f.dueDay)}::date, 'preparing', ${Math.abs(amount)}, ${u.actorRef}, ${tx.json(totals)}, ${opt(body.notes, 500)}) returning id`;

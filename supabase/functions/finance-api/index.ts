@@ -12,6 +12,7 @@ import * as A from "./admin.ts";
 import * as V from "./verification.ts";
 import * as C from "./expense-clearances.ts";
 import { setTaxInvoice } from "./tax-invoice.ts";
+import * as RJ from "./reject.ts";
 import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
@@ -53,7 +54,8 @@ const WRITE: Record<string, Writer> = {
   "payment.create": P.createPayment, "payment.approve": P.approvePayment, "payment.reject": P.rejectPayment, "payment.cancel": P.cancelPayment, "payment.mark-paid": P.markPaid,
   "payment.verify-documents": V.verifyPaymentDocuments,
   "expense-clearance.submit": C.submitClearance, "expense-clearance.approve": C.approveClearance, "expense-clearance.return": C.returnClearance, "expense-clearance.verify": C.verifyClearance,
-  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-clearance.tax-invoice": setTaxInvoice, "expense-file.delete": EF.deleteFile,
+  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-clearance.tax-invoice": setTaxInvoice,
+  "document.reject": RJ.rejectDocument, "expense-clearance.reject": RJ.rejectClearance, "journal.reject-final": RJ.rejectJournalFinal, "tax.reject": RJ.rejectFiling, "expense-file.delete": EF.deleteFile,
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
@@ -134,7 +136,7 @@ Deno.serve(async (req: Request) => {
     const limitedWrites: Record<string, string[]> = {
       manager: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
-      verifier: ["payment.verify-documents", "expense-clearance.verify", "expense-clearance.verifier-return", "asset.dispose.check"],
+      verifier: ["payment.verify-documents", "expense-clearance.verify", "expense-clearance.verifier-return", "expense-clearance.reject", "asset.dispose.check"],
     };
     const allowedWrites = limitedWrites[user.role];
     if (allowedWrites && !allowedWrites.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ทำรายการนี้");

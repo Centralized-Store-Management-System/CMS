@@ -258,7 +258,8 @@ async function disposalFor(tx: Tx, u: User, id: string) {
   if (!d) fail(404, "ไม่พบรายการตัดจำหน่าย");
   return d;
 }
-async function backToActive(tx: Tx, u: User, d: Record<string, any>, field: "returned", note: string) {
+// ไม่อนุมัติ (reject · 14 ธ.ค. 2569) = ปิดเรื่องถาวร · ส่งกลับ (returned) = ให้ผู้แจ้งแก้แล้วแจ้งใหม่ · ทั้งสองแบบสินทรัพย์กลับเป็นใช้งาน
+async function backToActive(tx: Tx, u: User, d: Record<string, any>, field: "returned" | "rejected", note: string) {
   await tx`update finance.asset_disposals set status = ${field}, returned_by = ${u.actorRef}, returned_at = now(), return_note = ${note} where id = ${d.id}::uuid`;
   await tx`update finance.fixed_assets set status = 'active', updated_by = ${u.actorRef}, updated_at = now() where id = ${d.asset_id}::uuid`;
 }
@@ -266,32 +267,33 @@ async function backToActive(tx: Tx, u: User, d: Record<string, any>, field: "ret
 /** POST asset.dispose.check — Finance ตรวจ {id, decision: ok|return, note} */
 export async function checkDisposal(body: Record<string, unknown>, u: User, rid: string) {
   if (!CHECKERS.includes(u.role)) fail(403, "ตรวจได้เฉพาะ Finance (ผู้อนุมัติ · ฝ่ายบัญชี · ผู้ตรวจสุดท้าย) — Owner อนุมัติในขั้นถัดไป");
-  const id = uuid(body.id, "รายการ")!, ok = body.decision === "ok", note = text(body.note, 500);
-  if (!ok && !note) fail(400, "กรุณาระบุเหตุผลที่ตีกลับ");
+  const id = uuid(body.id, "รายการ")!, ok = body.decision === "ok", rej = body.decision === "reject", note = text(body.note, 500);
+  if (!ok && !note) fail(400, rej ? "กรุณาระบุเหตุผลที่ไม่อนุมัติ" : "กรุณาระบุเหตุผลที่ตีกลับ");
   return await db().begin(async (tx: Tx) => {
     const d = await disposalFor(tx, u, id);
     if (d.status !== "reported") fail(409, "รายการนี้ไม่ได้รอ Finance ตรวจ");
     if (d.reported_by === u.actorRef) fail(409, "ผู้แจ้งตรวจรายการของตัวเองไม่ได้");
     if (ok) await tx`update finance.asset_disposals set status = 'checked', checked_by = ${u.actorRef}, checked_at = now(), check_note = ${note || null} where id = ${id}::uuid`;
-    else await backToActive(tx, u, d, "returned", note);
-    await approvalEvent(tx, u, "asset_disposal", id, ok ? "verified" : "returned", note || null, rid);
-    await audit(tx, u, ok ? "check" : "return", "asset_disposal", id, { asset: d.asset_code }, rid);
-    return { id, status: ok ? "checked" : "returned" };
+    else await backToActive(tx, u, d, rej ? "rejected" : "returned", note);
+    await approvalEvent(tx, u, "asset_disposal", id, ok ? "verified" : rej ? "rejected" : "returned", note || null, rid);
+    await audit(tx, u, ok ? "check" : rej ? "reject" : "return", "asset_disposal", id, { asset: d.asset_code }, rid);
+    return { id, status: ok ? "checked" : rej ? "rejected" : "returned" };
   });
 }
 
 /** POST asset.dispose.approve — Owner อนุมัติ {id, decision: approve|return, note} → ลงบัญชีทันที */
 export async function approveDisposal(body: Record<string, unknown>, u: User, rid: string) {
   if (u.role !== "owner") fail(403, "อนุมัติตัดจำหน่ายสินทรัพย์ได้เฉพาะ Owner");
-  const id = uuid(body.id, "รายการ")!, ok = body.decision === "approve", note = text(body.note, 500);
-  if (!ok && !note) fail(400, "กรุณาระบุเหตุผลที่ตีกลับ");
+  const id = uuid(body.id, "รายการ")!, ok = body.decision === "approve", rej = body.decision === "reject", note = text(body.note, 500);
+  if (!ok && !note) fail(400, rej ? "กรุณาระบุเหตุผลที่ไม่อนุมัติ" : "กรุณาระบุเหตุผลที่ตีกลับ");
   return await db().begin(async (tx: Tx) => {
     const d = await disposalFor(tx, u, id);
     if (d.status !== "checked") fail(409, "ต้องให้ Finance ตรวจก่อน Owner จึงอนุมัติได้");
     if (!ok) {
-      await backToActive(tx, u, d, "returned", note);
-      await approvalEvent(tx, u, "asset_disposal", id, "returned", note, rid);
-      return { id, status: "returned" };
+      await backToActive(tx, u, d, rej ? "rejected" : "returned", note);
+      await approvalEvent(tx, u, "asset_disposal", id, rej ? "rejected" : "returned", note, rid);
+      await audit(tx, u, rej ? "reject" : "return", "asset_disposal", id, { asset: d.asset_code, note }, rid);
+      return { id, status: rej ? "rejected" : "returned" };
     }
     const [{ accum }] = await tx`select coalesce(sum(dp.amount), 0) as accum from finance.asset_depreciation dp where dp.asset_id = ${d.asset_id}::uuid
       and exists (select 1 from finance.journal_entries je where je.company_id = ${u.companyId}::uuid and je.source_key = dp.source_key and je.status = 'posted')`;

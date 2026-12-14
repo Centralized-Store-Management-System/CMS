@@ -56,7 +56,7 @@
       const j = r.journal, me = F.session.actor.ref, self = F.session.company.allowSelfApproval && F.session.actor.role === 'owner';
       const manual = ['manual', 'opening'].includes(j.source_type);
       const acts = [];
-      if (j.status === 'pending_review' && F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="reject">ตีกลับ</button>', j.created_by === me && !self ? '<span class="fm-badge warn">รายการของคุณ — ให้ผู้อื่นลงบัญชี</span>' : '<button class="fm-btn fm-btn-primary" data-a="post">ลงบัญชี</button>');
+      if (j.status === 'pending_review' && F.can('approve')) acts.push('<button class="fm-btn fm-btn-ghost ff-rej" data-a="reject-final">ไม่อนุมัติ</button>', '<button class="fm-btn fm-btn-light" data-a="reject">ส่งกลับ</button>', j.created_by === me && !self ? '<span class="fm-badge warn">รายการของคุณ — ให้ผู้อื่นลงบัญชี</span>' : '<button class="fm-btn fm-btn-primary" data-a="post">ลงบัญชี</button>');
       if (j.status === 'draft' && manual && F.can('write')) acts.push('<button class="fm-btn fm-btn-light" data-a="delete">ลบร่าง</button>', '<button class="fm-btn fm-btn-primary" data-a="submit">ส่งอนุมัติอีกครั้ง</button>');
       if (j.status === 'posted' && manual && F.can('approve')) acts.push('<button class="fm-btn fm-btn-light" data-a="reverse">กลับรายการ</button>');
       if (j.source_document_id) acts.push(`<button class="fm-btn fm-btn-light" data-go="#document/${j.source_document_id}">เปิดเอกสารต้นทาง</button>`);
@@ -70,6 +70,7 @@
         if (b.dataset.a === 'post') ok = await run(b, () => api.post('journal.post', { journal_id: j.id }), 'ลงบัญชีแล้ว');
         if (b.dataset.a === 'submit') ok = await run(b, () => api.post('journal.submit', { journal_id: j.id }), 'ส่งอนุมัติแล้ว');
         if (b.dataset.a === 'reject') { const n = await F.ask('ตีกลับสมุดรายวัน', '', { input: true, required: true }); if (n) ok = await run(b, () => api.post('journal.reject', { journal_id: j.id, note: n }), 'ตีกลับแล้ว'); }
+        if (b.dataset.a === 'reject-final') ok = await F.reject(b, j.journal_number, n => api.post('journal.reject-final', { journal_id: j.id, note: n }));
         if (b.dataset.a === 'delete') { if (await F.ask('ลบร่างสมุดรายวัน', 'ลบถาวร — ใช้ได้กับร่างที่ยังไม่ลงบัญชีเท่านั้น', { danger: true, ok: 'ลบ' }) && await run(b, () => api.post('journal.delete', { journal_id: j.id }), 'ลบแล้ว')) { F.nav('#journals'); return; } }
         if (b.dataset.a === 'reverse') {
           const n = await F.ask('กลับรายการ', 'ระบบจะลงรายการกลับด้านในวันที่ที่เลือก', { input: true, required: true, label: 'เหตุผล', danger: true, ok: 'ต่อไป' });

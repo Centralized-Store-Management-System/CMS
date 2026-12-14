@@ -28,7 +28,7 @@
   const REQ_FILES = ['quotation', 'supporting', 'receipt_invoice', 'tax_invoice'];
   const CLR_FILES = ['payment_evidence', 'receipt_invoice', 'tax_invoice', 'wht_document', 'refund_evidence', 'supporting'];
   const EVENT = {
-    'document:submitted': 'ส่งขออนุมัติ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ',
+    'document:submitted': 'ส่งขออนุมัติ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
     'document:reversed': 'กลับรายการบัญชี', 'expense_clearance:submitted': 'ส่งเคลียร์', 'expense_clearance:owner_approved': 'Owner อนุมัติเคลียร์',
     'expense_clearance:returned': 'Owner ส่งเคลียร์กลับ', 'expense_clearance:verifier_returned': 'ผู้ตรวจสุดท้ายส่งกลับ',
     'expense_clearance:resubmitted_to_verifier': 'แก้ไขแล้ว ส่งกลับไปผู้ตรวจ', 'expense_clearance:verified': 'ปิดงาน ลงบัญชีแล้ว',
@@ -36,7 +36,7 @@
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
   const role = () => (F.session && F.session.actor && F.session.actor.role) || '';
   const stepIdx = st => st === 'closed' ? 5 : STEPS.findIndex(s => s[0] === st);
-  const stageBadge = st => { const x = STAGE[st] || [st, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
+  const stageBadge = (st, it) => { const x = it && it.rejected ? ['ไม่อนุมัติ', 'bad'] : STAGE[st] || [st, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
   const kb = n => Math.max(1, Math.round(Number(n || 0) / 1024)) + ' KB';
   let tab = 'todo';
 
@@ -84,7 +84,7 @@
       const items = data.items || [];
       F.$('#ffList', el).innerHTML = items.length ? `<div class="ff-list">${items.map(it => `<a class="ff-item" href="#expflow/${esc(it.id)}">
           <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${' · ' + esc(F.branch(it.branch_code, it.department))} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
-          <div class="ff-item-side"><b>${baht(it.clearance && it.stage === 'closed' ? it.clearance.expense : it.amount)}</b>${stageBadge(it.stage)}</div>
+          <div class="ff-item-side"><b>${baht(it.clearance && it.stage === 'closed' ? it.clearance.expense : it.amount)}</b>${stageBadge(it.stage, it)}</div>
           ${it.stage !== 'cancelled' ? dots(it.stage, it.returned) : ''}
           ${it.returned ? `<div class="ff-flag">${esc(RETURNED[it.returned])}${it.return_note ? ': ' + esc(it.return_note) : ''}</div>` : ''}
           ${it.my_action ? `<div class="ff-todo">→ ต้องทำ: ${esc(it.returned ? 'แก้ไขแล้วส่งใหม่' : TODO[it.stage] || '')}</div>` : ''}
@@ -194,17 +194,18 @@
         ${uploader('req', REQ_FILES)}<div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="submit-request">ส่งขออนุมัติ</button>
         <button class="fm-btn fm-btn-light" data-go="#expflow/edit:${esc(d.id)}">แก้ไขคำขอ</button><button class="fm-btn fm-btn-ghost" data-do="void">ยกเลิกคำขอ</button></div></section>`;
     else if (a.approve_request || a.return_request) act = `<section class="fm-panel ff-act"><h2>อนุมัติคำขอเบิก ${baht(amount)}</h2><p>อนุมัติ = ให้ผู้เบิกจ่ายเงินได้ไม่เกินวงเงินนี้ (ยังไม่ลงบัญชีจนกว่าจะเคลียร์และปิดงาน)</p>
-        <div class="ff-btns">${a.approve_request ? '<button class="fm-btn fm-btn-primary" data-do="approve-request">อนุมัติวงเงิน</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-request">ส่งกลับให้แก้</button></div></section>`;
+        <div class="ff-btns">${a.approve_request ? '<button class="fm-btn fm-btn-primary" data-do="approve-request">อนุมัติวงเงิน</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-request">ส่งกลับให้แก้</button>${a.reject_request ? '<button class="fm-btn fm-btn-ghost ff-rej" data-do="reject-request">ไม่อนุมัติ</button>' : ''}</div></section>`;
     else if (a.clear) act = clearForm(d, c, r.pay_accounts, evidence, clrFiles);
     else if (a.approve_clearance || a.return_clearance) act = `<section class="fm-panel ff-act"><h2>ตรวจเคลียร์</h2><p>ตรวจยอดจ่ายจริง ใบเสร็จ และเงินคืน แล้วอนุมัติ หรือส่งกลับให้แก้</p>${sumBox(c)}${taxInvReview(d, a)}
-        <div class="ff-btns">${a.approve_clearance ? '<button class="fm-btn fm-btn-primary" data-do="approve-clearance">อนุมัติเคลียร์</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-clearance">ส่งกลับให้แก้</button></div></section>`;
+        <div class="ff-btns">${a.approve_clearance ? '<button class="fm-btn fm-btn-primary" data-do="approve-clearance">อนุมัติเคลียร์</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-clearance">ส่งกลับให้แก้</button>${a.reject_clearance ? '<button class="fm-btn fm-btn-ghost ff-rej" data-do="reject-clearance">ไม่อนุมัติ</button>' : ''}</div></section>`;
     else if (a.verify) act = `<section class="fm-panel ff-act"><h2>ตรวจขั้นสุดท้าย</h2><p>ยืนยันแล้วระบบจะปิดงาน ลงบัญชี และอัปเดตรายงาน/แดชบอร์ดให้ทันที</p>${sumBox(c)}${taxInvReview(d, a)}
         <ul class="ff-check"><li class="${reqFiles.length ? 'ok' : 'no'}">เอกสารตอนขอเบิก ${reqFiles.length} ไฟล์</li><li class="${evidence ? 'ok' : 'no'}">หลักฐานการจ่ายเงิน ${evidence} ไฟล์</li>
         <li class="${clrFiles.some(f => ['receipt_invoice', 'tax_invoice'].includes(f.file_category)) ? 'ok' : 'no'}">ใบเสร็จ / ใบกำกับภาษี</li>${Number(d.vat_total) > 0 ? `<li class="${d.tax_invoice_type && (d.tax_invoice_type !== 'full' || d.partner_tax_id) ? 'ok' : 'no'}">ระบุชนิดใบกำกับภาษีแล้ว${d.tax_invoice_type ? ' · ' + esc(TI_LABEL[d.tax_invoice_type]) : ' (ยังไม่ระบุ — ปิดงานไม่ได้)'}</li>` : ''}${Number(d.wht_total) > 0 || whtOn.length ? `<li class="${whtOn.length ? 'ok' : 'no'}">หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ${whtOn.length} ฉบับ</li>` : ''}${Number(c.refund_amount) > 0 ? `<li class="${clrFiles.some(f => f.file_category === 'refund_evidence') ? 'ok' : 'no'}">หลักฐานคืนเงิน ${baht(c.refund_amount)}</li>` : ''}</ul>
         <label class="fm-check"><input type="checkbox" id="ffConfirm"> ตรวจเอกสารและหลักฐานทั้งหมดแล้ว ครบถ้วนและถูกต้อง</label>
-        <div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="verify">ยืนยัน ปิดงาน</button><button class="fm-btn fm-btn-light" data-do="verifier-return">ส่งกลับให้แก้</button></div></section>`;
+        <div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="verify">ยืนยัน ปิดงาน</button><button class="fm-btn fm-btn-light" data-do="verifier-return">ส่งกลับให้แก้</button>${a.reject_clearance ? '<button class="fm-btn fm-btn-ghost ff-rej" data-do="reject-clearance">ไม่อนุมัติ</button>' : ''}</div></section>`;
     else if (it.stage === 'closed') act = `<div class="fm-notice"><span>✓</span><div><b>ปิดงานแล้ว${c && c.journal_number ? ' · ลงบัญชี ' + esc(c.journal_number) : ''}</b><small>${c ? 'ค่าใช้จ่ายจริง ' + baht(c.actual_expense_amount) + (Number(c.refund_amount) > 0 ? ' · คืนเงิน ' + baht(c.refund_amount) : '') + ' · ' : ''}รายงานและแดชบอร์ดอัปเดตแล้ว
         ${c && c.journal_entry_id && !['manager', 'staff', 'verifier'].includes(role()) ? ` · <a href="#journal/${esc(c.journal_entry_id)}">ดูรายการบัญชี</a>` : ''}</small></div></div>`;
+    else if (it.rejected) act = `<div class="fm-notice bad"><span>✕</span><div><b>ไม่อนุมัติ — ปิดเรื่องแล้ว</b><small>${esc(it.reject_note || '')}${c && Number(c.actual_paid_amount) > 0 ? ' · ถ้าใช้เงินบริษัทจ่ายไปแล้ว ผู้เบิกต้องคืนเงิน ' + baht(c.actual_paid_amount) + ' ให้บริษัท (รายการนี้ไม่ลงบัญชี)' : ''} · ถ้ายังต้องเบิก ให้ทำคำขอใหม่</small></div></div>`;
     else if (it.stage !== 'cancelled') act = `<div class="fm-notice warn"><span>⏳</span><div><b>รอ ${esc(WAIT[it.stage] || '')}</b><small>${a.attach_request ? 'แนบเอกสารเพิ่มได้ด้านล่าง' : 'ระบบจะขึ้นในรายการ "ต้องทำ" ของผู้รับผิดชอบ'}</small></div></div>` +
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
     if (!a.clear && !a.approve_clearance && !a.return_clearance && !a.verify && a.tax_invoice_edit) act += `<section class="fm-panel">${taxInvReview(d, a)}</section>`;
@@ -216,7 +217,7 @@
       (it.returned ? `<div class="fm-notice bad"><span>↩</span><div><b>${esc(RETURNED[it.returned])}</b><small>${esc(it.return_note || '')} — แก้ไขแล้วส่งใหม่</small></div></div>` : '') +
       (block ? `<div class="fm-notice"><span>ⓘ</span><div><b>${esc(block)}</b></div></div>` : '') + act +
       `<div class="fm-grid2">
-        <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage)}</div>
+        <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage, it)}</div>
           <dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b></dd><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
           ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd>` : ''}${Number(d.vat_total) || d.tax_invoice_type ? `<dt>ใบกำกับภาษี</dt><dd>${taxInvText(d)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
           <dt>รายการ</dt><dd>${r.lines.map(l => esc(l.description) + (r.lines.length > 1 ? ' · ' + baht(Number(l.line_total) + Number(l.vat_amount || 0)) : '')).join('<br>')}</dd>
@@ -401,6 +402,8 @@
           if (m) { F.toast(m, 'bad'); return; }
           return done('บันทึกข้อมูลใบกำกับภาษีแล้ว')(() => api.post('expense-clearance.tax-invoice', { document_id: d.id, ...v }));
         }
+        case 'reject-request': return done(null)(() => F.reject(null, d.document_number, n => api.post('document.reject', { document_id: d.id, note: n })));
+        case 'reject-clearance': return done(null)(() => F.reject(null, d.document_number, n => api.post('expense-clearance.reject', { clearance_id: c.id, note: n })));
         case 'approve-clearance': return done('อนุมัติเคลียร์แล้ว — รอผู้ตรวจสุดท้าย')(() => api.post('expense-clearance.approve', { clearance_id: c.id }));
         case 'return-clearance': { const why = await F.ask('ส่งเคลียร์กลับให้แก้', 'บอกผู้เบิกว่าต้องแก้อะไร', { input: true, required: true, label: 'เหตุผล', ok: 'ส่งกลับ' }); if (why) return done('ส่งกลับแล้ว')(() => api.post('expense-clearance.return', { clearance_id: c.id, note: why })); return; }
         case 'verify': {

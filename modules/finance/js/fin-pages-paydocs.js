@@ -39,7 +39,7 @@
       <div class="fm-kpis">${[['พนักงาน', ppl.length + ' คน'], ['ชั่วโมงทำงาน', fmt(P.hrs(ppl.reduce((a, p) => a + (Number(p.workMin) || 0), 0)))], ['OT อนุมัติ', fmt(P.hrs(otAppr)) + ' ชม.'], ['คำขอ OT', ot.length + ' รายการ']].map(([k, v]) => `<div class="fm-kpi"><div class="fm-kpi-label">${esc(k)}</div><strong>${esc(v)}</strong></div>`).join('')}</div>
       <div class="fm-toolbar" style="margin:12px 0 0"><button class="fm-btn fm-btn-primary" data-pd="pdf">ดาวน์โหลด PDF</button><button class="fm-btn fm-btn-light" data-pd="xlsx">Excel</button>${ev.status === 'checked' && F.can('approve') ? '<button class="fm-btn fm-btn-primary" data-go="#approvals">ไปอนุมัติเงินเดือน</button>' : ''}</div>
       ${ev.status === 'pending' && CHECKERS.includes(myRole()) ? `<div class="fm-notice" style="margin:12px 0 0"><span>✓</span><div><b>ตรวจเงินเดือนก่อนส่งให้ Owner</b><small>เทียบชั่วโมงทำงาน OT และผู้อนุมัติ กับยอดที่ส่งเข้ามา แล้วเลือก</small>
-        <div class="fm-toolbar" style="margin:8px 0 0"><button class="fm-btn fm-btn-primary" data-ck="ok">ตรวจแล้ว · ส่งให้ Owner อนุมัติ</button><button class="fm-btn fm-btn-light" data-ck="return">ตีกลับให้ HR</button></div></div></div>` : ''}
+        <div class="fm-toolbar" style="margin:8px 0 0"><button class="fm-btn fm-btn-primary" data-ck="ok">ตรวจแล้ว · ส่งให้ Owner อนุมัติ</button><button class="fm-btn fm-btn-light" data-ck="return">ส่งกลับให้ HR แก้</button><button class="fm-btn fm-btn-ghost ff-rej" data-ck="reject">ไม่อนุมัติ</button></div></div></div>` : ''}
       ${ev.status === 'pending' && !CHECKERS.includes(myRole()) ? '<p class="sub" style="margin:10px 0 0">รอฝ่าย Finance (Finance Manager · บัญชี · ผู้ตรวจสุดท้าย) ตรวจก่อน Owner จึงอนุมัติได้</p>' : ''}
       ${ev.status === 'checked' ? `<p class="sub" style="margin:10px 0 0">Finance ตรวจแล้ว${(ev.entries || [])[0] && ev.entries[0].checked_at ? ' เมื่อ ' + esc(thDT(ev.entries[0].checked_at)) : ''}</p>` : ''}
       ${ev.status === 'returned' ? `<p class="sub" style="margin:10px 0 0">เหตุผลที่ตีกลับ: ${esc(((ev.entries || []).find(e => e.note) || {}).note || '')}</p>` : ''}</section>`;
@@ -59,6 +59,10 @@
       host.onchange = e => { if (e.target.id === 'pdM' && /^\d{4}-\d{2}$/.test(e.target.value)) { ST.month = e.target.value; load(host); } };
       host.onclick = async e => {
         const ck = e.target.closest('[data-ck]');
+        if (ck && ck.dataset.ck === 'reject') {
+          if (await F.reject(ck, 'เงินเดือน' + thMon(ST.month), n => F.api.post('payroll.check', { month: ST.month, decision: 'reject', note: n }), 'ไม่อนุมัติแล้ว — HR ต้องส่งเงินเดือนชุดใหม่')) { F.refreshBadges && F.refreshBadges(); load(host); }
+          return;
+        }
         if (ck) {
           const ret = ck.dataset.ck === 'return';
           const note = ret ? await F.ask('ตีกลับเงินเดือนให้ HR', 'HR จะเห็นเหตุผล แก้ไขแล้วกดส่งใหม่', { input: true, required: true, label: 'เหตุผล' }) : '';
