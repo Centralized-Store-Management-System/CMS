@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T03:11:52.125Z",
+ "generated_at": "2026-12-14T04:01:18.145Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,8 +82,8 @@
   "scripts": 160,
   "functions": 21,
   "tables": 85,
-  "edges": 491,
-  "errors": 0,
+  "edges": 494,
+  "errors": 2,
   "warns": 1,
   "debt": 14,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -126,8 +126,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -153,8 +153,8 @@
   },
   {
    "id": "fn:hr-position-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "hr-position-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1501,8 +1501,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1533,8 +1533,8 @@
   },
   {
    "id": "supabase/functions/hr-position-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/hr-position-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2643,7 +2643,7 @@
    "from": "index.html",
    "to": "js/mod-hr.js",
    "kind": "script",
-   "note": "v=5.3.2"
+   "note": "v=5.3.3"
   },
   {
    "from": "index.html",
@@ -2673,7 +2673,7 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.3.0"
+   "note": "v=1.4.0"
   },
   {
    "from": "index.html",
@@ -2967,7 +2967,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.8"
+   "note": "v=1.9.9"
   },
   {
    "from": "index.html",
@@ -3045,7 +3045,7 @@
    "from": "index.html",
    "to": "js/org-structure.js",
    "kind": "script",
-   "note": "v=1.3.3"
+   "note": "v=1.3.4"
   },
   {
    "from": "index.html",
@@ -3069,7 +3069,7 @@
    "from": "index.html",
    "to": "js/payroll-finance.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.3.0"
   },
   {
    "from": "index.html",
@@ -3099,7 +3099,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.4.1"
+   "note": "v=1.4.2"
   },
   {
    "from": "owner.html",
@@ -3702,6 +3702,21 @@
   {
    "from": "fn:hr-position-api",
    "to": "tbl:public.iam_audit_log",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-position-api",
+   "to": "tbl:public.org_departments",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-position-api",
+   "to": "tbl:public.iam_audit_log",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:hr-position-api",
+   "to": "tbl:public.org_departments",
    "kind": "sql"
   },
   {
@@ -4941,6 +4956,34 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 27 เมื่อ 2026-12-14) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "fn-drift|hr-position-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:hr-position-api",
+    "supabase/functions/hr-position-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/hr-position-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 8 เมื่อ 2026-12-10 (ตรวจ)) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/hr-position-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

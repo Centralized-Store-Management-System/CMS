@@ -86,7 +86,7 @@
     async render(el) {
       const items = (await api.get('accounts', { all: 1 })).items;
       FIN.bust('accounts');
-      el.innerHTML = F.head('CHART OF ACCOUNTS', 'ผังบัญชี', 'บัญชีที่มีป้าย "ระบบ" ใช้ลงบัญชีอัตโนมัติ ปิดใช้งานไม่ได้', F.can('admin') ? '<button class="fm-btn fm-btn-primary" id="fmNewA">＋ เพิ่มบัญชี</button>' : '') +
+      el.innerHTML = F.head('CHART OF ACCOUNTS', 'ผังบัญชี', 'บัญชีที่มีป้าย "ระบบ" ใช้ลงบัญชีอัตโนมัติ ปิดใช้งานไม่ได้', F.can('admin') ? '<button class="fm-btn fm-btn-primary" id="fmNewC">＋ รหัสค่าใช้จ่าย</button> <button class="fm-btn fm-btn-light" id="fmNewA">＋ บัญชีอื่น (กำหนดรหัสเอง)</button>' : '') +
         (items.length ? '' : `<div class="fm-notice warn"><span>!</span><div><b>ยังไม่มีผังบัญชี</b><small>${F.can('admin') ? 'กด "ตั้งค่าเริ่มต้น" ที่หน้าภาพรวม หรือ ตั้งค่าระบบ' : 'ให้ Owner ตั้งค่าเริ่มต้น'}</small></div></div>`) +
         Object.entries(L.acType).map(([t, label]) => `<section class="fm-panel"><div class="fm-panel-head"><h2>${label}</h2></div>${table([
           { h: 'รหัส', f: a => `<b>${esc(a.account_code)}</b>` }, { h: 'ชื่อบัญชี', f: a => esc(a.account_name) + (a.system_key ? ' <span class="fm-badge info">ระบบ</span>' : '') + (a.allow_post === false ? ' <span class="fm-badge mute">หัวข้อหมวด</span>' : '') + (a.description ? `<span class="sub">${esc(a.description)}</span>` : '') },
@@ -108,6 +108,39 @@
         const f = m.el.querySelector('#fmA');
         f.onsubmit = async e => { e.preventDefault(); const body = { id: a ? a.id : null, account_code: f.account_code.value, account_type: f.account_type.value, account_name: f.account_name.value, description: f.description.value, pnl_group: f.pnl_group.value, is_active: a ? (a.system_key ? true : f.is_active.checked) : true }; if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), 'บันทึกแล้ว')) { m.close(); F.bust('accounts'); F.reload(); } };
       };
+      /* Owner เพิ่มรหัสค่าใช้จ่าย / หมวดใหม่ — ระบบรันรหัสต่อจากเดิมเอง (14 ธ.ค. 2569 · เจ้าของร้าน) */
+      const EXP_G = ['occupancy', 'operating', 'selling', 'cogs_extra', 'welfare', 'franchise', 'salary', 'cogs', 'amort'];
+      const heads = items.filter(a => a.account_type === 'expense' && /^[0-9]{2}00$/.test(a.account_code)).sort((a, c) => a.account_code.localeCompare(c.account_code));
+      const used = new Set(items.map(a => a.account_code));
+      // ต่อจากรหัสล่าสุด (ตรงกับ saveAccount ฝั่งเซิร์ฟเวอร์ · ไม่เติมช่องว่าง)
+      const nextSub = h => { const b = Number(h.account_code), last = [...used].map(Number).filter(x => x > b && x <= b + 99).reduce((a, x) => Math.max(a, x), b); return last < b + 99 ? String(last + 1) : ''; };
+      const nextHead = () => { const last = [...used].filter(c => /^[5-9][0-9]00$/.test(c)).map(Number).reduce((a, x) => Math.max(a, x), 4900); return last < 9900 ? String(last + 100) : ''; };
+      const newCode = () => {
+        const m = F.modal('เพิ่มรหัสค่าใช้จ่าย', `<form id="fmC" class="fm-form-grid">
+          <label class="fm-field fm-field-full"><span>เพิ่มในหมวด *</span><select name="parent">${heads.map(h => `<option value="${h.id}">${esc(h.account_code + ' ' + h.account_name)}</option>`).join('')}<option value="__new">＋ สร้างหมวดใหม่</option></select></label>
+          <label class="fm-field fm-field-full"><span id="fmCnL">ชื่อรายการค่าใช้จ่าย *</span><input name="account_name" required maxlength="200" placeholder="เช่น ค่าจ้างทำความสะอาดแอร์"></label>
+          <label class="fm-field fm-field-full" id="fmCg" hidden><span>หมวดใหม่อยู่ส่วนไหนของงบกำไรขาดทุน *</span><select name="pnl_group">${EXP_G.map(k => `<option value="${k}" ${k === 'operating' ? 'selected' : ''}>${esc(PNL_G[k] || k)}</option>`).join('')}</select></label>
+          <label class="fm-field fm-field-full"><span>คำอธิบาย (ไม่บังคับ)</span><input name="description" maxlength="300"></label>
+          <div class="fm-notice fm-field-full" style="margin:0"><span>#</span><div><b id="fmCno"></b><small>ระบบรันรหัสต่อจากรหัสล่าสุดในหมวดให้เอง · รหัสใหม่ใช้ได้ทันทีในใบเบิก บิล และขึ้นในงบกำไรขาดทุนตามหมวด</small></div></div>
+          <div class="fm-form-actions fm-field-full"><button type="button" class="fm-btn fm-btn-light" data-close>ยกเลิก</button><button class="fm-btn fm-btn-primary">สร้างรหัส</button></div></form>`);
+        const f = m.el.querySelector('#fmC');
+        const sync = () => {
+          const isNew = f.parent.value === '__new', h = heads.find(x => x.id === f.parent.value);
+          m.el.querySelector('#fmCg').hidden = !isNew;
+          m.el.querySelector('#fmCnL').textContent = isNew ? 'ชื่อหมวดใหม่ *' : 'ชื่อรายการค่าใช้จ่าย *';
+          const no = isNew ? nextHead() : (h ? nextSub(h) : '');
+          m.el.querySelector('#fmCno').textContent = no ? (isNew ? 'รหัสหมวดที่จะได้: ' : 'รหัสที่จะได้: ') + no : (isNew ? 'ไม่มีรหัสหมวดว่างแล้ว' : 'หมวดนี้ใช้รหัสครบแล้ว — สร้างหมวดใหม่แทน');
+        };
+        f.parent.onchange = sync; sync();
+        f.onsubmit = async e => {
+          e.preventDefault();
+          const isNew = f.parent.value === '__new';
+          const body = isNew ? { auto: 'group', account_name: f.account_name.value, pnl_group: f.pnl_group.value, description: f.description.value }
+            : { auto: 'sub', parent_id: f.parent.value, account_name: f.account_name.value, description: f.description.value };
+          if (await run(f.querySelector('.fm-btn-primary'), () => api.post('account.save', body), r => 'สร้างรหัส ' + ((r && r.account_code) || '') + ' แล้ว')) { m.close(); F.bust('accounts'); F.reload(); }
+        };
+      };
+      const nc = el.querySelector('#fmNewC'); if (nc) nc.onclick = newCode;
       const nb = el.querySelector('#fmNewA'); if (nb) nb.onclick = () => edit(null);
       el.onclick = e => { const b = e.target.closest('[data-edit]'); if (b) edit(items.find(a => a.id === b.dataset.edit)); const l = e.target.closest('[data-ledger]'); if (l) F.nav('#ledger/' + l.dataset.ledger); };
     },

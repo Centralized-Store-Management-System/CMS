@@ -67,13 +67,13 @@ function openPosition(id) {
 function openDepartment() {
  if(HR_POSITION_ERROR) throw new Error('Position API ยังไม่พร้อม');
  openForm({title:'Create Department',fields:[
-  {k:'department_code',label:'Department Code',req:1,help:'อังกฤษ ตัวเลข _ หรือ -'},
+  {k:'department_code',label:'รหัสระบบ (ไม่บังคับ)',help:'เว้นว่าง = ระบบออกรหัสแผนก D01, D02 … ต่อจากล่าสุดให้เอง (รหัสแผนกเปลี่ยนไม่ได้ ใช้อ้างในค่าใช้จ่ายและงบ)'},
   {k:'name',label:'Department Name',req:1}
  ],data:{},onSave:async v=>{
   const r=await hrPositionRequest('POST',{action:'save-department',...v});
   if(r.department&&!HR_DEPARTMENTS.some(d=>d.id===r.department.id))HR_DEPARTMENTS.push(r.department);
   HR_DEPARTMENTS.sort((a,b)=>a.name.localeCompare(b.name,'th'));
-  toast('บันทึก Department Master แล้ว');
+  toast('บันทึกแผนกแล้ว'+(r.department&&r.department.dept_no?' · รหัสแผนก '+r.department.dept_no:''));
  }});
 }
 

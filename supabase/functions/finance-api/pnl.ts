@@ -7,7 +7,8 @@
 import { audit, db, fail, num, round2, text, todayBangkok, Tx } from "./util.ts";
 import { User } from "./auth.ts";
 import { entriesOf } from "./sys-journal.ts";
-import { deptMap, sheetRows } from "./payroll.ts";
+import { deptMap, payStage, sheetRows } from "./payroll.ts";
+import { deptCatalog, deptNoOf } from "./dept.ts";
 
 const POSTED = ["posted", "reversed"];
 // ทุกหมวดมาจาก Finance แล้ว (ไม่มีหมวดที่คิดนอก Finance) — คงชื่อไว้ให้หน้าเว็บกับชุดทดสอบใช้ตรงกัน
@@ -33,6 +34,7 @@ const range = (m: string) => ({ from: m + "-01", to: addMonth(m, 1) + "-01" });
 async function financeRows(sql: Tx, u: User, m: string) {
   const { from, to } = range(m);
   const jrows = await sql`select coalesce(jsd.branch_code, je.branch_code, '') as branch_code, coalesce(jsd.department, je.department, '') as department,
+      coalesce(jsd.department_no, je.department_no, '') as department_no,
       a.account_code, a.account_name, coalesce(a.pnl_group, '') as pnl_group, a.account_type,
       case when je.status = any(${POSTED}) then 'posted' else 'pending' end as state, je.source_type,
       round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) as amount, count(distinct je.id)::int as n
@@ -43,9 +45,9 @@ async function financeRows(sql: Tx, u: User, m: string) {
     left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)
     where je.company_id = ${u.companyId}::uuid and je.journal_date >= ${from}::date and je.journal_date < ${to}::date
       and (je.status = any(${POSTED}) or (je.status in ('draft', 'pending_review') and je.source_document_id is null and je.source_payment_id is null))
-    group by 1, 2, 3, 4, 5, 6, 7, 8 having round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) <> 0`;
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9 having round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) <> 0`;
   // เอกสารที่ยังไม่ลงบัญชี: ยอดตามเอกสาร (ไม่ได้จด VAT = VAT เป็นต้นทุนด้วย)
-  const open = await sql`select coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department,
+  const open = await sql`select coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, coalesce(d.department_no, '') as department_no,
       coalesce(a.account_code, '') as account_code, coalesce(a.account_name, 'ยังไม่ระบุหมวด') as account_name, coalesce(a.pnl_group, '') as pnl_group, 'expense' as account_type,
       case when d.status = 'approved' then 'approved' else 'pending' end as state, 'document' as source_type,
       round(sum(l.line_total + case when ${u.vatRegistered} then 0 else coalesce(l.vat_amount, 0) end), 2) as amount, count(distinct d.id)::int as n
@@ -54,8 +56,10 @@ async function financeRows(sql: Tx, u: User, m: string) {
     where d.company_id = ${u.companyId}::uuid and d.document_type in ('expense', 'bill', 'payment_voucher')
       and d.status in ('approved', 'pending_review') and d.document_date >= ${from}::date and d.document_date < ${to}::date
       and coalesce(a.account_type, 'expense') = 'expense'
-    group by 1, 2, 3, 4, 5, 6, 7, 8`;
-  return [...jrows, ...open].map((r: Record<string, unknown>) => ({ ...r, amount: num(r.amount) }));
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9`;
+  // รหัสแผนก: ที่เก็บไว้ · รายการเก่าที่ลงบัญชีแล้ว (แก้ไม่ได้) เทียบจากชื่อ ณ ตอนบันทึก
+  const cat = await deptCatalog(sql);
+  return [...jrows, ...open].map((r: Record<string, unknown>) => ({ ...r, amount: num(r.amount), department_no: r.branch_code ? "" : deptNoOf(cat, r.department_no, r.department) }));
 }
 
 /** รายการ "อื่น ๆ / ไม่ระบุหมวด" ที่ลงบัญชีแล้วในเดือนนี้ ให้ Finance จัดประเภทใหม่ (ทำใบปรับปรุง) */
@@ -93,7 +97,7 @@ async function salesRows(sql: Tx, m: string) {
 async function payrollState(sql: Tx, u: User, m: string) {
   const rows = (await sheetRows(sql, "เงินเดือน")).filter(r => r.period === m);
   const e = await entriesOf(sql, u.companyId, `payroll:${m}:`);
-  const sent = !e.length ? "not_sent" : e.every((x: Record<string, unknown>) => x.status === "posted") ? "posted" : "pending";
+  const sent = payStage(e);   // not_sent · returned · pending (รอ Finance ตรวจ) · checked (รอ Owner) · posted
   return { closed: rows.filter(r => r.status === "ปิดงวดแล้ว").length, total: rows.length, sent };
 }
 /** สถานะรายการสิ้นเดือน (วัตถุดิบ / ตัดจำหน่าย / ยอดขาย) ต่อสาขา */
@@ -131,13 +135,14 @@ export async function pnlMonth(url: URL, u: User) {
   owner(u);
   const m = month(url.searchParams.get("month") || curMonth());
   const sql = db();
-  const [fin, unc, sales, pay, me, rec, saved, hist, dept] = await Promise.all([
+  const [fin, unc, sales, pay, me, rec, saved, hist, dept, cat] = await Promise.all([
     financeRows(sql, u, m), unclassified(sql, u, m), salesRows(sql, m), payrollState(sql, u, m), monthEndState(sql, u, m), recurring(sql, u, m),
     sql`select branch_code, other_income, manual, status, snapshot, closed_by, closed_at, updated_at from finance.pnl_months
       where company_id = ${u.companyId}::uuid and month = ${m}`,
     sql`select month, branch_code, status, snapshot->'totals' as totals from finance.pnl_months
       where company_id = ${u.companyId}::uuid and month >= ${addMonth(m, -11)} and month <= ${m} order by month`,
-    deptMap(sql),   // พนักงาน → แผนก (แยกเงินเดือนประมาณการของ Back Office ตามแผนก · ไม่มีตัวเงิน)
+    deptMap(sql),   // พนักงาน → รหัสแผนก (แยกเงินเดือนประมาณการของ Back Office ตามแผนก · ไม่มีตัวเงิน)
+    deptCatalog(sql),
   ]);
   const cur = curMonth();
   const drift = saved.filter((s: Record<string, unknown>) => s.status === "closed" && s.snapshot).map((s: Record<string, unknown>) => {
@@ -148,7 +153,7 @@ export async function pnlMonth(url: URL, u: User) {
   }).filter((d: { sales: number; finance: number }) => Math.abs(d.sales) >= 0.01 || Math.abs(d.finance) >= 0.01);
   return {
     month: m, current: m === cur, past: m < cur, vat_registered: u.vatRegistered, manual_codes: MANUAL_CODES, system_groups: SYSTEM_GROUPS,
-    depts: dept, finance: fin, unclassified: unc, sales, payroll: pay, month_end: me, recurring: rec, saved, prev_manual: [], history: hist, drift,
+    depts: dept, dept_names: cat.names, finance: fin, unclassified: unc, sales, payroll: pay, month_end: me, recurring: rec, saved, prev_manual: [], history: hist, drift,
   };
 }
 

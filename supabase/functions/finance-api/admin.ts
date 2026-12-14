@@ -76,6 +76,38 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
       await audit(tx, u, "update", "chart_of_account", id, a, rid, { account_name: old.account_name, is_active: old.is_active });
       return a;
     }
+    // รันรหัสเอง (14 ธ.ค. 2569 · เจ้าของร้าน): auto = "sub" → รหัสย่อยถัดไปในหมวด (5600 → 5606) · "group" → หมวดใหม่ถัดไป (XX00)
+    const auto = body.auto === "sub" || body.auto === "group" ? String(body.auto) : "";
+    if (auto) {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${u.companyId + ":coa-next"}, 0))`;
+      const all = (await tx`select id, account_code, account_name, account_type, pnl_group, allow_post from finance.chart_of_accounts where company_id = ${u.companyId}::uuid`) as Record<string, any>[];
+      const used = new Set(all.map(r => String(r.account_code)));
+      if (auto === "sub") {
+        const parent = all.find(r => r.id === uuid(body.parent_id, "หมวด"));
+        if (!parent || !/^[0-9]{2}00$/.test(String(parent.account_code))) fail(400, "เลือกหมวด (รหัสลงท้าย 00) ที่จะเพิ่มรหัสย่อย");
+        const base = Number(parent.account_code);
+        // ต่อจากรหัสล่าสุดในหมวด (ไม่เติมช่องว่าง · เจ้าของร้าน "รันเลขต่อจากก่อนหน้า")
+        const last = [...used].map(Number).filter(x => Number.isInteger(x) && x > base && x <= base + 99).reduce((a, x) => Math.max(a, x), base);
+        const n = last + 1;
+        if (n > base + 99) fail(409, "หมวดนี้ใช้รหัสครบ 99 รายการแล้ว — สร้างหมวดใหม่แทน");
+        const grp = body.pnl_group ? pnlGroup(body.pnl_group) : parent.pnl_group;
+        const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group, parent_id, allow_post)
+          values (${u.companyId}::uuid, ${String(n)}, ${name}, ${parent.account_type}, ${opt(body.description, 300)}, ${grp}, ${parent.id}::uuid, true)
+          returning id, account_code, account_name, account_type, is_active, pnl_group`;
+        await audit(tx, u, "create", "chart_of_account", a.id, { ...a, auto }, rid);
+        return a;
+      }
+      const grp = pnlGroup(body.pnl_group);
+      if (!grp) fail(400, "เลือกว่าหมวดใหม่อยู่ส่วนไหนของงบกำไรขาดทุน");
+      const lastH = [...used].filter(c => /^[5-9][0-9]00$/.test(c)).map(Number).reduce((a, x) => Math.max(a, x), 4900);
+      const n = lastH + 100;   // หมวดค่าใช้จ่ายต่อจากหมวดล่าสุด: 5000 · 5100 … 5900 → 6000
+      if (n > 9900) fail(409, "ไม่มีรหัสหมวดว่างแล้ว");   // ทุกหมวด XX00 ต่อกัน · รหัสที่ใช้แล้วไม่ใช้ซ้ำ
+      const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group, allow_post)
+        values (${u.companyId}::uuid, ${String(n)}, ${name}, 'expense', ${opt(body.description, 300)}, ${grp}, false)
+        returning id, account_code, account_name, account_type, is_active, pnl_group`;
+      await audit(tx, u, "create", "chart_of_account", a.id, { ...a, auto }, rid);
+      return a;
+    }
     const code = text(body.account_code, 20);
     if (!/^[0-9A-Za-z.-]{2,20}$/.test(code)) fail(400, "รหัสบัญชีต้องเป็นตัวเลข/ตัวอักษร 2–20 ตัว");
     const type = oneOf(body.account_type, ["asset", "liability", "equity", "revenue", "expense"] as const, "ประเภทบัญชี");
@@ -177,7 +209,7 @@ export async function approvalsQueue(_url: URL, u: User) {
         where p.company_id = ${u.companyId}::uuid and p.status = 'pending' order by p.payment_date limit 100`,
     sql`select p.id, p.payment_type, p.payment_date, p.amount, p.method, p.created_by, p.approved_by, d.document_number, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department from finance.payments p left join finance.documents d on d.id = p.document_id
         where p.company_id = ${u.companyId}::uuid and p.status = 'approved' order by p.payment_date limit 100`,
-    sql`select je.id, je.journal_number, je.journal_date, je.description, je.total_debit, je.created_by, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)} where je.company_id = ${u.companyId}::uuid and je.status = 'pending_review' order by je.journal_date limit 100`,
+    sql`select je.id, je.journal_number, je.journal_date, je.description, je.total_debit, je.created_by, je.source_type, je.checked_by is not null as checked, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)} where je.company_id = ${u.companyId}::uuid and je.status = 'pending_review' order by je.journal_date limit 100`,
     sql`select id, form_code, tax_period, return_amount, prepared_by, due_date from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review' order by due_date limit 50`,
   ]);
   return { documents: docs, payments: pays, to_pay: toPay, journals, filings };

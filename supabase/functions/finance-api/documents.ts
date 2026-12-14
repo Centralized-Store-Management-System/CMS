@@ -1,6 +1,6 @@
 // เอกสารรายรับ / รายจ่าย: ร่าง → ส่งตรวจ → อนุมัติ (ลงบัญชีอัตโนมัติ + ภาษี) · ตีกลับ · ยกเลิก · กลับรายการ
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
-import { actorBranch, actorDept, docScope, scopeLabel, scopeWhere } from "./scope.ts";
+import { actorBranch, actorDept, actorDeptNo, docScope, scopeLabel, scopeWhere } from "./scope.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { requireExpenseCodes } from "./expense-codes.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
@@ -81,10 +81,11 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
     const mine = await actorBranch(tx, u);
     const branch = body.branch_code === undefined || body.branch_code === null ? mine : (opt(body.branch_code, 20) || mine);
     const dept = await actorDept(tx, u);   // แผนกของผู้สร้าง ณ ตอนสร้าง (ไม่สังกัดสาขา = แสดงเป็น "Back Office · แผนก")
+    const deptNo = await actorDeptNo(tx, u);   // รหัสแผนก (ถาวร · เปลี่ยนชื่อแผนกไม่กระทบ)
     const [doc] = await tx`insert into finance.documents
-      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, department, created_by, idempotency_key)
+      (company_id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, department, department_no, created_by, idempotency_key)
       values (${u.companyId}::uuid, ${type}, ${no}, ${d}::date, ${due}::date, ${partnerId}::uuid, 'draft', ${c.subtotal}, ${c.vat}, ${c.wht}, ${c.grand},
-              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${dept}, ${u.actorRef}, ${idem || null})
+              ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${dept}, ${deptNo}, ${u.actorRef}, ${idem || null})
       returning id, document_type, document_number, document_date, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, doc.id, c);
     await audit(tx, u, "create", "document", doc.id, { ...doc, lines: c.lines.length }, rid);

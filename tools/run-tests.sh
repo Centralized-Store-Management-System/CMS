@@ -56,6 +56,7 @@ PY_TESTS=(
   tests/finance/menu_look_test.py  # เมนู Finance จัดหมวด + ไอคอน + หน้าตา fin-look.css (ครอบเฉพาะ Finance · 12 ธ.ค. 2569)
   tests/finance/pnl_page_test.py  # Accounting › Monthly P&L ในหลังร้านจริง: Owner เห็น · กรอก/บันทึก · ปิดเดือนต้องปิดงวดเงินเดือนก่อน (12 ธ.ค. 2569)
   tests/finance/acct_tabs_test.py  # ถอดแท็บ Expenses + P&L เดิมใน Accounting หลังร้าน (รายจ่ายผ่าน Finance แล้ว) · ลิงก์ไป Monthly P&L (12 ธ.ค. 2569)
+  tests/finance/dept_code_test.py  # รหัสแผนก D01… · Finance ตรวจเงินเดือนก่อน Owner · Owner สร้างรหัสค่าใช้จ่ายรันเลขเอง (14 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(

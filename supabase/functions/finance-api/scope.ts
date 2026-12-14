@@ -24,7 +24,7 @@ export type DocScope =
   | { kind: "all" }
   | { kind: "verify" }
   | { kind: "branch"; code: string }
-  | { kind: "dept"; dept: string }
+  | { kind: "dept"; dept: string; no: string }
   | { kind: "self" };
 
 /** ตำแหน่งที่ดูได้ทุกแผนก (รหัสตำแหน่งใน public.hr_positions) */
@@ -43,13 +43,15 @@ async function cmsProfile(sql: Tx, actorRef: string) {
     select nullif(trim(coalesce(usr.vals->>5, '')), '')  as user_branch,
            nullif(trim(coalesce(emp.vals->>3, '')), '')  as emp_branch,
            nullif(trim(coalesce(emp.vals->>39, '')), '') as position_code,
-           nullif(trim(coalesce(pos.department, '')), '') as department
+           nullif(trim(coalesce(od.name, pos.department, '')), '') as department,
+           nullif(trim(coalesce(od.dept_no, '')), '') as dept_no
     from backoffice.rows usr
     left join backoffice.rows emp
       on emp.sheet = 'พนักงาน' and emp.r > 2
      and (emp.vals->>0) = nullif(trim(coalesce(usr.vals->>4, '')), '')
     left join public.hr_positions pos
       on pos.position_code = nullif(trim(coalesce(emp.vals->>39, '')), '')
+    left join public.org_departments od on od.id = pos.department_id
     where usr.sheet = 'ผู้ใช้ระบบ (Users)' and usr.r > 2
       and 'u:' || (usr.vals->>0) = ${actorRef}
     limit 1`;
@@ -60,6 +62,13 @@ async function cmsProfile(sql: Tx, actorRef: string) {
 export async function actorDept(sql: Tx, u: User): Promise<string | null> {
   if (u.actorRef === "owner") return "ผู้บริหาร";
   try { const p = await cmsProfile(sql, u.actorRef); return (p?.department || null) as string | null; }
+  catch (_) { return null; }
+}
+
+/** รหัสแผนกของผู้ใช้ตอนนี้ (ประทับลงเอกสาร · department_no) · Owner = D00 ผู้บริหาร */
+export async function actorDeptNo(sql: Tx, u: User): Promise<string | null> {
+  if (u.actorRef === "owner") return "D00";
+  try { const p = await cmsProfile(sql, u.actorRef); return (p?.dept_no || null) as string | null; }
   catch (_) { return null; }
 }
 
@@ -84,7 +93,7 @@ export async function docScope(sql: Tx, u: User): Promise<DocScope> {
     if (u.role === "verifier" || NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" };   // ตรวจก่อน: Final Verifier อยู่แผนก Finance
     else if (p && (SEE_ALL_POSITIONS.includes(pos) || SEE_ALL_DEPTS.includes(dept))) v = { kind: "all" };
     else if (branch) v = { kind: "branch", code: branch };
-    else if (dept) v = { kind: "dept", dept };
+    else if (dept) v = { kind: "dept", dept, no: String(p?.dept_no || "") };
   } catch (_) {
     // อ่านโปรไฟล์ไม่ได้ → คงไว้ที่ self (แคบที่สุด) ดีกว่าเปิดให้เห็นเกิน
   }
@@ -110,7 +119,8 @@ export function scopeWhere(sql: Tx, u: User, s: DocScope, branchOnly = false) {
     return sql`(d.created_by = ${u.actorRef} or d.branch_code = ${s.code})`;
   }
   // แผนกของเอกสาร = ที่ประทับไว้ (department) · ใบเก่าที่ไม่มีจึงดูแผนกของผู้สร้าง
-  return sql`(d.created_by = ${u.actorRef} or d.department = ${s.dept} or (d.department is null and exists (
+  // รหัสแผนกก่อน (เปลี่ยนชื่อแผนกแล้วยังเห็นของเดิม) · ใบเก่าที่ไม่มีรหัสเทียบจากชื่อ
+  return sql`(d.created_by = ${u.actorRef} or (${s.no} <> '' and d.department_no = ${s.no}) or (d.department_no is null and d.department = ${s.dept}) or (d.department is null and exists (
     select 1 from backoffice.rows ur
     left join backoffice.rows ue
       on ue.sheet = 'พนักงาน' and ue.r > 2
