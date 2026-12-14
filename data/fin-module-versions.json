@@ -2,20 +2,20 @@
   "note": "ลายนิ้วมือไฟล์หน้า Finance ที่โหลดผ่าน MODULES ใน fin-core.js — แก้ไฟล์แล้วต้องเพิ่ม ?v= และอัปเดตไฟล์นี้ (python3 tests/finance/module_version_test.py --update)",
   "files": {
     "js/fin-pages-main.js": {
-      "v": "1.2.3",
-      "sha256": "6f891d395bc8fe44c163e53e5018b69e9114ee1948a7af6fa69331504f8ef380"
+      "v": "1.3.0",
+      "sha256": "875369383cfffa606b9cc195e67d9443dc843a8b96fa4b30a933b77b3e7e5459"
     },
     "js/fin-pages-docs.js": {
-      "v": "1.3.4",
-      "sha256": "6f9a950baa799577d1bd20ad2b852c6adb72ffbaa744bde24e5b7487812fa7d2"
+      "v": "1.4.0",
+      "sha256": "b242b7840ef32efac29e5e861090e1dbf9e60007e0d4fd9c3a59ab027b309429"
     },
     "js/fin-pages-acct.js": {
-      "v": "1.1.0",
-      "sha256": "7dc61bc7404b6d2d4645da0f85f64cc71e75722144227c9bd9c26d2164898c15"
+      "v": "1.2.0",
+      "sha256": "8a9f242f929294c585b4edee208fb4e89f69dc14c17988d751c48bfb6e494073"
     },
     "js/fin-pages-tax.js": {
-      "v": "1.1.0",
-      "sha256": "f71b14c5a2a6f81f91909f93bcf3818c13310484c944a33b1bb0fd1dd20337b6"
+      "v": "1.2.0",
+      "sha256": "c09b9d66f3b5d03383f1f667a3b78f7cc82370afe38922bca21125d691f0c694"
     },
     "js/fin-tax-export.js": {
       "v": "1.0.0",
@@ -34,8 +34,8 @@
       "sha256": "61953ff30b387f63d0590a1c2ca72fdbf888286d0cb4fbaa6232e06100d55509"
     },
     "js/fin-pages-flow.js": {
-      "v": "1.3.1",
-      "sha256": "031a364f80be478b7e141809f3a89d5dc3034c3c04e97f7eeb49ee3ba5e1517c"
+      "v": "1.4.0",
+      "sha256": "f5f02a243d5effbf6aa10713a859f7efbba88e74a2352dde66405ab7d34e0391"
     },
     "js/fin-pages-wht.js": {
       "v": "1.1.0",
@@ -50,12 +50,12 @@
       "sha256": "c0e6e7204794dabbffaebd923e168d6f3633f1b0114eb8e5daabc1e3bffe5d32"
     },
     "js/fin-pages-paydocs.js": {
-      "v": "1.1.0",
-      "sha256": "b61c51f88d0e5386abed46acc1eb3f0071de001d7913dcf4abc024a06078fa8e"
+      "v": "1.2.0",
+      "sha256": "aaf982fc5f4c5bba65e183de1a8587e12766b4d8cbbc299e1c8bef23e6ea654d"
     },
     "js/fin-pages-assets.js": {
-      "v": "1.0.0",
-      "sha256": "45e8565181b782ce046d1d70951b1d74f72d07463c566e27f07814bca5fb4981"
+      "v": "1.1.0",
+      "sha256": "8af53a0435f35e8801d87631ddb26d4adf85baceaea159f5b0e23f805bd9fb12"
     }
   }
 }

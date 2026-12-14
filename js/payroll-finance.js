@@ -26,7 +26,7 @@
       .finally(() => { busyM[m] = false; if (S.route && S.route.mod === 'pay' && (!S.route.sub || S.route.sub === 'run')) App.render(); });
   }
   // HR ส่ง → Finance ตรวจ → Owner อนุมัติ → เข้างบกำไรขาดทุน (14 ธ.ค. 2569)
-  const LABEL = { not_sent: ['ยังไม่ส่ง Finance', 'warn'], returned: ['Finance ตีกลับ · แก้แล้วส่งใหม่', 'bad'], pending: ['ส่งแล้ว · รอ Finance ตรวจ', 'warn'], checked: ['Finance ตรวจแล้ว · รอ Owner อนุมัติ', 'warn'], posted: ['Owner อนุมัติแล้ว · เข้างบกำไรขาดทุนแล้ว', 'ok'] };
+  const LABEL = { not_sent: ['ยังไม่ส่ง Finance', 'warn'], returned: ['Finance ตีกลับ · แก้แล้วส่งใหม่', 'bad'], rejected: ['ไม่อนุมัติ · ต้องส่งชุดใหม่', 'bad'], pending: ['ส่งแล้ว · รอ Finance ตรวจ', 'warn'], checked: ['Finance ตรวจแล้ว · รอ Owner อนุมัติ', 'warn'], posted: ['Owner อนุมัติแล้ว · เข้างบกำไรขาดทุนแล้ว', 'ok'] };
   function panel() {
     if (!allowed()) return '';
     const m = S.month, d = ST[m];
@@ -39,10 +39,11 @@
     if (d.status === 'posted') h += `<span class="pf-v">${fmt(sum)} บาท</span>`;
     else if (!d.total) h += '<span class="muted">ยังไม่มีงวดเงินเดือน</span>';
     else if (!allClosed) h += `<span class="muted">ปิดงวดก่อน (${d.closed}/${d.total} คน)</span>`;
-    else h += `<button class="btn primary" data-a="pfSend">${['pending', 'checked', 'returned'].includes(d.status) ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
+    else h += `<button class="btn primary" data-a="pfSend">${['pending', 'checked', 'returned', 'rejected'].includes(d.status) ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
     h += '</div>';
     const back = (d.entries || []).find(e => e.status === 'draft' && e.note);
     if (back) h += `<p class="note warn" style="margin:8px 0 0"><b>Finance ตีกลับ:</b> ${esc(back.note)}</p>`;
+    if (d.status === 'rejected' && d.reject_note) h += `<p class="note warn" style="margin:8px 0 0"><b>ไม่อนุมัติ:</b> ${esc(d.reject_note)}</p>`;
     if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office' + (e.department_no ? ' · ' + e.department_no : '') + (e.department ? ' ' + e.department : ''))} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
     // เอกสารประกอบ (ลงเวลา · OT · ลา · แก้เวลา + ผู้อนุมัติ) ให้ Finance ตรวจ — js/payroll-evidence.js
     if (d.total && window.PAYDOC) h += `<div class="pf-docs"><span class="muted">เอกสารประกอบ${d.status === 'not_sent' ? ' (ตัวอย่างก่อนส่ง)' : ''}:</span><button class="btn sm" data-a="pfDoc:pdf">${typeof icon === 'function' ? icon('download') : ''}PDF</button><button class="btn sm" data-a="pfDoc:xlsx">${typeof icon === 'function' ? icon('download') : ''}Excel</button></div>`;

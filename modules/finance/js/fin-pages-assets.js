@@ -8,7 +8,7 @@
   const F = window.FIN, { api, esc, money } = F;
   const KIND = { damaged: 'ชำรุด', lost: 'สูญหาย', sold: 'ขาย', scrapped: 'จำหน่ายทิ้ง' };
   const ST = { active: ['ใช้งาน', 'ok'], disposal_pending: ['รอตัดจำหน่าย', 'warn'], disposed: ['ตัดจำหน่ายแล้ว', 'mute'] };
-  const DST = { reported: ['รอ Finance ตรวจ', 'warn'], checked: ['รอ Owner อนุมัติ', 'info'], approved: ['อนุมัติแล้ว', 'ok'], returned: ['ตีกลับ', 'bad'], cancelled: ['ยกเลิก', 'mute'] };
+  const DST = { reported: ['รอ Finance ตรวจ', 'warn'], checked: ['รอ Owner อนุมัติ', 'info'], approved: ['อนุมัติแล้ว', 'ok'], returned: ['ส่งกลับ', 'warn'], rejected: ['ไม่อนุมัติ', 'bad'], cancelled: ['ยกเลิก', 'mute'] };
   const badge = (m, k) => { const x = m[k] || [k, '']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
   const unit = (a, deps) => a.branch_code ? F.branch(a.branch_code) : 'Back Office' + (a.department_no ? ' · ' + a.department_no + ' ' + ((deps || []).find(d => d.no === a.department_no) || {}).name : '');
   const who = r => String(r || '').replace(/^u:/, '');
@@ -52,6 +52,8 @@
       if (act === 'check') return decide('asset.dispose.check', id, 'ok', 'Finance ตรวจแล้ว · ส่ง Owner อนุมัติ', false);
       if (act === 'checkno') return decide('asset.dispose.check', id, 'return', 'ตีกลับให้ผู้แจ้งแล้ว', true);
       if (act === 'approve') return decide('asset.dispose.approve', id, 'approve', 'อนุมัติแล้ว · ลงบัญชีตัดจำหน่ายแล้ว', false);
+      if (act === 'checkrej') return F.reject(null, 'แจ้งตัดจำหน่าย', n => api.post('asset.dispose.check', { id, decision: 'reject', note: n })).then(r => r && F.go('#assets/pend'));
+      if (act === 'approverej') return F.reject(null, 'ตัดจำหน่ายสินทรัพย์', n => api.post('asset.dispose.approve', { id, decision: 'reject', note: n })).then(r => r && F.go('#assets/pend'));
       if (act === 'approveno') return decide('asset.dispose.approve', id, 'return', 'ตีกลับแล้ว', true);
     });
     const set0 = F.$('#faSet', el); if (set0) set0.onclick = () => settings(r);
@@ -62,8 +64,8 @@
     return `<div class="fa-pend">${ds.map(d => {
       const wait = d.status === 'approved';
       const btns = wait ? (r.can.write ? `<button class="fm-btn fm-btn-primary" data-go="#asset/new:rep=${esc(d.asset_id)}">＋ ขึ้นทะเบียนของทดแทน</button>` : '')
-        : d.status === 'reported' && r.can.check ? `<button class="fm-btn fm-btn-light" data-fa="checkno:${esc(d.id)}">ตีกลับ</button><button class="fm-btn fm-btn-primary" data-fa="check:${esc(d.id)}">ตรวจแล้ว ส่ง Owner</button>`
-        : d.status === 'checked' && r.can.approve ? `<button class="fm-btn fm-btn-light" data-fa="approveno:${esc(d.id)}">ตีกลับ</button><button class="fm-btn fm-btn-primary" data-fa="approve:${esc(d.id)}">อนุมัติตัดจำหน่าย</button>` : '';
+        : d.status === 'reported' && r.can.check ? `<button class="fm-btn fm-btn-ghost ff-rej" data-fa="checkrej:${esc(d.id)}">ไม่อนุมัติ</button><button class="fm-btn fm-btn-light" data-fa="checkno:${esc(d.id)}">ส่งกลับ</button><button class="fm-btn fm-btn-primary" data-fa="check:${esc(d.id)}">ตรวจแล้ว ส่ง Owner</button>`
+        : d.status === 'checked' && r.can.approve ? `<button class="fm-btn fm-btn-ghost ff-rej" data-fa="approverej:${esc(d.id)}">ไม่อนุมัติ</button><button class="fm-btn fm-btn-light" data-fa="approveno:${esc(d.id)}">ส่งกลับ</button><button class="fm-btn fm-btn-primary" data-fa="approve:${esc(d.id)}">อนุมัติตัดจำหน่าย</button>` : '';
       return `<article class="fm-panel fa-card"><header><a data-go="#asset/${esc(d.asset_id)}"><b>${esc(d.asset_code)}</b> ${esc(d.name)}</a>${wait ? '<span class="fm-badge info">รอซื้อทดแทน</span>' : badge(DST, d.status)}</header>
         <p><b>${esc(KIND[d.kind] || d.kind)}</b> · ${F.thDate(d.event_date)} · ${esc(unit(d, r.departments))}${d.kind === 'sold' ? ' · ขายได้ ' + money(d.proceeds) + ' บาท' : ''}${d.source === 'legacy' ? ' · ของเดิม (ไม่ลงบัญชี)' : ''}</p>
         <p class="fm-muted">${esc(d.reason)}</p>

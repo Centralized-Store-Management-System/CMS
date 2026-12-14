@@ -71,7 +71,7 @@
     docType: { tax_invoice: 'ใบกำกับภาษี', invoice: 'ใบแจ้งหนี้', receipt: 'ใบเสร็จรับเงิน', credit_note: 'ใบลดหนี้', debit_note: 'ใบเพิ่มหนี้', expense: 'ค่าใช้จ่าย', bill: 'บิล/ใบแจ้งหนี้ผู้ขาย', payment_voucher: 'ใบสำคัญจ่าย', other: 'อื่นๆ' },
     status: {
       draft: ['ร่าง', 'n'], pending_review: ['รออนุมัติ', 'warn'], approved: ['อนุมัติแล้ว', 'info'], posted: ['ลงบัญชีแล้ว', 'ok'], voided: ['ยกเลิก', 'mute'], reversed: ['กลับรายการ', 'mute'],
-      pending: ['รออนุมัติ', 'warn'], paid: ['รับ/จ่ายแล้ว', 'ok'], rejected: ['ปฏิเสธ', 'bad'], cancelled: ['ยกเลิก', 'mute'],
+      pending: ['รออนุมัติ', 'warn'], paid: ['รับ/จ่ายแล้ว', 'ok'], rejected: ['ไม่อนุมัติ', 'bad'], cancelled: ['ยกเลิก', 'mute'],
       open: ['เปิด', 'ok'], reopened: ['เปิดใหม่', 'warn'], closed: ['ปิดแล้ว', 'mute'], closing: ['กำลังปิด', 'warn'],
       preparing: ['กำลังจัดทำ', 'n'], review: ['รอตรวจ', 'warn'], submitted: ['ยื่นแล้ว', 'info'], amended: ['ยื่นเพิ่มเติม', 'info'],
       reviewed: ['รอยื่น', 'n'], filed: ['ยื่นแล้ว', 'ok'], adjusted: ['ปรับปรุง', 'mute'], unreviewed: ['ยังไม่ตรวจ', 'n'],
@@ -144,20 +144,20 @@
   const PAGES = {};
   // แก้ไฟล์ fin-pages-*.js แล้วต้องเพิ่มเลข ?v= ที่นี่ด้วย (ไม่งั้นเบราว์เซอร์ใช้ไฟล์เก่าที่จำไว้) — tests/finance/module_version_test.py ตรวจให้
   const MODULES = {
-    'js/fin-pages-main.js?v=1.2.3': ['dashboard', 'approvals'],
-    'js/fin-pages-docs.js?v=1.3.4': ['income', 'expense', 'document', 'payments'],
-    'js/fin-pages-acct.js?v=1.1.0': ['journals', 'journal', 'accounts', 'periods'],
-    'js/fin-pages-tax.js?v=1.1.0': ['vat', 'wht', 'filings'],
+    'js/fin-pages-main.js?v=1.3.0': ['dashboard', 'approvals'],
+    'js/fin-pages-docs.js?v=1.4.0': ['income', 'expense', 'document', 'payments'],
+    'js/fin-pages-acct.js?v=1.2.0': ['journals', 'journal', 'accounts', 'periods'],
+    'js/fin-pages-tax.js?v=1.2.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.1': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.1': ['verification'],
-    'js/fin-pages-flow.js?v=1.3.1': ['expflow'],
+    'js/fin-pages-flow.js?v=1.4.0': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.1': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
-    'js/fin-pages-paydocs.js?v=1.1.0': ['paydocs'],
-    'js/fin-pages-assets.js?v=1.0.0': ['assets', 'asset'],
+    'js/fin-pages-paydocs.js?v=1.2.0': ['paydocs'],
+    'js/fin-pages-assets.js?v=1.1.0': ['assets', 'asset'],
   };
   const loaded = {};
   function loadFor(key) {
@@ -230,10 +230,18 @@
   /** ป้ายสาขาของเอกสาร (ประทับตอนสร้าง · 11 ธ.ค. 2569) — แสดงทุกหน้าจอของขั้นตอนเบิก/อนุมัติ · ว่าง = Back Office · แผนก */
   // ไม่สังกัดสาขา = "Back Office · แผนก" (เจ้าของเลิกใช้คำว่า "ส่วนกลาง" · 11 ธ.ค. 2569)
   const branch = (code, dept) => { const c = String(code == null ? '' : code).trim(), dp = String(dept || '').trim(); return W.finBranchLabel ? W.finBranchLabel(c, dp) : (c ? 'สาขา ' + c : 'Back Office' + (dp ? ' · ' + dp : '')); };
+  /* ไม่อนุมัติ (Reject · 14 ธ.ค. 2569): ทุกลำดับอนุมัติมี 3 ทาง อนุมัติ · ส่งกลับ (แก้แล้วส่งใหม่) · ไม่อนุมัติ (ปิดเรื่องถาวร)
+   * ถามเหตุผลก่อนเสมอ · fn(note) = เรียก API · คืนผลจาก run (undefined = ไม่ได้ทำ) */
+  async function reject(btn, what, fn, okMsg) {
+    const n = await ask('ไม่อนุมัติ' + (what ? ' · ' + what : ''), 'ปิดเรื่องนี้ถาวร — ส่งกลับมาแก้ไม่ได้ ต้องทำรายการใหม่ (ถ้าแค่ต้องแก้ ให้ใช้ "ส่งกลับ")',
+      { input: true, required: true, label: 'เหตุผลที่ไม่อนุมัติ', danger: true, ok: 'ไม่อนุมัติ' });
+    if (!n) return undefined;
+    return run(btn, () => fn(n), okMsg || 'ไม่อนุมัติแล้ว');
+  }
   const FIN = W.FIN = {
     branch,
     api, upload, idem, esc, $, money, baht, d10, thDate, thDateTime, today, thisMonth, monthName, L, badge,
-    toast, modal, ask, run, table, csv, head, loading, errorBox, nav, go,
+    toast, modal, ask, run, reject, table, csv, head, loading, errorBox, nav, go,
     load: loadFor,   // โหลดไฟล์ของหน้าล่วงหน้า (เช่น ใช้ฟังก์ชันพิมพ์ของหน้าอื่น)
     session: null,
     page(key, def) { PAGES[key] = def; },

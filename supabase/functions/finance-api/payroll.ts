@@ -113,6 +113,12 @@ export async function payrollStatus(url: URL, token: string) {
   const w = await who(token);
   const m = text(url.searchParams.get("month"), 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
   const s = await state(w.companyId, m);
+  // Finance / Owner ไม่อนุมัติชุดล่าสุด (14 ธ.ค. 2569) → แจ้ง HR พร้อมเหตุผล (ส่งชุดใหม่ได้)
+  if (s.status === "not_sent") {
+    const [rj] = await db()`select review_note from finance.journal_entries where company_id = ${w.companyId}::uuid and source_key like ${`payroll:${m}:%`}
+      and status = 'rejected' order by created_at desc limit 1`;
+    if (rj) return { month: m, closed: s.closed, total: s.total, status: "rejected", reject_note: String(rj.review_note || "").replace(/^ไม่อนุมัติ: /, ""), entries: [] };
+  }
   return { month: m, closed: s.closed, total: s.total, status: s.status, entries: s.entries.map(entryOut) };
 }
 
@@ -189,8 +195,9 @@ export async function payrollEvidence(url: URL, token: string) {
 export async function payrollCheck(body: Record<string, unknown>, u: { companyId: string; actorRef: string; role: string }, rid: string) {
   if (!PAY_CHECKERS.includes(u.role)) fail(403, "ตรวจเงินเดือนได้เฉพาะฝ่าย Finance (Finance Manager · บัญชี · ผู้ตรวจสุดท้าย)");
   const m = text(body.month, 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
-  const decision = body.decision === "return" ? "return" : "ok", note = text(body.note, 500);
-  if (decision === "return" && note.length < 3) fail(400, "ระบุเหตุผลที่ตีกลับให้ HR");
+  // ok = ผ่าน · return = ตีกลับให้ HR แก้ (กลับเป็นร่าง) · reject = ไม่อนุมัติ (14 ธ.ค. 2569: ปิดชุดนี้ HR ต้องส่งชุดใหม่)
+  const decision = body.decision === "return" ? "return" : body.decision === "reject" ? "reject" : "ok", note = text(body.note, 500);
+  if (decision !== "ok" && note.length < 3) fail(400, decision === "reject" ? "ระบุเหตุผลที่ไม่อนุมัติ" : "ระบุเหตุผลที่ตีกลับให้ HR");
   return await db().begin(async (tx: Tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${u.companyId + ":sysj:payroll:" + m + ":"}, 0))`;
     const es = await entriesOf(tx, u.companyId, `payroll:${m}:`);
@@ -199,10 +206,11 @@ export async function payrollCheck(body: Record<string, unknown>, u: { companyId
     if (open.some((e: Record<string, unknown>) => e.created_by === u.actorRef)) fail(403, "ตรวจรายการที่ตัวเองส่งไม่ได้ (Maker–Checker)");
     const ids = open.map((e: Record<string, unknown>) => String(e.id));
     if (decision === "ok") await tx`update finance.journal_entries set checked_by = ${u.actorRef}, checked_at = now(), review_note = ${note || null} where id = any(${ids}::uuid[])`;
-    else await tx`update finance.journal_entries set status = 'draft', checked_by = null, checked_at = null, review_note = ${note} where id = any(${ids}::uuid[])`;
+    else if (decision === "return") await tx`update finance.journal_entries set status = 'draft', checked_by = null, checked_at = null, review_note = ${note} where id = any(${ids}::uuid[])`;
+    else await tx`update finance.journal_entries set status = 'rejected', checked_by = null, checked_at = null, review_note = ${"ไม่อนุมัติ: " + note} where id = any(${ids}::uuid[])`;
     for (const id of ids) await tx`insert into finance.approval_events (company_id, entity_type, entity_id, action, actor_ref, note, request_id)
-      values (${u.companyId}::uuid, 'journal', ${id}::uuid, ${decision === "ok" ? "verified" : "returned"}, ${u.actorRef}, ${note || null}, ${rid})`;
-    await audit(tx, u, decision === "ok" ? "check" : "return", "payroll", m, { entries: ids.length, note }, rid);
-    return { month: m, status: decision === "ok" ? "checked" : "returned", entries: (await entriesOf(tx, u.companyId, `payroll:${m}:`)).map(entryOut) };
+      values (${u.companyId}::uuid, 'journal', ${id}::uuid, ${decision === "ok" ? "verified" : decision === "reject" ? "rejected" : "returned"}, ${u.actorRef}, ${note || null}, ${rid})`;
+    await audit(tx, u, decision === "ok" ? "check" : decision, "payroll", m, { entries: ids.length, note }, rid);
+    return { month: m, status: decision === "ok" ? "checked" : decision === "reject" ? "rejected" : "returned", entries: (await entriesOf(tx, u.companyId, `payroll:${m}:`)).map(entryOut) };
   });
 }

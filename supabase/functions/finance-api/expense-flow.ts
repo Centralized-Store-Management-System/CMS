@@ -38,7 +38,7 @@ function mine(u: User, r: Row) {
 // ใครเห็นรายการไหน = กติกาเดียวกับเอกสารการเงินทุกหน้า (docScope · scope.ts) แบบ AND กับเงื่อนไขเดิม
 // (12 ธ.ค. 2569: Manager สาขาเห็นคำขอเบิก Back Office ของ Owner เพราะเงื่อนไขเดิมถอยไปเทียบสาขาในตารางพนักงานของระบบออเดอร์)
 const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
-  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department,
+  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department, d.void_reason,
     coalesce(p.display_name, d.reference) as payee,
     (select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1) as title,
     c.id as c_id, c.status as c_status, c.returned_stage as c_returned_stage, c.return_note as c_return_note,
@@ -63,6 +63,8 @@ function shape(u: User, r: Row) {
   return {
     id: r.id, document_number: r.document_number, document_date: r.document_date, document_type: r.document_type, title: r.title, payee: r.payee,
     amount: Number(r.grand_total), status: r.status, stage, returned,
+    // ไม่อนุมัติ (14 ธ.ค. 2569): ปิดเรื่องถาวร · แยกจาก "ยกเลิก" โดยผู้เบิก
+    rejected: stage === "cancelled" && r.last_doc_action === "rejected", reject_note: stage === "cancelled" && r.last_doc_action === "rejected" ? String(r.void_reason || "").replace(/^ไม่อนุมัติ: /, "") : null,
     return_note: returned === "owner_request" ? r.request_return_note : returned ? r.c_return_note : null,
     clearance: r.c_id ? { id: r.c_id, status: r.c_status, paid: Number(r.c_paid || 0), expense: Number(r.c_expense || 0), refund: Number(r.c_refund || 0) } : null,
     branch_code: r.branch_code || "", department: r.department || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
@@ -141,6 +143,9 @@ export async function getFlowItem(url: URL, u: User) {
     return_clearance: st === "clear_review" && can(u, "approve"),
     verify: st === "verify" && can(u, "verify") && sod,
     verifier_return: st === "verify" && can(u, "verify") && sod,
+    // ไม่อนุมัติ = คนเดียวกับที่ส่งกลับได้ในขั้นนั้น (14 ธ.ค. 2569)
+    reject_request: st === "request_review" && can(u, "approve"),
+    reject_clearance: (st === "clear_review" && can(u, "approve")) || (st === "verify" && can(u, "verify") && sod),
     self_blocked: (st === "request_review" && can(u, "approve") && !notMakerOf(doc.created_by)) || (st === "clear_review" && can(u, "approve") && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,
     wht_create: st !== "cancelled" && manage,

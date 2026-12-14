@@ -51,3 +51,5 @@ body.fm-noscroll{overflow:hidden}
 .fin-embed .ff-ti{margin-top:14px}.fin-embed .ff-ti .ff-ti-full{margin-top:10px}.fin-embed .ff-ti-hint{margin:6px 0 0;font-size:13px}.fin-embed .ff-ti-line{margin:10px 0 0}
 .fin-embed .ff-ti-sub{margin:14px 0 4px;font-size:14px}
 .fin-embed .ff-ti-split{margin:6px 0 0;font-size:13px}
+/* ไม่อนุมัติ (14 ธ.ค. 2569) */
+.fin-embed .ff-rej{color:#b3261e!important;border-color:#efc4c0!important}

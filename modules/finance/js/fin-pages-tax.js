@@ -76,6 +76,7 @@
         const id = b.dataset.id; let ok;
         if (b.dataset.f === 'review') ok = await run(b, () => api.post('tax.submit-review', { filing_id: id }), 'ส่งตรวจแล้ว');
         if (b.dataset.f === 'return') { const n = await F.ask('ตีกลับแบบภาษี', '', { input: true, required: true }); if (n) ok = await run(b, () => api.post('tax.return', { filing_id: id, note: n }), 'ตีกลับแล้ว'); }
+        if (b.dataset.f === 'reject') ok = await F.reject(b, 'แบบภาษี', n => api.post('tax.reject', { filing_id: id, note: n }), 'ไม่อนุมัติแล้ว — จัดทำแบบใหม่ในงวดเดียวกันได้');
         if (b.dataset.f === 'approve') { if (await F.ask('อนุมัติแบบภาษี', 'รายการภาษีของงวดจะถูกล็อก' + (b.dataset.form === 'PP30' ? ' และระบบจะลงบัญชีโอนภาษีซื้อ–ขายเข้า "ภาษีมูลค่าเพิ่มค้างจ่าย"' : ''), {})) ok = await run(b, () => api.post('tax.approve', { filing_id: id }), 'อนุมัติแล้ว'); }
         if (b.dataset.f === 'filed') { const ref = await F.ask('บันทึกว่ายื่นแบบแล้ว', 'กรอกเลขอ้างอิง/เลขที่ใบเสร็จจากระบบกรมสรรพากร', { input: true, required: true, label: 'เลขอ้างอิงการยื่น', placeholder: 'เช่น เลขที่ใบเสร็จ / Reference No.' }); if (ref) { const d = await F.ask('วันที่ยื่นแบบ', '', { input: true, type: 'date', label: 'วันที่', required: true }); if (d) ok = await run(b, () => api.post('tax.mark-submitted', { filing_id: id, receipt_reference: ref, submitted_at: d }), 'บันทึกแล้ว'); } }
         if (b.dataset.f === 'paid') { const d = await F.ask('บันทึกการชำระภาษี', 'ระบบจะลงบัญชี Dr ภาษีค้างจ่าย / Cr เงินฝากธนาคาร (ถ้ายอดเป็นชำระเกิน ไม่ลงบัญชี)', { input: true, type: 'date', label: 'วันที่ชำระ', required: true }); if (d) ok = await run(b, () => api.post('tax.mark-paid', { filing_id: id, paid_date: d }), 'บันทึกแล้ว'); }
@@ -86,7 +87,7 @@
   function actions(x) {
     const me = F.session.actor.ref, self = F.session.company.allowSelfApproval && F.session.actor.role === 'owner';
     if (x.status === 'preparing' && F.can('write')) return `<button class="fm-btn fm-btn-sm fm-btn-primary" data-f="review" data-id="${x.id}">ส่งตรวจ</button>`;
-    if (x.status === 'review' && F.can('approve')) return `<button class="fm-btn fm-btn-sm" data-f="return" data-id="${x.id}">ตีกลับ</button> ` + (x.prepared_by === me && !self ? '<small class="fm-muted">คุณเป็นผู้จัดทำ</small>' : `<button class="fm-btn fm-btn-sm fm-btn-primary" data-f="approve" data-form="${x.form_code}" data-id="${x.id}">อนุมัติ</button>`);
+    if (x.status === 'review' && F.can('approve')) return `<button class="fm-btn fm-btn-sm fm-btn-ghost ff-rej" data-f="reject" data-id="${x.id}">ไม่อนุมัติ</button> <button class="fm-btn fm-btn-sm" data-f="return" data-id="${x.id}">ส่งกลับ</button> ` + (x.prepared_by === me && !self ? '<small class="fm-muted">คุณเป็นผู้จัดทำ</small>' : `<button class="fm-btn fm-btn-sm fm-btn-primary" data-f="approve" data-form="${x.form_code}" data-id="${x.id}">อนุมัติ</button>`);
     if (x.status === 'approved' && F.can('approve')) return `<button class="fm-btn fm-btn-sm fm-btn-primary" data-f="filed" data-id="${x.id}">บันทึกว่ายื่นแล้ว</button>`;
     if (x.status === 'submitted' && F.can('approve')) return `<button class="fm-btn fm-btn-sm fm-btn-primary" data-f="paid" data-id="${x.id}">บันทึกการชำระ</button>`;
     return '';
