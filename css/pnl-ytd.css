@@ -1,0 +1,29 @@
+/* Accounting › YTD P&L (js/pnl-ytd.js) */
+.yt-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.yt-units{margin:0 0 12px;flex-wrap:wrap}
+.yt-hero{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);margin-bottom:12px}
+.yt-hero.pos .ci-big{color:var(--ok)}.yt-hero.neg .ci-big{color:var(--bad,#c0504d)}
+.yt-kpis{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.yt-kpis div{display:flex;flex-direction:column;min-width:130px;padding:10px 14px;border-radius:12px;background:var(--sunk)}
+.yt-kpis span{font-size:12px;color:var(--muted)}.yt-kpis b{font-size:18px}
+.yt-kpis .est{opacity:.8}.yt-kpis .est b{font-size:15px}
+.yt-chart{width:100%;height:auto;max-height:260px}
+.yt-chart text{font-size:11px;fill:var(--muted)}
+.yt-chart .yt-rev,.yt-legend .yt-rev{fill:var(--brand);background:var(--brand)}
+.yt-chart .yt-cost,.yt-legend .yt-cost{fill:#d4a24c;background:#d4a24c}
+.yt-chart .yt-cum{stroke:var(--ink,#222);stroke-width:2}
+.yt-chart .yt-cum-dot{fill:var(--surface);stroke:var(--ink,#222);stroke-width:2}
+.yt-legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 0 0}
+.yt-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.yt-legend i.yt-cum{height:2px;width:14px;background:var(--ink,#222);vertical-align:3px}
+.yt-scroll{overflow-x:auto}
+.yt-tbl{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.yt-tbl th,.yt-tbl td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+.yt-tbl th:first-child,.yt-tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+.yt-tbl thead th{font-weight:600;color:var(--muted);font-size:12px}
+.yt-tbl tr.rev td{font-weight:600}
+.yt-tbl tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+.yt-tbl tr.pf td{font-weight:700}
+.yt-tbl tr.cum td{color:var(--muted)}
+.yt-tbl tr.bo td{color:var(--muted)}
+.yt-tbl .pos{color:var(--ok)}.yt-tbl .neg{color:var(--bad,#c0504d)}

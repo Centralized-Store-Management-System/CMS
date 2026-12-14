@@ -88,7 +88,7 @@ with sync_playwright() as p:
         w = ' มือถือ' if dev else ''
         c, pg = ctx(p, b, dev); go(pg, 'tok_owner', '#acct/insights')
         v = pg.inner_text('#view')
-        ok(f'Cost Insights{w}: เมนูย่อยต่อจาก Monthly P&L', pg.evaluate("(MODS.find(m=>m.key==='acct').subs||[]).map(s=>s.key).join(',')").endswith('pnlm,insights'))
+        ok(f'Cost Insights{w}: เมนูย่อยต่อจาก Monthly P&L · YTD P&L', pg.evaluate("(MODS.find(m=>m.key==='acct').subs||[]).map(s=>s.key).join(',')").endswith('pnlm,pnlytd,insights'))
         ok(f'Cost Insights{w}: ค่าใช้จ่ายจริง เทียบค่ากลางของบริษัทเอง + คาดการณ์', '31,000' in v and 'ค่ากลางของบริษัทเอง' in v and 'คาดการณ์เดือนหน้า' in v, v[:400])
         ok(f'Cost Insights{w}: จุดผิดปกติ (ค่าไฟ) + ตามสาขา/แผนก', '5301 ค่าไฟฟ้า' in v and 'Back Office · D04 HR' in v)
         ok(f'Cost Insights{w}: กราฟ 6 เดือน', pg.locator('.ci-col').count() == 6)

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T10:25:45.870Z",
+ "generated_at": "2026-12-14T11:37:50.643Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 162,
+  "scripts": 163,
   "functions": 21,
   "tables": 86,
-  "edges": 497,
+  "edges": 498,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -1121,6 +1121,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/pnl-month.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/pnl-ytd.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/pnl-ytd.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2697,7 +2705,13 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.4.1"
+   "note": "v=1.4.2"
+  },
+  {
+   "from": "index.html",
+   "to": "js/pnl-ytd.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
