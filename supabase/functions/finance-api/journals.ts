@@ -26,8 +26,11 @@ export async function createJournal(body: Record<string, unknown>, u: User, rid:
   const { lines, dr, cr } = parseLines(body);
   return await db().begin(async (tx: Tx) => {
     for (const l of lines) {
-      const [a] = await tx`select id from finance.chart_of_accounts where id = ${l.account_id}::uuid and company_id = ${u.companyId}::uuid and is_active`;
+      const [a] = await tx`select id, account_code, allow_post from finance.chart_of_accounts where id = ${l.account_id}::uuid and company_id = ${u.companyId}::uuid and is_active`;
       if (!a) fail(400, "พบบัญชีที่ไม่มีอยู่ หรือถูกปิดใช้งาน");
+      // หัวข้อหมวด (allow_post = false) ลงเดบิตไม่ได้ — กติกาเดียวกับเอกสารรายจ่าย (ตรวจบัญชี 14 ธ.ค. 2569: พบสมุดรายวันลงหัวหมวด 5300)
+      // ด้านเครดิตยังได้ เพื่อทำใบปรับปรุงย้ายยอดเก่าออกจากหัวหมวดไปรหัสย่อย
+      if (a.allow_post === false && Number(l.debit) > 0) fail(400, "รหัส " + a.account_code + " เป็นหัวข้อหมวด ให้เลือกรหัสย่อยในหมวดนั้น (ย้ายยอดเก่าออกจากหัวหมวดได้ด้วยการลงเครดิต)");
       if (l.partner_id) { const [p] = await tx`select id from finance.partners where id = ${l.partner_id}::uuid and company_id = ${u.companyId}::uuid`; if (!p) fail(400, "ไม่พบคู่ค้า"); }
     }
     const key = d.slice(0, 7);

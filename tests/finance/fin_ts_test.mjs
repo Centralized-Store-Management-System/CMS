@@ -80,6 +80,7 @@ const UR: any[] = [];
 for (const m of ["2026-10", "2026-11"]) { UR.push({ month: m, unit: "B0001", code: "5401", name: "วัตถุดิบ", group: "cogs", amount: 30000 }, { month: m, unit: "B0001", code: "5101", name: "เงินเดือน", group: "salary", amount: 20000 }, { month: m, unit: "B0001", code: "5301", name: "ค่าไฟฟ้า", group: "occupancy", amount: m === "2026-11" ? 8500 : 10000 }); }
 UR.push({ month: "2026-11", unit: "BO:D04", code: "5101", name: "เงินเดือน", group: "salary", amount: 10000 });
 const USD = { "2026-10": { B0001: { sales: 100000, cups: 2000, days: 31, no_cups: 0 } }, "2026-11": { B0001: { sales: 100000, cups: 2000, days: 30, no_cups: 0 } } };
+const SMV = [PP.salesMap({ "2026-11": { B0001: { sales: 36346, cups: 0, days: 2, no_cups: 0 } } }, true), PP.salesMap({ "2026-11": { B0001: { sales: 36346, cups: 0, days: 2, no_cups: 0 } } }, false)];
 const UE = PP.unitEconomics(UR, USD, ["2026-10", "2026-11"], false);
 const PROJ = PP.projection("2026-12", 1000, { docs: 500, docs_n: 2, journals: 0, journals_n: 0 }, { amount: 3000, n: 1 }, { sent: false, estimate: 20000 }, { done: true, estimate: 9 }, 50000);
 const FU = PP.followUp({ created_at: "2026-10-20", answer: JSON.stringify({ v: 2, expenses: { savings: [{ action: "ตั้งเวลาแอร์", code: "5301", base_month: "2026-10", base: 10000, save_min: 1000, save_max: 2000 }, { action: "ใหม่", code: "5301", base_month: "2026-11", base: 1 }] } }) }, UR, "2026-11", 3);
@@ -88,7 +89,7 @@ const QU = PP.quality([...UR, { month: "2026-11", unit: "B0001", code: "5900", n
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), smv: SMV, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -134,6 +135,7 @@ else {
   t('50 ทวิ บุคคลธรรมดา: ดอกเบี้ย 15% · เคลียร์บางส่วนตามสัดส่วน', res.win[0].rate === 15 && res.win[0].amount === 500 && res.win[0].tax === 75, res.win);
   t('แบบที่ยื่น: นิติบุคคล = ภ.ง.ด.53 เสมอ · บุคคลธรรมดา = ภ.ง.ด.3 · ดอกเบี้ยบุคคล = ภ.ง.ด.2 · เลข 0 นำหน้า = นิติบุคคล', JSON.stringify(res.wform) === JSON.stringify(['pnd53', 'pnd3', 'pnd2', true, false]), res.wform);
   t('แก้ใบเดิม: ยื่นแบบแล้วห้ามเปลี่ยนยอด/อัตรา · แก้ชื่อได้แต่เตือน ป.ป.01 · ยังไม่ยื่นแก้ได้ทุกช่อง', !!res.wec[0].block && !res.wec[1].block && /ป\.ป\.01/.test(res.wec[1].warn) && !res.wec[2].block && !res.wec[2].warn, res.wec);
+  t('Cost Insights ยอดขายก่อน VAT = P&L (36,346 ÷ 1.07 = 33,968.22 · ตรงกับสมุดรายวันยอดขาย พ.ย.)', res.smv[0]['2026-11'].B0001 === 33968.22 && res.smv[1]['2026-11'].B0001 === 36346, res.smv);
   t('การ์ด AI: ไม่ใช่ JSON → เก็บข้อความเดิม (null)', res.pbad === null, res.pbad);
   t('AI: ไม่เอาข้อความ "คิด" ของโมเดล (reasoning) มาแสดง', res.ex1 === '## สรุปผู้บริหาร\n- ค่าไฟสูง', res.ex1);
   t('AI: ตัดข้อความก่อนหัวข้อแรก (ร่างภาษาอังกฤษ)', res.ex2 === '## สรุปผู้บริหาร\n- ok', res.ex2);

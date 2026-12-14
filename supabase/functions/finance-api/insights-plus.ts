@@ -33,7 +33,8 @@ export async function salesDetail(sql: Tx, months: string[]): Promise<SalesDetai
   }
   return out;
 }
-export const salesMap = (d: SalesDetail) => Object.fromEntries(Object.entries(d).map(([m, bs]) => [m, Object.fromEntries(Object.entries(bs).map(([b, c]) => [b, c.sales]))]));
+/** ยอดขายต่อเดือน × สาขา — จด VAT = ก่อน VAT (÷ 1.07) ให้ตรงกับ Monthly P&L (ตรวจบัญชี 14 ธ.ค. 2569: เดิมเทียบยอดรวม VAT → % ต่อยอดขายต่ำกว่าจริง) */
+export const salesMap = (d: SalesDetail, vat = false) => Object.fromEntries(Object.entries(d).map(([m, bs]) => [m, Object.fromEntries(Object.entries(bs).map(([b, c]) => [b, vat ? Math.round(c.sales / 1.07 * 100) / 100 : c.sales]))]));
 
 /** ต้นทุนต่อแก้ว + จุดคุ้มทุน ต่อสาขา (เดือนที่จบแล้ว) · ใช้ยอดขายก่อน VAT ถ้าบริษัทจด VAT */
 export function unitEconomics(rows: Row[], sales: SalesDetail, done: string[], vat: boolean) {

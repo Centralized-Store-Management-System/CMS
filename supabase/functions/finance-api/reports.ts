@@ -120,18 +120,23 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
   const DONE = ["posted"];
   const where = scopeWhere(sql, u, scope);
   const total = scopeWhere(sql, u, scope, true);   // ยอดรวมของสาขา: เฉพาะเอกสารของสาขานี้ (ไม่รวมเอกสารที่ตัวเองทำไว้ตอนอยู่สาขาอื่น)
+  // ยอดรายรับ/รายจ่ายจากสมุดรายวันที่ลงบัญชีของเอกสารในขอบเขต (ตรวจบัญชี 14 ธ.ค. 2569):
+  // เดิมใช้ grand_total = ยอดจ่ายสุทธิ (+VAT −หัก ณ ที่จ่าย) และไม่ใช่ยอดจริงหลังเคลียร์ → ค่าใช้จ่ายสาขาไม่ตรงกับงบกำไรขาดทุน
+  // ใช้วันที่ลงบัญชี (journal_date) แบบเดียวกับ Monthly P&L · VAT ที่ขอคืนได้ไม่นับเป็นค่าใช้จ่าย
+  const jl = sql`select je.journal_date, d.document_type, a.account_type, jl.debit, jl.credit
+    from finance.documents d
+    join finance.journal_entries je on je.source_document_id = d.id and je.source_payment_id is null and je.status = any(${["posted", "reversed"]})
+    join finance.journal_lines jl on jl.journal_entry_id = je.id
+    join finance.chart_of_accounts a on a.id = jl.account_id and a.account_type in ('revenue', 'expense')
+    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE}) and ${total}`;
   const [kpi] = await sql`select
-      coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue_mtd,
-      coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense_mtd
-    from finance.documents d
-    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
-      and d.document_date >= ${m0}::date and d.document_date <= ${t}::date and ${total}`;
-  const series = await sql`select to_char(d.document_date, 'YYYY-MM') as m,
-      coalesce(sum(case when d.document_type = any(${REVENUE_DOCS}) then d.grand_total end), 0) as revenue,
-      coalesce(sum(case when d.document_type = any(${EXPENSE_DOCS}) then d.grand_total end), 0) as expense
-    from finance.documents d
-    where d.company_id = ${u.companyId}::uuid and d.status = any(${DONE})
-      and d.document_date >= ${six}::date and d.document_date <= ${t}::date and ${total}
+      coalesce(sum(case when x.account_type = 'revenue' then x.credit - x.debit end), 0) as revenue_mtd,
+      coalesce(sum(case when x.account_type = 'expense' then x.debit - x.credit end), 0) as expense_mtd
+    from (${jl}) x where x.journal_date >= ${m0}::date and x.journal_date <= ${t}::date`;
+  const series = await sql`select to_char(x.journal_date, 'YYYY-MM') as m,
+      coalesce(sum(case when x.account_type = 'revenue' then x.credit - x.debit end), 0) as revenue,
+      coalesce(sum(case when x.account_type = 'expense' then x.debit - x.credit end), 0) as expense
+    from (${jl}) x where x.journal_date >= ${six}::date and x.journal_date <= ${t}::date
     group by 1 order by 1`;
   const [pend] = await sql`select
       count(*) filter (where d.status = 'pending_review')::int as documents,
