@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T11:37:50.643Z",
+ "generated_at": "2026-12-14T12:18:43.557Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,11 +79,11 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 163,
+  "scripts": 164,
   "functions": 21,
-  "tables": 86,
+  "tables": 91,
   "edges": 498,
-  "errors": 0,
+  "errors": 1,
   "warns": 1,
   "debt": 14,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -126,8 +126,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1412,6 +1412,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-pages-assets.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-pages-assets.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-pages-docs.js",
    "status": "ok",
    "issues": 0,
@@ -1525,8 +1533,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1740,6 +1748,38 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:finance.asset_categories",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.asset_categories",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.asset_depreciation",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.asset_depreciation",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.asset_disposals",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.asset_disposals",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.asset_settings",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.asset_settings",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:finance.audit_events",
    "status": "ok",
    "issues": 0,
@@ -1801,6 +1841,14 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.expense_clearances",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.fixed_assets",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.fixed_assets",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -3017,7 +3065,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.13"
+   "note": "v=1.9.15"
   },
   {
    "from": "index.html",
@@ -3149,7 +3197,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.4.5"
+   "note": "v=1.4.6"
   },
   {
    "from": "owner.html",
@@ -5011,6 +5059,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 40 เมื่อ 2026-12-14) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

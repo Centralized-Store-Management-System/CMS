@@ -15,6 +15,7 @@ import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
 import * as CI from "./insights.ts";
+import * as FA from "./assets.ts";
 import * as PR from "./payroll.ts";
 import * as ME from "./monthend.ts";
 
@@ -40,6 +41,7 @@ const READ: Record<string, Reader> = {
   journals: J.listJournals, journal: J.getJournal, periods: J.listPeriods,
   "tax-report": T.taxReport, filings: T.listFilings,
   "pnl-month": PL.pnlMonth, recurring: PL.recurringOf, "cost-insights": CI.costInsights, "cost-insights.item": CI.costInsightItem,
+  assets: FA.listAssets, asset: FA.getAsset,
   summary: R.summary, "trial-balance": R.trialBalance, "profit-loss": R.profitLoss, "balance-sheet": R.balanceSheet, ledger: R.ledger, aging: R.aging,
 };
 const WRITE: Record<string, Writer> = {
@@ -55,6 +57,7 @@ const WRITE: Record<string, Writer> = {
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
   "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "cost-insights.ai": CI.costInsightsAI, "recurring.set": PL.recurringSet,
+  "asset.save": FA.saveAsset, "asset.dispose": FA.reportDisposal, "asset.dispose.check": FA.checkDisposal, "asset.dispose.approve": FA.approveDisposal, "asset.settings": FA.saveAssetSettings,
   "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid,
 };
 
@@ -98,9 +101,9 @@ Deno.serve(async (req: Request) => {
         capabilities: capabilities(user),
       } }, 200, origin);
       const limitedReads: Record<string, string[]> = {
-        manager: ["summary", "accounts", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
+        manager: ["summary", "accounts", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
         staff: ["accounts", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
-        verifier: ["verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
+        verifier: ["verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
       };
       const allowedReads = limitedReads[user.role];
       if (allowedReads && !allowedReads.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ดูข้อมูลส่วนนี้");
@@ -128,9 +131,9 @@ Deno.serve(async (req: Request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง");
     const action = text(body.action, 40);
     const limitedWrites: Record<string, string[]> = {
-      manager: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
+      manager: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
-      verifier: ["payment.verify-documents", "expense-clearance.verify", "expense-clearance.verifier-return"],
+      verifier: ["payment.verify-documents", "expense-clearance.verify", "expense-clearance.verifier-return", "asset.dispose.check"],
     };
     const allowedWrites = limitedWrites[user.role];
     if (allowedWrites && !allowedWrites.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ทำรายการนี้");

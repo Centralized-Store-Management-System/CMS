@@ -62,6 +62,7 @@ PY_TESTS=(
   tests/finance/wht_types_test.py  # ใบ 50 ทวิ ตามหัวข้อ: ประเภท → ข้อ/อัตรา · ผูกรหัสค่าใช้จ่าย (รวมรหัสใหม่) · ใบเบิกเติมอัตรา · แก้ใบเดิม + ประวัติ (14 ธ.ค. 2569)
   tests/finance/accounting_validation_test.py  # ตรวจบัญชี: Dashboard สาขาใช้สมุดรายวัน · Cost Insights ก่อน VAT/กติกาเดือนก่อน = P&L · ห้ามเดบิตหัวหมวด · ข้อตรวจอัตโนมัติ IT Monitor (14 ธ.ค. 2569)
   tests/finance/pnl_ytd_test.py  # Accounting › YTD P&L: สะสมทั้งปีด้วยสูตร Monthly P&L (PNLM) · ปิดแล้วใช้ snapshot · สาขา/Back Office (14 ธ.ค. 2569)
+  tests/finance/fixed_assets_test.py  # Finance › สินทรัพย์ถาวร: ทะเบียน · ค่าเสื่อม · แจ้งชำรุด → Finance ตรวจ → Owner อนุมัติ · สายของทดแทน · เกณฑ์ 3,000 (14 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(

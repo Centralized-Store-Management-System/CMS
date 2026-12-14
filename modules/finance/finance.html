@@ -11,7 +11,7 @@ if (!/[?&]standalone=1/.test(location.search)) location.replace('../../index.htm
 <link rel="stylesheet" href="css/finance.css?v=0.4.0">
 <link rel="stylesheet" href="css/cms-theme-bridge.css?v=0.1.1">
 <link rel="stylesheet" href="css/fin-ui.css?v=1.0.0">
-<link rel="stylesheet" href="css/fin-flow.css?v=1.1.1">
+<link rel="stylesheet" href="css/fin-flow.css?v=1.2.1">
 </head>
 <body>
 <div class="fm-app" id="financeApp">
@@ -41,6 +41,7 @@ if (!/[?&]standalone=1/.test(location.search)) location.replace('../../index.htm
         <button class="fm-nav-item fm-group-toggle" aria-expanded="true" aria-controls="fmGroupAccounting"><span class="fm-icon">▥</span><span>บัญชี</span><span class="fm-chevron">⌄</span></button>
         <div class="fm-subnav" id="fmGroupAccounting">
           <button data-page="journals">สมุดรายวัน</button>
+          <button data-page="assets">สินทรัพย์ถาวร</button>
           <button data-page="accounts">ผังบัญชี</button>
           <button data-page="periods">รอบบัญชี</button>
         </div>
@@ -78,6 +79,6 @@ if (!/[?&]standalone=1/.test(location.search)) location.replace('../../index.htm
 </div>
 <div class="fm-backdrop" id="fmBackdrop"></div>
 <script src="js/cms-theme-bridge.js?v=0.1.1" defer></script>
-<script src="js/fin-core.js?v=1.4.5" defer></script>
+<script src="js/fin-core.js?v=1.4.6" defer></script>
 </body>
 </html>
