@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "ec596fc4f2e9c315b96ae44c2c887f10194b27bd64182d43b9c44e94cd264b18",
-      "version": 34,
+      "version": 35,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "9a8a3ea97df4d24ac9729a5a5acd758cebed9c73",
-      "note": "v34: Cost Insights ตัดข้อความคิดของโมเดล · เริ่มนับจากเดือนแรกที่มีข้อมูล (Cloudflare ใช้งานได้จริงแล้ว)"
+      "pinned_sha": "1478b383ae534f5e5f4850fdb4f69fc01cd8f847",
+      "note": "v35: Cost Insights ผล AI เป็นการ์ด 3 ใบ (ภาพรวม · ค่าใช้จ่าย · รายสาขา) จาก JSON (parseInsight)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
