@@ -69,6 +69,8 @@
       <p class="ci-big">${fmt(t.last)} <small>บาท</small></p>
       <p class="ci-sub">${t.base ? `ค่ากลางของบริษัทเอง ${fmt(t.base)} · <b class="${t.diff > 0 ? 'neg' : 'pos'}">${sign(t.diff)} (${sign(t.pct)}%)</b>` : 'ประวัติยังน้อย'}${sales ? ` · ${r2(t.last / sales * 100)}% ของยอดขาย` : ''}</p>
       <p class="ci-sub">คาดการณ์เดือนหน้า ${t.enough ? `<b>${fmt(t.forecast)}</b> บาท (แนวโน้ม ${sign(t.slope)} ต่อเดือน)` : 'ต้องมีข้อมูลอย่างน้อย 3 เดือน'} · เดือนนี้สะสม ${fmt(t.months[d.current_month] || 0)}</p></section>`;
+    const X = window.COSTI_PLUS || {};   // การ์ดส่วนเติม (js/cost-insights-plus.js)
+    if (X.top) h += X.top(d);
     // กราฟรายเดือน (ซ้อนตามหมวด)
     const mx = Math.max(1, ...d.months.map(m => t.months[m] || 0));
     h += `<section class="ci-card"><p class="ci-h">ค่าใช้จ่ายรายเดือนตามหมวด</p><div class="ci-bars" role="img" aria-label="ค่าใช้จ่ายรายเดือน">${d.months.map(m => {
@@ -76,6 +78,7 @@
       return `<div class="ci-col${m === d.current_month ? ' cur' : ''}" title="${esc(thMonth(m))} ${fmt(t.months[m] || 0)} บาท"><div class="ci-stack" style="height:${((t.months[m] || 0) / mx * 120).toFixed(1)}px">${segs.map(([k, v]) => `<i style="height:${(v / (t.months[m] || 1) * 100).toFixed(2)}%;background:var(--${gCol(k)})"></i>`).join('')}</div>
         <span>${esc(shortM(m))}</span><small>${t.ratio[m] != null ? t.ratio[m] + '%' : ''}</small></div>`;
     }).join('')}</div><div class="pnlc-legend">${d.groups.map(g => `<span><i style="background:var(--${gCol(g.key)})"></i>${esc(gName(g.key))}</span>`).join('')}<span class="muted">· ตัวเลขใต้แท่ง = % ของยอดขาย · แท่งจาง = เดือนนี้ (สะสม)</span></div></section>`;
+    if (X.mid) h += X.mid(d);
     // จุดที่ต้องดู (ผิดจากประวัติของตัวเอง)
     const odd = d.accounts.filter(a => a.unusual).sort((a, c) => Math.abs(c.diff) - Math.abs(a.diff)).slice(0, 8);
     h += `<section class="ci-card"><p class="ci-h">จุดที่เปลี่ยนผิดปกติเมื่อเทียบกับประวัติของบริษัทเอง</p>${odd.length ? `<ul class="ci-list">${odd.map(a => `<li><span><b>${esc(a.label)}</b><em>${esc(thMonth(lm))} ${fmt(a.last)} · ปกติราว ${fmt(a.base)}</em></span><b class="${a.diff > 0 ? 'neg' : 'pos'}">${sign(a.diff)}<small>${sign(a.pct)}%</small></b></li>`).join('')}</ul>`
@@ -90,6 +93,7 @@
     }).join('')}</tbody></table></div></section>`;
     // AI
     h += aiBox(d);
+    if (X.bottom) h += X.bottom(d);
     return h;
   }
   /** ผล AI แบบการ์ด 3 ใบ (เจ้าของร้าน 14 ธ.ค. 2569): 1 ภาพรวม · 2 ค่าใช้จ่าย · 3 รายสาขา/แผนก */
@@ -116,6 +120,7 @@
       return `<div class="ci-unit"><div class="ci-uh"><b>${esc(u.key.startsWith('BO:') ? u.label : branchName(u.key))}</b><span>${fmt(u.last)} บาท${s ? ` · ${r2(u.last / s * 100)}% ของยอดขาย` : u.sales ? '' : ' · ต้นทุนบริษัท'}</span></div>
         ${ai.comment ? `<p>${esc(ai.comment)}</p>` : '<p class="muted">ไม่มีความเห็นจาก AI</p>'}${ai.action ? `<p class="ci-do">→ ${esc(ai.action)}</p>` : ''}</div>`;
     }).join('')}</div></article>`;
+    if (window.COSTI_PLUS && COSTI_PLUS.follow) h += COSTI_PLUS.follow(d);
     if (j.data_needed.length) h += `<details class="ci-more"><summary>ข้อมูลที่ควรเก็บเพิ่ม (${j.data_needed.length})</summary>${li(j.data_needed)}</details>`;
     return h;
   }

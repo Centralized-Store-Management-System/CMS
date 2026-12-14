@@ -15,6 +15,23 @@ INS = {'months': MS, 'done': MS[:-1], 'last_month': '2026-11', 'current_month': 
   'units': [{'key': 'B0001', 'label': 'B0001', 'months': ser([5000] * 6), 'sales': ser([0, 0, 0, 0, 100000, 20000]), 'last': 9000, 'base': 5000, 'diff': 4000, 'pct': 80, 'enough': True, 'slope': 0, 'forecast': 0},
             {'key': 'BO:D04', 'label': 'Back Office · D04 HR', 'months': ser([20000] * 6), 'sales': None, 'last': 22000, 'base': 20750, 'diff': 1250, 'pct': 6, 'enough': True, 'slope': 0, 'forecast': 0}],
   'history': [{'id': 'h1', 'created_at': '2026-12-01T03:00:00Z', 'months': 12, 'question': 'ค่าไฟ', 'model': 'm'}]}
+PLUS = {'projection': {'month': '2026-12', 'total': 34500, 'sure': 14500, 'base': 25750, 'diff': 8750, 'pct': 33.98, 'ap': {'n': 2, 'amount': 4200},
+    'lines': [{'kind': 'actual', 'label': 'อนุมัติ / ลงบัญชีแล้ว', 'amount': 9000}, {'kind': 'pending', 'label': 'รออนุมัติ (เอกสาร 2 ใบ)', 'amount': 2500},
+              {'kind': 'recurring', 'label': 'บิลประจำเดือนที่ยังไม่ออก (1 รายการ)', 'amount': 3000}, {'kind': 'estimate', 'label': 'เงินเดือน (HR ยังไม่ส่ง · ประมาณจากค่ากลางของบริษัท)', 'amount': 20000}]},
+  'economics': {'branches': [{'key': 'B0001', 'ready': True, 'month': '2026-11', 'months': 2, 'days': 30, 'days_in': 30, 'coverage': 100, 'sales': 100000, 'sales_day': 3333.33, 'cups': 2000, 'cups_day': 66.67,
+      'ticket': 50, 'no_cups': 0, 'cost_total': 58500, 'cost_per_cup': 29.25, 'cost_per_cup_median': 30, 'per_cup': {'material': 15, 'labor': 10, 'place': 4.25, 'franchise': 0, 'other': 0},
+      'pct': {'material': 30, 'labor': 20, 'place': 8.5, 'franchise': 0, 'other': 0}, 'fixed': 29250, 'variable_pct': 30, 'be_month': 41785.71, 'be_day': 1392.86, 'be_cups_day': 28, 'margin_pct': 58.21, 'basis': 'median'},
+      {'key': 'B0002', 'ready': False, 'reason': 'ยังไม่มียอดขายในเดือนที่มีค่าใช้จ่าย', 'months': 1}],
+    'company': {'be_month': 56071.43, 'fixed': 39250, 'bo_fixed': 10000, 'variable_pct': 30, 'sales_run_rate': 100000}},
+  'follow': {'items': [{'action': 'ตั้งเวลาแอร์', 'code': '5301', 'where': 'สาขาตลาด', 'save_min': 1000, 'save_max': 2000, 'base_month': '2026-10', 'base': 10000, 'now': 8500, 'saved': 1500, 'status': 'done'}],
+    'waiting': 3, 'measured_month': '2026-11', 'since': '2026-10-20T05:13:00Z'},
+  'quality': {'score': 4, 'of': 6, 'checks': [{'key': 'generic', 'ok': False, 'title': 'ค่าใช้จ่ายลงรหัสที่ชัดเจน', 'detail': '58% อยู่ในรหัสกว้าง (5900 ค่าใช้จ่ายอื่น)', 'fix': '#fin/accounts', 'fix_label': 'ผังบัญชี'},
+    {'key': 'sales_days', 'ok': True, 'title': 'ปิดยอดรายวันครบทุกวัน', 'detail': 'ครบ', 'fix': '#acct/sales', 'fix_label': 'Daily Sales'},
+    {'key': 'sales_mtd', 'ok': False, 'title': 'ปิดยอดเดือนนี้ถึงเมื่อวาน', 'detail': 'B0001 ปิดยอดแล้ว 3/13 วัน', 'fix': '#acct/sales', 'fix_label': 'Daily Sales'},
+    {'key': 'cups', 'ok': True, 'title': 'บันทึกจำนวนแก้วตอนปิดยอด', 'detail': 'ok', 'fix': '#acct/sales', 'fix_label': 'Daily Sales'},
+    {'key': 'bo_dept', 'ok': True, 'title': 'ค่าใช้จ่าย Back Office ระบุแผนก', 'detail': 'ok', 'fix': '#fin/expflow', 'fix_label': 'ค่าใช้จ่าย'},
+    {'key': 'history', 'ok': True, 'title': 'ประวัติพอให้เทียบ (≥ 3 เดือน)', 'detail': 'มี 5 เดือน', 'fix': '', 'fix_label': ''}]}}
+INS['plus'] = PLUS
 CARD = {'v': 2, 'overview': {'headline': 'ค่าใช้จ่ายรวมสูงกว่าปกติ 20%', 'points': ['ค่าไฟพุ่ง 80%', 'เงินเดือนขึ้นตามปกติ'], 'confidence': 'กลาง', 'confidence_reason': 'มี 5 เดือน'},
   'expenses': {'points': ['ค่าเช่าน้ำไฟเป็นตัวขับหลัก'], 'unusual': [{'item': '5301 ค่าไฟฟ้า', 'detail': '9,000 เทียบปกติ 5,000'}], 'forecast': {'low': 29000, 'high': 32000, 'note': 'ตามแนวโน้ม'},
     'savings': [{'action': 'ตั้งเวลาแอร์', 'save_min': 1000, 'save_max': 2000, 'owner': 'ผู้จัดการสาขา', 'where': 'สาขาตลาด', 'risk': 'ลูกค้าร้อน'}]},
@@ -99,13 +116,18 @@ with sync_playwright() as p:
     c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights'); pg.wait_for_timeout(800)
     t = pg.inner_text('.ci-ai')
     ok('ผลอัตโนมัติยังใหม่: แสดงทันที ไม่เรียก AI ซ้ำ', 'ค่าใช้จ่ายรวมสูงกว่าปกติ 20%' in t and len([x for x in POSTS if x.get('action') == 'cost-insights.ai']) == n0)
-    ok('การ์ด 3 ใบ: ภาพรวม · ค่าใช้จ่าย · รายสาขา', pg.locator('.ci-ac').count() == 3 and all(k in t for k in ['วิเคราะห์ภาพรวม', 'วิเคราะห์ค่าใช้จ่าย', 'รายสาขา และ Back Office']), t[:300])
+    ok('การ์ด AI 4 ใบ: ภาพรวม · ค่าใช้จ่าย · รายสาขา · ติดตามผล', pg.locator('.ci-ac').count() == 4 and 'ติดตามผลคำแนะนำ' in t and 'ลดได้ตามคาด' in t and 'ลดได้จริง 1,500 บาท' in t and all(k in t for k in ['วิเคราะห์ภาพรวม', 'วิเคราะห์ค่าใช้จ่าย', 'รายสาขา และ Back Office']), t[:300])
     ok('การ์ดค่าใช้จ่าย: ผิดปกติ + คาดการณ์ + ทางลด (บาท/เดือน · ผู้รับผิดชอบ)', '5301 ค่าไฟฟ้า' in t and '29,000 – 32,000' in t and 'ตั้งเวลาแอร์' in t and '1,000–2,000 บาท/เดือน' in t and 'ผู้จัดการสาขา' in t)
     ok('การ์ดรายสาขา: ตัวเลขจากระบบ + ความเห็น AI ต่อหน่วย', pg.locator('.ci-unit').count() == 2 and 'ค่าไฟสูงผิดปกติ' in t and 'Back Office · D04 HR' in t and '→ เช็กแอร์' in t)
+    v = pg.inner_text('#view')
+    ok('เดือนนี้จะจบที่: ยอดรวม + แยก ยืนยันแล้ว/รออนุมัติ/บิลประจำ/ประมาณ + ค้างจ่ายผู้ขาย', '34,500' in v and 'ยืนยันแล้ว/อยู่ในระบบ 14,500' in v and 'ประมาณเพิ่ม 20,000' in v and pg.locator('.cip-lines li').count() == 4 and 'ค้างจ่ายผู้ขาย 2 ใบ' in v, v[:600])
+    ok('จุดคุ้มทุน: บาท/วัน + แก้ว/วัน + ส่วนเผื่อ · ต้นทุนต่อแก้ว', '1,393 บาท/วัน' in v and '≈ 28 แก้ว' in v and 'ยอดขายลดได้อีก 58.21%' in v and 'ต้นทุน/แก้ว 29.25' in v and 'เหลือ/แก้ว 20.75' in v and '(ปกติ 30.00)' in v)
+    ok('สาขาที่ข้อมูลไม่พอ: บอกเหตุผล ไม่คำนวณมั่ว · ทั้งบริษัทรวม Back Office', 'ยังไม่มียอดขายในเดือนที่มีค่าใช้จ่าย' in v and 'ต้องมียอดขาย ≥ 56,071 บาท/เดือน' in v)
+    ok('ความครบของข้อมูล 4/6 + ปุ่มไปแก้เฉพาะข้อที่ยังไม่ครบ', '4/6' in v and pg.locator('.cip-ql li.warn a').count() == 2 and pg.locator('.cip-ql li.ok a').count() == 0)
     pg.screenshot(path='/tmp/ci_cards.png', full_page=True)
     for dev in ['iPhone 13']:
         c2, pg2 = ctx(p, b, dev); go(pg2, 'tok_owner', '#acct/insights'); pg2.wait_for_timeout(800)
-        ok('การ์ด มือถือ: ไม่ล้นจอ', pg2.locator('.ci-ac').count() == 3 and pg2.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+        ok('การ์ด มือถือ: ไม่ล้นจอ', pg2.locator('.ci-ac').count() == 4 and pg2.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         pg2.screenshot(path='/tmp/ci_cards_m.png', full_page=True); c2.close()
     c.close(); ST['latest'] = None
     ST['configured'] = False
