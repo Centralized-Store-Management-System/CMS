@@ -43,7 +43,12 @@ js = js.replace('export ', '').replace(' as const', '').replace(' as TaxInvoiceT
 js = re.sub(r'type TaxInvoiceType = .*\n', '', js); js = re.sub(r'type TaxInvoice = .*\n', '', js)
 js = re.sub(r'const TAX_INVOICE_LABEL: Record<TaxInvoiceType, string>', 'const TAX_INVOICE_LABEL', js)
 js = re.sub(r'\): TaxInvoice \{', ') {', js)
-out = subprocess.run(['node', '-e', js.split('const REVIEW_STAGES')[0] + js[js.index('const r = {};'):]], capture_output=True, text=True)
+import os, shutil, tempfile
+_src = js.split('const REVIEW_STAGES')[0] + js[js.index('const r = {};'):]
+_f = os.path.join(tempfile.mkdtemp(), 'ti_test.ts'); open(_f, 'w', encoding='utf-8').write(_src)
+# CI ใช้ Node 20 (ไม่ตัด type) → รันด้วย Deno ถ้ามี · ในเครื่องใช้ Node ที่ตัด type ได้
+_cmd = ['deno', 'run', '--quiet', _f] if shutil.which('deno') else ['node', _f]
+out = subprocess.run(_cmd, capture_output=True, text=True)
 try: T = json.loads(out.stdout.strip().splitlines()[-1])
 except Exception: T = {}; print(out.stderr[:800])
 ok('เต็มรูป: เก็บเลขที่ + วันที่', T.get('full') == {'type': 'full', 'no': 'IV-001', 'date': '2026-12-10'}, T.get('full'))
