@@ -7,7 +7,7 @@
 import { audit, db, fail, num, round2, text, todayBangkok, Tx } from "./util.ts";
 import { User } from "./auth.ts";
 import { entriesOf } from "./sys-journal.ts";
-import { sheetRows } from "./payroll.ts";
+import { deptMap, sheetRows } from "./payroll.ts";
 
 const POSTED = ["posted", "reversed"];
 // ทุกหมวดมาจาก Finance แล้ว (ไม่มีหมวดที่คิดนอก Finance) — คงชื่อไว้ให้หน้าเว็บกับชุดทดสอบใช้ตรงกัน
@@ -131,12 +131,13 @@ export async function pnlMonth(url: URL, u: User) {
   owner(u);
   const m = month(url.searchParams.get("month") || curMonth());
   const sql = db();
-  const [fin, unc, sales, pay, me, rec, saved, hist] = await Promise.all([
+  const [fin, unc, sales, pay, me, rec, saved, hist, dept] = await Promise.all([
     financeRows(sql, u, m), unclassified(sql, u, m), salesRows(sql, m), payrollState(sql, u, m), monthEndState(sql, u, m), recurring(sql, u, m),
     sql`select branch_code, other_income, manual, status, snapshot, closed_by, closed_at, updated_at from finance.pnl_months
       where company_id = ${u.companyId}::uuid and month = ${m}`,
     sql`select month, branch_code, status, snapshot->'totals' as totals from finance.pnl_months
       where company_id = ${u.companyId}::uuid and month >= ${addMonth(m, -11)} and month <= ${m} order by month`,
+    deptMap(sql),   // พนักงาน → แผนก (แยกเงินเดือนประมาณการของ Back Office ตามแผนก · ไม่มีตัวเงิน)
   ]);
   const cur = curMonth();
   const drift = saved.filter((s: Record<string, unknown>) => s.status === "closed" && s.snapshot).map((s: Record<string, unknown>) => {
@@ -147,7 +148,7 @@ export async function pnlMonth(url: URL, u: User) {
   }).filter((d: { sales: number; finance: number }) => Math.abs(d.sales) >= 0.01 || Math.abs(d.finance) >= 0.01);
   return {
     month: m, current: m === cur, past: m < cur, vat_registered: u.vatRegistered, manual_codes: MANUAL_CODES, system_groups: SYSTEM_GROUPS,
-    finance: fin, unclassified: unc, sales, payroll: pay, month_end: me, recurring: rec, saved, prev_manual: [], history: hist, drift,
+    depts: dept, finance: fin, unclassified: unc, sales, payroll: pay, month_end: me, recurring: rec, saved, prev_manual: [], history: hist, drift,
   };
 }
 
@@ -155,6 +156,8 @@ async function row(tx: Tx, u: User, m: string, b: string) {
   const [r] = await tx`select * from finance.pnl_months where company_id = ${u.companyId}::uuid and month = ${m} and branch_code = ${b} for update`;
   return r || null;
 }
+/** หน่วยในงบ: รหัสสาขา หรือ Back Office (ส่ง back_office: true · เก็บเป็น branch_code '') */
+function unitOf(body: Record<string, unknown>) { return body.back_office === true ? "" : branchOf(body.branch_code); }
 function branchOf(v: unknown) {
   const b = text(v, 20);
   if (!/^[A-Za-z0-9_-]{1,20}$/.test(b)) fail(400, "กรุณาเลือกสาขา");
@@ -171,7 +174,7 @@ export async function pnlSave(_body: Record<string, unknown>, u: User, _rid: str
  * ต้องครบก่อน: เงินเดือนส่ง Finance + Owner อนุมัติแล้ว · รายการสิ้นเดือนของสาขาอนุมัติแล้ว (ถ้ามี) · ยอดที่หน้าเว็บส่งมาตรงกับเซิร์ฟเวอร์ */
 export async function pnlClose(body: Record<string, unknown>, u: User, rid: string) {
   owner(u);
-  const m = month(body.month), b = branchOf(body.branch_code);
+  const m = month(body.month), b = unitOf(body);
   if (m >= curMonth()) fail(409, "ปิดได้เมื่อจบเดือนแล้วเท่านั้น");
   const client = (body.snapshot && typeof body.snapshot === "object" ? body.snapshot : {}) as Record<string, any>;
   if (!Array.isArray(client.lines)) fail(400, "ไม่พบข้อมูลงบของเดือนนี้");
@@ -180,14 +183,14 @@ export async function pnlClose(body: Record<string, unknown>, u: User, rid: stri
   if (pay.total > 0 && pay.closed < pay.total) fail(409, `งวดเงินเดือนยังไม่ปิด (${pay.closed}/${pay.total} คน) — ให้ HR ปิดงวดก่อน`);
   if (pay.total > 0 && pay.sent !== "posted") fail(409, pay.sent === "not_sent" ? "HR ยังไม่ส่งเงินเดือนเข้า Finance" : "เงินเดือนรอ Owner อนุมัติใน Finance");
   const mine = me[b] || {};
-  if (Object.values(mine).some(s => s !== "posted")) fail(409, "รายการสิ้นเดือนของสาขานี้ยังรออนุมัติใน Finance");
+  if (b && Object.values(mine).some(s => s !== "posted")) fail(409, "รายการสิ้นเดือนของสาขานี้ยังรออนุมัติใน Finance");
   const s = sales.find((x: Record<string, unknown>) => x.branch_code === b);
   const rv = revenueOf(s, u.vatRegistered), finDeduct = financeDeduct(fin, b, true);
   if (Math.abs(num(client.finance_deduct) - finDeduct) > 0.5) fail(409, "ยอดจาก Finance เปลี่ยนระหว่างนี้ — โหลดหน้าใหม่แล้วปิดอีกครั้ง");
   if (Math.abs(num(client.sales && client.sales.store_gross) - rv.store_gross) > 0.5 || Math.abs(num(client.sales && client.sales.delivery_gross) - rv.delivery_gross) > 0.5)
     fail(409, "ยอดปิดยอดรายวันเปลี่ยนระหว่างนี้ — โหลดหน้าใหม่แล้วปิดอีกครั้ง");
   const lines = (client.lines as Record<string, unknown>[]).filter(l => !l.est).slice(0, 400).map(l => ({
-    group: text(l.group, 20), code: text(l.code, 10), label: text(l.label, 120), source: text(l.source, 20), amount: round2(num(l.amount)),
+    group: text(l.group, 20), code: text(l.code, 10), label: text(l.label, 120), source: text(l.source, 20), amount: round2(num(l.amount)), ...(b ? {} : { dept: text(l.dept, 60) }),
   }));
   const rev = round2(lines.filter(l => l.group.startsWith("rev")).reduce((a, l) => a + l.amount, 0));
   const cost = round2(lines.filter(l => !l.group.startsWith("rev")).reduce((a, l) => a + l.amount, 0));
@@ -211,7 +214,7 @@ export async function pnlClose(body: Record<string, unknown>, u: User, rid: stri
 /** เปิดเดือนที่ปิดแล้ว (ต้องระบุเหตุผล · เก็บ snapshot เดิมไว้ใน audit) */
 export async function pnlReopen(body: Record<string, unknown>, u: User, rid: string) {
   owner(u);
-  const m = month(body.month), b = branchOf(body.branch_code), reason = text(body.reason, 300);
+  const m = month(body.month), b = unitOf(body), reason = text(body.reason, 300);
   if (reason.length < 3) fail(400, "ระบุเหตุผลที่เปิดเดือน");
   return await db().begin(async (tx: Tx) => {
     const old = await row(tx, u, m, b);

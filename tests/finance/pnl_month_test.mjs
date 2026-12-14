@@ -1,7 +1,7 @@
 // กำไรขาดทุนรายเดือน (js/pnl-month.js) + รหัสรายจ่ายกลาง + เงินเดือน/สิ้นเดือนเข้า Finance (12 ธ.ค. 2569)
 // กติกาเจ้าของร้าน: รายรับจากปิดยอดรายวัน · รายจ่ายทั้งหมดจาก Finance หลังอนุมัติ
 // เดือนนี้หักอนุมัติแล้ว+ลงบัญชี · เดือนก่อนหักเฉพาะลงบัญชี · รออนุมัติไม่หัก · ยังไม่เข้า Finance = ประมาณการ ไม่หัก
-// Back Office ปันตามยอดขายรวมครบ 100% · ยอดตรวจ finDeduct ตรงกติกาเซิร์ฟเวอร์
+// Back Office = ต้นทุนบริษัท การ์ดแยก แยกแผนก ไม่ปันเข้าสาขา (14 ธ.ค. 2569) · กำไรบริษัท = สาขารวม − Back Office · ยอดตรวจ finDeduct ตรงกติกาเซิร์ฟเวอร์
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -18,7 +18,7 @@ const ctx = {
   document: { querySelector: () => true, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} },
   addEventListener() {}, daysIn: () => 30, brOpenBy: () => true, esc: s => String(s), fmt: n => String(Math.round(n)),
   brFees: () => ({ investment: 72000, amortMonths: 72 }), usage: () => ({ issue: 1000, waste: 50, adj: 0 }), branchBy: () => null, today: () => '2026-12-12',
-  payAll: () => [{ gross: 14500, employerSso: 750, split: { B1: 0.6, B2: 0.4 } }, { gross: 20000, employerSso: 875, split: { '': 1 } }],
+  payAll: () => [{ gross: 14500, employerSso: 750, split: { B1: 0.6, B2: 0.4 } }, { empId: 'H1', gross: 20000, employerSso: 875, split: { '': 1 } }, { empId: 'I1', gross: 30000, employerSso: 875, split: { '': 1 } }],
 };
 ctx.window = ctx;
 vm.createContext(ctx);
@@ -31,13 +31,13 @@ const data = (past, extra = {}) => ({
   month: '2026-11', current: !past, past, vat_registered: false,
   sales: [{ branch_code: 'B1', store: 60000, delivery: 10000, days: 30 }, { branch_code: 'B2', store: 30000, delivery: 0, days: 30 }],
   payroll: { closed: 2, total: 2, sent: 'posted' }, month_end: { B1: { stock: 'posted', amort: 'posted', sales: 'posted' }, B2: { stock: 'posted', amort: 'posted', sales: 'posted' } },
-  saved: [], recurring: [], history: [], drift: [], unclassified: [],
+  saved: [], recurring: [], history: [], drift: [], unclassified: [], depts: { H1: 'HR', I1: 'IT Advance' },
   finance: [
     fin('B1', '5101', 'salary', 'posted', 8700), fin('B1', '5001', 'cogs', 'posted', 1000), fin('B1', '5201', 'occupancy', 'posted', 25000),
     fin('B1', '5602', 'operating', 'posted', 400), fin('B1', '5602', 'operating', 'approved', 100), fin('B1', '5501', 'selling', 'pending', 700),
     fin('B1', '4100', 'rev_other', 'posted', 500, 'revenue'), fin('B1', '5801', 'amort', 'posted', 1000),
     fin('B2', '5001', 'cogs', 'posted', 500), fin('B2', '5801', 'amort', 'posted', 1000),
-    fin('', '5101', 'salary', 'posted', 20875), fin('', '5904', 'operating', 'posted', 900),
+    { ...fin('', '5101', 'salary', 'posted', 20875), department: 'HR' }, { ...fin('', '5904', 'operating', 'posted', 900), department: 'IT Advance' },
   ], ...extra,
 });
 let B = build('2026-11', data(true));
@@ -49,10 +49,15 @@ t('ค่าเช่าจาก Finance (5201)', near(amt('5201'), 25000));
 t('เดือนก่อน: อนุมัติแต่ยังไม่ลงบัญชี ไม่หัก', near(amt('5602'), 400));
 t('รออนุมัติไม่หัก', near(amt('5501'), 0));
 t('ส่งเข้า Finance ครบแล้ว → ไม่มีประมาณการ', !L.some(l => l.est));
-const share1 = 70000 / 100000;
-t('Back Office ปันตามยอดขาย', near(amt('BO'), (20875 + 900) * share1));
-const bo = B.bs.reduce((a, b) => a + B.st[b].lines.filter(l => l.group === 'bo').reduce((x, l) => x + l.amount, 0), 0);
-t('ปัน Back Office ครบ 100%', near(bo, 20875 + 900));
+t('สาขาไม่มีส่วนปันจาก Back Office แล้ว', B.bs.every(b => !B.st[b].lines.some(l => l.group === 'bo')));
+const BOst = B.st[''];
+t('Back Office เป็นงบของตัวเอง ยอดจ่ายครบ', B.hasBO && near(BOst.totals.cost, 20875 + 900) && near(BOst.totals.profit, -(20875 + 900)));
+t('Back Office แยกแผนก HR / IT Advance', JSON.stringify(ctx.PNLM.deptsOf(BOst.lines).map(z => [z.dept, z.cost])) === JSON.stringify([['HR', 20875], ['IT Advance', 900]]));
+const coP = merge([...B.bs.map(b => B.st[b]), BOst]).totals.profit, brP = B.bs.reduce((a, b) => a + B.st[b].totals.profit, 0);
+t('กำไรบริษัท = กำไรสาขารวม − Back Office', near(coP, brP - (20875 + 900)));
+const Bn = build('2026-11', data(false, { payroll: { closed: 0, total: 3, sent: 'not_sent' } }));
+const boEst = Bn.st[''].lines.filter(l => l.est);
+t('เงินเดือน Back Office ประมาณการแยกแผนก (ยังไม่ส่ง Finance)', boEst.length === 2 && boEst.some(l => l.dept === 'HR') && boEst.some(l => l.dept === 'IT Advance'), boEst);
 t('finDeduct = ลงบัญชีแล้วของสาขา (รายได้อื่นหักออก)', near(B.st.B1.finDeduct, 8700 + 1000 + 25000 + 400 + 1000 - 500));
 const all = merge(B.bs.map(b => B.st[b]));
 t('รวมทุกสาขา = ผลรวมสาขา', near(all.totals.profit, B.bs.reduce((a, b) => a + B.st[b].totals.profit, 0)));
@@ -82,7 +87,13 @@ Object.assign(ctx, { baht: n => String(Math.round(n)), thMonth: m => m, thDate: 
 ctx.S.month = '2026-11'; ctx.PNLM.P.data['2026-11'] = d2; ctx.S.branch = '';
 const view = MODS[0].subs.find(s => s.key === 'pnlm').view;
 const card = view();
-t('การ์ด: แถบเดือน + กำไรรวม + การ์ดสาขา + ขั้นตอนปิดเดือน', card.includes('pnlc-months') && card.includes('pnlc-hero') && (card.match(/class="pnlc-card/g) || []).length === 2 && card.includes('pnlc-flow'));
+t('การ์ด: แถบเดือน + กำไรรวม + การ์ดสาขา + ขั้นตอนปิดเดือน', card.includes('pnlc-months') && card.includes('pnlc-hero') && (card.match(/class="pnlc-card/g) || []).length === 3 && card.includes('pnlc-flow'));
+t('การ์ด Back Office แยก + สมการกำไรบริษัท', card.includes('pnlc-bo') && card.includes('กำไรสาขารวม') && card.includes('ค่าใช้จ่าย Back Office') && card.includes('IT Advance'));
+t('ปุ่มปิดเดือนรวม Back Office', card.includes('ทุกสาขา + Back Office'));
+ctx.PNLM.P.open = '@BO';
+const cardBO = view();
+t('แตะการ์ด Back Office: หัวข้อต่อแผนก', (cardBO.match(/pnlc-dept/g) || []).length === 2);
+ctx.PNLM.P.open = null;
 t('การ์ด: ปุ่มสร้างรายการสิ้นเดือน + ไปหน้า Payroll', card.includes('pnlmMonthEnd') && card.includes('href="#pay"'));
 t('การ์ด: ไม่มีช่องกรอกเองแล้ว', !card.includes('pnlmEntry') && !card.includes('pnlc-in'));
 t('การ์ด: บอกยอดประมาณการที่ยังไม่เข้า Finance', card.includes('ยังไม่เข้า Finance'));
@@ -92,7 +103,7 @@ ctx.PNLM.P.full = true; ctx.PNLM.P.open = null; const full = view();
 t('งบเต็ม: แยกบรรทัดประมาณการ ไม่รวมในกำไร', full.includes('ไม่รวมในกำไร'));
 ctx.PNLM.P.full = false;
 const rep = ctx.PNLM.report('2026-11');
-t('Export: มีแผ่นสรุปตามหมวด / เทียบสาขา / รายการ', rep.sheets.map(s => s.name).join('|') === 'สรุปตามหมวด|เทียบสาขา|รายการ' && rep.kpis.length === 4);
+t('Export: มีแผ่นสรุปตามหมวด / เทียบสาขา / Back Office แยกแผนก / รายการ', rep.sheets.map(s => s.name).join('|') === 'สรุปตามหมวด|เทียบสาขา|Back Office แยกแผนก|รายการ' && rep.kpis.length === 4);
 
 // เซิร์ฟเวอร์
 const codes = rd('supabase/functions/finance-api/expense-codes.ts');
