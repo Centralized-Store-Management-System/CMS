@@ -15,7 +15,7 @@ INS = {'months': MS, 'done': MS[:-1], 'last_month': '2026-11', 'current_month': 
   'units': [{'key': 'B0001', 'label': 'B0001', 'months': ser([5000] * 6), 'sales': ser([0, 0, 0, 0, 100000, 20000]), 'last': 9000, 'base': 5000, 'diff': 4000, 'pct': 80, 'enough': True, 'slope': 0, 'forecast': 0},
             {'key': 'BO:D04', 'label': 'Back Office · D04 HR', 'months': ser([20000] * 6), 'sales': None, 'last': 22000, 'base': 20750, 'diff': 1250, 'pct': 6, 'enough': True, 'slope': 0, 'forecast': 0}],
   'history': [{'id': 'h1', 'created_at': '2026-12-01T03:00:00Z', 'months': 12, 'question': 'ค่าไฟ', 'model': 'm'}]}
-ANS = {'id': 'n1', 'created_at': '2026-12-14T05:00:00Z', 'months': 12, 'question': '', 'model': 'm', 'answer': '## สรุปผู้บริหาร\n- ค่าไฟ **สูงขึ้น 80%**\n<script>window.__x=1</script>\n## ทางลดค่าใช้จ่าย\n1. ตั้งเวลาแอร์'}
+ANS = {'id': 'n1', 'created_at': '2026-12-14T05:00:00Z', 'months': 12, 'question': '', 'model': 'm', 'answer': '## สรุปผู้บริหาร\n- ค่าไฟ **สูงขึ้น 80%**\n<script>window.__x=1</script>\n---\n| หมวด | ยอด |\n|---|---|\n| ค่าไฟ | 9,000 |\n## ทางลดค่าใช้จ่าย\n1. ตั้งเวลาแอร์'}
 H = {'access-control-allow-origin': '*'}
 def fin(r):
     q = r.request
@@ -81,6 +81,7 @@ with sync_playwright() as p:
             ok('ถามเพิ่ม (ไม่บังคับ): ส่งคำถาม + ช่วงเดือน', ai[-1].get('question') == 'ค่าไฟสาขาไหนควรลดก่อน' and ai[-1].get('months') == 12 and not ai[-1].get('auto'), ai[-1:])
             a = pg.inner_text('.ci-ans')
             ok('AI: แสดงผลเป็นหัวข้อ/รายการ', pg.locator('.ci-ans h4').count() == 2 and pg.locator('.ci-ans li').count() == 2 and 'สูงขึ้น 80%' in a, a[:200])
+            ok('AI: ตารางจาก AI แสดงเป็นตาราง', pg.locator('.ci-ans table tr').count() == 2 and '|' not in pg.inner_text('.ci-ans'))
             ok('AI: ข้อความจาก AI ไม่รันเป็นสคริปต์', pg.evaluate("window.__x") is None and pg.locator('.ci-ans script').count() == 0)
             ok('AI: มีประวัติผลวิเคราะห์ก่อนหน้า', 'ผลวิเคราะห์ก่อนหน้า' in pg.inner_text('#view'))
             ok('Export: Excel / PDF', pg.locator('#rx-bar [data-rx="pdf"]').count() == 1)

@@ -89,7 +89,9 @@ export function describe(series: number[], last: number) {
 }
 /** สรุปทั้งหมด (ใช้ทั้งหน้าเว็บและส่ง AI) · months = เดือนที่จบแล้ว + เดือนปัจจุบัน (สะสม) */
 export function analyze(months: string[], rows: CostRow[], sales: Record<string, Record<string, number>>, cur: string) {
-  const done = months.filter(m => m < cur), lastM = done[done.length - 1] || months[months.length - 1];
+  // เริ่มนับจากเดือนแรกที่มีข้อมูลจริง — เดือนก่อนเปิดใช้ระบบไม่ใช่ "ค่าใช้จ่าย 0" (กันทุกรายการถูกจับว่าผิดปกติ)
+  const first = rows.reduce((a, r) => (!a || r.month < a ? r.month : a), "");
+  const done = months.filter(m => m < cur && (!first || m >= first)), lastM = done[done.length - 1] || months[months.length - 1];
   const sum = (f: (r: CostRow) => boolean, m: string) => round2(rows.filter(r => r.month === m && f(r)).reduce((a, r) => a + r.amount, 0));
   const salesOf = (m: string, b?: string) => round2(Object.entries(sales[m] || {}).filter(([k]) => !b || k === b).reduce((a, [, v]) => a + v, 0));
   const keyed = (keyOf: (r: CostRow) => string, labelOf: (r: CostRow) => string) => {
@@ -102,7 +104,7 @@ export function analyze(months: string[], rows: CostRow[], sales: Record<string,
   const total = { months: Object.fromEntries(months.map(m => [m, sum(() => true, m)])), sales: Object.fromEntries(months.map(m => [m, salesOf(m)])),
     ...describe(done.map(m => sum(() => true, m)), sum(() => true, lastM)) };
   return {
-    months, done, last_month: lastM, current_month: cur,
+    months, done, last_month: lastM, current_month: cur, data_start: first || null,
     total: { ...total, ratio: Object.fromEntries(months.map(m => [m, total.sales[m] ? round2(total.months[m] / total.sales[m] * 100) : null])) },
     groups: keyed(r => r.group, r => r.group),
     accounts: keyed(r => r.code + "|" + r.name, r => (r.code ? r.code + " " : "") + r.name),
@@ -134,7 +136,8 @@ function digest(a: ReturnType<typeof analyze>) {
   const pick = (x: Record<string, any>) => ({ name: x.label, by_month: x.months, last_complete_month: x.last, own_median_6m: x.base, change: x.diff, change_pct: x.pct,
     normal_spread: x.spread, unusual_vs_own_history: x.unusual, trend_per_month: x.slope, simple_forecast_next: x.forecast, current_month_to_date: x.current });
   return {
-    currency: "THB", months: a.months, last_complete_month: a.last_month, current_month_partial: a.current_month,
+    currency: "THB", months: a.months, data_start_month: a.data_start, complete_months_with_data: a.done.length, last_complete_month: a.last_month, current_month_partial: a.current_month,
+    note: "เดือนก่อน data_start_month ยังไม่ได้ใช้ระบบ ไม่ใช่ค่าใช้จ่าย 0 · ถ้า complete_months_with_data < 3 ให้บอกว่าประวัติยังน้อย ห้ามสรุปว่าทุกรายการผิดปกติ",
     company_total: { by_month: a.total.months, sales_by_month: a.total.sales, cost_to_sales_pct: a.total.ratio, last: a.total.last, own_median: a.total.base, forecast_next: a.total.forecast },
     by_pnl_group: a.groups.map(pick), by_unit: a.units.map(x => ({ ...pick(x), sales_by_month: x.sales })), by_expense_code: a.accounts.slice(0, 40).map(pick),
     pnl_group_meaning: { salary: "เงินเดือน/ค่าแรง", welfare: "สวัสดิการ", occupancy: "ค่าเช่า น้ำ ไฟ เน็ต", cogs: "วัตถุดิบจากสต็อก", cogs_extra: "วัตถุดิบ/บรรจุภัณฑ์ซื้อผ่าน Finance", franchise: "แฟรนไชส์", selling: "ค่าใช้จ่ายการขาย", operating: "ดำเนินงาน", amort: "ตัดจำหน่าย" },
