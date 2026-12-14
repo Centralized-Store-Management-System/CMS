@@ -24,7 +24,7 @@ def fin(r):
     if q.method == 'POST':
         b = json.loads(q.post_data or '{}'); POSTS.append(b)
         return J(ANS)
-    if 'action=cost-insights' in q.url and 'item' not in q.url: return J({**INS, 'ai': {'configured': ST['configured'], 'model': 'gpt-test'}})
+    if 'action=cost-insights' in q.url and 'item' not in q.url: return J({**INS, 'ai': {'configured': ST['configured'], 'provider': 'cloudflare', 'model': '@cf/openai/gpt-oss-120b'}, 'latest': ST.get('latest')})
     if 'action=session' in q.url:
         caps = {'admin': ST['role'] == 'owner', 'approve': ST['role'] == 'owner', 'write': ST['role'] == 'owner', 'request': True, 'read': True}
         return J({'company': {'name': 'PJD', 'environment': 'uat'}, 'actor': {'displayName': 'x', 'role': ST['role'], 'ref': 'owner' if ST['role'] == 'owner' else 'u:1'}, 'capabilities': caps})
@@ -41,6 +41,11 @@ def ctx(p, b, dev=None):
 def go(pg, tok, h):
     pg.goto('http://localhost:8767/css/app.css'); pg.evaluate(f"sessionStorage.setItem('amz.tok','{tok}')")
     pg.goto('http://localhost:8767/index.html' + h); pg.wait_for_timeout(3200)
+ins = open('supabase/functions/finance-api/insights.ts', encoding='utf-8').read()
+mig = open('supabase/migrations/20261214_fin_ai_insights_cron.sql', encoding='utf-8').read()
+ok('AI: ใช้ Cloudflare Workers AI เมื่อตั้ง CF_ACCOUNT_ID + CF_AI_TOKEN (gpt-oss-120b)', 'CF_ACCOUNT_ID && CF_AI_TOKEN ? "cloudflare"' in ins and '/ai/v1/responses' in ins and '@cf/openai/gpt-oss-120b' in ins)
+ok('อัตโนมัติรายวัน: pg_cron + กุญแจลับตรวจทุกครั้ง', "cron.schedule('finance-ai-insights'" in mig and 'x-fin-cron' in mig and 'key !== String(k.key)' in ins and 'revoke all on private.fin_cron' in mig)
+ok('กันเรียกซ้ำ: ผลอัตโนมัติไม่เกิน 6 ชม. ใช้ของเดิม', "interval '6 hours'" in ins)
 with sync_playwright() as p:
     b = p.chromium.launch()
     # ---------- 1. เมนูค่าใช้จ่ายเมนูเดียว ----------
@@ -68,9 +73,12 @@ with sync_playwright() as p:
         ok(f'Cost Insights{w}: กราฟ 6 เดือน', pg.locator('.ci-col').count() == 6)
         ok(f'Cost Insights{w}: ไม่ล้นจอ', pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         if not dev:
-            pg.fill('#ciQ', 'ค่าไฟสาขาไหนควรลดก่อน'); pg.click('[data-a="ciAI"]'); pg.wait_for_timeout(1500)
             ai = [x for x in POSTS if x.get('action') == 'cost-insights.ai']
-            ok('AI: ส่ง cost-insights.ai พร้อมคำถาม + ช่วงเดือน', ai and ai[-1].get('question') == 'ค่าไฟสาขาไหนควรลดก่อน' and ai[-1].get('months') == 12, ai[-1:])
+            ok('AI อัตโนมัติ: เปิดหน้าแล้ววิเคราะห์ให้เองโดยไม่ต้องกด (ยังไม่มีผล)', ai and ai[0].get('auto') is True and ai[0].get('question') == '', ai)
+            ok('AI อัตโนมัติ: ไม่มีปุ่มใหญ่ให้กด · ใช้ Cloudflare', pg.locator('.ci-ai .btn.primary').count() == 0 and 'Cloudflare' in pg.inner_text('.ci-ai'))
+            pg.click('.ci-more summary'); pg.fill('#ciQ', 'ค่าไฟสาขาไหนควรลดก่อน'); pg.click('[data-a="ciAI"]'); pg.wait_for_timeout(1500)
+            ai = [x for x in POSTS if x.get('action') == 'cost-insights.ai']
+            ok('ถามเพิ่ม (ไม่บังคับ): ส่งคำถาม + ช่วงเดือน', ai[-1].get('question') == 'ค่าไฟสาขาไหนควรลดก่อน' and ai[-1].get('months') == 12 and not ai[-1].get('auto'), ai[-1:])
             a = pg.inner_text('.ci-ans')
             ok('AI: แสดงผลเป็นหัวข้อ/รายการ', pg.locator('.ci-ans h4').count() == 2 and pg.locator('.ci-ans li').count() == 2 and 'สูงขึ้น 80%' in a, a[:200])
             ok('AI: ข้อความจาก AI ไม่รันเป็นสคริปต์', pg.evaluate("window.__x") is None and pg.locator('.ci-ans script').count() == 0)
@@ -79,9 +87,16 @@ with sync_playwright() as p:
             pg.screenshot(path='/tmp/ci_desk.png', full_page=True)
         else: pg.screenshot(path='/tmp/ci_m.png', full_page=True)
         c.close()
+    # ผลอัตโนมัติยังใหม่ (< 1 วัน) → แสดงเลย ไม่เรียก AI ซ้ำ
+    import datetime
+    ST['latest'] = {**ANS, 'id': 'auto1', 'created_by': 'system', 'created_at': datetime.datetime.utcnow().isoformat() + 'Z', 'answer': '## สรุปผู้บริหาร\n- ผลอัตโนมัติของเช้านี้'}
+    n0 = len([x for x in POSTS if x.get('action') == 'cost-insights.ai'])
+    c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights'); pg.wait_for_timeout(800)
+    ok('ผลอัตโนมัติยังใหม่: แสดงทันที ไม่เรียก AI ซ้ำ', 'ผลอัตโนมัติของเช้านี้' in pg.inner_text('.ci-ai') and len([x for x in POSTS if x.get('action') == 'cost-insights.ai']) == n0)
+    c.close(); ST['latest'] = None
     ST['configured'] = False
     c, pg = ctx(p, b); go(pg, 'tok_owner', '#acct/insights')
-    ok('AI ยังไม่ตั้งค่า: บอกให้ตั้ง OPENAI_API_KEY · ตัวเลขยังแสดง', 'OPENAI_API_KEY' in pg.inner_text('#view') and pg.locator('[data-a="ciAI"]').count() == 0 and '31,000' in pg.inner_text('#view'))
+    ok('AI ยังไม่ตั้งค่า: บอกให้ตั้ง Cloudflare (CF_ACCOUNT_ID / CF_AI_TOKEN) · ตัวเลขยังแสดง', 'CF_ACCOUNT_ID' in pg.inner_text('#view') and pg.locator('[data-a="ciAI"]').count() == 0 and '31,000' in pg.inner_text('#view'))
     c.close()
     c, pg = ctx(p, b); go(pg, 'tok_mgrhr', '#acct/insights')
     ok('Manager: ไม่เห็น Cost Insights', 'Cost Insights' not in pg.inner_text('body'))

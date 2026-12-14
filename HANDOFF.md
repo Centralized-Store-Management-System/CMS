@@ -2,6 +2,11 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## Cost Insights: Cloudflare Workers AI + วิเคราะห์อัตโนมัติ (14 ธ.ค. 2569 · PR feat/cost-insights-cloudflare-auto)
+- finance-api 1.11.0: ผู้ให้บริการ AI = Cloudflare (CF_ACCOUNT_ID + CF_AI_TOKEN) ก่อน OpenAI · `cost-insights.cron` (header x-fin-cron)
+- migration `20261214_fin_ai_insights_cron.sql` (ใช้แล้ว): `private.fin_cron` · `private.fin_ai_insights_tick()` · pg_cron `finance-ai-insights` 22:13 UTC
+- **ยังต้องทำ (เจ้าของ/IT): ใส่ secrets CF_ACCOUNT_ID + CF_AI_TOKEN** — ยังไม่ใส่ หน้าแสดงตัวเลขได้ ส่วน AI ขึ้นให้ตั้งค่า
+
 ## เมนูค่าใช้จ่ายเมนูเดียว + Cost Insights (14 ธ.ค. 2569 · PR feat/expense-menu-ai-insights)
 - Finance: ถอดเมนู รายรับ/ลูกหนี้ + รายจ่าย/เจ้าหนี้ · "ค่าใช้จ่าย" มีปุ่มบิลผู้ขาย + แท็บค้างจ่าย (Owner/บัญชี) · ภาพรวม Finance ปุ่ม รายได้อื่น / บิลผู้ขาย / ขอเบิก
 - Accounting › Cost Insights + finance-api 1.10.0 (`insights.ts` · `cost-insights` · `cost-insights.item` · `cost-insights.ai`) · migration `20261214_ai_insights.sql` (ใช้แล้ว)

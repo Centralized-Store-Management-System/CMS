@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   const API = String(window.AMZ_API || '').replace(/\/backoffice[^/]*$/, '') + '/finance-api';
-  const C = { data: {}, loading: {}, err: {}, n: 12, ai: null, aiBusy: false, aiErr: '', q: '' };
+  const C = { data: {}, loading: {}, err: {}, n: 12, ai: null, aiBusy: false, aiErr: '', q: '', auto: {} };
+  const STALE_MS = 24 * 3600 * 1000;   // ผลอัตโนมัติเก่ากว่า 1 วัน → วิเคราะห์ใหม่ให้เองตอนเปิดหน้า
   const tok = () => String(S.token || '');
   const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
   const G = { salary: ['พนักงาน', 's-labor'], welfare: ['สวัสดิการ', 's-labor'], occupancy: ['ค่าเช่า น้ำ ไฟ', 's-rent'], cogs: ['วัตถุดิบ', 's-cogs'], cogs_extra: ['วัตถุดิบ (ซื้อ)', 's-cogs'],
@@ -14,7 +15,7 @@
   const gName = k => (G[k] || [k])[0], gCol = k => (G[k] || [, 's-other'])[1];
   const shortM = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
   const sign = v => (v > 0 ? '+' : '') + fmt(v);
-  if (!document.querySelector('link[href*="css/cost-insights.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/cost-insights.css?v=1.0.0'; document.head.appendChild(l); }
+  if (!document.querySelector('link[href*="css/cost-insights.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/cost-insights.css?v=1.1.0'; document.head.appendChild(l); }
 
   async function call(method, params) {
     const h = { 'x-cms-session': tok() };
@@ -28,7 +29,8 @@
   function load(force) {
     const n = C.n; if (C.loading[n] || (C.data[n] && !force)) return;
     C.loading[n] = true; C.err[n] = '';
-    call('GET', { action: 'cost-insights', months: n }).then(d => { C.data[n] = d; }).catch(e => { C.err[n] = e.message; }).finally(() => { C.loading[n] = false; rerender(); });
+    call('GET', { action: 'cost-insights', months: n }).then(d => { C.data[n] = d; if (d.latest && (!C.ai || C.ai.months !== n)) C.ai = d.latest; autoRun(d, n); })
+      .catch(e => { C.err[n] = e.message; }).finally(() => { C.loading[n] = false; rerender(); });
   }
 
   /** markdown แบบย่อ (หัวข้อ · รายการ · ตัวหนา) — escape ก่อนเสมอ */
@@ -87,28 +89,39 @@
     return h;
   }
   function aiBox(d) {
-    let h = `<section class="ci-card ci-ai"><div class="ci-aih"><p class="ci-h" style="margin:0">AI วิเคราะห์ค่าใช้จ่าย · คาดการณ์ · ทางลดค่าใช้จ่าย</p>${d.ai && d.ai.configured ? `<span class="chip">${esc(d.ai.model || '')}</span>` : '<span class="chip warn">ยังไม่ได้ตั้งค่า AI</span>'}</div>`;
-    if (!d.ai || !d.ai.configured) h += '<p class="note warn" style="margin:8px 0 0">ยังไม่ได้ตั้ง OPENAI_API_KEY ใน Supabase Edge Function Secrets — ตัวเลขด้านบนยังวิเคราะห์ได้ปกติ ให้ IT ตั้งค่าแล้วกดได้ทันที</p>';
-    else h += `<div class="ci-ask"><input id="ciQ" maxlength="600" value="${esc(C.q || '')}" placeholder="ถามเพิ่ม (ไม่บังคับ) เช่น ค่าไฟสาขาไหนควรลดก่อน · ถ้าลดวัตถุดิบเสีย 20% จะประหยัดเท่าไร"><button class="btn primary" data-a="ciAI"${C.aiBusy ? ' disabled' : ''}>${C.aiBusy ? 'AI กำลังวิเคราะห์…' : 'ให้ AI วิเคราะห์'}</button></div>
-      <p class="muted" style="margin:6px 0 0;font-size:12px">ส่งเฉพาะยอดรวมตามรหัสค่าใช้จ่าย สาขา และแผนก ${C.n} เดือน — ไม่ส่งชื่อพนักงาน ชื่อคู่ค้า หรือเงินรายคน · ผลจาก AI เป็นข้อเสนอ ควรตรวจกับตัวเลขก่อนตัดสินใจ</p>`;
+    const ai = d.ai || {}, when = x => esc(thDateTime(x.created_at));
+    let h = `<section class="ci-card ci-ai"><div class="ci-aih"><p class="ci-h" style="margin:0">AI วิเคราะห์ค่าใช้จ่าย · คาดการณ์ · ทางลดค่าใช้จ่าย</p>${ai.configured ? `<span class="chip">${esc(ai.provider === 'cloudflare' ? 'Cloudflare' : 'OpenAI')} · ${esc(String(ai.model || '').replace(/^@cf\//, ''))}</span>` : '<span class="chip warn">ยังไม่ได้ตั้งค่า AI</span>'}</div>`;
+    if (!ai.configured) return h + `<p class="note warn" style="margin:8px 0 0">ยังไม่ได้เชื่อม AI — ตัวเลขด้านบนยังวิเคราะห์ได้ปกติ · ให้ IT ใส่ <b>CF_ACCOUNT_ID</b> และ <b>CF_AI_TOKEN</b> (Cloudflare Workers AI) ใน Supabase › Edge Function Secrets แล้วระบบจะวิเคราะห์ให้เองทุกวัน</p></section>`;
+    h += `<p class="muted" style="margin:6px 0 0;font-size:12px">ระบบวิเคราะห์ให้อัตโนมัติทุกเช้า 05:13 และเมื่อเปิดหน้านี้แล้วผลเก่ากว่า 1 วัน — ไม่ต้องกด · ส่งเฉพาะยอดรวมตามรหัส สาขา แผนก (ไม่มีชื่อพนักงาน คู่ค้า หรือเงินรายคน) · ผลจาก AI เป็นข้อเสนอ ควรตรวจกับตัวเลขก่อนตัดสินใจ</p>`;
+    if (C.aiBusy === 'auto') h += '<div class="ci-ans ci-wait"><div class="pnlc-skel"><i></i><i></i><i></i></div><p class="muted" style="margin:6px 0 0">AI กำลังวิเคราะห์ให้อัตโนมัติ… ประมาณ 1 นาที</p></div>';
     if (C.aiErr) h += `<p class="note warn">${esc(C.aiErr)}</p>`;
-    if (C.ai) h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${esc(thDateTime ? thDateTime(C.ai.created_at) : String(C.ai.created_at).slice(0, 16))} · ${C.ai.months} เดือน${C.ai.question ? ' · ถาม: ' + esc(C.ai.question) : ''}</p>${md(C.ai.answer)}</article>`;
+    if (C.ai && C.aiBusy !== 'auto') h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${C.ai.question ? 'คำตอบ: ' + esc(C.ai.question) : 'วิเคราะห์' + (C.ai.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${when(C.ai)} · ${C.ai.months} เดือน</p>${md(C.ai.answer)}</article>`;
+    else if (!C.ai && !C.aiBusy && !C.aiErr) h += '<p class="muted">ยังไม่มีผลวิเคราะห์</p>';
+    h += `<details class="ci-more"${C.q ? ' open' : ''}><summary>ถามเพิ่มเอง (ไม่บังคับ)</summary><div class="ci-ask"><input id="ciQ" maxlength="600" value="${esc(C.q || '')}" placeholder="เช่น ค่าไฟสาขาไหนควรลดก่อน · ถ้าลดวัตถุดิบเสีย 20% จะประหยัดเท่าไร"><button class="btn" data-a="ciAI"${C.aiBusy ? ' disabled' : ''}>${C.aiBusy === 'ask' ? 'กำลังถาม…' : 'ถาม AI'}</button></div></details>`;
     const hist = (d.history || []).filter(x => !C.ai || x.id !== C.ai.id);
-    if (hist.length) h += `<p class="ci-h" style="margin-top:14px">ผลวิเคราะห์ก่อนหน้า</p><ul class="ci-list">${hist.map(x => `<li><button class="ci-link" data-a="ciOpen:${esc(x.id)}">${esc(String(x.created_at).slice(0, 16).replace('T', ' '))} · ${x.months} เดือน${x.question ? ' · ' + esc(String(x.question).slice(0, 60)) : ''}</button></li>`).join('')}</ul>`;
+    if (hist.length) h += `<details class="ci-more"><summary>ผลวิเคราะห์ก่อนหน้า (${hist.length})</summary><ul class="ci-list">${hist.map(x => `<li><button class="ci-link" data-a="ciOpen:${esc(x.id)}">${when(x)} · ${x.months} เดือน${x.question ? ' · ' + esc(String(x.question).slice(0, 60)) : x.created_by === 'system' ? ' · อัตโนมัติ' : ''}</button></li>`).join('')}</ul></details>`;
     return h + '</section>';
   }
-  async function runAI() {
+  /** ไม่ต้องกด (เจ้าของร้าน 14 ธ.ค. 2569): ยังไม่มีผล หรือผลอัตโนมัติเก่ากว่า 1 วัน → วิเคราะห์ให้เองเบื้องหลัง (ครั้งเดียวต่อการเปิด) */
+  function autoRun(d, n) {
+    if (!d.ai || !d.ai.configured || !d.data_points || C.auto[n] || C.aiBusy) return;
+    const last = d.latest && d.latest.months === n ? new Date(d.latest.created_at).getTime() : 0;
+    if (last && Date.now() - last < STALE_MS) return;
+    C.auto[n] = true; runAI(true);
+  }
+  async function runAI(auto) {
     if (C.aiBusy) return;
-    C.q = ((document.getElementById('ciQ') || {}).value || '').trim();   // อ่านก่อนวาดใหม่ (วาดใหม่แล้วช่องถามว่าง)
-    C.aiBusy = true; C.aiErr = ''; App.render();
-    try { C.ai = await call('POST', { action: 'cost-insights.ai', months: C.n, question: C.q }); load(true); }
+    C.q = auto ? '' : ((document.getElementById('ciQ') || {}).value || '').trim();   // อ่านก่อนวาดใหม่ (วาดใหม่แล้วช่องถามว่าง)
+    if (!auto && !C.q) return toast('พิมพ์คำถามก่อน');
+    C.aiBusy = auto ? 'auto' : 'ask'; C.aiErr = ''; rerender();
+    try { C.ai = await call('POST', { action: 'cost-insights.ai', months: C.n, question: C.q, auto: !!auto }); if (!auto) C.q = ''; load(true); }
     catch (e) { C.aiErr = e.message; }
     finally { C.aiBusy = false; rerender(); }
   }
   Object.assign(ACT, {
     ciReload: () => { load(true); App.render(); },
     ciN: n => { C.n = Number(n) || 12; App.render(); },
-    ciAI: () => runAI(),
+    ciAI: () => runAI(false),
     ciOpen: id => call('GET', { action: 'cost-insights.item', id }).then(r => { C.ai = r; rerender(); }).catch(e => toast(e.message)),
   });
   const thDateTime = typeof window.thDateTime === 'function' ? window.thDateTime : (v => new Date(v).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }));
