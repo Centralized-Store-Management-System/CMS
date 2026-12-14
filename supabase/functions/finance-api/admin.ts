@@ -1,4 +1,5 @@
 // ข้อมูลหลักและการดูแลระบบ: บริษัท, ตั้งค่าเริ่มต้น, ผังบัญชี, คู่ค้า, ผู้ใช้งาน Finance, รายการรออนุมัติ, ประวัติ, ล้างข้อมูลทดสอบ, เริ่มใช้งานจริง
+import { WHT_KEYS, WHT_TYPES, typeOf } from "./wht-types.ts";
 import { audit, db, fail, money, oneOf, opt, text, todayBangkok, Tx, uuid } from "./util.ts";
 import { cmsCall, need, User } from "./auth.ts";
 import { jeUnitCols, jeUnitJoin } from "./scope.ts";
@@ -44,10 +45,19 @@ export async function setupDefaults(body: Record<string, unknown>, u: User, rid:
 
 export async function listAccounts(url: URL, u: User) {
   const all = url.searchParams.get("all") === "1";
-  const rows = await db()`select a.id, a.account_code, a.account_name, a.account_type, a.system_key, a.is_active, a.description, a.parent_id, a.pnl_group, a.allow_post,
+  const rows = await db()`select a.id, a.account_code, a.account_name, a.account_type, a.system_key, a.is_active, a.description, a.parent_id, a.pnl_group, a.allow_post, a.wht_type,
       exists(select 1 from finance.journal_lines jl where jl.account_id = a.id) as used
     from finance.chart_of_accounts a where a.company_id = ${u.companyId}::uuid and (${all} or a.is_active) order by a.account_code`;
-  return { items: rows };
+  // อัตราหัก ณ ที่จ่ายเริ่มต้นของรหัส (ผู้รับเงินนิติบุคคล) — หน้าเบิกเติมให้เองเมื่อเลือกหมวด
+  return { items: rows.map((r: Record<string, any>) => ({ ...r, wht_rate: r.wht_type === "none" ? 0 : (typeOf(r.wht_type)?.rate ?? null) })), wht_types: WHT_TYPES };
+}
+/** ประเภทหัก ณ ที่จ่ายของรหัสค่าใช้จ่าย (undefined = ไม่เปลี่ยน · "" = ยังไม่ระบุ) */
+function whtTypeOf(v: unknown, keep: unknown = null): string | null {
+  if (v === undefined) return (keep as string) ?? null;
+  const k = text(v, 20);
+  if (!k) return null;
+  if (!WHT_KEYS.includes(k)) fail(400, "ประเภทหัก ณ ที่จ่ายไม่ถูกต้อง");
+  return k;
 }
 
 // หมวดในหน้ากำไรขาดทุน (ตรงกับ check constraint ใน migration 20261212_pnl_expense_codes.sql)
@@ -71,9 +81,10 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
       const active = body.is_active !== false;
       if (!active && old.system_key) fail(409, "บัญชีระบบ (ใช้ลงบัญชีอัตโนมัติ) ปิดใช้งานไม่ได้");
       const grp = body.pnl_group === undefined ? old.pnl_group : pnlGroup(body.pnl_group);
-      const [a] = await tx`update finance.chart_of_accounts set account_name = ${name}, description = ${opt(body.description, 300)}, is_active = ${active}, pnl_group = ${grp}
-        where id = ${id}::uuid returning id, account_code, account_name, account_type, is_active, pnl_group`;
-      await audit(tx, u, "update", "chart_of_account", id, a, rid, { account_name: old.account_name, is_active: old.is_active });
+      const wt = whtTypeOf(body.wht_type, old.wht_type);
+      const [a] = await tx`update finance.chart_of_accounts set account_name = ${name}, description = ${opt(body.description, 300)}, is_active = ${active}, pnl_group = ${grp}, wht_type = ${wt}
+        where id = ${id}::uuid returning id, account_code, account_name, account_type, is_active, pnl_group, wht_type`;
+      await audit(tx, u, "update", "chart_of_account", id, a, rid, { account_name: old.account_name, is_active: old.is_active, wht_type: old.wht_type });
       return a;
     }
     // รันรหัสเอง (14 ธ.ค. 2569 · เจ้าของร้าน): auto = "sub" → รหัสย่อยถัดไปในหมวด (5600 → 5606) · "group" → หมวดใหม่ถัดไป (XX00)
@@ -91,9 +102,9 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
         const n = last + 1;
         if (n > base + 99) fail(409, "หมวดนี้ใช้รหัสครบ 99 รายการแล้ว — สร้างหมวดใหม่แทน");
         const grp = body.pnl_group ? pnlGroup(body.pnl_group) : parent.pnl_group;
-        const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group, parent_id, allow_post)
-          values (${u.companyId}::uuid, ${String(n)}, ${name}, ${parent.account_type}, ${opt(body.description, 300)}, ${grp}, ${parent.id}::uuid, true)
-          returning id, account_code, account_name, account_type, is_active, pnl_group`;
+        const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group, parent_id, allow_post, wht_type)
+          values (${u.companyId}::uuid, ${String(n)}, ${name}, ${parent.account_type}, ${opt(body.description, 300)}, ${grp}, ${parent.id}::uuid, true, ${whtTypeOf(body.wht_type)})
+          returning id, account_code, account_name, account_type, is_active, pnl_group, wht_type`;
         await audit(tx, u, "create", "chart_of_account", a.id, { ...a, auto }, rid);
         return a;
       }
@@ -113,8 +124,8 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
     const type = oneOf(body.account_type, ["asset", "liability", "equity", "revenue", "expense"] as const, "ประเภทบัญชี");
     const grp = pnlGroup(body.pnl_group);
     if (type === "expense" && !grp) fail(400, "บัญชีค่าใช้จ่ายใหม่ต้องเลือกหมวดในหน้ากำไรขาดทุน");
-    const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group)
-      values (${u.companyId}::uuid, ${code}, ${name}, ${type}, ${opt(body.description, 300)}, ${grp}) returning id, account_code, account_name, account_type, is_active, pnl_group`;
+    const [a] = await tx`insert into finance.chart_of_accounts (company_id, account_code, account_name, account_type, description, pnl_group, wht_type)
+      values (${u.companyId}::uuid, ${code}, ${name}, ${type}, ${opt(body.description, 300)}, ${grp}, ${type === "expense" ? whtTypeOf(body.wht_type) : null}) returning id, account_code, account_name, account_type, is_active, pnl_group, wht_type`;
     await audit(tx, u, "create", "chart_of_account", a.id, a, rid);
     return a;
   });

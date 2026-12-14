@@ -144,7 +144,8 @@ export async function getFlowItem(url: URL, u: User) {
     self_blocked: (st === "request_review" && can(u, "approve") && !notMakerOf(doc.created_by)) || (st === "clear_review" && can(u, "approve") && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,
     wht_create: st !== "cancelled" && manage,
-    wht_edit: !["cancelled", "closed"].includes(st) && manage,
+    // แก้หนังสือรับรองที่ออกผิด: ผู้เบิก (ก่อนปิดงาน) · Owner/ผู้อนุมัติ/ฝ่ายบัญชี ได้ทุกขั้น (14 ธ.ค. 2569)
+    wht_edit: st !== "cancelled" && ((st !== "closed" && manage) || can(u, "write")),
     sod_blocked: st === "verify" && can(u, "verify") && !sod ? "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ เป็นผู้ตรวจสุดท้ายของรายการเดียวกันไม่ได้" : null,
   };
   let pay_accounts: Row[] = [];

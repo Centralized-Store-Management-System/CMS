@@ -46,7 +46,7 @@ with sync_playwright() as p:
     w2 = pop2.value; w2.wait_for_selector('.pg .w', timeout=20000)
     ok('กดพิมพ์จากหน้าคำขอ → เปิดฉบับเดิม', 'บริษัท ซ่อมดี จำกัด' in w2.inner_text('.pg')); w2.close()
     pg.click('#ffWht [data-go^="#wht50/edit:"]'); wait_page(pg, 'แก้ไข WTI-')
-    pg.fill('#wtForm [name=book_no]', '7'); pg.click('#wtForm [data-wt="save"]'); wait_page(pg, 'ค่าซ่อมเครื่องชงกาแฟ')
+    pg.fill('#wtForm [name=book_no]', '7'); pg.fill('#wtForm [name=edit_reason]', 'ใส่เล่มที่'); pg.click('#wtForm [data-wt="save"]'); wait_page(pg, 'ค่าซ่อมเครื่องชงกาแฟ')
     pg.click('#ffWht [data-go^="#wht50/"]:not([data-go*=":"])'); wait_page(pg, 'WTI-')
     pg.wait_for_function("(()=>{const f=document.querySelector('.wt-frame');return f&&f.contentDocument&&f.contentDocument.querySelector('.w')})()", timeout=15000)
     ok('หน้าดูหนังสือ: ตัวอย่างแบบฟอร์ม + เล่มที่ที่แก้แล้ว', '7' in pg.evaluate("document.querySelector('.wt-frame').contentDocument.querySelector('.no').textContent"))

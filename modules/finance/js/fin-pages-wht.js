@@ -17,6 +17,8 @@
     ['6', '6. อื่น ๆ (ระบุ)'],
   ];
   const RATES = [1, 1.5, 2, 3, 5, 10, 15];
+  let TYPES = [];   // ประเภทค่าใช้จ่าย → ข้อในแบบ + อัตรา (finance-api wht-types.ts · มากับ wht-certificate-draft)
+  const isJur = tax => /^0\d{12}$/.test(String(tax || '').replace(/\D/g, ''));
   const needLabel = c => ['6', '4b1.4', '4b2.5'].includes(c);
   const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -69,7 +71,7 @@
     const txt = (html, ind) => `<tr><td class="t${ind ? ' i' + ind : ''}">${html}</td><td></td><td class="n"></td><td class="n"></td></tr>`;
     const p = c.payer || {}, e = c.payee || {}, fu = c.funds || {};
     return `<section class="w">
-      <div class="cp"><div>${box(copyNo === 1)} ฉบับที่ 1 <small>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)</small><br>${box(copyNo === 2)} ฉบับที่ 2 <small>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)</small></div><span class="ref">REF#${esc(c.document_number || '')}</span></div>
+      <div class="cp"><div>${box(copyNo === 1)} ฉบับที่ 1 <small>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)</small><br>${box(copyNo === 2)} ฉบับที่ 2 <small>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)</small></div><span class="ref">REF#${esc(c.document_number || '')}${c.revision > 1 ? ' · ฉบับแก้ไขครั้งที่ ' + (c.revision - 1) : ''}</span></div>
       <div class="fr">
         <div class="hd"><div class="ttl"><b>หนังสือรับรองการหักภาษี ณ ที่จ่าย</b><small>ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</small></div><div class="no"><div>เล่มที่ <u>${esc(c.book_no || '')}</u></div><div>เลขที่ <u>${esc(c.cert_number || '(ยังไม่บันทึก)')}</u></div></div></div>
         <div class="bx"><div class="ln"><b>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย :</b><span class="tx">เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* ${digits(p.tax_id)}</span></div>
@@ -171,7 +173,10 @@
       <label class="fm-field"><span>สำนักงาน / สาขา</span><input name="${key}.branch" maxlength="60" placeholder="สำนักงานใหญ่" value="${esc(v.branch || '')}"></label>
       <label class="fm-field fm-field-full"><span>ที่อยู่</span><textarea name="${key}.address" rows="2" maxlength="400">${esc(v.address || '')}</textarea></label>
     </div></section>`;
+  const typeOpts = sel => '<option value="">— กำหนดเอง —</option>' + [1, 2, 3, 5, 10].map(r => `<optgroup label="อัตรา ${r}%">${TYPES.filter(t => t.group === r).map(t => `<option value="${t.key}" ${t.key === sel ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
+  const whereOf = k => { const t = TYPES.find(x => x.key === k); return t ? 'ลงใน ' + t.where : 'เลือกประเภทค่าใช้จ่าย ระบบจะเลือกข้อในแบบ อัตรา และคำที่ต้องระบุให้'; };
   const itemRow = (x, i) => `<div class="wt-item" data-i="${i}">
+      <label class="fm-field wt-type"><span>ประเภทค่าใช้จ่าย (ตามอัตรา)</span><select name="type">${typeOpts(x.type || '')}</select><small class="fm-muted wt-where">${esc(whereOf(x.type))}</small></label>
       <label class="fm-field wt-code"><span>ประเภทเงินได้</span><select name="code">${CODES.map(([k, t]) => `<option value="${k}" ${k === x.code ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="fm-field wt-lab"><span>รายละเอียด / ระบุ</span><input name="label" maxlength="200" value="${esc(x.label || '')}" placeholder="เช่น ค่าบริการติดตั้ง"></label>
       <label class="fm-field"><span>วันที่จ่าย *</span><input name="pay_date" type="date" required value="${esc(x.pay_date || F.today())}"></label>
@@ -183,9 +188,10 @@
 
   async function form(el, docId, certId) {
     let base, cert = null, doc;
-    if (certId) { cert = (await api.get('wht-certificate', { id: certId })).certificate; docId = cert.document_id; }
+    let meta = { filed: false };
+    if (certId) { meta = await api.get('wht-certificate', { id: certId }); cert = meta.certificate; docId = cert.document_id; }
     const dr = await api.get('wht-certificate-draft', { document_id: docId });
-    doc = dr.document; base = cert || dr.draft;
+    doc = dr.document; base = cert || dr.draft; TYPES = dr.wht_types || TYPES;
     const back = '#expflow/' + docId;
     el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', (cert ? 'แก้ไข ' + cert.cert_number : 'สร้างหนังสือรับรองหัก ณ ที่จ่าย'), `ผูกกับคำขอเบิก ${esc(doc.document_number)} (${esc(F.branch(doc.branch_code, doc.department))}) — บันทึกแล้วแนบกับคำขอให้อัตโนมัติ พิมพ์ให้ผู้รับเงินได้ทันที`,
       `<button class="fm-btn fm-btn-light" data-go="${back}">← กลับคำขอ</button>`) +
@@ -212,10 +218,14 @@
             <label class="fm-field"><span>กองทุนประกันสังคม</span><input name="funds.sso" type="number" step="0.01" min="0" value="${esc((base.funds || {}).sso || 0)}"></label>
             <label class="fm-field"><span>กองทุนสำรองเลี้ยงชีพ</span><input name="funds.pvd" type="number" step="0.01" min="0" value="${esc((base.funds || {}).pvd || 0)}"></label></div></details>
           <label class="fm-field fm-field-full" style="margin-top:10px"><span>หมายเหตุ (ภายใน ไม่พิมพ์)</span><input name="note" maxlength="500" value="${esc(base.note || '')}"></label></section>
+        ${cert ? `<section class="fm-panel wt-edit"><div class="fm-panel-head"><div><h2>แก้ไขในใบเดิม (เลขที่ ${esc(cert.cert_number)})</h2>
+            <p>${meta.filed ? '<b>ยื่น ภ.ง.ด. ของรายการนี้แล้ว</b> — แก้ได้เฉพาะชื่อ ที่อยู่ สาขา (แก้ชื่อ/เลขผู้เสียภาษีต้องยื่นคำร้อง ป.ป.01 กับสรรพากรด้วย) · ยอดเงิน/อัตราผิด ให้ยกเลิกแล้วออกฉบับใหม่ + ยื่นแบบเพิ่มเติม' : 'ยังไม่ได้ยื่น ภ.ง.ด. — แก้ได้ทุกช่อง'} · บันทึกแล้วพิมพ์ฉบับใหม่ให้ผู้รับเงิน และขอฉบับเดิมคืน</p></div></div>
+            <label class="fm-field fm-field-full"><span>เหตุผลที่แก้ไข *</span><input name="edit_reason" required maxlength="300" placeholder="เช่น ชื่อผู้รับเงินสะกดผิด / เลือกอัตราผิด"></label>
+            ${(cert.revisions || []).length ? `<details class="wt-more"><summary>ประวัติการแก้ไข (${cert.revisions.length})</summary><ul class="wt-revs">${cert.revisions.slice().reverse().map(v => `<li><b>ฉบับที่ ${v.revision}</b> · ${esc(F.d10(v.at))} · ${esc(v.by || '')} — ยอด ${money(v.snapshot.total_amount)} ภาษี ${money(v.snapshot.total_tax)} · ${esc((v.snapshot.payee || {}).name || '')}${v.reason ? ' · เหตุผล: ' + esc(v.reason) : ''}</li>`).join('')}${cert.edit_reason ? `<li><b>ฉบับปัจจุบัน</b> · เหตุผล: ${esc(cert.edit_reason)}</li>` : ''}</ul></details>` : ''}</section>` : ''}
         <div class="fm-form-actions wt-actions"><button type="button" class="fm-btn fm-btn-light" data-wt="preview">ดูตัวอย่าง</button><button type="button" class="fm-btn fm-btn-light" data-wt="save">บันทึก</button><button type="button" class="fm-btn fm-btn-primary" data-wt="print">บันทึก + พิมพ์</button></div>
       </form>`;
     const f = F.$('#wtForm', el), list = F.$('#wtItems', el);
-    const items = () => [...list.querySelectorAll('.wt-item')].map(r => ({ code: r.querySelector('[name=code]').value, label: r.querySelector('[name=label]').value.trim(),
+    const items = () => [...list.querySelectorAll('.wt-item')].map(r => ({ type: r.querySelector('[name=type]').value, code: r.querySelector('[name=code]').value, label: r.querySelector('[name=label]').value.trim(),
       pay_date: r.querySelector('[name=pay_date]').value, amount: Number(r.querySelector('[name=amount]').value || 0), rate: Number(r.querySelector('[name=rate]').value || 0), tax: Number(r.querySelector('[name=tax]').value || 0) }));
     const sums = () => {
       const it = items(), a = r2(it.reduce((s, x) => s + x.amount, 0)), t = r2(it.reduce((s, x) => s + x.tax, 0));
@@ -225,7 +235,7 @@
     };
     const val = name => { const x = f.elements[name]; return x ? x.value.trim() : ''; };
     const body = () => ({
-      id: cert ? cert.id : undefined, document_id: docId, book_no: val('book_no'), issue_date: val('issue_date'), seq_no: val('seq_no'), note: val('note'),
+      id: cert ? cert.id : undefined, document_id: docId, edit_reason: val('edit_reason'), book_no: val('book_no'), issue_date: val('issue_date'), seq_no: val('seq_no'), note: val('note'),
       form_type: (f.querySelector('[name=form_type]:checked') || {}).value, payer_condition: (f.querySelector('[name=payer_condition]:checked') || {}).value || 'withhold', payer_condition_other: val('payer_condition_other'),
       payer: { name: val('payer.name'), tax_id: val('payer.tax_id').replace(/\D/g, ''), branch: val('payer.branch'), address: val('payer.address') },
       payee: { name: val('payee.name'), tax_id: val('payee.tax_id').replace(/\D/g, ''), branch: val('payee.branch'), address: val('payee.address') },
@@ -245,8 +255,25 @@
       sums();
     });
     f.addEventListener('change', e => { if (e.target.name === 'payer_condition') F.$('#wtOther', el).hidden = e.target.value !== 'other'; if (e.target.name === 'rate') f.dispatchEvent(new Event('input')); });
+    const juristic = () => isJur(val('payee.tax_id')) || (!val('payee.tax_id') && (f.querySelector('[name=form_type]:checked') || {}).value === 'pnd53');
+    const setRate = (r, v) => { const s = r.querySelector('[name=rate]'); if (![...s.options].some(o => Number(o.value) === v)) s.insertAdjacentHTML('beforeend', `<option value="${v}">${v}%</option>`); s.value = String(v); };
+    list.addEventListener('change', e => {
+      if (e.target.name !== 'type') return;
+      const r = e.target.closest('.wt-item'), t = TYPES.find(x => x.key === e.target.value);
+      r.querySelector('.wt-where').textContent = whereOf(e.target.value);
+      if (!t) return;
+      r.querySelector('[name=code]').value = t.code;
+      if (t.print) r.querySelector('[name=label]').value = t.print;
+      const rate = juristic() ? t.rate : (t.rate_person ?? t.rate);
+      setRate(r, rate);
+      r.querySelector('[name=tax]').value = (r2(Number(r.querySelector('[name=amount]').value || 0) * rate / 100)).toFixed(2);
+      if (!juristic() && t.rate_person == null) F.toast(t.label + ' ปกติใช้กับผู้รับเงินที่เป็นนิติบุคคล — ตรวจสอบอีกครั้ง', 'warn');
+      sums();
+    });
+    // ผู้รับเงินเป็นนิติบุคคล (เลข 13 หลักขึ้นต้น 0) → ติ๊ก ภ.ง.ด.53 · บุคคลธรรมดา → ภ.ง.ด.3
+    f.elements['payee.tax_id'].addEventListener('change', () => { const t = val('payee.tax_id').replace(/\D/g, ''); if (t.length !== 13) return; const k = isJur(t) ? 'pnd53' : (items().some(x => ['interest', 'dividend'].includes(x.type)) ? 'pnd2' : 'pnd3'); const rd = f.querySelector(`[name=form_type][value="${k}"]`); if (rd) rd.checked = true; });
     list.addEventListener('change', e => { if (e.target.name === 'rate') { const r = e.target.closest('.wt-item'); r.querySelector('[name=tax]').value = (r2(Number(r.querySelector('[name=amount]').value || 0) * Number(e.target.value) / 100)).toFixed(2); sums(); } });
-    F.$('#wtAdd', el).onclick = () => { const last = items().pop() || {}; list.insertAdjacentHTML('beforeend', itemRow({ code: last.code || '5', pay_date: last.pay_date, rate: last.rate || 3 }, list.children.length)); sums(); };
+    F.$('#wtAdd', el).onclick = () => { const last = items().pop() || {}; list.insertAdjacentHTML('beforeend', itemRow({ code: '5', pay_date: last.pay_date, rate: 3 }, list.children.length)); sums(); };
     list.addEventListener('click', e => { const b = e.target.closest('.wt-del'); if (b && list.children.length > 1) { b.closest('.wt-item').remove(); sums(); } });
     F.$('#wtPick', el).onclick = async () => {
       const ps = await F.partners().catch(() => []);
@@ -266,7 +293,8 @@
       if (!check()) return;
       if (b.dataset.wt === 'preview') { const w = printWindow(); renderPrint(w, [{ ...body(), cert_number: cert && cert.cert_number, document_number: doc.document_number, total_amount: r2(body().items.reduce((s, x) => s + x.amount, 0)), total_tax: r2(body().items.reduce((s, x) => s + x.tax, 0)) }], 'ตัวอย่างหนังสือรับรองหัก ณ ที่จ่าย'); return; }
       const win = b.dataset.wt === 'print' ? printWindow() : null;
-      const out = await run(b, () => api.post('wht-certificate.save', body()), x => (cert ? 'บันทึกการแก้ไขแล้ว · ' : 'สร้างแล้ว · ') + x.cert_number + ' แนบกับคำขอ ' + x.document_number);
+      const out = await run(b, () => api.post('wht-certificate.save', body()), x => (cert ? 'บันทึกการแก้ไขแล้ว (ฉบับแก้ไขครั้งที่ ' + ((x.revision || 2) - 1) + ') · ' : 'สร้างแล้ว · ') + x.cert_number + ' แนบกับคำขอ ' + x.document_number);
+      if (out && out.warning) F.toast(out.warning, 'warn');
       if (!out) { if (win) win.close(); return; }
       if (win) F.printWht(out.id, win);
       F.nav(back);
@@ -276,10 +304,11 @@
 
   // ---------- ดูหนังสือ ----------
   async function view(el, id) {
-    const c = (await api.get('wht-certificate', { id })).certificate;
+    const r = await api.get('wht-certificate', { id }), c = r.certificate;
     const active = c.status === 'active';
     el.innerHTML = F.head('WHT CERTIFICATE · 50 ทวิ', c.cert_number, `คำขอเบิก ${esc(c.document_number)} · ${esc(F.branch(c.doc_branch, c.doc_dept))}${active ? '' : ' · <span class="fm-badge bad">ยกเลิกแล้ว</span>' + (c.void_reason ? ' ' + esc(c.void_reason) : '')}`,
-      `<button class="fm-btn fm-btn-light" data-go="#expflow/${esc(c.document_id)}">← กลับคำขอ</button>${active ? '<button class="fm-btn fm-btn-primary" data-v="print">พิมพ์</button>' : ''}`) +
+      `<button class="fm-btn fm-btn-light" data-go="#expflow/${esc(c.document_id)}">← กลับคำขอ</button>${active && r.can_fix ? `<button class="fm-btn fm-btn-light" data-go="#wht50/edit:${esc(c.id)}">แก้ไข</button>` : ''}${active ? '<button class="fm-btn fm-btn-primary" data-v="print">พิมพ์</button>' : ''}`) +
+      (c.revision > 1 ? `<div class="fm-notice" style="margin:0 0 12px"><span>✎</span><div><b>ฉบับแก้ไขครั้งที่ ${c.revision - 1}</b><small>${esc(c.edit_reason || '')} · ใช้เลขที่เดิม — ฉบับที่พิมพ์ก่อนหน้าให้ขอคืนจากผู้รับเงิน</small></div></div>` : '') +
       `<div class="fm-panel wt-preview"><iframe title="ตัวอย่างหนังสือรับรอง" class="wt-frame"></iframe></div>`;
     const fr = el.querySelector('.wt-frame');
     fr.srcdoc = `<!doctype html><html lang="th"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}body{background:#fff}.pg{padding:3mm}</style></head><body><div class="pg">${sheet(c, 1)}</div></body></html>`;

@@ -136,7 +136,7 @@
           <label class="fm-field"><span>หมวดค่าใช้จ่าย *</span><select name="account_code" required>${accOpts}</select></label>
           ${window.finBranchOpts ? `<label class="fm-field"><span>สาขา (Location)</span><select name="branch_code">${window.finBranchOpts(d)}</select><small class="sub">ค่าเริ่มต้นคือสาขาของคุณ · บันทึกแล้วเอกสารอยู่สาขานี้ แม้ย้ายสาขาทีหลัง</small></label>` : ''}
           ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษี (ยอดข้างบนรวม VAT 7% แล้ว)</label>` : ''}
-          <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>
+          <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5, 10].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>หมายเหตุ</span><textarea name="notes" rows="2" maxlength="2000">${esc(d ? d.notes || '' : '')}</textarea></label>
         </div>
         <p class="ff-preview" id="ffPrev"></p>
@@ -152,6 +152,8 @@
     };
     const prev = () => { const v = vals(); F.$('#ffPrev', el).textContent = v.amount > 0 ? `ยอดขอเบิกสุทธิ ${baht(v.net)}` + (v.vat || v.wht ? ` (ก่อน VAT ${money(v.base)}${v.vat ? ' · VAT ' + money(v.vatAmt) : ''}${v.wht ? ' · หัก ณ ที่จ่าย ' + money(v.whtAmt) : ''})` : '') : ''; };
     form.addEventListener('input', prev); prev();
+    // เลือกหมวดค่าใช้จ่าย → เติมอัตราหัก ณ ที่จ่ายตามที่ผูกไว้ในผังบัญชี (แก้ได้) · 14 ธ.ค. 2569
+    form.account_code.addEventListener('change', () => { const a = accounts.find(x => x.account_code === form.account_code.value); if (a && a.wht_rate != null) { form.wht_rate.value = String(a.wht_rate); prev(); } });
     form.addEventListener('click', async e => {
       const b = e.target.closest('[data-save]'); if (!b) return;
       if (!form.reportValidity()) return;
