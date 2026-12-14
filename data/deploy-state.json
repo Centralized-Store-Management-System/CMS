@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "d9014da6f6d239bf1832547ab00796e02ff7362e8651c5ecd7178378105445d9",
-      "version": 41,
+      "version": 42,
       "deployed_at": "2026-12-14",
       "verified": true,
-      "pinned_sha": "56df703e255426c3c2813533192a23bb28c26f8a",
-      "note": "v41: สินทรัพย์ถาวร (assets.ts · ค่าเสื่อมในรายการสิ้นเดือน · ตัดจำหน่าย/ทดแทน) · migrations fixed_assets + asset_findings"
+      "pinned_sha": "f4d30c28510e3ca888e4189d3d1aff5cfdbf30ba",
+      "note": "v42: สินทรัพย์ถาวร (assets.ts · ค่าเสื่อมในรายการสิ้นเดือน · ตัดจำหน่าย/ทดแทน) · rebase หลัง YTD · migrations fixed_assets + asset_findings"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
