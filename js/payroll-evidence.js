@@ -58,8 +58,8 @@
           [a.holiday ? 'วันหยุด' : '', a.offWork ? 'ทำงานวันหยุด' + (a.offStatus ? ' (' + a.offStatus + ')' : '') : '', a.note].filter(Boolean).join(' · '), a.source, a.decidedBy]),
         total: ['รวม ' + att.length + ' รายการ', '', '', '', '', hrs(att.reduce((a, x) => a + n(x.workMin), 0)), att.reduce((a, x) => a + n(x.lateMin), 0), '', '', '', ''] },
     ];
-    const units = (d.units && d.units.length ? d.units : []).map(u => [brName(u.branch_code), n(u.total), ((ev.entries || []).find(e => (e.branch_code || '') === (u.branch_code || '')) || {}).journal_number || '']);
-    if (units.length) sheets.push({ name: 'ยอดส่ง Finance', heading: 'ยอดเงินเดือนที่ส่งเข้า Finance (ยอดรวมต่อสาขา)',
+    const units = (d.units && d.units.length ? d.units : []).map(u => [brName(u.branch_code) + (!u.branch_code && u.department ? ' · ' + u.department : ''), n(u.total), ((ev.entries || []).find(e => (e.branch_code || '') === (u.branch_code || '') && (e.department || '') === (u.department || '')) || {}).journal_number || '']);
+    if (units.length) sheets.push({ name: 'ยอดส่ง Finance', heading: 'ยอดเงินเดือนที่ส่งเข้า Finance (ยอดรวมต่อสาขา · Back Office แยกแผนก)',
       cols: [{ h: 'สาขา', w: 22 }, { h: 'ยอดรวม (บาท) · เงินเดือน + OT + เงินได้อื่น + ประกันสังคมนายจ้าง', w: 30, t: 'money' }, { h: 'เลขที่สมุดรายวัน', w: 18 }],
       rows: units, total: ['รวม', units.reduce((a, u) => a + u[1], 0), ''] });
     return {

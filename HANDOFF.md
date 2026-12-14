@@ -2,6 +2,11 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## Back Office แยกจากสาขาใน Monthly P&L (14 ธ.ค. 2569 · PR feat/pnl-back-office)
+- เลิกปัน Back Office เข้าสาขา · การ์ด Back Office แยก แยกแผนก (HR · IT Advance · Finance · ผู้บริหาร …) · หัวหน้าการ์ด = กำไรบริษัท (สาขารวม − Back Office)
+- เงินเดือน Back Office ส่ง Finance แยกแผนก (finance-api 1.8.0) · เดือนที่ส่งไปแล้วเป็นก้อนเดียว (ถ้ายังไม่ลงบัญชี HR กดส่งใหม่ได้)
+- งบเต็ม / Excel / PDF มีแผ่น "Back Office แยกแผนก" · ปิดเดือนรวม Back Office
+
 ## เอกสารประกอบเงินเดือน (12 ธ.ค. 2569 · PR feat/payroll-evidence)
 - HR › Payroll: ปุ่ม PDF / Excel "เอกสารประกอบ" (ลงเวลารายวัน · สรุปรายคน · OT + ผู้อนุมัติ · การลา · แก้เวลา · ยอดส่ง Finance ต่อสาขา · ช่องเซ็น HR/Finance/Owner)
 - Finance › บัญชี › เอกสารประกอบเงินเดือน: เลือกเดือนดูย้อนหลัง · ข้อมูล = สำเนา ณ ตอน HR ส่ง (`finance.payroll_evidence`) · เดือนที่ยังไม่ส่ง = ข้อมูลล่าสุด

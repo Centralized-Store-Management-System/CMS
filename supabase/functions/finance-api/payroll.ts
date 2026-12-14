@@ -28,6 +28,17 @@ export async function sheetRows(sql: Tx, sheet: string): Promise<Row[]> {
     const o: Row = {}; (x.vals as unknown[]).forEach((v, i) => { if (keys[i]) o[keys[i]] = v == null ? "" : String(v); }); return o;
   });
 }
+/** แผนกของพนักงาน (ตำแหน่ง → hr_positions.department) · ใช้แยกเงินเดือน Back Office ตามแผนก (เจ้าของร้าน 14 ธ.ค. 2569) */
+export const NO_DEPT = "ไม่ระบุแผนก";
+export async function deptMap(sql: Tx): Promise<Record<string, string>> {
+  const [emps, pos] = await Promise.all([sheetRows(sql, "พนักงาน"), sql`select id::text as id, position_code, name_th, coalesce(department, '') as department from public.hr_positions`]);
+  const out: Record<string, string> = {};
+  for (const e of emps) {
+    const p = (pos as Record<string, string>[]).find(x => (e.positionId && x.id === e.positionId) || (e.positionCode && x.position_code === e.positionCode) || (!e.positionId && !e.positionCode && e.position && x.name_th === e.position));
+    out[e.id] = (p && p.department) || NO_DEPT;
+  }
+  return out;
+}
 /** สัดส่วนสาขาจากงวดที่ปิด ("B0001:0.6,B0002:0.4" · ":1" = Back Office) */
 export function splitOf(s: string, home: string) {
   const o: Record<string, number> = {};
@@ -37,12 +48,13 @@ export function splitOf(s: string, home: string) {
   Object.keys(o).forEach(k => { o[k] = o[k] / t; });
   return o;
 }
-/** รวมงวดเงินเดือนเป็นยอดต่อหน่วย (สาขา / Back Office) */
-export function payrollUnits(rows: Row[]) {
+/** รวมงวดเงินเดือนเป็นยอดต่อหน่วย: รหัสสาขา หรือ "@แผนก" (Back Office แยกแผนก) */
+export function payrollUnits(rows: Row[], dept: Record<string, string> = {}) {
   const U: Record<string, { base: number; ot: number; hol: number; other: number; esso: number; sso: number; tax: number; ded: number; n: number }> = {};
   for (const r of rows) {
     const sp = splitOf(r.branchSplit, r.branch || "");
-    for (const [b, w] of Object.entries(sp)) {
+    for (const [b0, w] of Object.entries(sp)) {
+      const b = b0 ? b0 : "@" + (dept[r.empId] || NO_DEPT);
       const u = U[b] = U[b] || { base: 0, ot: 0, hol: 0, other: 0, esso: 0, sso: 0, tax: 0, ded: 0, n: 0 };
       u.base += (num(r.base) - num(r.absentDed) - num(r.lateDed)) * w; u.ot += num(r.otPay) * w; u.hol += num(r.holPay) * w;
       u.other += (num(r.allowance) + num(r.bonus)) * w; u.esso += num(r.employerSso) * w; u.sso += num(r.sso) * w;
@@ -51,10 +63,11 @@ export function payrollUnits(rows: Row[]) {
   }
   return U;
 }
-export function payrollEntries(m: string, rows: Row[]): SysEntry[] {
-  const U = payrollUnits(rows), date = lastDay(m);
-  return Object.entries(U).sort(([a], [b]) => a.localeCompare(b)).map(([b, u]) => {
-    const label = b || "Back Office";
+export function payrollEntries(m: string, rows: Row[], dept: Record<string, string> = {}): SysEntry[] {
+  const U = payrollUnits(rows, dept), date = lastDay(m);
+  return Object.entries(U).sort(([a], [b]) => a.localeCompare(b)).map(([k, u]) => {
+    const bo = k.startsWith("@"), b = bo ? "" : k, dp = bo ? k.slice(1) : null;
+    const label = bo ? "Back Office · " + dp : b;
     const L = [
       { code: "5101", debit: u.base, description: "เงินเดือนพื้นฐาน (หักขาด ลา สายแล้ว)" }, { code: "5102", debit: u.ot, description: "ค่าล่วงเวลา (OT)" },
       { code: "5103", debit: u.hol, description: "ค่าทำงานวันหยุด" }, { code: "5104", debit: u.other, description: "เบี้ยขยัน / โบนัส / เงินได้อื่น" },
@@ -63,7 +76,7 @@ export function payrollEntries(m: string, rows: Row[]): SysEntry[] {
     const dr = round2(L.reduce((a, l) => a + l.debit, 0));
     const sso = round2(u.sso + u.esso), tax = round2(u.tax), ded = round2(u.ded), net = round2(dr - sso - tax - ded);
     return {
-      key: `payroll:${m}:${b}`, date, source_type: "payroll", branch_code: b || null, department: b ? null : "Back Office",
+      key: `payroll:${m}:${k}`, date, source_type: "payroll", branch_code: b || null, department: dp,
       description: `เงินเดือน ${m} · ${label} (${Math.round(u.n * 10) / 10} คน)`,
       lines: [...L, { code: "2201", credit: net, description: "เงินเดือนค้างจ่าย (โอนให้พนักงาน)" }, { code: "2202", credit: sso, description: "ประกันสังคมค้างจ่าย (ลูกจ้าง + นายจ้าง)" },
         { code: "2203", credit: tax, description: "ภาษีเงินได้พนักงานค้างจ่าย" }, { code: "2204", credit: ded, description: "รายการหักพนักงานค้างจ่าย" }],
@@ -86,7 +99,7 @@ export async function payrollStatus(url: URL, token: string) {
   const m = text(url.searchParams.get("month"), 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
   const s = await state(w.companyId, m);
   return { month: m, closed: s.closed, total: s.total, status: s.status,
-    entries: s.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })) };
+    entries: s.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", department: e.department || "", total: num(e.total_debit) })) };
 }
 
 /** POST {action:"payroll.send", month} */
@@ -96,20 +109,20 @@ export async function payrollSend(body: Record<string, unknown>, token: string, 
   const s = await state(w.companyId, m);
   if (!s.total) fail(409, "ยังไม่มีงวดเงินเดือนของเดือนนี้");
   if (s.closed < s.total) fail(409, `ปิดงวดเงินเดือนก่อน (ปิดแล้ว ${s.closed}/${s.total} คน)`);
-  const entries = payrollEntries(m, s.rows);
+  const entries = payrollEntries(m, s.rows, await deptMap(db()));
   return await db().begin(async (tx: Tx) => {
     const [p] = await tx`select status from finance.accounting_periods where company_id = ${w.companyId}::uuid and starts_on <= ${lastDay(m)}::date and ends_on >= ${lastDay(m)}::date limit 1`;
     if (!p) fail(409, "Finance ยังไม่มีรอบบัญชีของเดือนนี้ — ให้ Owner สร้างรอบบัญชีก่อน");
     if (!["open", "reopened"].includes(String(p.status))) fail(409, "รอบบัญชีเดือนนี้ใน Finance ปิดแล้ว — ให้ Owner เปิดรอบบัญชีก่อน");
     const out = await replaceEntries(tx, w.companyId, w.actorRef, `payroll:${m}:`, entries);
     const ev = await buildEvidence(tx, m, s.rows);
-    ev.units = entries.map(e => ({ branch_code: e.branch_code || "", total: round2(e.lines.reduce((a, l) => a + (l.debit || 0), 0)), people: e.description }));
+    ev.units = entries.map(e => ({ branch_code: e.branch_code || "", department: e.department || "", total: round2(e.lines.reduce((a, l) => a + (l.debit || 0), 0)), people: e.description }));
     await tx`insert into finance.payroll_evidence (company_id, month, data, sent_by, sent_by_name)
       values (${w.companyId}::uuid, ${m}, ${tx.json(ev)}, ${w.actorRef}, ${w.name || null})
       on conflict (company_id, month) do update set data = excluded.data, sent_by = excluded.sent_by, sent_by_name = excluded.sent_by_name, sent_at = now()`;
     const total = round2(out.reduce((a: number, e: Record<string, unknown>) => a + num(e.total_debit), 0));
     await audit(tx, { companyId: w.companyId, actorRef: w.actorRef }, "send", "payroll", m, { entries: out.length, total, people: s.total }, rid);
-    return { month: m, status: "pending", entries: out.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })), total };
+    return { month: m, status: "pending", entries: out.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", department: e.department || "", total: num(e.total_debit) })), total };
   });
 }
 
@@ -134,7 +147,7 @@ export async function buildEvidence(sql: Tx, m: string, payRows?: Row[]) {
       .sort((a, b) => String(a.date).localeCompare(String(b.date))),
     leaves: lvs.filter(l => ids.has(l.empId) && String(l.dateFrom) <= last && String(l.dateTo || l.dateFrom) >= first).map(l => pick(l, ["empId", "type", "dateFrom", "dateTo", "days", "status", "reason", "decidedBy", "decidedAt"])),
     fixes: fixes.filter(f => inM(f.date) && ids.has(f.empId)).map(f => pick(f, ["date", "empId", "inTime", "outTime", "reason", "status", "decidedBy", "decidedAt"])),
-    units: [] as { branch_code: string; total: number; people: string }[],
+    units: [] as { branch_code: string; department?: string; total: number; people: string }[],
   };
 }
 
@@ -152,7 +165,7 @@ export async function payrollEvidence(url: URL, token: string) {
   }
   const [saved] = await db()`select data, sent_by, sent_by_name, sent_at from finance.payroll_evidence where company_id = ${companyId}::uuid and month = ${m}`;
   const st = await state(companyId, m);
-  const status = { closed: st.closed, total: st.total, status: st.status, entries: st.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", total: num(e.total_debit) })) };
+  const status = { closed: st.closed, total: st.total, status: st.status, entries: st.entries.map((e: Record<string, unknown>) => ({ journal_number: e.journal_number, status: e.status, branch_code: e.branch_code || "", department: e.department || "", total: num(e.total_debit) })) };
   if (saved) return { ...status, snapshot: true, sent_by: saved.sent_by_name || saved.sent_by, sent_at: saved.sent_at, data: saved.data };
   return { ...status, snapshot: false, data: await buildEvidence(db(), m, st.rows) };
 }

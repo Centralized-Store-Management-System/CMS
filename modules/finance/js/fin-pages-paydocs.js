@@ -36,7 +36,7 @@
       <div class="fm-kpis">${[['พนักงาน', ppl.length + ' คน'], ['ชั่วโมงทำงาน', fmt(P.hrs(ppl.reduce((a, p) => a + (Number(p.workMin) || 0), 0)))], ['OT อนุมัติ', fmt(P.hrs(otAppr)) + ' ชม.'], ['คำขอ OT', ot.length + ' รายการ']].map(([k, v]) => `<div class="fm-kpi"><div class="fm-kpi-label">${esc(k)}</div><strong>${esc(v)}</strong></div>`).join('')}</div>
       <div class="fm-toolbar" style="margin:12px 0 0"><button class="fm-btn fm-btn-primary" data-pd="pdf">ดาวน์โหลด PDF</button><button class="fm-btn fm-btn-light" data-pd="xlsx">Excel</button>${ev.status === 'pending' && F.can('approve') ? '<button class="fm-btn fm-btn-light" data-go="#approvals">ไปอนุมัติเงินเดือน</button>' : ''}</div></section>`;
     if ((ev.entries || []).length) h += `<section class="fm-panel"><div class="fm-panel-head"><h2>ยอดที่ส่งเข้า Finance</h2></div>${F.table([
-      { h: 'สาขา', f: x => esc(F.branch(x.branch_code, x.branch_code ? '' : 'Back Office')) }, { h: 'เลขที่สมุดรายวัน', f: x => esc(x.journal_number) },
+      { h: 'สาขา', f: x => esc(F.branch(x.branch_code, x.department || '')) }, { h: 'เลขที่สมุดรายวัน', f: x => esc(x.journal_number) },
       { h: 'สถานะ', f: x => x.status === 'posted' ? '<span class="fm-badge ok">ลงบัญชีแล้ว</span>' : '<span class="fm-badge warn">รออนุมัติ</span>' }, { h: 'ยอดรวม', num: 1, f: x => F.money(x.total) }], ev.entries, { compact: true })}</section>`;
     h += `<section class="fm-panel"><div class="fm-panel-head"><h2>OT และผู้อนุมัติ</h2></div>${F.table([
       { h: 'วันที่', f: x => esc(F.thDate ? F.thDate(x.date) : x.date) }, { h: 'พนักงาน', f: x => esc((ppl.find(p => p.empId === x.empId) || {}).name || x.empId) },

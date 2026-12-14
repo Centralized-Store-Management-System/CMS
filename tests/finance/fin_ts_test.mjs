@@ -34,7 +34,7 @@ const rows = [
   { period: "2026-11", status: "ปิดงวดแล้ว", branch: "B0001", branchSplit: ":1", base: "20000", absentDed: "0", lateDed: "0", otPay: "0", holPay: "0", allowance: "0", bonus: "0", employerSso: "875", sso: "875", tax: "312.5", otherDed: "0" },
   { period: "2026-11", status: "ปิดงวดแล้ว", branch: "B0002", branchSplit: "", base: "12000.33", absentDed: "0", lateDed: "33.33", otPay: "125.5", holPay: "0", allowance: "0", bonus: "0", employerSso: "600", sso: "600", tax: "0", otherDed: "0" },
 ];
-const E = P.payrollEntries("2026-11", rows as any);
+const E = P.payrollEntries("2026-11", rows as any, Object.fromEntries((rows as any[]).map(r => [r.empId, "HR"])));
 // เอกสารประกอบ: ฐานข้อมูลจำลอง (ชีตหลังร้าน) — ต้องไม่หลุดเลขบัตร / บัญชี / อัตราค่าจ้าง
 const SH: Record<string, string[][]> = {
   "พนักงาน": [["id", "code", "firstName", "lastName", "nickname", "position", "branch", "idCard", "bank", "bankAcct", "rate"], ["E1", "E001", "สมชาย", "ใจดี", "ชาย", "บาริสต้า", "B0001", "1234567890123", "KBANK", "999", "15000"]],
@@ -59,7 +59,7 @@ else {
   const res = JSON.parse(r.stdout.trim().split('\n').pop());
   for (const [f, v] of Object.entries(res.load)) t('โหลดไฟล์ได้: ' + f, v === 'ok', v);
   const E = res.entries, by = Object.fromEntries(E.map(e => [e.branch_code || '', e]));
-  t('แยก 3 หน่วย: B0001 · B0002 · Back Office', E.length === 3 && by.B0001 && by.B0002 && by[''] && by[''].department === 'Back Office', E.map(e => e.key));
+  t('แยก 3 หน่วย: B0001 · B0002 · Back Office (แผนกจากตำแหน่ง)', E.length === 3 && by.B0001 && by.B0002 && by[''] && by[''].department === 'HR' && by[''].key.endsWith(':@HR'), E.map(e => e.key));
   for (const e of E) {
     const dr = e.lines.reduce((a, l) => a + (l.debit || 0), 0), cr = e.lines.reduce((a, l) => a + (l.credit || 0), 0);
     t('เดบิต = เครดิต: ' + e.key, Math.abs(dr - cr) < 0.006, [dr, cr]);

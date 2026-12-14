@@ -40,7 +40,7 @@
     else if (!allClosed) h += `<span class="muted">ปิดงวดก่อน (${d.closed}/${d.total} คน)</span>`;
     else h += `<button class="btn primary" data-a="pfSend">${d.status === 'pending' ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
     h += '</div>';
-    if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office')} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
+    if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office' + (e.department ? ' · ' + e.department : ''))} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
     // เอกสารประกอบ (ลงเวลา · OT · ลา · แก้เวลา + ผู้อนุมัติ) ให้ Finance ตรวจ — js/payroll-evidence.js
     if (d.total && window.PAYDOC) h += `<div class="pf-docs"><span class="muted">เอกสารประกอบ${d.status === 'not_sent' ? ' (ตัวอย่างก่อนส่ง)' : ''}:</span><button class="btn sm" data-a="pfDoc:pdf">${typeof icon === 'function' ? icon('download') : ''}PDF</button><button class="btn sm" data-a="pfDoc:xlsx">${typeof icon === 'function' ? icon('download') : ''}Excel</button></div>`;
     h += `<p class="note" style="margin:8px 0 0">ส่งเป็นยอดรวมต่อสาขา (Finance ไม่เห็นเงินรายคน · เห็นชั่วโมง OT และผู้อนุมัติในเอกสารประกอบ) · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน${d.status === 'posted' ? ' · ถ้าต้องแก้ ให้ Owner กลับรายการที่ Finance ก่อนแล้วส่งใหม่' : ''}</p></div>`;

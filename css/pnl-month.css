@@ -104,3 +104,12 @@
 .pnlc-detail ul.est li{opacity:.62}
 .pnlc-detail ul.est .pnlc-v{font-weight:500}
 .pnlc-acts a.btn,.actions a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+/* Back Office = ต้นทุนบริษัท แยกแผนก (14 ธ.ค. 2569) */
+.pnlc-sec{margin:18px 2px 8px}
+.pnlc-eq{font-size:13px}
+.pnlc-eq b{color:var(--ink);font-weight:600}
+.pnlc-bo{border-left:3px solid var(--s-other)}
+.pnlc-bo .pnlc-legend em{font-style:normal}
+.pnlc-dept{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:10px;color:var(--ink)}
+.pnlc-dept b{font-variant-numeric:tabular-nums}
+.stmt.pnlm tr.dept td{padding-top:8px;padding-left:18px}

@@ -14,13 +14,14 @@ BASE = {
     fx({'branch_code': 'B0001', 'account_code': '5301', 'account_name': 'ค่าไฟฟ้า', 'pnl_group': 'occupancy', 'account_type': 'expense', 'state': 'posted', 'amount': 3000}),
     fx({'branch_code': 'B0001', 'account_code': '5602', 'account_name': 'วัสดุสิ้นเปลือง', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 400}),
     fx({'branch_code': 'B0001', 'account_code': '5501', 'account_name': 'การตลาดของร้าน', 'pnl_group': 'selling', 'account_type': 'expense', 'state': 'pending', 'amount': 700}),
-    fx({'branch_code': '', 'account_code': '5904', 'account_name': 'เครื่องเขียน', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 900}),
+    fx({'branch_code': '', 'department': 'HR', 'account_code': '5904', 'account_name': 'เครื่องเขียน', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 900}),
+    fx({'branch_code': '', 'department': 'IT Advance', 'account_code': '5303', 'account_name': 'อินเทอร์เน็ต', 'pnl_group': 'occupancy', 'account_type': 'expense', 'state': 'posted', 'amount': 1200}),
   ],
   'unclassified': [{'document_number': 'EXP-202611-0005', 'branch_code': 'B0001', 'department': '', 'description': 'Vv', 'amount': 3738.32, 'account_code': ''}],
   'sales': [{'branch_code': 'B0001', 'days': 30, 'dates': [], 'cups': 400, 'cash': 8000, 'qr': 19280, 'card': 9066, 'delivery': 0, 'other': 0, 'over_short': 0, 'store': 36346}],
   'payroll': {'closed': 3, 'total': 3, 'sent': 'not_sent'}, 'month_end': {},
   'recurring': [{'id': 'r1', 'active': True, 'document_id': 'd1', 'document_number': 'BIL-202610-0001', 'document_type': 'bill', 'branch_code': 'B0001', 'grand_total': 20000, 'reference': 'ค่าเช่า', 'codes': '5201', 'this_month': 'BIL-202611-0001|posted'}],
-  'saved': [], 'prev_manual': [], 'history': [{'month': '2026-10', 'branch_code': 'B0001', 'status': 'closed', 'totals': {'profit': 5000}}], 'drift': [],
+  'depts': {}, 'saved': [], 'prev_manual': [], 'history': [{'month': '2026-10', 'branch_code': 'B0001', 'status': 'closed', 'totals': {'profit': 5000}}], 'drift': [],
 }
 STATE = {'fix': copy.deepcopy(BASE), 'pay': {'month': '2026-11', 'closed': 3, 'total': 3, 'status': 'not_sent', 'entries': []}}
 H = {'access-control-allow-origin': '*'}
@@ -72,6 +73,12 @@ with sync_playwright() as p:
     ok('ไม่มีช่องกรอกเองแล้ว', pg.locator('.pnlc-in, .pnlm-in').count() == 0)
     ok('บิลประจำเดือนแสดงสถานะเดือนนี้', 'บิลประจำเดือน' in v and 'BIL-202611-0001' in v)
     ok('ยอดที่ยังไม่เข้า Finance แสดงเป็นประมาณการ', 'ยังไม่เข้า Finance' in v)
+    ok('Back Office เป็นการ์ดแยก ไม่ปันเข้าสาขา', pg.locator('.pnlc-bo').count() == 1 and 'Back Office' in v and 'กำไรสาขารวม' in v and '×' not in v, v[:600])
+    pg.click('.pnlc-bo .pnlc-tap'); pg.wait_for_timeout(400)
+    bd = pg.inner_text('.pnlc-bo .pnlc-detail')
+    ok('การ์ด Back Office: แยกแผนก HR / IT Advance', 'HR' in bd and 'IT Advance' in bd and pg.locator('.pnlc-bo .pnlc-dept').count() >= 2 and bd.index('IT Advance') < bd.index('HR'), bd[:300])
+    pg.screenshot(path='/tmp/pnl_bo.png', full_page=True)
+    pg.click('.pnlc-bo .pnlc-tap'); pg.wait_for_timeout(300)
     pg.click('.pnlc-card .pnlc-tap'); pg.wait_for_timeout(400)
     d = pg.inner_text('.pnlc-detail')
     ok('แตะการ์ด → รายจ่ายจาก Finance + ประมาณการ + รออนุมัติ แยกกัน', 'รายจ่าย (จาก Finance)' in d and 'ประมาณการ' in d and 'รออนุมัติ' in d, d[:400])
@@ -93,8 +100,11 @@ with sync_playwright() as p:
     btn = pg.locator('[data-a="pnlmCloseAll"]')
     if btn.count(): btn.click(); pg.wait_for_timeout(1200)
     cl = [x for x in POSTS if x.get('action') == 'pnl.close']
-    ok('ปิดเดือน → pnl.close พร้อม snapshot (ไม่มีบรรทัดประมาณการ) + ยอดตรวจ', cl and cl[-1]['branch_code'] == 'B0001' and cl[-1]['snapshot']['sales']['store_gross'] == 36346
-       and not any(l.get('est') for l in cl[-1]['snapshot']['lines']) and abs(cl[-1]['snapshot']['finance_deduct'] - 53400) < 0.01, cl[-1] if cl else POSTS[-3:])
+    br = [x for x in cl if x.get('branch_code') == 'B0001']; bo = [x for x in cl if x.get('back_office') is True]
+    ok('ปิดเดือน → pnl.close พร้อม snapshot (ไม่มีบรรทัดประมาณการ) + ยอดตรวจ', br and br[-1]['snapshot']['sales']['store_gross'] == 36346
+       and not any(l.get('est') for l in br[-1]['snapshot']['lines']) and abs(br[-1]['snapshot']['finance_deduct'] - 53400) < 0.01, br[-1] if br else POSTS[-3:])
+    ok('ปิดเดือน Back Office ด้วย (แยกแผนกใน snapshot)', bo and 'branch_code' not in bo[-1] and all(l.get('dept') for l in bo[-1]['snapshot']['lines'] if l['group'] == 'bo')
+       and abs(bo[-1]['snapshot']['finance_deduct'] - 2100) < 0.01, bo[-1] if bo else cl)
     show(pg)
     ok('Export: แถบ Excel / PDF ขึ้นในหน้านี้', pg.locator('#rx-bar [data-rx="xlsx"]').count() == 1 and pg.locator('#rx-bar [data-rx="pdf"]').count() == 1)
     rep = pg.evaluate("JSON.stringify(ReportExport.R['acct/pnlm']('2026-11').sheets.map(s=>s.name))")
