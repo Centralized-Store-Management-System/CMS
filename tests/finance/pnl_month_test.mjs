@@ -31,13 +31,13 @@ const data = (past, extra = {}) => ({
   month: '2026-11', current: !past, past, vat_registered: false,
   sales: [{ branch_code: 'B1', store: 60000, delivery: 10000, days: 30 }, { branch_code: 'B2', store: 30000, delivery: 0, days: 30 }],
   payroll: { closed: 2, total: 2, sent: 'posted' }, month_end: { B1: { stock: 'posted', amort: 'posted', sales: 'posted' }, B2: { stock: 'posted', amort: 'posted', sales: 'posted' } },
-  saved: [], recurring: [], history: [], drift: [], unclassified: [], depts: { H1: 'HR', I1: 'IT Advance' },
+  saved: [], recurring: [], history: [], drift: [], unclassified: [], depts: { H1: 'D04', I1: 'D05' }, dept_names: { D00: 'ผู้บริหาร', D04: 'HR', D05: 'IT Advance' },
   finance: [
     fin('B1', '5101', 'salary', 'posted', 8700), fin('B1', '5001', 'cogs', 'posted', 1000), fin('B1', '5201', 'occupancy', 'posted', 25000),
     fin('B1', '5602', 'operating', 'posted', 400), fin('B1', '5602', 'operating', 'approved', 100), fin('B1', '5501', 'selling', 'pending', 700),
     fin('B1', '4100', 'rev_other', 'posted', 500, 'revenue'), fin('B1', '5801', 'amort', 'posted', 1000),
     fin('B2', '5001', 'cogs', 'posted', 500), fin('B2', '5801', 'amort', 'posted', 1000),
-    { ...fin('', '5101', 'salary', 'posted', 20875), department: 'HR' }, { ...fin('', '5904', 'operating', 'posted', 900), department: 'IT Advance' },
+    { ...fin('', '5101', 'salary', 'posted', 20875), department: 'HR', department_no: 'D04' }, { ...fin('', '5904', 'operating', 'posted', 900), department: 'IT Advance', department_no: 'D05' },
   ], ...extra,
 });
 let B = build('2026-11', data(true));
@@ -52,12 +52,12 @@ t('ส่งเข้า Finance ครบแล้ว → ไม่มีปร
 t('สาขาไม่มีส่วนปันจาก Back Office แล้ว', B.bs.every(b => !B.st[b].lines.some(l => l.group === 'bo')));
 const BOst = B.st[''];
 t('Back Office เป็นงบของตัวเอง ยอดจ่ายครบ', B.hasBO && near(BOst.totals.cost, 20875 + 900) && near(BOst.totals.profit, -(20875 + 900)));
-t('Back Office แยกแผนก HR / IT Advance', JSON.stringify(ctx.PNLM.deptsOf(BOst.lines).map(z => [z.dept, z.cost])) === JSON.stringify([['HR', 20875], ['IT Advance', 900]]));
+t('Back Office แยกแผนก HR / IT Advance', JSON.stringify(ctx.PNLM.deptsOf(BOst.lines).map(z => [z.dept, z.cost])) === JSON.stringify([['D04 · HR', 20875], ['D05 · IT Advance', 900]]));
 const coP = merge([...B.bs.map(b => B.st[b]), BOst]).totals.profit, brP = B.bs.reduce((a, b) => a + B.st[b].totals.profit, 0);
 t('กำไรบริษัท = กำไรสาขารวม − Back Office', near(coP, brP - (20875 + 900)));
 const Bn = build('2026-11', data(false, { payroll: { closed: 0, total: 3, sent: 'not_sent' } }));
 const boEst = Bn.st[''].lines.filter(l => l.est);
-t('เงินเดือน Back Office ประมาณการแยกแผนก (ยังไม่ส่ง Finance)', boEst.length === 2 && boEst.some(l => l.dept === 'HR') && boEst.some(l => l.dept === 'IT Advance'), boEst);
+t('เงินเดือน Back Office ประมาณการแยกแผนก (ยังไม่ส่ง Finance)', boEst.length === 2 && boEst.some(l => l.dept === 'D04 · HR') && boEst.some(l => l.dept === 'D05 · IT Advance'), boEst);
 t('finDeduct = ลงบัญชีแล้วของสาขา (รายได้อื่นหักออก)', near(B.st.B1.finDeduct, 8700 + 1000 + 25000 + 400 + 1000 - 500));
 const all = merge(B.bs.map(b => B.st[b]));
 t('รวมทุกสาขา = ผลรวมสาขา', near(all.totals.profit, B.bs.reduce((a, b) => a + B.st[b].totals.profit, 0)));
@@ -131,5 +131,15 @@ t('migration: รหัสครอบคลุม (บรรจุภัณฑ�
 const html = rd('index.html');
 t('index.html โหลด pnl-month.js หลัง mod-acct.js + payroll-finance.js', html.indexOf('js/pnl-month.js') > html.indexOf('js/mod-acct.js') && html.includes('js/payroll-finance.js?v='));
 
+
+// เปลี่ยนชื่อแผนก: รหัสเดิม → รวมเป็นแผนกเดียวด้วยชื่อใหม่ (14 ธ.ค. 2569)
+{
+  const dd = data(true); dd.dept_names = { D04: 'People & Culture', D05: 'IT Advance' };
+  dd.finance.push({ ...fin('', '5904', 'operating', 'posted', 100), department: 'HR', department_no: 'D04' });
+  const ds = ctx.PNLM.deptsOf(build('2026-11', dd).st[''].lines);
+  t('เปลี่ยนชื่อแผนก: งบรวมเป็นแผนกเดียว (รหัส D04 + ชื่อใหม่)', ds.length === 2 && ds.some(z => z.dept === 'D04 · People & Culture' && near(z.cost, 20975)), JSON.stringify(ds));
+  const B3 = build('2026-11', data(true, { payroll: { closed: 3, total: 3, sent: 'pending' } }));
+  t('เงินเดือนรอ Finance ตรวจ → ขั้นค้าง "รอ Finance ตรวจ"', stepsOf(data(true, { payroll: { closed: 3, total: 3, sent: 'pending' } }), B3, 'B1').todo.includes('เงินเดือนรอ Finance ตรวจ'));
+}
 console.log(`pnl_month: ผ่าน ${ok} ไม่ผ่าน ${bad}`);
 process.exit(bad ? 1 : 0);

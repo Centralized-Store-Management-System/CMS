@@ -14,14 +14,14 @@ BASE = {
     fx({'branch_code': 'B0001', 'account_code': '5301', 'account_name': 'ค่าไฟฟ้า', 'pnl_group': 'occupancy', 'account_type': 'expense', 'state': 'posted', 'amount': 3000}),
     fx({'branch_code': 'B0001', 'account_code': '5602', 'account_name': 'วัสดุสิ้นเปลือง', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 400}),
     fx({'branch_code': 'B0001', 'account_code': '5501', 'account_name': 'การตลาดของร้าน', 'pnl_group': 'selling', 'account_type': 'expense', 'state': 'pending', 'amount': 700}),
-    fx({'branch_code': '', 'department': 'HR', 'account_code': '5904', 'account_name': 'เครื่องเขียน', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 900}),
-    fx({'branch_code': '', 'department': 'IT Advance', 'account_code': '5303', 'account_name': 'อินเทอร์เน็ต', 'pnl_group': 'occupancy', 'account_type': 'expense', 'state': 'posted', 'amount': 1200}),
+    fx({'branch_code': '', 'department': 'HR', 'department_no': 'D04', 'account_code': '5904', 'account_name': 'เครื่องเขียน', 'pnl_group': 'operating', 'account_type': 'expense', 'state': 'posted', 'amount': 900}),
+    fx({'branch_code': '', 'department': 'IT Advance', 'department_no': 'D05', 'account_code': '5303', 'account_name': 'อินเทอร์เน็ต', 'pnl_group': 'occupancy', 'account_type': 'expense', 'state': 'posted', 'amount': 1200}),
   ],
   'unclassified': [{'document_number': 'EXP-202611-0005', 'branch_code': 'B0001', 'department': '', 'description': 'Vv', 'amount': 3738.32, 'account_code': ''}],
   'sales': [{'branch_code': 'B0001', 'days': 30, 'dates': [], 'cups': 400, 'cash': 8000, 'qr': 19280, 'card': 9066, 'delivery': 0, 'other': 0, 'over_short': 0, 'store': 36346}],
   'payroll': {'closed': 3, 'total': 3, 'sent': 'not_sent'}, 'month_end': {},
   'recurring': [{'id': 'r1', 'active': True, 'document_id': 'd1', 'document_number': 'BIL-202610-0001', 'document_type': 'bill', 'branch_code': 'B0001', 'grand_total': 20000, 'reference': 'ค่าเช่า', 'codes': '5201', 'this_month': 'BIL-202611-0001|posted'}],
-  'depts': {}, 'saved': [], 'prev_manual': [], 'history': [{'month': '2026-10', 'branch_code': 'B0001', 'status': 'closed', 'totals': {'profit': 5000}}], 'drift': [],
+  'depts': {}, 'dept_names': {'D04': 'HR', 'D05': 'IT Advance'}, 'saved': [], 'prev_manual': [], 'history': [{'month': '2026-10', 'branch_code': 'B0001', 'status': 'closed', 'totals': {'profit': 5000}}], 'drift': [],
 }
 STATE = {'fix': copy.deepcopy(BASE), 'pay': {'month': '2026-11', 'closed': 3, 'total': 3, 'status': 'not_sent', 'entries': []}}
 H = {'access-control-allow-origin': '*'}
@@ -43,10 +43,11 @@ def fin(r):
             STATE['pay'] = {**STATE['pay'], 'status': 'pending', 'entries': [{'journal_number': 'JV-202611-00009', 'status': 'pending_review', 'branch_code': 'B0001', 'total': 30000}]}
             data = {'month': '2026-11', 'status': 'pending', 'entries': STATE['pay']['entries'], 'total': 30000}
         if body.get('action') == 'month-end.create': data = {'month': '2026-11', 'created': 3, 'skipped': []}
+        if body.get('action') == 'payroll.check': EVID['status'] = 'checked' if body.get('decision') == 'ok' else 'returned'; data = {'status': EVID['status']}
         return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': data}))
     if 'action=payroll-status' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': STATE['pay']}))
     if 'action=payroll-evidence' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': EVID}))
-    if 'action=session' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': {'company': {'name': 'PJD', 'environment': 'production'}, 'me': {'displayName': 'บัญชี', 'role': 'accountant'}, 'capabilities': {'approve': True}}}))
+    if 'action=session' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': {'company': {'name': 'PJD', 'environment': 'production'}, 'me': {'displayName': 'บัญชี', 'role': 'accountant'}, 'actor': {'displayName': 'บัญชี', 'role': STATE.get('role', 'accountant'), 'ref': 'u:acc'}, 'capabilities': {'approve': True}}}))
     if 'action=summary' in req.url or 'action=expense-flow' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': {}}))
     if 'action=pnl-month' in req.url: return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': STATE['fix']}))
     return r.fulfill(status=403, content_type='application/json', headers=H, body='{"ok":false,"error":"no"}')
@@ -76,7 +77,7 @@ with sync_playwright() as p:
     ok('Back Office เป็นการ์ดแยก ไม่ปันเข้าสาขา', pg.locator('.pnlc-bo').count() == 1 and 'Back Office' in v and 'กำไรสาขารวม' in v and '×' not in v, v[:600])
     pg.click('.pnlc-bo .pnlc-tap'); pg.wait_for_timeout(400)
     bd = pg.inner_text('.pnlc-bo .pnlc-detail')
-    ok('การ์ด Back Office: แยกแผนก HR / IT Advance', 'HR' in bd and 'IT Advance' in bd and pg.locator('.pnlc-bo .pnlc-dept').count() >= 2 and bd.index('IT Advance') < bd.index('HR'), bd[:300])
+    ok('การ์ด Back Office: แยกแผนก HR / IT Advance', 'HR' in bd and 'IT Advance' in bd and pg.locator('.pnlc-bo .pnlc-dept').count() >= 2 and bd.index('IT Advance') < bd.index('D04 · HR'), bd[:300])
     pg.screenshot(path='/tmp/pnl_bo.png', full_page=True)
     pg.click('.pnlc-bo .pnlc-tap'); pg.wait_for_timeout(300)
     pg.click('.pnlc-card .pnlc-tap'); pg.wait_for_timeout(400)
@@ -133,7 +134,7 @@ with sync_playwright() as p:
     ok('ส่ง: แตะครั้งแรกขอยืนยัน', not [x for x in POSTS if x.get('action') == 'payroll.send'])
     pg.click('[data-a="pfSend"]'); pg.wait_for_timeout(1500)
     ok('ยืนยัน → payroll.send เดือนที่เลือก (ไม่ส่งตัวเลขจากหน้าเว็บ)', [x for x in POSTS if x.get('action') == 'payroll.send' and x.get('month') == '2026-11' and set(x.keys()) <= {'action', 'month'}])
-    ok('หลังส่ง: สถานะรอ Owner อนุมัติ + เลขที่รายการ', 'รอ Owner อนุมัติ' in pg.inner_text('.pf-box') and 'JV-202611-00009' in pg.inner_text('.pf-box'), pg.inner_text('.pf-box'))
+    ok('หลังส่ง: สถานะรอ Finance ตรวจ + เลขที่รายการ', 'รอ Finance ตรวจ' in pg.inner_text('.pf-box') and 'JV-202611-00009' in pg.inner_text('.pf-box'), pg.inner_text('.pf-box'))
     ok('Payroll: ปุ่ม PDF / Excel เอกสารประกอบ', pg.locator('[data-a="pfDoc:pdf"]').count() == 1 and pg.locator('[data-a="pfDoc:xlsx"]').count() == 1)
     with pg.expect_popup() as pop: pg.click('[data-a="pfDoc:pdf"]')
     d = pop.value; d.wait_for_timeout(700); t = d.inner_text('body')
@@ -146,12 +147,22 @@ with sync_playwright() as p:
         c, pg = ctx(p, b, dev); login(pg, 'tok_owner', '#fin/paydocs'); pg.wait_for_timeout(2500)
         pg.evaluate("document.querySelector('#pdM') && (document.querySelector('#pdM').value='2026-11', document.querySelector('#pdM').dispatchEvent(new Event('change',{bubbles:true})))"); pg.wait_for_timeout(1200)
         v = pg.inner_text('#view')
-        ok(f'Finance{" มือถือ" if dev else ""}: หน้าเอกสารประกอบ สถานะ + OT + ผู้อนุมัติ + เลขที่รายการ', 'เอกสารประกอบเงินเดือน' in v and 'รอ Owner อนุมัติ' in v and 'Mgr แนน' in v and 'JV-202611-00009' in v, v[:600])
+        ok(f'Finance{" มือถือ" if dev else ""}: หน้าเอกสารประกอบ สถานะ + OT + ผู้อนุมัติ + เลขที่รายการ', 'เอกสารประกอบเงินเดือน' in v and 'รอ Finance ตรวจ' in v and 'Mgr แนน' in v and 'JV-202611-00009' in v, v[:600])
         ok(f'Finance{" มือถือ" if dev else ""}: ไม่ล้นจอ', pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         if dev: pg.screenshot(path='/tmp/paydocs_fin_m.png', full_page=True)
         else:
             with pg.expect_popup() as pop: pg.click('[data-pd="pdf"]')
             ok('Finance: ปุ่ม PDF เปิดเอกสาร', 'เอกสารประกอบการจ่ายเงินเดือน' in pop.value.inner_text('body')); pop.value.close()
+            # ขั้น Finance ตรวจ (14 ธ.ค. 2569): ฝ่ายบัญชีเห็นปุ่มตรวจ → ยืนยัน → payroll.check
+            ok('Finance (บัญชี): เห็นปุ่ม "ตรวจแล้ว · ส่งให้ Owner" + "ตีกลับให้ HR"', pg.locator('[data-ck="ok"]').count() == 1 and pg.locator('[data-ck="return"]').count() == 1)
+            pg.click('[data-ck="ok"]'); pg.wait_for_timeout(400)
+            okb = pg.locator('.fm-modal .fm-btn-primary, .fm-dialog .fm-btn-primary, [data-ok]').last
+            if okb.count(): okb.click()
+            pg.wait_for_timeout(1200)
+            ck = [x for x in POSTS if x.get('action') == 'payroll.check']
+            ok('ตรวจแล้ว → ส่ง payroll.check (decision ok · เดือนที่เลือก)', ck and ck[-1].get('decision') == 'ok' and ck[-1].get('month') == '2026-11', POSTS[-2:])
+            ok('หลังตรวจ: สถานะ "Finance ตรวจแล้ว · รอ Owner อนุมัติ"', 'Finance ตรวจแล้ว' in pg.inner_text('#view'), pg.inner_text('#view')[:300])
+            EVID['status'] = 'pending'
         c.close()
     c, pg = ctx(p, b); login(pg, 'tok_staff', '#pay'); pg.wait_for_timeout(300)
     ok('Staff: ไม่เห็นกล่องส่งเงินเดือน', pg.locator('.pf-box').count() == 0)

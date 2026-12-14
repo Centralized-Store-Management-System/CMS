@@ -34,7 +34,14 @@ const rows = [
   { period: "2026-11", status: "ปิดงวดแล้ว", branch: "B0001", branchSplit: ":1", base: "20000", absentDed: "0", lateDed: "0", otPay: "0", holPay: "0", allowance: "0", bonus: "0", employerSso: "875", sso: "875", tax: "312.5", otherDed: "0" },
   { period: "2026-11", status: "ปิดงวดแล้ว", branch: "B0002", branchSplit: "", base: "12000.33", absentDed: "0", lateDed: "33.33", otPay: "125.5", holPay: "0", allowance: "0", bonus: "0", employerSso: "600", sso: "600", tax: "0", otherDed: "0" },
 ];
-const E = P.payrollEntries("2026-11", rows as any, Object.fromEntries((rows as any[]).map(r => [r.empId, "HR"])));
+const CAT = { names: { D00: "ผู้บริหาร", D04: "HR ใหม่" }, byName: { HR: "D04" }, byId: {} };
+const E = P.payrollEntries("2026-11", rows as any, Object.fromEntries((rows as any[]).map(r => [r.empId, "D04"])), CAT as any);
+const D = await import("./dept.ts");
+const DEPT = { legacy: D.deptNoOf(CAT as any, "", "HR"), kept: D.deptNoOf(CAT as any, "D09", "HR"), none: D.deptNoOf(CAT as any, "", "ไม่มี"), name: D.deptName(CAT as any, "D04") };
+const STAGE = { none: P.payStage([]), pend: P.payStage([{ status: "pending_review" }]), chk: P.payStage([{ status: "pending_review", checked_by: "u:1" }, { status: "posted" }]),
+  ret: P.payStage([{ status: "draft" }, { status: "pending_review" }]), post: P.payStage([{ status: "posted" }]) };
+let CHK = "";
+try { await P.payrollCheck({ month: "2026-11", decision: "ok" }, { companyId: "c", actorRef: "owner", role: "owner" }, "r"); } catch (e) { CHK = String((e as any).status || (e as Error).message); }
 // เอกสารประกอบ: ฐานข้อมูลจำลอง (ชีตหลังร้าน) — ต้องไม่หลุดเลขบัตร / บัญชี / อัตราค่าจ้าง
 const SH: Record<string, string[][]> = {
   "พนักงาน": [["id", "code", "firstName", "lastName", "nickname", "position", "branch", "idCard", "bank", "bankAcct", "rate"], ["E1", "E001", "สมชาย", "ใจดี", "ชาย", "บาริสต้า", "B0001", "1234567890123", "KBANK", "999", "15000"]],
@@ -46,7 +53,7 @@ const SH: Record<string, string[][]> = {
 };
 const fakeSql = (_s: TemplateStringsArray, ...v: unknown[]) => { const t = SH[String(v[0])] || []; return Promise.resolve(t.map((vals, i) => ({ r: i + 2, vals }))); };
 const EV = await P.buildEvidence(fakeSql, "2026-11");
-console.log(JSON.stringify({ load: out, entries: E, ev: EV }));
+console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -59,7 +66,10 @@ else {
   const res = JSON.parse(r.stdout.trim().split('\n').pop());
   for (const [f, v] of Object.entries(res.load)) t('โหลดไฟล์ได้: ' + f, v === 'ok', v);
   const E = res.entries, by = Object.fromEntries(E.map(e => [e.branch_code || '', e]));
-  t('แยก 3 หน่วย: B0001 · B0002 · Back Office (แผนกจากตำแหน่ง)', E.length === 3 && by.B0001 && by.B0002 && by[''] && by[''].department === 'HR' && by[''].key.endsWith(':@HR'), E.map(e => e.key));
+  t('แยก 3 หน่วย: B0001 · B0002 · Back Office (อ้างรหัสแผนก D04 · ชื่อปัจจุบัน)', E.length === 3 && by.B0001 && by.B0002 && by[''] && by[''].department_no === 'D04' && by[''].department === 'HR ใหม่' && by[''].key.endsWith(':@D04'), E.map(e => e.key));
+  t('รหัสแผนก: ของเก่าที่ไม่มีรหัส เทียบจากชื่อ · มีรหัสแล้วใช้ตามเดิม · ไม่พบ = ว่าง', res.dept.legacy === 'D04' && res.dept.kept === 'D09' && res.dept.none === '' && res.dept.name === 'HR ใหม่', res.dept);
+  t('ขั้นเงินเดือน: ไม่ส่ง · รอ Finance ตรวจ · รอ Owner · ตีกลับ · ลงบัญชี', JSON.stringify(res.stage) === JSON.stringify({ none: 'not_sent', pend: 'pending', chk: 'checked', ret: 'returned', post: 'posted' }), res.stage);
+  t('Owner ตรวจแทน Finance ไม่ได้ (ขั้นตรวจต้องเป็นฝ่าย Finance)', res.chk === '403', res.chk);
   for (const e of E) {
     const dr = e.lines.reduce((a, l) => a + (l.debit || 0), 0), cr = e.lines.reduce((a, l) => a + (l.credit || 0), 0);
     t('เดบิต = เครดิต: ' + e.key, Math.abs(dr - cr) < 0.006, [dr, cr]);

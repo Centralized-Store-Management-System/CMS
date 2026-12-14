@@ -2,6 +2,12 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## รหัสแผนก · Finance ตรวจเงินเดือน · รหัสค่าใช้จ่ายรันเอง (14 ธ.ค. 2569 · PR feat/dept-code-payroll-check)
+- migration `20261214_dept_no_payroll_check.sql` (ใช้แล้ว): D01 Finance · D02 Finance & Accounting (ปิด) · D03 MGR Shop · D04 HR · D05 IT Advance · D00 ผู้บริหาร
+- finance-api 1.9.0: `dept.ts` · `payroll.check` · ขั้นเงินเดือน not_sent/returned/pending/checked/posted · account.save `auto: sub|group`
+- hr-position-api: สร้างแผนกไม่ต้องกรอกรหัส · เปลี่ยนชื่อด้วย id · รายการแผนกมี dept_no
+- ยังไม่มีผู้ใช้บทบาท Finance approver/accountant — ผู้ตรวจสุดท้าย (verifier) ตรวจเงินเดือนได้
+
 ## Back Office แยกจากสาขาใน Monthly P&L (14 ธ.ค. 2569 · PR feat/pnl-back-office)
 - เลิกปัน Back Office เข้าสาขา · การ์ด Back Office แยก แยกแผนก (HR · IT Advance · Finance · ผู้บริหาร …) · หัวหน้าการ์ด = กำไรบริษัท (สาขารวม − Back Office)
 - เงินเดือน Back Office ส่ง Finance แยกแผนก (finance-api 1.8.0) · เดือนที่ส่งไปแล้วเป็นก้อนเดียว (ถ้ายังไม่ลงบัญชี HR กดส่งใหม่ได้)

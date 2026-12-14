@@ -22,7 +22,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -53,7 +53,7 @@ const WRITE: Record<string, Writer> = {
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
-  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "recurring.set": PL.recurringSet,
+  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "recurring.set": PL.recurringSet,
   "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid,
 };
 

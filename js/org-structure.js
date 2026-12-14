@@ -169,7 +169,7 @@
       }).join('');
       const sp = mine.filter(p => special(p));
       const people = mine.reduce((t, p) => t + n(p), 0);
-      return `<section class="org-dept"><div class="org-dh"><b>${esc(d.name)}</b><span class="muted">${mine.length} ตำแหน่ง · ${people} คน</span></div>${lines}${sp.length ? `<div class="org-lv"><span class="pr-badge sp">พิเศษ</span><span class="org-pos">${sp.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)} <span class="muted">${n(p)} คน</span></button>`).join('')}</span></div>` : ''}</section>`;
+      return `<section class="org-dept"><div class="org-dh">${d.dept_no ? `<span class="chip" title="รหัสแผนก (ถาวร · ใช้อ้างในค่าใช้จ่ายและงบ)">${esc(d.dept_no)}</span> ` : ''}<b>${esc(d.name)}</b><span class="muted">${mine.length} ตำแหน่ง · ${people} คน</span>${['owner', 'admin'].includes(S.me && S.me.role) ? ` <button class="org-add" data-a="orgRenameDept:${esc(d.id)}">เปลี่ยนชื่อ</button>` : ''}</div>${lines}${sp.length ? `<div class="org-lv"><span class="pr-badge sp">พิเศษ</span><span class="org-pos">${sp.map(p => `<button class="org-p" data-a="position:${esc(p.id)}">${esc(p.name_th)} <span class="muted">${n(p)} คน</span></button>`).join('')}</span></div>` : ''}</section>`;
     }).join('');
     const warn = (miss.length || bad.length) ? `<div class="pr-check warn">${miss.length ? `<b>แผนกที่ยังไม่ครบ:</b> ${miss.map(esc).join(' · ')} — กด "+ เพิ่ม" ในแถวนั้นได้เลย<br>` : ''}${bad.length ? `<b>ตำแหน่งที่ยังไม่ระบุแผนก/Role:</b> ${bad.map(p => esc(p.name_th)).join(', ')} — กดแก้ไขแล้วเลือกให้ครบ` : ''}</div>` : '<div class="pr-check ok"><b>ทุกแผนกมีตำแหน่งครบทั้ง Manager และ Staff</b></div>';
     return `${warn}<div class="org-grid">${rows}</div>`;
@@ -213,6 +213,13 @@
     hm.acts = hm.acts || {};
     hm.acts.orgNewPos = arg => { try { newPosIn(arg); } catch (e) { toast(e.message); } };
     if (typeof ACT === 'object') ACT.orgNewPos = hm.acts.orgNewPos;   // ACT ถูกคัดลอกตอน defMod แล้ว ต้องใส่เองด้วย
+    // เปลี่ยนชื่อแผนก: รหัสแผนกคงเดิม · ตำแหน่งงานเปลี่ยนชื่อตาม · งบ/ค่าใช้จ่ายอ้างรหัสจึงไม่แตก (14 ธ.ค. 2569)
+    hm.acts.orgRenameDept = id => {
+      const d = deptList().find(x => x.id === id); if (!d || typeof openForm !== 'function') return;
+      openForm({ title: 'เปลี่ยนชื่อแผนก ' + (d.dept_no || ''), fields: [{ k: 'name', label: 'ชื่อแผนก', req: 1, help: 'รหัสแผนก ' + (d.dept_no || '') + ' คงเดิม · ค่าใช้จ่ายและงบเดิมยังอยู่ในแผนกนี้' }], data: { name: d.name },
+        onSave: async v => { const r = await hrPositionRequest('POST', { action: 'save-department', id, name: v.name }); Object.assign(d, r.department || { name: v.name }); (HR_POSITIONS || []).forEach(p => { if (p.department_id === id) p.department = d.name; }); toast('เปลี่ยนชื่อแผนกแล้ว · รหัส ' + (d.dept_no || '') + ' คงเดิม'); } });
+    };
+    if (typeof ACT === 'object') ACT.orgRenameDept = hm.acts.orgRenameDept;
   }
 
   // ---------- 2b. Users: บอกแผนก · Role · ตำแหน่ง แทนป้าย "สิทธิ์เฉพาะคน" ----------

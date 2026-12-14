@@ -84,7 +84,7 @@
       add(L, GROUP_OF[x.grp] || 'operating', x.code, x.name + (x.code === '5900' || !x.code ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.ok ? 'finOk' : 'fin');
     });
     // ยังไม่เข้า Finance → ประมาณการ (ไม่หัก)
-    if (d.payroll && d.payroll.sent === 'not_sent') add(L, 'salary', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', salaryOf(ctx.pay.rows, b), 'est', { est: true });
+    if (d.payroll && ['not_sent', 'returned'].includes(d.payroll.sent)) add(L, 'salary', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', salaryOf(ctx.pay.rows, b), 'est', { est: true });
     if (!me.stock && typeof usage === 'function') { const u = usage(m, b); add(L, 'cogs', '50xx', 'วัตถุดิบใช้ไปจากสต็อก (ยังไม่สร้างรายการสิ้นเดือน)', u.issue + u.waste + u.adj, 'est', { est: true }); }
     const fe = typeof brFees === 'function' ? brFees(b) : {};
     if (!me.amort && fe.investment && fe.amortMonths > 0 && brOpenBy(b, m)) add(L, 'amort', '5801', 'ตัดจำหน่ายเงินลงทุน (ยังไม่สร้างรายการสิ้นเดือน)', fe.investment / fe.amortMonths, 'est', { est: true });
@@ -96,10 +96,12 @@
   function salaryByDept(rows, depts) {
     const o = {}; rows.forEach(r => { const w = num((r.split || {})['']); if (!w) return; const k = depts[r.empId] || NO_DEPT; o[k] = (o[k] || 0) + (num(r.gross) + num(r.employerSso)) * w; }); return o;
   }
+  /** ป้ายแผนก = รหัสถาวร + ชื่อปัจจุบัน (เปลี่ยนชื่อแผนกแล้วไม่แตกเป็นสองแผนก · 14 ธ.ค. 2569) */
+  const deptLabel = (d, no) => no ? no + ' · ' + ((d.dept_names || {})[no] || no) : NO_DEPT;
   function boStatement(m, d, ctx) {
     const L = [], by = {};
     finFor(d, BO).forEach(r => {
-      const dp = r.department || NO_DEPT, k = dp + '|' + r.account_code + '|' + r.account_type;
+      const dp = deptLabel(d, r.department_no), k = dp + '|' + r.account_code + '|' + r.account_type;
       const x = by[k] = by[k] || { dept: dp, code: r.account_code, name: r.account_name, grp: r.pnl_group, rev: r.account_type === 'revenue', amount: 0, ok: false };
       x.amount += num(r.amount); if (r.state === 'approved') x.ok = true;
     });
@@ -107,8 +109,8 @@
       if (x.rev) return add(L, 'rev', x.code, x.name, x.amount, x.ok ? 'finOk' : 'fin', { dept: x.dept });
       add(L, 'bo', x.code, x.name + (x.code === '5900' || !x.code ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.ok ? 'finOk' : 'fin', { dept: x.dept, cat: GROUP_OF[x.grp] || 'operating' });
     });
-    if (d.payroll && d.payroll.sent === 'not_sent')
-      Object.entries(salaryByDept(ctx.pay.rows, d.depts || {})).forEach(([dp, v]) => add(L, 'bo', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', v, 'est', { est: true, dept: dp, cat: 'salary' }));
+    if (d.payroll && ['not_sent', 'returned'].includes(d.payroll.sent))
+      Object.entries(salaryByDept(ctx.pay.rows, d.depts || {})).forEach(([no, v]) => { const dp = deptLabel(d, no === NO_DEPT ? '' : no); add(L, 'bo', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', v, 'est', { est: true, dept: dp, cat: 'salary' }); });
     const finDeduct = r2((d.finance || []).filter(r => r.branch_code === BO && r.state === 'posted').reduce((a, r) => a + signed(r), 0));
     const pending = (d.finance || []).filter(r => r.branch_code === BO && !deducted(d, r));
     return { b: BO, bo: true, lines: L, rv: revenueNet(d, BO), finDeduct, pending, totals: totals(L) };
@@ -147,6 +149,9 @@
     }));
     return { lines: L, totals: totals(L), pending: list.flatMap(s => s.pending || []) };
   }
+  // เงินเดือน: HR ส่ง → Finance ตรวจ → Owner อนุมัติ → เข้างบ (14 ธ.ค. 2569)
+  const PAY_TODO = { returned: 'Finance ตีกลับเงินเดือนให้ HR', pending: 'เงินเดือนรอ Finance ตรวจ', checked: 'เงินเดือนรอ Owner อนุมัติ' };
+  const PAY_TXT = { not_sent: 'HR ปิดงวดแล้ว · รอ HR กดส่งให้ Finance', returned: 'Finance ตีกลับให้ HR แก้ · รอ HR ส่งใหม่', pending: 'HR ส่งแล้ว · รอ Finance ตรวจ', checked: 'Finance ตรวจแล้ว · รอ Owner อนุมัติ', posted: 'Owner อนุมัติแล้ว · เข้างบแล้ว' };
   /** สถานะ 5 ขั้นของสาขา + สิ่งที่ค้าง */
   function stepsOf(d, B, b) {
     const sv = (d.saved || []).find(x => x.branch_code === b) || {};
@@ -158,7 +163,7 @@
     const last = d.current ? new Date().getDate() - 1 : daysIn(d.month), need = Math.max(0, last - first + 1);
     const salesOk = isBO || days >= need; if (!salesOk) todo.push(`ขาดปิดยอด ${need - days} วัน`);
     const pay = d.payroll || {}, payOk = !pay.total || pay.sent === 'posted';
-    if (!payOk && !d.current) todo.push(pay.closed < pay.total ? 'HR ยังไม่ปิดงวดเงินเดือน' : pay.sent === 'pending' ? 'เงินเดือนรออนุมัติ' : 'HR ยังไม่ส่งเงินเดือน');
+    if (!payOk && !d.current) todo.push(pay.closed < pay.total ? 'HR ยังไม่ปิดงวดเงินเดือน' : PAY_TODO[pay.sent] || 'HR ยังไม่ส่งเงินเดือน');
     const me = (d.month_end || {})[b] || {}, kinds = Object.keys(me);
     const wantME = !isBO && (st.lines.some(l => l.est && l.group !== 'salary' && l.group !== 'bo') || (days > 0 && !me.sales));
     const meOk = !wantME && kinds.every(k => me[k] === 'posted');
@@ -273,7 +278,7 @@
     const rev = st.lines.filter(l => l.group === 'rev' && !l.est);
     if (rev.length) h += `<p class="pnlc-h">รายได้อื่น (Back Office)</p><ul>${rev.map(l => row({ ...l, label: l.label + ' · ' + l.dept })).join('')}</ul>`;
     const pend = (st.pending || []).filter(r => r.state === 'pending' || (d.past && r.state === 'approved'));
-    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอลงบัญชี (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name + ' · ' + (r.department || NO_DEPT), amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
+    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอลงบัญชี (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name + ' · ' + deptLabel(d, r.department_no), amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
     h += `<div class="pnlc-acts">${x.step.closed ? '<button class="btn" data-a="pnlmReopenBO">เปิดเดือนเพื่อแก้ไข</button>' : `<a class="btn" href="#fin/expflow">${ICO.plus} บันทึกค่าใช้จ่าย (เลือก Back Office · แผนก)</a>`}<button class="btn" data-a="pnlmFull:@BO">ดูงบเต็ม Back Office</button></div></div>`;
     return h;
   }
@@ -284,9 +289,9 @@
     const step = (ok, t, s, btn) => `<li class="${ok ? 'ok' : ''}"><span class="pnlc-dot">${ok ? ICO.check : ''}</span><span class="pnlc-it"><b>${t}</b><em>${s}</em></span>${!ok && btn ? btn : ''}</li>`;
     const payOk = !pay.total || pay.sent === 'posted';
     return `<section class="pnlc-flow"><p class="pnlc-h">ขั้นตอนปิดเดือน</p><ul>
-      ${step(payOk, 'เงินเดือน', !pay.total ? 'ไม่มีงวดเงินเดือน' : pay.closed < pay.total ? `HR ยังไม่ปิดงวด (${pay.closed}/${pay.total} คน)` : pay.sent === 'not_sent' ? 'HR ปิดงวดแล้ว · รอ HR กดส่งให้ Finance' : pay.sent === 'pending' ? 'ส่งแล้ว · รอ Owner อนุมัติ' : 'อนุมัติแล้ว', '<a class="btn sm" href="#pay">ไปหน้า Payroll</a>')}
+      ${step(payOk, 'เงินเดือน', !pay.total ? 'ไม่มีงวดเงินเดือน' : pay.closed < pay.total ? `HR ยังไม่ปิดงวด (${pay.closed}/${pay.total} คน)` : PAY_TXT[pay.sent] || pay.sent, pay.sent === 'checked' ? '<a class="btn sm primary" href="#fin/approvals">อนุมัติเงินเดือน</a>' : pay.sent === 'pending' ? '<a class="btn sm" href="#fin/paydocs">ดูเอกสารประกอบ</a>' : '<a class="btn sm" href="#pay">ไปหน้า Payroll</a>')}
       ${step(!needME, 'รายการสิ้นเดือน', needME ? 'วัตถุดิบใช้ไป · ตัดจำหน่าย · ยอดขาย ยังไม่ได้สร้าง' : 'สร้างแล้ว', '<button class="btn sm primary" data-a="pnlmMonthEnd">สร้างรายการสิ้นเดือน</button>')}
-      ${step(!pend, 'อนุมัติใน Finance', pend ? `รออนุมัติ ${pend} รายการ` : 'ไม่มีรายการค้าง', '<a class="btn sm" href="#fin/approvals">ไปอนุมัติ</a>')}
+      ${step(!pend, 'อนุมัติใน Finance (ค่าใช้จ่าย)', pend ? `รออนุมัติ ${pend} รายการ` : 'ไม่มีรายการค้าง', '<a class="btn sm" href="#fin/approvals">ไปอนุมัติ</a>')}
     </ul></section>`;
   }
   function recurringBox(d) {

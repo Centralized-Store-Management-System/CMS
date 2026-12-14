@@ -3,7 +3,7 @@
 import { fail, round2, Tx } from "./util.ts";
 
 export type SysLine = { code: string; debit?: number; credit?: number; description?: string };
-export type SysEntry = { key: string; date: string; description: string; source_type: string; branch_code: string | null; department: string | null; lines: SysLine[] };
+export type SysEntry = { key: string; date: string; description: string; source_type: string; branch_code: string | null; department: string | null; department_no?: string | null; lines: SysLine[] };
 
 export async function accountIds(tx: Tx, companyId: string, codes: string[]) {
   const rows = await tx`select account_code, id from finance.chart_of_accounts where company_id = ${companyId}::uuid and account_code = any(${codes}) and is_active`;
@@ -14,7 +14,7 @@ export async function accountIds(tx: Tx, companyId: string, codes: string[]) {
 
 /** สถานะสมุดรายวันของกุญแจที่ขึ้นต้นด้วย prefix (เช่น payroll:2026-11:) */
 export async function entriesOf(tx: Tx, companyId: string, prefix: string) {
-  return await tx`select id, journal_number, status, branch_code, department, total_debit, source_key, created_by
+  return await tx`select id, journal_number, status, branch_code, department, department_no, total_debit, source_key, created_by, checked_by, checked_at, review_note
     from finance.journal_entries where company_id = ${companyId}::uuid and source_key like ${prefix + "%"} and status in ('draft', 'pending_review', 'posted')
     order by source_key`;
 }
@@ -41,8 +41,8 @@ export async function replaceEntries(tx: Tx, companyId: string, actor: string, p
     const [s] = await tx`insert into finance.journal_sequences (company_id, prefix, period_key, next_number, padding) values (${companyId}::uuid, 'JV', ${key}, 2, 5)
       on conflict (company_id, period_key) do update set next_number = finance.journal_sequences.next_number + 1 returning next_number - 1 as n`;
     const no = "JV-" + key.replace("-", "") + "-" + String(s.n).padStart(5, "0");
-    const [je] = await tx`insert into finance.journal_entries (company_id, journal_number, journal_date, description, source_type, status, total_debit, total_credit, created_by, branch_code, department, source_key)
-      values (${companyId}::uuid, ${no}, ${e.date}::date, ${e.description.slice(0, 500)}, ${e.source_type}, 'pending_review', ${dr}, ${cr}, ${actor}, ${e.branch_code}, ${e.department}, ${e.key})
+    const [je] = await tx`insert into finance.journal_entries (company_id, journal_number, journal_date, description, source_type, status, total_debit, total_credit, created_by, branch_code, department, department_no, source_key)
+      values (${companyId}::uuid, ${no}, ${e.date}::date, ${e.description.slice(0, 500)}, ${e.source_type}, 'pending_review', ${dr}, ${cr}, ${actor}, ${e.branch_code}, ${e.department}, ${e.department_no || null}, ${e.key})
       returning id, journal_number, status, branch_code, total_debit`;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];

@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     const who = await actor(req.headers.get("x-cms-session") || "");
     if (req.method === "GET") {
       const positions = await sql`select * from public.hr_positions order by status desc,name_th`;
-      const departments = await sql`select id,department_code,name,status,organization_id,parent_id from public.org_departments where status='active' order by name`;
+      const departments = await sql`select id,dept_no,department_code,name,status,organization_id,parent_id from public.org_departments where status='active' order by dept_no`;
       const permissions = await sql`select p.position_id,p.application_key,p.permission_codes,p.branch_scope,p.status,p.version,p.updated_by,p.updated_at from public.it_position_permissions p`;
       const staff = await sql`select s.id,s.staff_name,s.role,s.cms_ref,s.branch_id,s.position_id,s.is_active,p.position_code,p.name_th as position_name from public.staff s left join public.hr_positions p on p.id=s.position_id order by s.staff_name`;
       const history = await sql`select h.*,s.staff_name from public.staff_position_history h join public.staff s on s.id=h.staff_id order by h.changed_at desc limit 200`;
@@ -141,9 +141,21 @@ Deno.serve(async (req) => {
     }
     if (b.action === "save-department") {
       if (who.role !== "owner" && who.role !== "admin") throw new HttpError(403, "เฉพาะ Owner / IT Admin จัดการแผนกได้");
-      const code = String(b.department_code || "").trim().toUpperCase(), name = String(b.name || "").trim();
-      if (!/^[A-Z0-9_-]{2,30}$/.test(code) || !name) throw new HttpError(400, "กรุณาระบุรหัสและชื่อแผนกให้ถูกต้อง");
+      // รหัสแผนก D01, D02 … ฐานข้อมูลรันให้เอง (ห้ามเปลี่ยน · 14 ธ.ค. 2569) · รหัสระบบ (department_code) ไม่กรอก = ใช้ตามรหัสแผนก
+      // แก้แผนกเดิม: ส่ง id → เปลี่ยนชื่อได้ (ตำแหน่งงานเปลี่ยนชื่อตาม · งบอ้างรหัสจึงไม่กระทบ)
+      const id = String(b.id || ""), name = String(b.name || "").trim();
+      if (!name) throw new HttpError(400, "กรุณาระบุชื่อแผนก");
+      if (id) {
+        if (!UUID.test(id)) throw new HttpError(400, "id ไม่ถูกต้อง");
+        const [row] = await sql`update public.org_departments set name=${name},updated_at=now() where id=${id}::uuid returning *`;
+        if (!row) throw new HttpError(404, "ไม่พบแผนก");
+        await sql`insert into public.iam_audit_log(actor_ref,action_key,target_type,target_id,after_state) values(${who.name},'org.department.saved','department',${row.id},${sql.json(row)})`;
+        return reply({ ok: true, department: row }, 200, origin);
+      }
+      let code = String(b.department_code || "").trim().toUpperCase();
+      if (code && !/^[A-Z0-9_-]{2,30}$/.test(code)) throw new HttpError(400, "รหัสระบบใช้ได้เฉพาะอังกฤษ ตัวเลข _ หรือ -");
       const row = await sql.begin(async tx => {
+        if (!code) { await tx`select pg_advisory_xact_lock(hashtext('org_dept_no'))`; const [n] = await tx`select 'D' || lpad((coalesce(max(nullif(regexp_replace(dept_no, '\D', '', 'g'), '')::int), 0) + 1)::text, 2, '0') as no from public.org_departments`; code = n.no; }
         const existing = (await tx`select * from public.org_departments where organization_id is null and department_code=${code} for update`)[0];
         if (existing) return (await tx`update public.org_departments set name=${name},status='active',updated_at=now() where id=${existing.id} returning *`)[0];
         return (await tx`insert into public.org_departments(department_code,name,status) values(${code},${name},'active') returning *`)[0];

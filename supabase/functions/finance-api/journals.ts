@@ -58,6 +58,8 @@ export async function postJournal(body: Record<string, unknown>, u: User, rid: s
     const [je] = await tx`select * from finance.journal_entries where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!je) fail(404, "ไม่พบสมุดรายวัน");
     if (je.status !== "pending_review") fail(409, "ลงบัญชีได้เฉพาะรายการที่รออนุมัติ");
+    // เงินเดือน: HR ส่ง → Finance ตรวจ → Owner อนุมัติ (14 ธ.ค. 2569 · เจ้าของร้าน)
+    if (je.source_type === "payroll" && !je.checked_by) fail(409, "เงินเดือนต้องให้ฝ่าย Finance ตรวจก่อน แล้ว Owner จึงอนุมัติได้");
     const self = makerChecker(u, je.created_by);
     const d = je.journal_date instanceof Date ? je.journal_date.toISOString().slice(0, 10) : String(je.journal_date);
     await requireOpenPeriod(tx, u, d);

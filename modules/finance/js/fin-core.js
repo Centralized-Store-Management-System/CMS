@@ -144,9 +144,9 @@
   const PAGES = {};
   // แก้ไฟล์ fin-pages-*.js แล้วต้องเพิ่มเลข ?v= ที่นี่ด้วย (ไม่งั้นเบราว์เซอร์ใช้ไฟล์เก่าที่จำไว้) — tests/finance/module_version_test.py ตรวจให้
   const MODULES = {
-    'js/fin-pages-main.js?v=1.2.1': ['dashboard', 'approvals'],
+    'js/fin-pages-main.js?v=1.2.2': ['dashboard', 'approvals'],
     'js/fin-pages-docs.js?v=1.3.3': ['income', 'expense', 'document', 'payments'],
-    'js/fin-pages-acct.js?v=1.0.2': ['journals', 'journal', 'accounts', 'periods'],
+    'js/fin-pages-acct.js?v=1.0.4': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.0.0': ['vat', 'wht', 'filings'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.1': ['company', 'partners', 'users', 'audit', 'settings'],
@@ -155,7 +155,7 @@
     'js/fin-pages-wht.js?v=1.0.1': ['wht50'],
     'js/fin-pages-export.js?v=1.2.1': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
-    'js/fin-pages-paydocs.js?v=1.0.1': ['paydocs'],
+    'js/fin-pages-paydocs.js?v=1.1.0': ['paydocs'],
   };
   const loaded = {};
   function loadFor(key) {

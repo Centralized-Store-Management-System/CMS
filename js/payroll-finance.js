@@ -1,6 +1,6 @@
 /* Payroll › ส่งเงินเดือนให้ Finance (12 ธ.ค. 2569 · เจ้าของร้าน: "จบเดือนระบบคำนวณเหมือนเดิม แล้ว HR กดส่งเงินเดือนไป Finance")
  * แสดงบนหน้า Payroll เฉพาะ Owner / HR / ผู้มีสิทธิ์ payroll · ไม่รวมคนที่ได้ "Payroll ดูอย่างเดียว"
- * ลำดับ: ปิดงวดเงินเดือน → กด "ส่งเงินเดือนให้ Finance" → Owner อนุมัติที่ Finance › อนุมัติ → เข้างบกำไรขาดทุน
+ * ลำดับ: ปิดงวดเงินเดือน → กด "ส่งเงินเดือนให้ Finance" → Finance ตรวจที่ เอกสารประกอบเงินเดือน แล้ว Owner อนุมัติที่ Finance › อนุมัติ → เข้างบกำไรขาดทุน
  * เซิร์ฟเวอร์ (finance-api payroll.send) อ่านตัวเลขงวดที่ปิดแล้วเอง แยกยอดตามสาขา (Finance เห็นยอดรวม ไม่เห็นรายคน)
  * ไฟล์ใหม่ ไม่แก้ mod-payroll.js — ต่อท้าย view ของเมนู Payroll */
 (function () {
@@ -25,7 +25,8 @@
     call('GET', 'payroll-status', { month: m }).then(d => { ST[m] = d; }, e => { ST[m] = { err: e.message }; })
       .finally(() => { busyM[m] = false; if (S.route && S.route.mod === 'pay' && (!S.route.sub || S.route.sub === 'run')) App.render(); });
   }
-  const LABEL = { not_sent: ['ยังไม่ส่ง Finance', 'warn'], pending: ['ส่งแล้ว · รอ Owner อนุมัติ', 'warn'], posted: ['Owner อนุมัติแล้ว · เข้างบกำไรขาดทุนแล้ว', 'ok'] };
+  // HR ส่ง → Finance ตรวจ → Owner อนุมัติ → เข้างบกำไรขาดทุน (14 ธ.ค. 2569)
+  const LABEL = { not_sent: ['ยังไม่ส่ง Finance', 'warn'], returned: ['Finance ตีกลับ · แก้แล้วส่งใหม่', 'bad'], pending: ['ส่งแล้ว · รอ Finance ตรวจ', 'warn'], checked: ['Finance ตรวจแล้ว · รอ Owner อนุมัติ', 'warn'], posted: ['Owner อนุมัติแล้ว · เข้างบกำไรขาดทุนแล้ว', 'ok'] };
   function panel() {
     if (!allowed()) return '';
     const m = S.month, d = ST[m];
@@ -38,12 +39,14 @@
     if (d.status === 'posted') h += `<span class="pf-v">${fmt(sum)} บาท</span>`;
     else if (!d.total) h += '<span class="muted">ยังไม่มีงวดเงินเดือน</span>';
     else if (!allClosed) h += `<span class="muted">ปิดงวดก่อน (${d.closed}/${d.total} คน)</span>`;
-    else h += `<button class="btn primary" data-a="pfSend">${d.status === 'pending' ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
+    else h += `<button class="btn primary" data-a="pfSend">${['pending', 'checked', 'returned'].includes(d.status) ? 'ส่งใหม่ (แทนของเดิม)' : 'ส่งเงินเดือนให้ Finance'}</button>`;
     h += '</div>';
-    if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office' + (e.department ? ' · ' + e.department : ''))} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
+    const back = (d.entries || []).find(e => e.status === 'draft' && e.note);
+    if (back) h += `<p class="note warn" style="margin:8px 0 0"><b>Finance ตีกลับ:</b> ${esc(back.note)}</p>`;
+    if ((d.entries || []).length) h += `<div class="pf-list">${d.entries.map(e => `<span>${esc(e.branch_code ? branchName(e.branch_code) : 'Back Office' + (e.department_no ? ' · ' + e.department_no : '') + (e.department ? ' ' + e.department : ''))} · ${fmt(e.total)} · <small>${esc(e.journal_number)}</small></span>`).join('')}</div>`;
     // เอกสารประกอบ (ลงเวลา · OT · ลา · แก้เวลา + ผู้อนุมัติ) ให้ Finance ตรวจ — js/payroll-evidence.js
     if (d.total && window.PAYDOC) h += `<div class="pf-docs"><span class="muted">เอกสารประกอบ${d.status === 'not_sent' ? ' (ตัวอย่างก่อนส่ง)' : ''}:</span><button class="btn sm" data-a="pfDoc:pdf">${typeof icon === 'function' ? icon('download') : ''}PDF</button><button class="btn sm" data-a="pfDoc:xlsx">${typeof icon === 'function' ? icon('download') : ''}Excel</button></div>`;
-    h += `<p class="note" style="margin:8px 0 0">ส่งเป็นยอดรวมต่อสาขา (Finance ไม่เห็นเงินรายคน · เห็นชั่วโมง OT และผู้อนุมัติในเอกสารประกอบ) · Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน${d.status === 'posted' ? ' · ถ้าต้องแก้ ให้ Owner กลับรายการที่ Finance ก่อนแล้วส่งใหม่' : ''}</p></div>`;
+    h += `<p class="note" style="margin:8px 0 0">ส่งเป็นยอดรวมต่อสาขา (Finance ไม่เห็นเงินรายคน · เห็นชั่วโมง OT และผู้อนุมัติในเอกสารประกอบ) · Finance ตรวจที่ เอกสารประกอบเงินเดือน → Owner อนุมัติที่ Finance › อนุมัติ แล้วจึงเข้างบกำไรขาดทุน${d.status === 'posted' ? ' · ถ้าต้องแก้ ให้ Owner กลับรายการที่ Finance ก่อนแล้วส่งใหม่' : ''}</p></div>`;
     return h;
   }
   async function send(btn) {
@@ -51,7 +54,7 @@
     return armed(btn, async () => {
       try {
         const r = await busy(btn, () => call('POST', 'payroll.send', { month: m }), 'กำลังส่ง…');
-        toast(`ส่งเงินเดือน${thMonth(m)}ให้ Finance แล้ว ${fmt(r.total)} บาท · รอ Owner อนุมัติ`);
+        toast(`ส่งเงินเดือน${thMonth(m)}ให้ Finance แล้ว ${fmt(r.total)} บาท · รอ Finance ตรวจ แล้ว Owner อนุมัติ`);
       } catch (e) { toast(e.message); }
       load(m, true);
     }, 'ยืนยันส่งเงินเดือนให้ Finance');
