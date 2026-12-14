@@ -469,5 +469,5 @@
   // หน้าปิดยอดรายวัน: ยอดสะสมรอโอนเข้ากำไรขาดทุนตอนปิดเดือน
   const ds = acct && Array.isArray(acct.subs) ? acct.subs.find(x => x.key === 'sales') : null;
   if (ds && !ds.__pnlm) { const v0 = ds.view; ds.view = function () { return v0.apply(this, arguments) + '<p class="note">ยอดของเดือนนี้สะสมไว้ก่อน จะโอนเข้า <b>กำไรขาดทุนรายเดือน</b> เมื่อ Owner ปิดเดือน · แก้หรือเพิ่มยอดย้อนหลังได้ (เลือกวันที่ในฟอร์ม) · แก้หลังปิดเดือน ระบบแจ้งส่วนต่างให้ Owner เห็น</p>'; }; ds.__pnlm = 1; }
-  window.PNLM = { build, statement, boStatement, deptsOf, totals, merge, P, stepsOf, report };   // ให้ชุดทดสอบเรียกได้
+  window.PNLM = { build, statement, boStatement, deptsOf, totals, merge, P, stepsOf, report, shown, SEC, call };   // ให้ชุดทดสอบ + หน้า YTD (js/pnl-ytd.js) ใช้สูตรเดียวกัน
 })();
