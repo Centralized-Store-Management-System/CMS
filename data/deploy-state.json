@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "0e125ca670448fa3b875720908ab4008fb4d964a5750142ad2523bf77dddc355",
-      "version": 48,
+      "sha256": "88ac57cf9db1278fd94e755adbcfad0853235a1afbfd0e4a34beea2a6c99f7bc",
+      "version": 49,
       "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "261feda755468ac531f351f8991e570a0916d61e",
-      "note": "v48: ภาษีขายจากยอดขายหน้าร้านในรายงาน/ภ.พ.30 + tax.cancel-approved + late_count"
+      "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e",
+      "note": "v49: Finance Controller เห็นชอบ/ตรวจเคลียร์ → Owner ปิดงาน · payroll.pay / payroll.confirm"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
@@ -74,7 +74,7 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 22,
+      "version": 23,
       "deployed_at": "2026-12-15",
       "verified": true,
       "pinned_commit": "60c04ae23450fa8508491ca403e2c8f8b988d9b6",
@@ -83,17 +83,17 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า · v22: Director ห้ามลบพนักงาน/สาขา/บัญชี + ห้ามระบบ IT (director-guard.ts)",
+      "note": "v23: ข้อความ Controller ใน director-guard",
       "sha256": "1e430e34afafdef46ca5f27b80dc7019e4eb9b10b9d2b177b484d2798de20a62",
-      "pinned_sha": "b43cadd8bd83395e108aa8e7c457fda04a502fc6"
+      "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "b81d1bc3543a7a8eceb8a0234df28b6a3edf3860bafd5ef51a6cb143c1e31264",
-      "version": 13,
+      "sha256": "907bd32c324a04a326ae8c878601e2dee563f6660133c450f1e4089f7530e249",
+      "version": 14,
       "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "3edfbe6c007706a14062eb9b35639c0f8fc30b26",
-      "note": "v13: ป้าย verifier = Director · v12: ขั้น Director (dir_hr / dir_fin)"
+      "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e",
+      "note": "v14: HR Controller → Owner → HR Controller ดำเนินการ (scope done) · hrDoer"
     },
     "iam-authorize": {
       "in_repo": true,
