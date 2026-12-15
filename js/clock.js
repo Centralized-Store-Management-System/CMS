@@ -22,7 +22,7 @@ const statusText = { 'รออนุมัติ': 'warn', 'อนุมัต�
 
 function header() {
   const th = cachedTheme();
-  return `<div class="clock-top"><span class="brand" style="padding:0;flex:1"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>Time Clock</b><small>${esc(th.title || C.shopName || 'Café Amazon')}${C.kiosk ? ' · ' + esc(brName(C.kiosk)) : ''}${S.demo ? ' (Demo)' : ''}</small></span></span><a class="btn sm" href="index.html">Back Office</a></div>`;
+  return `<div class="clock-top"><span class="brand" style="padding:0;flex:1"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>Time Clock</b><small>${esc(th.title || C.shopName || 'Store Operations & Workforce')}${C.kiosk ? ' · ' + esc(brName(C.kiosk)) : ''}${S.demo ? ' (Demo)' : ''}</small></span></span><a class="btn sm" href="index.html">Back Office</a></div>`;
 }
 function render() {
   const root = $('#root');

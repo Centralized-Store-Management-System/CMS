@@ -56,7 +56,7 @@ function ocControlPage(){
   <section class="group pad">
    <div class="h2">Owner Theme Preview <span class="spacer"></span><span class="chip ok">Owner only</span></div>
    <div class="actions" style="margin:10px 0"><button class="btn sm ${ITCC.device==='pc'?'primary':''}" data-itcc-device="pc">PC</button><button class="btn sm ${ITCC.device==='mobile'?'primary':''}" data-itcc-device="mobile">Mobile</button><button class="btn sm ${ITCC.device==='ipad'?'primary':''}" data-itcc-device="ipad">iPad</button></div>
-   <div class="itcc-preview-wrap"><div class="itcc-device ${ITCC.device}" style="width:min(100%,${width}px)"><div class="itcc-mock-head">Café Amazon · Owner Console</div><div class="itcc-mock-body"><span class="itcc-pill">Premium Natural Green</span><h3 style="margin:12px 0 4px">หน้าหลักเจ้าของร้าน</h3><div class="itcc-mock-card"></div><div class="itcc-mock-card"></div><div class="itcc-mock-card"></div></div></div></div>
+   <div class="itcc-preview-wrap"><div class="itcc-device ${ITCC.device}" style="width:min(100%,${width}px)"><div class="itcc-mock-head">Owner Portal · Administrator for Owner</div><div class="itcc-mock-body"><span class="itcc-pill">Premium Natural Green</span><h3 style="margin:12px 0 4px">หน้าหลักเจ้าของร้าน</h3><div class="itcc-mock-card"></div><div class="itcc-mock-card"></div><div class="itcc-mock-card"></div></div></div></div>
    <div class="note">Preview เป็นกรอบจำลองขนาดหน้าจอ ยังไม่ใช่ภาพ Capture จากอุปกรณ์จริง</div>
    <div class="group pad" style="margin-top:12px">
     <b>ตั้งค่า ${selected?esc(itccDeviceLabel(selected)):'-'}</b>

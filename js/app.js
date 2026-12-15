@@ -41,8 +41,8 @@ const App = {
   }
 };
 // ไม่เลือกสาขา = ทุกสาขา · คนที่ไม่ประจำสาขา (allBranch) เห็นคำนี้แม้ร้านมีสาขาเดียว จะได้ไม่เข้าใจผิดว่าสังกัดสาขานั้น
-const shopLabel = () => (S.settings.shopName || 'Café Amazon') + (S.branch ? ' · ' + branchName(S.branch) : (multiBranch() || allBranch()) ? ' · ทุกสาขา' : '') + (S.demo ? ' (Demo)' : '');
-const brandTitle = () => parseTheme(S.settings.theme).title || 'Café Amazon';
+const shopLabel = () => (S.settings.shopName || 'Store Operations & Workforce') + (S.branch ? ' · ' + branchName(S.branch) : (multiBranch() || allBranch()) ? ' · ทุกสาขา' : '') + (S.demo ? ' (Demo)' : '');
+const brandTitle = () => parseTheme(S.settings.theme).title || 'Store Operations & Workforce';
 
 function ensureShell() {
   if (App.shellReady && $('#view')) return;
@@ -110,7 +110,7 @@ function renderLogin(msg) {
   document.body.dataset.mod = 'dash';
   const th = applyTheme(cachedTheme());
   $('#root').innerHTML = `<section class="login"><div class="login-card">
-    <div class="brand"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>${esc(th.title || 'Café Amazon')}</b><small>${esc(th.tagline || 'Back Office')}</small></span></div>
+    <div class="brand"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>${esc(th.title || 'Store Operations & Workforce')}</b><small>${esc(th.tagline || 'Back Office')}</small></span></div>
     <h2>Sign in</h2>
     <div class="form">
       <div class="field"><label for="lg-code">Username</label><input id="lg-code" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="เช่น staff_somchaij" value="${esc(LS.get('amz.lastCode', ''))}"></div>
@@ -148,7 +148,7 @@ function renderSetup(code, setup, msg) {
   App.shellReady = false;
   const th = applyTheme(cachedTheme());
   $('#root').innerHTML = `<section class="login">
-    <div class="brand"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>${esc(th.title || 'Café Amazon')}</b><small>${esc(th.tagline || 'Back Office')}</small></span></div>
+    <div class="brand"><span class="logo${th.logo ? ' has-img' : ''}">${themeLogo(th, icon('cup'))}</span><span><b>${esc(th.title || 'Store Operations & Workforce')}</b><small>${esc(th.tagline || 'Back Office')}</small></span></div>
     <h2>ตั้ง PIN ครั้งแรก</h2><p class="muted" style="margin:0 0 14px">ใส่ชื่อผู้ใช้ และรหัสเปิดใช้งาน 6 หลักที่ได้จาก Owner/Admin แล้วตั้ง PIN 6 หลักของคุณเอง PIN นี้ใช้ทั้งเข้าหลังร้านและลงเวลา ไม่มีใครรู้นอกจากคุณ</p>
     <div class="form">
       <div class="field half"><label for="su-code">ชื่อผู้ใช้</label><input id="su-code" autocomplete="username" autocapitalize="none" value="${esc(code || '')}" placeholder="เช่น staff_somchaij"></div>

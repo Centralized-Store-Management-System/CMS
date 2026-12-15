@@ -47,6 +47,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) rumFl
 new MutationObserver(() => {
   const ub = document.getElementById('userbox');
   if (!ub || ub.querySelector('[data-oclink]') || !S.me || !(S.me.role === 'owner' || (S.me.perms || []).includes('it'))) return;
-  const a = document.createElement('a'); a.className = 'btn sm'; a.href = 'owner.html'; a.dataset.oclink = '1'; a.textContent = '🛠 Owner Console'; a.style.marginTop = '6px';
+  const a = document.createElement('a'); a.className = 'btn sm'; a.href = 'owner.html'; a.dataset.oclink = '1'; a.textContent = '🛠 Owner Portal'; a.style.marginTop = '6px';
   ub.appendChild(a);
 }).observe(document.documentElement, { childList: true, subtree: true });

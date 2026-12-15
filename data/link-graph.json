@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T02:33:56.923Z",
+ "generated_at": "2026-12-15T06:58:39.421Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 168,
+  "scripts": 169,
   "functions": 21,
   "tables": 93,
-  "edges": 498,
+  "edges": 499,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -1129,6 +1129,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/pnl-ytd.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/portal-title.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/portal-title.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2489,7 +2497,7 @@
    "from": "clock.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.6"
+   "note": "v=4.7.7"
   },
   {
    "from": "clock.html",
@@ -2543,13 +2551,13 @@
    "from": "clock.html",
    "to": "js/it-rum.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "clock.html",
    "to": "js/clock.js",
    "kind": "script",
-   "note": "v=4.7.0"
+   "note": "v=4.7.1"
   },
   {
    "from": "clock.html",
@@ -2573,13 +2581,13 @@
    "from": "clock.html",
    "to": "js/bio-unlock.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "clock.html",
    "to": "js/clock-ux.js",
    "kind": "script",
-   "note": "v=4.9.2"
+   "note": "v=4.9.3"
   },
   {
    "from": "clock.html",
@@ -2621,7 +2629,7 @@
    "from": "clock.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.5"
+   "note": "v=4.9.6"
   },
   {
    "from": "index.html",
@@ -2663,7 +2671,7 @@
    "from": "index.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.6"
+   "note": "v=4.7.7"
   },
   {
    "from": "index.html",
@@ -2717,7 +2725,7 @@
    "from": "index.html",
    "to": "js/it-rum.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
@@ -2789,7 +2797,7 @@
    "from": "index.html",
    "to": "js/mod-stock.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2843,7 +2851,7 @@
    "from": "index.html",
    "to": "js/mod-settings.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
@@ -2873,7 +2881,7 @@
    "from": "index.html",
    "to": "js/mod-design.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -2891,13 +2899,19 @@
    "from": "index.html",
    "to": "js/app.js",
    "kind": "script",
-   "note": "v=4.6.2"
+   "note": "v=4.6.3"
   },
   {
    "from": "index.html",
    "to": "js/alert.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "index.html",
+   "to": "js/portal-title.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -2933,7 +2947,7 @@
    "from": "index.html",
    "to": "js/schedprint.js",
    "kind": "script",
-   "note": "v=4.5.5"
+   "note": "v=4.5.6"
   },
   {
    "from": "index.html",
@@ -2981,7 +2995,7 @@
    "from": "index.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.5"
+   "note": "v=4.9.6"
   },
   {
    "from": "index.html",
@@ -3137,7 +3151,7 @@
    "from": "index.html",
    "to": "js/supa-ui.js",
    "kind": "script",
-   "note": "v=4.7.6"
+   "note": "v=4.7.7"
   },
   {
    "from": "index.html",
@@ -3149,7 +3163,7 @@
    "from": "index.html",
    "to": "js/report-export.js",
    "kind": "script",
-   "note": "v=1.1.4"
+   "note": "v=1.1.5"
   },
   {
    "from": "index.html",
@@ -3179,7 +3193,7 @@
    "from": "index.html",
    "to": "js/bio-unlock.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -3293,7 +3307,7 @@
    "from": "owner.html",
    "to": "js/core.js",
    "kind": "script",
-   "note": "v=4.7.6"
+   "note": "v=4.7.7"
   },
   {
    "from": "owner.html",
@@ -3335,7 +3349,7 @@
    "from": "owner.html",
    "to": "js/it-rum.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "owner.html",
@@ -3377,7 +3391,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.3"
+   "note": "v=5.3.4"
   },
   {
    "from": "owner.html",
@@ -3389,13 +3403,13 @@
    "from": "owner.html",
    "to": "js/bio-unlock.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "owner.html",
    "to": "js/it-control-center.js",
    "kind": "script",
-   "note": "v=1.1.3"
+   "note": "v=1.1.4"
   },
   {
    "from": "owner.html",
@@ -3407,7 +3421,7 @@
    "from": "owner.html",
    "to": "js/order-link.js",
    "kind": "script",
-   "note": "v=4.9.5"
+   "note": "v=4.9.6"
   },
   {
    "from": "owner.html",
@@ -3431,7 +3445,7 @@
    "from": "owner.html",
    "to": "js/supa-ui.js",
    "kind": "script",
-   "note": "v=4.7.6"
+   "note": "v=4.7.7"
   },
   {
    "from": "owner.html",

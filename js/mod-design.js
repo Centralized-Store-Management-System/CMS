@@ -24,8 +24,8 @@ function pDesign() {
       <div class="field half"><label for="th-d">ความหนาแน่น</label><select id="th-d" data-th="density">${opts([['normal', 'ปกติ (เหมาะกับมือถือ)'], ['compact', 'กระชับ (เห็นข้อมูลมากขึ้น)']], t.density)}</select></div>
       <div class="field half"><label for="th-o">โหมดสีตั้งต้น</label><select id="th-o" data-th="mode">${opts([['auto', 'ตามเครื่องของแต่ละคน'], ['light', 'สว่างเสมอ'], ['dark', 'มืดเสมอ']], t.mode)}</select></div>
     </div></div>`;
-    h += `<h3 class="h3">แบรนด์</h3><div class="group pad"><div class="logo-box"><span class="logo">${themeLogo(t, icon('cup'))}</span><span class="main"><b>${esc(t.title || 'Café Amazon')}</b><br><small class="muted">${esc(t.tagline || 'Back Office')}</small></span></div>
-      <div class="form" style="margin-top:12px"><div class="field half"><label for="th-t">ชื่อบนเมนูและหน้าเข้าสู่ระบบ</label><input id="th-t" data-th="title" value="${esc(t.title)}" placeholder="Café Amazon" maxlength="40"></div>
+    h += `<h3 class="h3">แบรนด์</h3><div class="group pad"><div class="logo-box"><span class="logo">${themeLogo(t, icon('cup'))}</span><span class="main"><b>${esc(t.title || 'Store Operations & Workforce')}</b><br><small class="muted">${esc(t.tagline || 'Back Office')}</small></span></div>
+      <div class="form" style="margin-top:12px"><div class="field half"><label for="th-t">ชื่อบนเมนูและหน้าเข้าสู่ระบบ</label><input id="th-t" data-th="title" value="${esc(t.title)}" placeholder="Store Operations & Workforce" maxlength="40"></div>
       <div class="field half"><label for="th-g">คำบรรยายใต้ชื่อ</label><input id="th-g" data-th="tagline" value="${esc(t.tagline)}" placeholder="Back Office" maxlength="60"></div>
       <div class="field"><label for="th-logo">โลโก้ร้าน (PNG/JPG สี่เหลี่ยมจัตุรัส ระบบย่อเหลือ 160 px)</label><input id="th-logo" type="file" accept="image/png,image/jpeg,image/webp" data-logo="1"></div></div>
       ${t.logo ? '<div class="actions" style="margin-bottom:0"><button class="btn" data-a="themeLogoDel">ลบโลโก้</button></div>' : ''}
