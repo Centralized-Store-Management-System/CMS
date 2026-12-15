@@ -66,7 +66,7 @@ PY_TESTS=(
   tests/finance/tax_invoice_test.py  # ใบกำกับภาษีตอนเคลียร์ (เต็มรูป/อย่างย่อ/ไม่มี + เลขที่ วันที่) · Owner/บัญชีแก้ก่อนปิดงาน · เต็มรูปเท่านั้นขอคืนภาษีซื้อ · PDF/Excel รายงานภาษี (14 ธ.ค. 2569)
   tests/finance/finance_reject_test.py  # ไม่อนุมัติ (Reject) ทุกลำดับอนุมัติ Finance: คำขอเบิก · เคลียร์ · เอกสาร · รับจ่าย · สมุดรายวัน · เงินเดือน · แบบภาษี · ตัดจำหน่าย (14 ธ.ค. 2569)
   tests/finance/receipts_travel_test.py  # ใบเสร็จหลายใบตอนเคลียร์ (ลง P&L ตามหมวด · ภาษีซื้อรายใบ · กันซ้ำ · ร้านเดิม · เกิน 6 เดือน) + คำขอเดินทาง + ค่าใช้จ่ายตามหมวด (15 ธ.ค. 2569)
-  "python3 tests/finance/sales_vat_test.py"
+  tests/finance/sales_vat_test.py  # ภาษีขายจากยอดขายหน้าร้านเข้ารายงาน + ภ.พ.30 · ยกเลิกการอนุมัติแบบที่ยังไม่ยื่น (15 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
