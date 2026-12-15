@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "83b9c4d36b52b37e89bf1692a0ce9bbb66d6cc6e9937e3a519221fc43da340ec",
-      "version": 45,
-      "deployed_at": "2026-12-14",
+      "sha256": "2038094f8afd59466593743e0965dc8d96cd057e9fe96392cbb64cf51a3739c1",
+      "version": 46,
+      "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "1e755aee57572aea8e569b87c67d08ec7219959f",
-      "note": "v45: ไม่อนุมัติ (Reject) ทุกลำดับอนุมัติ (reject.ts · document/expense-clearance/journal/tax · payroll.check + asset decision reject) · migration finance_reject_status"
+      "pinned_sha": "a9d7e51beb352d758a9ad78999ce3edb0a53dbc3",
+      "note": "v46: ใบเสร็จหลายใบตอนเคลียร์ (receipts.ts · postReceipts · expandReceipts) + คำขอเดินทาง (travel.ts) + ค่าใช้จ่ายตามหมวด (expense-categories.ts) · migration receipts_travel"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
