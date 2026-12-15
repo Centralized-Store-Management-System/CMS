@@ -69,7 +69,7 @@
           const an = yet ? 'พักร้อน ยังไม่ครบ 1 ปี' : `พักร้อน ${fmtQ(used(e.id, 'ลาพักร้อน'))}/${st.annualDays}`;
           return `<div class="row static">${avatar(e)}<span class="main"><span class="t">${esc(shortName(e))}</span><span class="s">ป่วย ${fmtQ(used(e.id, 'ลาป่วย'))}/${st.sickPaidDays}, กิจ ${fmtQ(used(e.id, 'ลากิจ'))}/${st.personalPaidDays}, ${an}, ขาดงาน ${fmtQ(used(e.id, 'ขาดงาน'))} วัน</span></span></div>`;
         }).join('') || empty('ยังไม่มีพนักงาน');
-        return h.slice(0, a) + `<h3 class="h3">สิทธิ์ลาที่ใช้ไป</h3><div class="group">${rows}</div>` + '<p class="note" style="margin-bottom:0">Owner และ Final Verifier (ผู้บริหารสูงสุด) ไม่นับสิทธิ์ลา เงินเดือน และตารางงาน</p>' + h.slice(b);
+        return h.slice(0, a) + `<h3 class="h3">สิทธิ์ลาที่ใช้ไป</h3><div class="group">${rows}</div>` + '<p class="note" style="margin-bottom:0">Owner และ Director (ผู้บริหารสูงสุด) ไม่นับสิทธิ์ลา เงินเดือน และตารางงาน</p>' + h.slice(b);
       } catch (_) { return h; }
     };
   }

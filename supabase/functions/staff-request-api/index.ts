@@ -101,7 +101,7 @@ function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
   if (s.scope === "to_branch") return inScope(a, String(r.payload.toBranch || ""));
   return true;
 }
-const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Final Verifier", dir_hr: "HR Director", dir_fin: "Finance Director", owner: "Owner", admin: "Admin (IT)" };
+const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Director", dir_hr: "HR Director", dir_fin: "Finance Director", owner: "Owner", admin: "Admin (IT)" };
 const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : "");
 const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
 // ตรงขั้นแบบไม่นับสิทธิ์อนุมัติแทนของ Owner (ใช้ตัดสินการข้ามขั้น)

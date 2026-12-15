@@ -2,6 +2,13 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## เคลียร์ข้อมูลทดสอบ + คำ Director (15 ธ.ค. 2569 ค่ำ · Claude Opus · PR fix/cleanup-orphans-director-labels)
+- **กลับรายการ** ใบเบิกทดสอบสาขา B0002 (ลบไปแล้ว) 3 ใบ EXP-202612-0003 / 0005 / 0006 รวม 8,000 → สถานะ reversed + สมุดรายวันกลับรายการ JV-202612-00008..00010 (แบบเดียวกับปุ่มกลับรายการ · audit request_id `claude-cleanup-b0002`) · งบทดลองสมดุล
+- ตารางงานวันที่ 11 ธ.ค. ของ Pae ที่ชี้ B0002 → B0001 (bump ver) · ไม่เหลือแถวที่อ้าง B0002
+- migration `20261215_fin_role_orphans.sql` (apply แล้ว): `iam_propagate` ปิดบทบาท Finance ของบัญชีที่ถูกลบ (ทุกที่มา) — ปิดไป 3 บัญชี (ลบเมื่อบ่าย 15 ธ.ค.)
+- หน้าจอ: "Final Verifier" → "Director" (หลังร้าน) / "Finance Director" (Finance) · ป้ายขั้น `staff-request-api`
+- test: `tests/directors/director_labels_test.mjs`
+
 ## ใหม่: Director 2 ฝ่าย แทน Final Verifier (15 ธ.ค. 2569 · Claude Opus · PR feat/directors)
 - **ขึ้นระบบแล้ว 15 ธ.ค. 2569 ~20:00**: migration `20261215_directors.sql` (apply แล้ว) · `staff-request-api` v12 + `backoffice` v22 ปัก b43cadd: `private.director_of` · ตำแหน่ง DIR_FIN / DIR_HR + สิทธิ์ · แก้ fallback Finance verifier ใน `iam_propagate` · `salary_viewers_sync` · ลำดับอนุมัติ
 - `staff-request-api`: ขั้น `dir_hr` / `dir_fin` · Director เห็นทุกเรื่อง · `backoffice/director-guard.ts`: ห้ามลบ employees/branches/users + action it / adminFix

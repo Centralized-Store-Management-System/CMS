@@ -19,7 +19,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const LV = { Management: 'Manager', Supervisory: 'Assistant Manager', Staff: 'Staff' };
   const ORDER = ['Management', 'Supervisory', 'Staff'];
-  const GROUP_TH = { staff: 'Staff (สาขา)', manager: 'Manager (สาขา)', hr: 'HR (Back Office)', admin: 'Admin (Back Office)', verifier: 'Final Verifier (ผู้บริหาร)' };
+  const GROUP_TH = { staff: 'Staff (สาขา)', manager: 'Manager (สาขา)', hr: 'HR (Back Office)', admin: 'Admin (Back Office)', verifier: 'Director (ผู้บริหาร)' };
   window.ORG_ROLE_TH = LV;
   const PP = () => window.PosPerms;
   const posList = () => (typeof HR_POSITIONS !== 'undefined' ? HR_POSITIONS : []);
@@ -253,7 +253,7 @@
   /* กลุ่มระบบในฟอร์มพนักงาน/ผู้ใช้: ตั้งตามตำแหน่ง → ซ่อนช่อง เหลือข้อความบอก (เดิมเป็นดรอปลิสต์ที่กดได้แต่แก้ไม่ได้ และมี Owner ให้เลือก = งง)
    * กลุ่มที่ตำแหน่งกำหนดแต่ไม่มีในรายการ (เช่น admin ของ IT) → เพิ่มตัวเลือกให้ตรงกับตำแหน่ง ไม่ปล่อยค่าเดิม (เคยค้างเป็น Owner)
    * ไม่มีตำแหน่ง/แม่แบบ → แสดงช่องให้เลือกเอง แต่ไม่มี Owner (ยกเว้นแก้คนที่เป็น Owner อยู่แล้ว) */
-  const GROUP_SHORT = { staff: 'Staff (สาขา)', manager: 'Manager (สาขา)', hr: 'HR (Back Office)', admin: 'Admin (Back Office)', verifier: 'Final Verifier (ผู้บริหาร)', owner: 'Owner' };
+  const GROUP_SHORT = { staff: 'Staff (สาขา)', manager: 'Manager (สาขา)', hr: 'HR (Back Office)', admin: 'Admin (Back Office)', verifier: 'Director (ผู้บริหาร)', owner: 'Owner' };
   function groupField(sh, roleSel, locked, note) {
     const f = roleSel.closest('.field'); if (!f) return;
     f.style.display = locked ? 'none' : '';
@@ -273,7 +273,7 @@
     if (want && want !== 'owner') {
       if (![...roleSel.options].some(o => o.value === want)) roleSel.add(new Option(GROUP_SHORT[want] || want, want));
       if (roleSel.value !== want) { roleSel.value = want; roleSel.dispatchEvent(new Event('change', { bubbles: true })); }
-      const FIN = { manager: 'ผู้จัดการ', accountant: 'บัญชี', verifier: 'ผู้ตรวจสุดท้าย', approver: 'ผู้อนุมัติ', staff: 'พนักงาน', viewer: 'ดูอย่างเดียว' };
+      const FIN = { manager: 'ผู้จัดการ', accountant: 'บัญชี', verifier: 'Finance Director (ผู้ตรวจสุดท้าย)', approver: 'ผู้อนุมัติ', staff: 'พนักงาน', viewer: 'ดูอย่างเดียว' };
       groupField(sh, roleSel, true, t && t.finance ? 'บทบาท Finance: ' + (FIN[t.finance] || t.finance) : '');   // ช่องเดิมที่ถูกซ่อนเคยบอกบทบาท Finance ไว้
     } else groupField(sh, roleSel, false, p ? 'ตำแหน่ง ' + p.name_th + ' ยังไม่ได้ตั้งกลุ่มระบบ — เลือกเอง หรือแก้ที่ HR › Positions' : '');
   }
@@ -287,7 +287,7 @@
     sel.innerHTML = '';
     // ไม่มีตำแหน่ง = Final Verifier เท่านั้น (role-no-position.js) — มีให้เลือกเสมอ ไม่งั้นพนักงานใหม่ที่เป็นผู้บริหารเลือกไม่ได้ (กลุ่มระบบถูกล็อกตามตำแหน่ง)
     const vOk = [...roleSel.options].some(o => o.value === 'verifier');
-    if (keep.length || vOk) sel.add(new Option('ไม่มีตำแหน่ง — Final Verifier (ผู้บริหาร)', ''));
+    if (keep.length || vOk) sel.add(new Option('ไม่มีตำแหน่ง — Director (ผู้บริหาร)', ''));
     deptList().forEach(d => [...ORDER, ''].forEach(lv => {
       const ps = act.filter(p => p.department_id === d.id && (lv ? p.level === lv : !LV[p.level]));
       if (!ps.length) return;
@@ -306,7 +306,7 @@
     if (f && !info) { info = document.createElement('span'); info.className = 'help org-info'; info.setAttribute('aria-live', 'polite'); f.appendChild(info); }
     const sync = () => {
       const p = posList().find(x => x.name_th === sel.value);
-      if (info) info.textContent = p ? orgText(p) : (sel.value ? 'ตำแหน่งนี้ไม่มีในทะเบียน — เลือกใหม่จากรายการ' : 'ไม่มีตำแหน่ง: ใช้ได้เฉพาะ Final Verifier (ผู้บริหาร)');
+      if (info) info.textContent = p ? orgText(p) : (sel.value ? 'ตำแหน่งนี้ไม่มีในทะเบียน — เลือกใหม่จากรายการ' : 'ไม่มีตำแหน่ง: ใช้ได้เฉพาะ Director (ผู้บริหาร)');
       if (p) lockGroup(sh, roleSel, p);
       else if (!sel.value && [...roleSel.options].some(o => o.value === 'verifier')) { if (roleSel.value !== 'verifier') { roleSel.value = 'verifier'; roleSel.dispatchEvent(new Event('change', { bubbles: true })); } groupField(sh, roleSel, true); }
       else groupField(sh, roleSel, false);
@@ -345,7 +345,7 @@
     const opt = (s, list, cur) => { s.innerHTML = ''; list.forEach(([v, t]) => s.add(new Option(t, v))); if (list.some(x => x[0] === cur)) s.value = cur; s.disabled = list.length <= 1 && !list[0]?.[0]; };
     function fillDept(cur) {
       const ds = deptList().filter(d => inDept(d.id).length);
-      opt(dS, [['', 'เลือกสังกัด'], ...ds.map(d => [d.id, d.name]), ...(vOk ? [[EXEC, 'ผู้บริหาร — Final Verifier (ไม่มีตำแหน่ง)']] : [])], cur);
+      opt(dS, [['', 'เลือกสังกัด'], ...ds.map(d => [d.id, d.name]), ...(vOk ? [[EXEC, 'ผู้บริหาร — Director (ไม่มีตำแหน่ง)']] : [])], cur);
       dS.disabled = false;
     }
     function fillLv(cur) {
