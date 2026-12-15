@@ -3,7 +3,7 @@
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
 ## ใหม่: Director 2 ฝ่าย แทน Final Verifier (15 ธ.ค. 2569 · Claude Opus · PR feat/directors)
-- migration `20261215_directors.sql` (**ยังไม่ apply** — apply พร้อม deploy `staff-request-api` + `backoffice` ไม่งั้นขั้น dir_hr ไม่มีใครกดได้นอกจาก Owner): `private.director_of` · ตำแหน่ง DIR_FIN / DIR_HR + สิทธิ์ · แก้ fallback Finance verifier ใน `iam_propagate` · `salary_viewers_sync` · ลำดับอนุมัติ
+- **ขึ้นระบบแล้ว 15 ธ.ค. 2569 ~20:00**: migration `20261215_directors.sql` (apply แล้ว) · `staff-request-api` v12 + `backoffice` v22 ปัก b43cadd: `private.director_of` · ตำแหน่ง DIR_FIN / DIR_HR + สิทธิ์ · แก้ fallback Finance verifier ใน `iam_propagate` · `salary_viewers_sync` · ลำดับอนุมัติ
 - `staff-request-api`: ขั้น `dir_hr` / `dir_fin` · Director เห็นทุกเรื่อง · `backoffice/director-guard.ts`: ห้ามลบ employees/branches/users + action it / adminFix
 - หน้าเว็บ: `js/director-labels.js` (Role verifier แสดง "Director") · Approval Flow เลือกขั้น Director ได้
 - ทดสอบ rollback กับฐานข้อมูลจริง (E004 ถือ DIR_HR / DIR_FIN) ผ่าน · ชุดทดสอบ `tests/directors/*` (12 + 10 + 16)
