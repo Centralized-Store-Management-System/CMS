@@ -88,12 +88,12 @@
       "pinned_sha": "b43cadd8bd83395e108aa8e7c457fda04a502fc6"
     },
     "staff-request-api": {
-      "sha256": "88fbc349231c0c9735b46c7484f6b6b8dac768c07546133e38ca7d6e9d0c6f8a",
-      "version": 12,
+      "sha256": "b81d1bc3543a7a8eceb8a0234df28b6a3edf3860bafd5ef51a6cb143c1e31264",
+      "version": 13,
       "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "b43cadd8bd83395e108aa8e7c457fda04a502fc6",
-      "note": "v12: ขั้น Director (dir_hr / dir_fin) · Director เห็นทุกเรื่อง"
+      "pinned_sha": "3edfbe6c007706a14062eb9b35639c0f8fc30b26",
+      "note": "v13: ป้าย verifier = Director · v12: ขั้น Director (dir_hr / dir_fin)"
     },
     "iam-authorize": {
       "in_repo": true,

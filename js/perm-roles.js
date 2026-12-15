@@ -34,7 +34,7 @@
     asst: { label: 'Assistant Manager', th: 'ผู้ช่วย (ไม่บังคับ)', keys: ['Supervisory'], main: 'Supervisory', optional: true },
     staff: { label: 'Staff', th: 'ผู้ปฏิบัติงาน', keys: ['Staff'], main: 'Staff' }
   };
-  const ROLE_OPTS = [['', 'คง Role เดิม'], ['staff', 'Staff (สาขา)'], ['manager', 'Manager (สาขา)'], ['hr', 'HR (Back Office)'], ['admin', 'Admin (Back Office)'], ['verifier', 'Final Verifier']];
+  const ROLE_OPTS = [['', 'คง Role เดิม'], ['staff', 'Staff (สาขา)'], ['manager', 'Manager (สาขา)'], ['hr', 'HR (Back Office)'], ['admin', 'Admin (Back Office)'], ['verifier', 'Director']];
   const st = { tab: 'roles', who: '' };
   window.PermRoles = { AREAS, GRP, decode, encode, state: st, roleOf: (dept, lv) => { if (!ready()) return null; const d = LP().deptOf(dept), g = grpOf(lv); return d && g ? presetOf(LP().keyOf(d), g) : null; } };
 

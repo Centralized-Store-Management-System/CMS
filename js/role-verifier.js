@@ -5,9 +5,11 @@
  * ต่อยอดของเดิมทั้งหมด ไม่แก้ core.js / mod-hr.js / mod-users.js / mod-settings.js */
 (function () {
   if (typeof ROLE_NAME !== 'object' || typeof PERM_ROLES === 'undefined') return;
-  const R = 'verifier', TH = 'Final Verifier', LONG = 'Final Verifier — ผู้ตรวจสอบขั้นสุดท้าย (อนุมัติ เห็นทุกสาขา)';
+  const R = 'verifier', TH = 'Director', LONG = 'Director — ผู้บริหารสูงสุดฝ่าย Finance / HR (เห็นทุกสาขา)';
+  // ชื่อที่เซิร์ฟเวอร์หลักใช้ (ROLES.verifier ในโค้ดเข้ารหัส · สัญญา role-contract) — หน้าจอแสดง Director ผ่าน director-labels.js
+  const SRV = 'Final Verifier';
 
-  ROLE_NAME[R] = TH;
+  ROLE_NAME[R] = SRV;
   if (typeof UPREFIX === 'object') UPREFIX[R] = 'fv_';
   if (typeof DEFAULT_PERMS === 'object') DEFAULT_PERMS[R] = ['approve_time', 'approve_stock', 'schedule_view'];
   if (PERM_ROLES.indexOf(R) < 0) PERM_ROLES.push(R);          // คอลัมน์ในตารางสิทธิ์ (ต่อท้าย Staff)
@@ -58,7 +60,7 @@
         const mark = '</div>\n  <p class="note">เปลี่ยน Role', at = h.indexOf(mark);   // ท้ายกลุ่ม "เห็นข้อมูลสาขาไหน"
         if (at >= 0 && typeof statRow === 'function') {
           const who = [...(S.t.employees || []).filter(e => e.role === R && e.status !== 'ลาออก'), ...(S.t.users || []).filter(u => !u.master && u.role === R && u.status !== 'disabled')].map(x => x.name || x.nickname || x.username || x.code);
-          h = h.slice(0, at) + statRow(TH, '', 'ทุกสาขา (ผู้ตรวจสอบขั้นสุดท้าย): ' + esc(who.join(', ') || 'ยังไม่มี')) + h.slice(at);
+          h = h.slice(0, at) + statRow(TH, '', 'ทุกสาขา (Director): ' + esc(who.join(', ') || 'ยังไม่มี')) + h.slice(at);
         }
       } catch (_) { /* ถ้าโครงหน้าเปลี่ยน ให้แสดงของเดิมไว้ก่อน */ }
       return h;

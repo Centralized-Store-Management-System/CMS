@@ -47,7 +47,7 @@
     const isToday = D === T0;
     const hero = `<section class="tv-hero">
       <i class="tv-mark">${SEAL}</i>
-      <span class="tv-badge">${esc(ROLE_NAME[me.role] || 'Final Verifier')}</span>
+      <span class="tv-badge">${esc(ROLE_NAME[me.role] || 'Director')}</span>
       <h2>${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}, ${esc(me.name)}</h2>
       <p>${thDate(T0, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${allBranch() ? 'ดูแลทุกสาขา' : esc(branchName(S.branch) || '')}</p>
       <span class="tv-big"><b>${isToday ? ok + no : ok + no}</b><span>รายการที่คุณตรวจแล้ว${isToday ? 'วันนี้' : 'วันที่ ' + thDate(D, { day: 'numeric', month: 'short' })}${W ? ` · ค้างอีก ${W} รายการ` : ' · ไม่มีค้าง'}</span></span>

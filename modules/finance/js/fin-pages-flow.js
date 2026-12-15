@@ -11,16 +11,16 @@
     ['request_review', 'Owner อนุมัติ', 'อนุมัติวงเงิน'],
     ['to_clear', 'จ่ายเงิน + เคลียร์', 'สลิป ใบเสร็จ เงินคืน'],
     ['clear_review', 'Owner ตรวจเคลียร์', 'ตรวจยอดจริง'],
-    ['verify', 'ผู้ตรวจสุดท้าย', 'ตรวจเอกสารครบ'],
+    ['verify', 'Finance Director', 'ตรวจเอกสารครบ'],
     ['closed', 'ปิดงาน', 'ลงบัญชีอัตโนมัติ'],
   ];
   const STAGE = {
     draft: ['ร่าง · รอส่งขออนุมัติ', 'n'], request_review: ['รอ Owner อนุมัติ', 'warn'], to_clear: ['รอจ่ายเงิน / เคลียร์', 'info'],
-    clear_review: ['รอ Owner ตรวจเคลียร์', 'warn'], verify: ['รอผู้ตรวจสุดท้าย', 'warn'], closed: ['ปิดงานแล้ว', 'ok'], cancelled: ['ยกเลิก', 'mute'],
+    clear_review: ['รอ Owner ตรวจเคลียร์', 'warn'], verify: ['รอ Finance Director', 'warn'], closed: ['ปิดงานแล้ว', 'ok'], cancelled: ['ยกเลิก', 'mute'],
   };
   const TODO = { draft: 'แก้ไข / ส่งขออนุมัติ', request_review: 'อนุมัติคำขอ', to_clear: 'บันทึกจ่ายเงิน + เคลียร์', clear_review: 'ตรวจเคลียร์', verify: 'ตรวจขั้นสุดท้าย' };
   const WAIT = { draft: 'ผู้เบิกส่งขออนุมัติ', request_review: 'Owner อนุมัติคำขอ', to_clear: 'ผู้เบิกบันทึกจ่ายเงินและเคลียร์', clear_review: 'Owner ตรวจเคลียร์', verify: 'ผู้ตรวจสุดท้ายตรวจเอกสาร' };
-  const RETURNED = { owner_request: 'Owner ส่งคำขอกลับ', owner_clear: 'Owner ส่งเคลียร์กลับ', verifier: 'ผู้ตรวจสุดท้ายส่งกลับ' };
+  const RETURNED = { owner_request: 'Owner ส่งคำขอกลับ', owner_clear: 'Owner ส่งเคลียร์กลับ', verifier: 'Finance Director ส่งกลับ' };
   const FILE = {
     quotation: 'ใบเสนอราคา', supporting: 'เอกสารประกอบ', receipt_invoice: 'ใบเสร็จ / ใบแจ้งหนี้', tax_invoice: 'ใบกำกับภาษี',
     payment_evidence: 'หลักฐานการจ่าย (สลิป)', refund_evidence: 'หลักฐานคืนเงิน', wht_document: 'หนังสือรับรองหัก ณ ที่จ่าย',
@@ -30,7 +30,7 @@
   const EVENT = {
     'document:submitted': 'ส่งขออนุมัติ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
     'document:reversed': 'กลับรายการบัญชี', 'expense_clearance:submitted': 'ส่งเคลียร์', 'expense_clearance:owner_approved': 'Owner อนุมัติเคลียร์',
-    'expense_clearance:returned': 'Owner ส่งเคลียร์กลับ', 'expense_clearance:verifier_returned': 'ผู้ตรวจสุดท้ายส่งกลับ',
+    'expense_clearance:returned': 'Owner ส่งเคลียร์กลับ', 'expense_clearance:verifier_returned': 'Finance Director ส่งกลับ',
     'expense_clearance:resubmitted_to_verifier': 'แก้ไขแล้ว ส่งกลับไปผู้ตรวจ', 'expense_clearance:verified': 'ปิดงาน ลงบัญชีแล้ว',
   };
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
@@ -70,7 +70,7 @@
   // ---------- รายการ ----------
   async function list(el) {
     const canNew = F.can('request');
-    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Owner ตรวจ → ผู้ตรวจสุดท้าย → ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
+    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Owner ตรวจ → Finance Director → ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
       (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-light" data-go="#expflow/travel">✈ ขออนุมัติเดินทาง</button> <button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
       `<div class="fm-tabs" id="ffTabs"></div><div class="fm-toolbar"><input type="search" id="ffQ" placeholder="ค้นหา รายการ / เลขที่ / ผู้เบิก / ร้าน" style="flex:1;min-width:200px"></div><div id="ffList">${F.loading()}</div>`;
     let data = null;
@@ -230,7 +230,7 @@
         <section class="fm-panel"><div class="fm-panel-head"><h2>การจ่ายเงิน / เคลียร์</h2></div>
           ${c ? `${sumBox(c)}<dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b> · ${esc(F.branch(d.branch_code, d.department))}</dd>${c.journal_number ? `<dt>เลขที่ลงบัญชี</dt><dd>${esc(c.journal_number)}</dd>` : ''}<dt>วันที่จ่าย</dt><dd>${esc(thDate(c.payment_date))}</dd><dt>ช่องทาง</dt><dd>${esc(F.L.method[c.payment_method] || c.payment_method)}${c.payment_account_name ? ' · ' + esc(c.payment_account_code + ' ' + c.payment_account_name) : ''}</dd>
             ${c.reference_number ? `<dt>เลขอ้างอิง</dt><dd>${esc(c.reference_number)}</dd>` : ''}${c.notes ? `<dt>หมายเหตุ</dt><dd>${esc(c.notes)}</dd>` : ''}
-            ${c.owner_approved_by_name ? `<dt>Owner อนุมัติเคลียร์</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>ผู้ตรวจสุดท้าย</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
+            ${c.owner_approved_by_name ? `<dt>Owner อนุมัติเคลียร์</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>Finance Director</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
             <h3 class="ff-h3">หลักฐานการจ่าย / ใบเสร็จ</h3>${fileList(clrFiles, canDelClr)}` : `<p class="fm-muted" style="margin:0">เลขที่เอกสาร <b>${esc(d.document_number || '–')}</b> · ยังไม่ได้บันทึกการจ่ายเงิน</p>`}</section>
       </div>
       ${whtPanel(d, wht, a)}
@@ -445,7 +445,7 @@
           if (v.actual_expense_amount > v.actual_paid_amount) { F.toast('ค่าใช้จ่ายจริงมากกว่ายอดที่จ่าย — ถ้าใช้เกิน ให้ขอเบิกเพิ่ม', 'bad'); return; }
           if (!r.files.some(f => f.stage === 'clearance' && f.file_category === 'payment_evidence')) { F.toast('แนบหลักฐานการจ่ายเงิน (สลิป) อย่างน้อย 1 ไฟล์ก่อนส่ง', 'bad'); return; }
           { const m = F.receipts && F.receipts.active(el) ? F.receipts.check(el, true) : taxInvCheck(v, Number(d.vat_total) > 0); if (m) { F.toast(m, 'bad'); return; } }
-          return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ผู้ตรวจสุดท้าย' : 'ส่งเคลียร์แล้ว — รอ Owner ตรวจ')(() => api.post('expense-clearance.submit', v));
+          return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ Finance Director' : 'ส่งเคลียร์แล้ว — รอ Owner ตรวจ')(() => api.post('expense-clearance.submit', v));
         }
         case 'save-tax-invoice': {
           const v = taxInvRead(el, 'ffTiR'), m = taxInvCheck(v, true);
@@ -454,7 +454,7 @@
         }
         case 'reject-request': return done(null)(() => F.reject(null, d.document_number, n => api.post('document.reject', { document_id: d.id, note: n })));
         case 'reject-clearance': return done(null)(() => F.reject(null, d.document_number, n => api.post('expense-clearance.reject', { clearance_id: c.id, note: n })));
-        case 'approve-clearance': return done('อนุมัติเคลียร์แล้ว — รอผู้ตรวจสุดท้าย')(() => api.post('expense-clearance.approve', { clearance_id: c.id }));
+        case 'approve-clearance': return done('อนุมัติเคลียร์แล้ว — รอ Finance Director')(() => api.post('expense-clearance.approve', { clearance_id: c.id }));
         case 'return-clearance': { const why = await F.ask('ส่งเคลียร์กลับให้แก้', 'บอกผู้เบิกว่าต้องแก้อะไร', { input: true, required: true, label: 'เหตุผล', ok: 'ส่งกลับ' }); if (why) return done('ส่งกลับแล้ว')(() => api.post('expense-clearance.return', { clearance_id: c.id, note: why })); return; }
         case 'verify': {
           if (!F.$('#ffConfirm', el).checked) { F.toast('กรุณาติ๊กยืนยันว่าตรวจเอกสารครบถ้วนแล้ว', 'bad'); return; }
