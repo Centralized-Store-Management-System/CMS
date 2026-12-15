@@ -1,6 +1,6 @@
 # 15 ธ.ค. 2569 (เจ้าของร้าน)
 #  1. ใบเสร็จหลายใบในการเคลียร์ 1 ครั้ง (เต็มรูป / อย่างย่อ / ไม่มี) → ลง P&L ตามหมวดของแต่ละใบ · รายงานภาษีซื้อรายใบ
-#     + กันใบกำกับซ้ำ · เลือกร้านเดิม · เตือนใบกำกับเกินกำหนดขอคืน · เตือนยอดเกินที่จ่าย/วงเงิน
+#     + กันใบกำกับซ้ำ · เลือกร้านเดิม · เตือนใบกำกับเกินกำหนดขอคืน · เตือนยอดเกินที่จ่าย/วงเงิน · เตือนใบเสร็จอายุเกิน 30 วัน
 #  2. คำขออนุมัติการเดินทาง (flow เดียวกับเบิก) แยกรายงานได้
 #  3. เมนู "ค่าใช้จ่ายตามหมวด" สรุปตามหมวด กดดูรายการในหน้าต่าง
 # รัน: python3 tests/hr/mock.py (8798) + python3 -m http.server 8767 ที่ root repo
@@ -194,6 +194,17 @@ with sync_playwright() as p:
     fc.value.set_files({'name': 'r.jpg', 'mimeType': 'image/jpeg', 'buffer': b'x' * 50}); pg.wait_for_timeout(2500)
     subs = [x for x in POSTS if x.get('action') == 'expense-clearance.submit']
     ok('แนบรูปรายใบ: บันทึกร่าง → อัปโหลด → ผูกไฟล์กับใบนั้น', len(subs) == 2 and any(x.get('action') == 'upload' for x in POSTS) and subs[-1]['receipts'][0].get('file_id') == 'file9' and subs[-1]['submit'] is False, POSTS)
+    c.close()
+    # ---------- 1b. ใบเสร็จอายุเกิน 30 วัน → เตือน (ไม่บล็อก) · เจ้าของร้านกำหนด 15 ธ.ค. 2569 ----------
+    import datetime as _dt
+    _d = lambda n: (_dt.date.today() - _dt.timedelta(days=n)).isoformat()
+    c, pg = ctx(p, b); go(pg, '#fin/expflow/doc1')
+    fill(pg, 0, receipt_type='none', vendor_name='ตลาดสด', amount='300', receipt_date=_d(45))
+    ok('ใบเสร็จอายุ 45 วัน → เตือนในแถว + สรุป "ต้องมีอายุไม่เกิน 30 วัน"', 'อายุ 45 วัน เกินกำหนด 30 วัน' in row(pg, 0).locator('.rc-msg').inner_text() and 'ไม่เกิน 30 วัน' in pg.inner_text('#rcSum'), pg.inner_text('#rcSum'))
+    fill(pg, 0, receipt_date=_d(5))
+    ok('ใบเสร็จอายุ 5 วัน → ไม่เตือน', 'เกินกำหนด' not in row(pg, 0).locator('.rc-msg').inner_text() and 'ไม่เกิน 30 วัน' not in pg.inner_text('#rcSum'))
+    go(pg, '#fin/expflow/new')
+    ok('ฟอร์มขอเบิก: แจ้งว่าใบเสร็จต้องมีอายุไม่เกิน 30 วัน', 'ต้องมีอายุไม่เกิน 30 วัน' in pg.inner_text('#ffReq'))
     c.close()
     # ---------- 2. Owner ตรวจเคลียร์: เห็น/แก้ใบเสร็จได้ ----------
     ST.update(stage='clear_review', role='owner', receipts=[
