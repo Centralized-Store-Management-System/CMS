@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ok('Owner ไม่มี session หลังร้าน: หน้าแรกเดิม', pg.locator('.oc-land').count()==1)
     pg.click('[data-land="it"]'); pg.wait_for_timeout(600); pg.fill('#oc-code','owner'); pg.fill('#oc-pin','482915'); pg.click('#oc-go'); pg.wait_for_timeout(2500)
     n=nav(pg)
-    ok('Owner: เข้าระบบแล้วไป Daily History · เมนูครบ ไม่มีเมนู AI ซ้ำ · ชื่อ Owner Console', pg.evaluate("location.hash")=='#dash' and 'control' in n and 'ai' not in n and 'Owner Console' in pg.inner_text('aside .brand'), (pg.evaluate("location.hash"), n))
+    ok('Owner: เข้าระบบแล้วไป Daily History · เมนูครบ ไม่มีเมนู AI ซ้ำ · ชื่อ Owner Portal', pg.evaluate("location.hash")=='#dash' and 'control' in n and 'ai' not in n and 'Owner Portal' in pg.inner_text('aside .brand'), (pg.evaluate("location.hash"), n))
     ok('เข้าระบบในแอป IT แล้ว → หลังร้านใช้ session เดียวกัน (จัดการร้านไม่ต้องเข้าระบบซ้ำ)', pg.evaluate("sessionStorage.getItem('amz.tok')")=='tok_owner')
     pg.click('#oc-out'); pg.wait_for_timeout(600)
     ok('ออกจากระบบ → ล้าง session ทั้งแอป IT และหลังร้าน', pg.evaluate("[sessionStorage.getItem('amz.tok'), sessionStorage.getItem('amz.it.tok')]")==[None,None], pg.evaluate("[sessionStorage.getItem('amz.tok'), sessionStorage.getItem('amz.it.tok')]"))

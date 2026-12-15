@@ -51,7 +51,7 @@
     const salt = crypto.getRandomValues(new Uint8Array(32));
     const c = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: 'Cafe Amazon · ปลดล็อกแอป' },
+      rp: { name: 'Staff Portal · ปลดล็อกแอป' },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: kind === 'owner' ? 'owner-app' : 'staff-app', displayName: kind === 'owner' ? 'ปลดล็อกแอป Owner' : 'ปลดล็อกแอป' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },

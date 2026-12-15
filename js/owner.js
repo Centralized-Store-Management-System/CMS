@@ -26,7 +26,7 @@ function ocLanding(msg) {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   const th = (() => { try { return cachedTheme(); } catch (e) { return {}; } })();
   $('#root').innerHTML = `<section class="oc-land"><div class="oc-land-in">
-    <div class="oc-land-head"><span class="logo">${icon('cup')}</span><div><b>${esc(th.title || 'Café Amazon')}</b><small>หน้าหลักเจ้าของร้าน</small></div></div>
+    <div class="oc-land-head"><span class="logo">${icon('cup')}</span><div><b>${esc(th.title || 'Store Operations & Workforce')}</b><small>Owner Portal · Administrator for Owner</small></div></div>
     ${msg ? `<p class="status">${esc(msg)}</p>` : ''}
     <div class="oc-land-menu">
       <a class="oc-big" href="index.html?from=owner"><span class="ic">${icon('stock')}</span><b>จัดการร้าน</b><small>อนุมัติ ตารางงาน เวลาทำงาน เงินเดือน สต็อก บัญชี</small></a>
@@ -91,7 +91,7 @@ function ocShell(main) {
   if (!ocIsOwner()) nav.splice(nav.findIndex(n => n[0] === 'it'), 0, ['ai', 'AI Analysis', 'admin', 'AI']);   // IT Manager: หน้าแรกคือ AI Analysis (เซิร์ฟเวอร์ Edge Function เปิดให้แล้ว) ต้องมีทางเข้าที่เมนูซ้าย
   if (!ocIsOwner()) { for (let i = nav.length - 1; i >= 0; i--) { if (OC_OWNER_ONLY.includes(nav[i][0])) nav.splice(i, 1); } for (let i = nav.length - 1; i >= 0; i--) { if (!nav[i][0] && (!nav[i + 1] || !nav[i + 1][0])) nav.splice(i, 1); } }   // IT: ไม่เห็นเมนูของ Owner
   const cur = nav.find(n => n[0] === OC.view) || (typeof OC_TABS_PARENT === 'function' && OC_TABS_PARENT(OC.view)) || nav.find(n => n[0]);
-  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>${ocIsOwner() ? 'Owner Console' : 'IT Console'}</b><small>${esc((S.settings && S.settings.shopName) || 'Café Amazon')}</small></span></div>
+  $('#root').innerHTML = `<div class="oc"><header class="oc-top"><span class="logo">${icon('cup')}</span><span class="t"><small>${ocIsOwner() ? 'Owner Portal' : 'IT Console'}</small><b>${esc(cur[1])}</b></span><button class="oc-top-out" id="oc-out2" aria-label="ออกจากระบบ">${icon('out')}</button></header><aside class="oc-side"><div class="brand"><span class="logo">${icon('cup')}</span><span><b>${ocIsOwner() ? 'Owner Portal' : 'IT Console'}</b><small>${esc(ocIsOwner() ? 'Administrator for Owner' : ((S.settings && S.settings.shopName) || 'Store Operations & Workforce'))}</small></span></div>
     <h4>Super Advance IT · ระบบหลังร้าน</h4>${nav.map(ocNav).join('')}
     <div class="who">${esc(OC.me.name)} · ${esc(OC.me.roleName || OC.me.role)}<br><button class="btn sm" id="oc-out" style="margin-top:8px">ออกจากระบบ</button></div></aside>
     <main class="oc-main" id="oc-main">${main}</main></div>`;
@@ -282,7 +282,7 @@ function ocDash() {
 }
 function ocReport() {
   const D = OC.dash, days = ocDays(Calc.addDays(D.to, -6), D.to), mName = k => (D.menus.find(m => m.key === k) || { name: k }).name;
-  let t = `รายงานปัญหาระบบ ${(S.settings && S.settings.shopName) || 'Café Amazon'} ${days[0]} ถึง ${D.to} (Super Advance IT)\n`;
+  let t = `รายงานปัญหาระบบ ${(S.settings && S.settings.shopName) || 'Store Operations & Workforce'} ${days[0]} ถึง ${D.to} (Super Advance IT)\n`;
   days.forEach(d => {
     const x = ocDayStat(D, d); if (!x.L.length && !(x.day && x.day.problems.length)) return;
     t += `\n[${d}] คะแนน ${x.score == null ? '-' : x.score} · ปัญหา ${x.prob} · ซ่อมเอง ${x.fixed}\n`;

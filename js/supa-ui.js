@@ -52,7 +52,7 @@
     const books = S.books || {}, names = { core: 'ระบบหลัก', hr: 'HR', time: 'เวลาทำงานและตารางงาน', payroll: 'เงินเดือน', stock: 'สต็อก', acct: 'บัญชี' };
     let h = `<h3 class="h3" style="margin-top:4px">ที่เก็บข้อมูล</h3><div class="group">
       ${statRow('ฐานข้อมูล', '<span class="chip ok">Supabase</span>', 'ข้อมูลสดทุกระบบอยู่ที่นี่ · โปรเจกต์ cafe-amazon-order-management')}
-      ${Object.keys(names).map(k => statRow(esc((books[k] && books[k].title) || 'Amazon Cafe ' + names[k]), '', 'เก็บใน Supabase (ข้อมูลสด)')).join('')}</div>
+      ${Object.keys(names).map(k => statRow(esc((books[k] && books[k].title) || 'ระบบ ' + names[k]), '', 'เก็บใน Supabase (ข้อมูลสด)')).join('')}</div>
       <p class="note">ไฟล์ Google Sheet เดิมหยุดอัปเดตตั้งแต่ 19 พ.ย. 2569 เวลา 09:28 (ย้ายมา Supabase) เก็บไว้เป็นสำเนาเก่าเท่านั้น อย่าแก้ข้อมูลในไฟล์นั้น เพราะจะไม่เข้าระบบ</p>`;
     h += `<h3 class="h3">การเชื่อมต่อ</h3><div class="group">${statRow('ที่อยู่ระบบ (API)', '', esc(api))}${statRow('สำรองข้อมูลอัตโนมัติ', '', 'ทุกคืน เก็บใน Supabase Storage')}</div>
       <input type="hidden" id="c-api" value="${esc(api)}"><div class="actions"><button class="btn" data-a="testApi">ทดสอบการเชื่อมต่อ</button></div>`;

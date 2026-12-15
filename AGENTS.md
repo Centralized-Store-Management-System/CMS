@@ -157,6 +157,7 @@
 
 ## กติกาการแก้
 - **สถานะล่าสุด / งานค้าง: `HANDOFF.md`** — อ่านต่อจากไฟล์นี้ และอัปเดตเมื่อส่งงาน
+- **ไม่ใช้ชื่อ Café Amazon บนหน้าเว็บ** (15 ธ.ค. 2569 · เจ้าของร้าน): ชื่อระบบ = **Store Operations & Workforce** (`core.js` shopName ค่าเริ่ม) · ชื่อแท็บ/ป้ายแยก **Owner Portal · Administrator for Owner** (Owner) กับ **Staff Portal** (คนอื่น · แอปลงเวลา) — `js/portal-title.js` (wrap `renderNav`) · ชุดทดสอบ `tests/web/portal_title_test.py` สแกนคำนี้ทุกไฟล์ (คอมเมนต์ไม่นับ)
 - ข้อความ UI ใหม่ห้ามอ้าง Google Sheet / Apps Script (ระบบอยู่ Supabase แล้ว) · ค่าเริ่มต้นสิทธิ์ต้องตรงกันทั้ง `js/mod-settings.js` และเซิร์ฟเวอร์
 - **Theme / CSS หน้าตา แยกตาม Scope ผ่าน IT Control Center** (`js/app-scope.js` + ตาราง `it_control_settings`): ห้ามใส่ `<link>` Theme ตรงในหน้า html / ห้ามแก้ CSS ที่ใช้ร่วม (`app.css`, `theme-b.css`) เพื่อเปลี่ยนหน้าตาเฉพาะระบบเดียว — ทำ Theme ใหม่เป็นไฟล์ของตัวเอง แล้วเพิ่มใน `THEMES` และให้ Owner เปิดใช้เฉพาะ Scope ที่ต้องการ
 - ดึงโค้ดล่าสุดก่อน (`git pull --rebase`) — มีหลาย AI ทำงานใน repo เดียวกัน

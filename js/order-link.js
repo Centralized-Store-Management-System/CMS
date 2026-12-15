@@ -58,7 +58,7 @@
     const run = ++ownerFrameRequest;
     setTimeout(() => loadOwnerPortalFrame(page, run), 0);
     return '<section class="cms-live-orders-frame">' +
-      '<div class="cms-live-orders-toolbar"><strong>' + esc(PAGES[page]) + ' · Café Amazon</strong>' +
+      '<div class="cms-live-orders-toolbar"><strong>' + esc(PAGES[page]) + ' · Order System</strong>' +
       '<span class="cms-live-orders-acts">' +
       '<button type="button" data-a="orderEmbedTall" title="เพิ่มความสูงของกรอบ แล้วเลื่อนหน้าลงไปดูส่วนที่เหลือ">⇕ <span class="cms-tall-label">' + (document.body.classList.contains('cms-portal-tall') ? 'ย่อกรอบ' : 'ขยายกรอบ') + '</span></button>' +
       '<button type="button" data-a="orderEmbedOpen" data-page="' + esc(page) + '" title="เปิดในแท็บใหม่ เต็มหน้าจอ">⤢ เปิดเต็มจอ</button>' +
@@ -304,7 +304,7 @@
       }
       ocMain(
         '<section class="cms-live-orders-frame cms-owner-app-frame">' +
-        '<div class="cms-live-orders-toolbar"><strong>' + esc(PAGES[view]) + ' · Café Amazon</strong>' +
+        '<div class="cms-live-orders-toolbar"><strong>' + esc(PAGES[view]) + ' · Order System</strong>' +
         '<button type="button" data-owner-order-back>← กลับหน้า Owner</button>' +
         '<span class="cms-live-orders-acts">' +
         '<button type="button" data-owner-order-open data-page="' + esc(view) + '" title="เปิดในแท็บใหม่ เต็มหน้าจอ">⤢ เปิดเต็มจอ</button>' +

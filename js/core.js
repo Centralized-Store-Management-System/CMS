@@ -29,7 +29,7 @@ const SS = { get(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) 
 /* ===== สถานะแอป ===== */
 const TABLES = ['branches', 'employees', 'applicants', 'shifts', 'patterns', 'staffing', 'schedule', 'attendance', 'leaves', 'timefix', 'otreq', 'payroll', 'items', 'moves', 'sales', 'expenses', 'pnl_monthly', 'log', 'users'];
 const DEFAULTS = {
-  shopName: 'Café Amazon',
+  shopName: 'Store Operations & Workforce',
   shiftStart: '07:00', shiftEnd: '16:00', hoursPerDay: 8, breakMin: 60, lateGrace: 5, otMinMinutes: 30,
   minWage: 400, sickPaidDays: 30, personalPaidDays: 3, annualDays: 6,
   ssoRate: 5, ssoFloor: 1650, ssoCeil: 17500, ssoIncludeOT: true,

@@ -176,7 +176,7 @@ function pItems() {
   <p class="note">รายการสินค้าใช้ร่วมกันทุกสาขา ยอดคงเหลือแยกตามสาขา ต้นทุนเฉลี่ยปรับให้อัตโนมัติทุกครั้งที่รับของเข้าในราคาใหม่</p>`;
 }
 function openItem(id) {
-  const i = id ? itemById(id) : { category: 'เมล็ดกาแฟ', supplier: 'OR / Café Amazon' };
+  const i = id ? itemById(id) : { category: 'เมล็ดกาแฟ', supplier: '' };
   openForm({
     title: id ? i.name : 'เพิ่มสินค้า', fields: F_ITEM(), data: i,
     onSave: v => DB.upsert('items', v),

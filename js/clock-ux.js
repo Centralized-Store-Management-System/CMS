@@ -79,7 +79,7 @@
     '.cux input,.cux select,.cux textarea{color:#17211e;background:#fff;border-color:#d8e5dc}',
     '.cux input::placeholder,.cux textarea::placeholder{color:#78877f;opacity:1}',
     '.cux-card,.cux-card *{color:#17211e}.cux-card h2{color:#07583f!important}.cux-card p{color:#61736a!important}',
-    '@media(min-width:960px){html.embed .cux{position:relative}html.embed .cux:after{content:"CAFÉ AMAZON  •  STORE OPERATIONS";display:block;margin:18px 2px 0;padding:18px 22px;border-radius:18px;background:linear-gradient(110deg,#e4f1e8,#f8f4ed 58%,#f7e8e2);border:1px solid #e1eae2;color:#557365;font:600 12px var(--display);letter-spacing:2px;text-align:right}html.embed .cux-hi{padding:8px 4px 10px}html.embed .cux-hero{min-height:0}html.embed .cux-hero:after{content:"";position:absolute;right:-54px;bottom:-92px;width:220px;height:220px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02);pointer-events:none}html.embed .cux-hero>*{position:relative;z-index:1}}',
+    '@media(min-width:960px){html.embed .cux{position:relative}html.embed .cux:after{content:"STORE OPERATIONS  •  WORKFORCE";display:block;margin:18px 2px 0;padding:18px 22px;border-radius:18px;background:linear-gradient(110deg,#e4f1e8,#f8f4ed 58%,#f7e8e2);border:1px solid #e1eae2;color:#557365;font:600 12px var(--display);letter-spacing:2px;text-align:right}html.embed .cux-hi{padding:8px 4px 10px}html.embed .cux-hero{min-height:0}html.embed .cux-hero:after{content:"";position:absolute;right:-54px;bottom:-92px;width:220px;height:220px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02);pointer-events:none}html.embed .cux-hero>*{position:relative;z-index:1}}',
 
     /* Desktop browser layout (not limited to embedded iframe): compact clock panel + decorative companion card */
     '@media(min-width:1200px) and (hover:hover){.clock-shell.cux{max-width:1240px!important;margin:0 auto!important;padding:16px 20px 28px!important}.cux-web-feature{display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(270px,.72fr)!important;gap:16px!important;align-items:stretch!important}.cux-web-feature>.cux-hero{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-content:center;align-items:center;gap:12px!important;min-height:300px!important;height:100%;padding:20px!important;border-radius:22px!important}.cux-web-feature>.cux-hero>.cux-top,.cux-web-feature>.cux-hero>.cux-tiles,.cux-web-feature>.cux-hero>.cux-done,.cux-web-feature>.cux-hero>.selfie-box,.cux-web-feature>.cux-hero>.field.check,.cux-web-feature>.cux-hero>#ck-msg{grid-column:1/-1}.cux-web-feature>.cux-hero>.cux-top b{font-size:27px!important}.cux-web-feature>.cux-hero>.cux-tiles{gap:10px}.cux-web-feature>.cux-hero>.cux-tile{min-height:74px;padding:10px 13px!important}.cux-web-feature>.cux-hero>.cux-gps{grid-column:1;min-height:48px;padding:10px 12px;font-size:12px}.cux-web-feature>.cux-hero>.cux-go{grid-column:2;height:58px!important;border-radius:14px!important;font-size:20px!important}.cux-web-feature>.cux-hero>#ck-msg{text-align:left;font-size:12px}.cux-web-feature>.cux-decor{display:flex!important;min-height:300px!important}.cux-acts{max-width:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;margin:14px 0!important}.cux-act{min-height:76px!important;flex-direction:row!important;justify-content:flex-start!important;text-align:left!important;padding:10px 14px!important;font-size:14px!important}.cux-act span{width:42px!important;height:42px!important}}',
@@ -171,7 +171,7 @@
     return `<nav class="cux-acts" aria-label="ทำรายการ" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list.map(([k, l, bg, fg]) => `<a href="#" class="cux-act" data-a="tab:${k}"${C.tab === k ? ' aria-current="page"' : ''}><span style="background:${bg};color:${fg}">${I[k]}</span>${l}</a>`).join('')}</nav>`;
   }
   function webDecor() {
-    return `<aside class="cux-decor" aria-label="Café Amazon decorative brand card">
+    return `<aside class="cux-decor" aria-label="Staff Portal decorative brand card">
       <div class="cux-decor-art" aria-hidden="true">
         <span class="cux-decor-orbit orbit-a"></span><span class="cux-decor-orbit orbit-b"></span>
         <svg viewBox="0 0 240 180" role="presentation">
@@ -183,7 +183,7 @@
           <path d="M47 166h150" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>
         </svg>
       </div>
-      <div class="cux-decor-copy"><span>CAFÉ AMAZON · STORE LIFE</span><strong>เติมพลัง<br>ให้ทุกวันทำงาน</strong><small>Every cup brings a little more joy.</small></div>
+      <div class="cux-decor-copy"><span>STORE OPERATIONS & WORKFORCE</span><strong>เติมพลัง<br>ให้ทุกวันทำงาน</strong><small>Every cup brings a little more joy.</small></div>
       <span class="cux-decor-mark" aria-hidden="true">☕</span>
     </aside>`;
   }

@@ -66,7 +66,7 @@ function spPageHTML(R) {
   const legend = R.shifts.map(s => `<span><b style="color:${esc(s.color || '#333')}">${esc(s.code)}</b> ${esc(s.name || '')} ${esc(spTime(s.start))}–${esc(spTime(s.end))}${num(s.breakMin) ? ' (พัก ' + num(s.breakMin) + ' นาที)' : ''}</span>`).join('');
   const hols = R.dates.filter(d => R.hol[d]).map(d => `${+d.slice(8)} ${esc(R.hol[d])}`).join(' · ');
   return `<section class="page">
-  <div class="t1">${esc(st.shopName || 'Café Amazon')} ${esc(R.br.name || R.b)} (${esc(R.b)}) · เวลาร้าน ${esc(st.shiftStart || '')}–${esc(st.shiftEnd || '')}${R.br.openDate ? ' · เปิดสาขา ' + esc(thDate(R.br.openDate)) : ''}</div>
+  <div class="t1">${esc(st.shopName || 'Store Operations & Workforce')} ${esc(R.br.name || R.b)} (${esc(R.b)}) · เวลาร้าน ${esc(st.shiftStart || '')}–${esc(st.shiftEnd || '')}${R.br.openDate ? ' · เปิดสาขา ' + esc(thDate(R.br.openDate)) : ''}</div>
   <div class="t2">ตารางทำงาน ${esc(thMonth(R.m))}</div>
   <table><colgroup><col style="width:2%"><col style="width:7%"><col style="width:7%"><col style="width:4.5%"><col style="width:3.5%"><col style="width:5.5%"><col style="width:4%">${R.dates.map(() => '<col>').join('')}<col style="width:2.6%"><col style="width:2.6%"><col style="width:2.8%"></colgroup><thead><tr><th rowspan="2">#</th><th rowspan="2">ชื่อ</th><th rowspan="2">นามสกุล</th><th rowspan="2">ชื่อเล่น</th><th rowspan="2">รหัส</th><th rowspan="2">ตำแหน่ง</th><th rowspan="2" class="sm">หยุด<br>ประจำ</th>${head1}<th rowspan="2" class="sm">วัน<br>ทำงาน</th><th rowspan="2" class="sm">วัน<br>หยุด</th><th rowspan="2" class="sm">ชม.</th></tr><tr>${head2}</tr></thead>
   <tbody>${body || `<tr><td colspan="${n + 10}" class="c">ยังไม่มีพนักงานในสาขานี้</td></tr>`}</tbody><tfoot>${foot}</tfoot></table>
@@ -118,7 +118,7 @@ async function spExcel(list) {
     });
     ws.columns = [{ width: 4 }, { width: 13 }, { width: 14 }, { width: 8 }, { width: 7 }, { width: 13 }, { width: 9 }, ...R.dates.map(() => ({ width: 5.2 })), { width: 6 }, { width: 6 }, { width: 6 }];
     const st = R.st;
-    const r1 = ws.addRow([`${st.shopName || 'Café Amazon'} ${R.br.name || R.b} (${R.b}) · เวลาร้าน ${st.shiftStart || ''}–${st.shiftEnd || ''}`]);
+    const r1 = ws.addRow([`${st.shopName || 'Store Operations & Workforce'} ${R.br.name || R.b} (${R.b}) · เวลาร้าน ${st.shiftStart || ''}–${st.shiftEnd || ''}`]);
     ws.mergeCells(1, 1, 1, totalCols); r1.getCell(1).alignment = { horizontal: 'center' }; r1.getCell(1).fill = fill(C.title); r1.getCell(1).font = { size: 10 };
     const r2 = ws.addRow([`ตารางทำงาน ${thMonth(R.m)}`]);
     ws.mergeCells(2, 1, 2, totalCols); r2.getCell(1).alignment = { horizontal: 'center' }; r2.getCell(1).fill = fill(C.head); r2.getCell(1).font = { size: 14, bold: true, color: { argb: 'FFFFFFFF' } }; r2.height = 22;
