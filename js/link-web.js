@@ -166,7 +166,7 @@
       const hold = (S.t.employees || []).filter(e => posOf(e) && posOf(e).id === p.id);
       const ptp = tmplOf(p), sp = !!(ptp && ptp.role === 'verifier');
       add(depName(p) ? { label: 'แผนก', note: depName(p) } : { status: sp ? 'ok' : 'warn', label: 'แผนก', note: 'ยังไม่ผูกแผนก', fix: sp ? '' : 'กำหนดแผนกที่ HR › Positions', href: go('#hr/positions') });
-      add(sp ? { label: 'Role ในแผนก', note: 'ตำแหน่งพิเศษ (กลุ่มระบบ Director) — ไม่อยู่ใน Role ของแผนก' }
+      add(sp ? { label: 'Role ในแผนก', note: 'ตำแหน่งพิเศษ (กลุ่มระบบ Controller) — ไม่อยู่ใน Role ของแผนก' }
         : LV_TH[p.level] ? { label: 'Role ในแผนก', note: LV_TH[p.level] }
           : { status: 'warn', label: 'Role ในแผนก', note: p.level ? '"' + p.level + '" ไม่ใช่ Role ที่ใช้ได้' : 'ยังไม่ระบุ', fix: 'เลือก Role (Manager / Assistant Manager / Staff) ที่ HR › Positions — สิทธิ์ตั้งตาม Role ของแผนก', href: go('#hr/positions') });
       if (ptp && ptp.role) add({ label: 'กลุ่มระบบ', note: roleName(ptp.role) });

@@ -145,7 +145,7 @@ export async function submitDocument(body: Record<string, unknown>, u: User, rid
 }
 
 export async function returnDocument(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // Finance Director ส่งคำขอเบิกกลับได้ (ขั้นเห็นชอบ · director-flow.ts)
+  needDirOrApprove(u);   // Finance Controller ส่งคำขอเบิกกลับได้ (ขั้นเห็นชอบ · director-flow.ts)
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   const note = text(body.note, 500);
   if (!note) fail(400, "กรุณาระบุเหตุผลที่ตีกลับ");

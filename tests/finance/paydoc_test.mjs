@@ -31,7 +31,7 @@ t('ยอดส่ง Finance: ยอดรวมต่อสาขา + เล�
 t('สถานะ/สำเนา บอกผู้ส่งและเวลา', rep.lock.includes('HR จอย') && rep.lock.includes('รอ Owner อนุมัติ'));
 t('ช่องเซ็น HR / Finance / Owner · แนวนอน', rep.signers.length === 3 && rep.landscape === true);
 const fe = rd('js/finance-embed.js'), core = rd('modules/finance/js/fin-core.js');
-t('Finance: เมนู "เอกสารประกอบเงินเดือน" ในหมวดบัญชี + Finance Director (verifier) เห็นทุกหน้า (15 ธ.ค. 2569)', /\['paydocs', 'เอกสารประกอบเงินเดือน'\]/.test(fe) && !/^\s*verifier: \[/m.test(fe) && !/^\s*verifier: \[/m.test(core));
+t('Finance: เมนู "เอกสารประกอบเงินเดือน" ในหมวดบัญชี + Finance Controller (verifier) เห็นทุกหน้า (15 ธ.ค. 2569)', /\['paydocs', 'เอกสารประกอบเงินเดือน'\]/.test(fe) && !/^\s*verifier: \[/m.test(fe) && !/^\s*verifier: \[/m.test(core));
 t('Finance: ลงทะเบียนหน้า paydocs', /fin-pages-paydocs\.js\?v=[^']+': \['paydocs'\]/.test(core));
 const html = rd('index.html');
 t('index.html โหลด payroll-evidence.js ก่อน payroll-finance.js', html.indexOf('js/payroll-evidence.js') > 0 && html.indexOf('js/payroll-evidence.js') < html.indexOf('js/payroll-finance.js'));

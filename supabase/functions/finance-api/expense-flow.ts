@@ -24,8 +24,8 @@ function stageOf(r: Row) {
   return "draft";
 }
 const can = (u: User, cap: keyof typeof CAN) => (CAN[cap] as readonly string[]).includes(u.role);
-// งานรอของฉัน (15 ธ.ค. 2569 · director-flow.ts): คำขอ = Finance Director เห็นชอบ → Owner อนุมัติ · เคลียร์ = Finance Director ตรวจ → Owner ปิดงาน
-// ไม่มี Finance Director ในระบบ (hasDir = false) → Owner ทำทุกขั้นแบบเดิม
+// งานรอของฉัน (15 ธ.ค. 2569 · director-flow.ts): คำขอ = Finance Controller เห็นชอบ → Owner อนุมัติ · เคลียร์ = Finance Controller ตรวจ → Owner ปิดงาน
+// ไม่มี Finance Controller ในระบบ (hasDir = false) → Owner ทำทุกขั้นแบบเดิม
 function mine(u: User, r: Row, hasDir = true) {
   const st = stageOf(r);
   const own = r.created_by === u.actorRef;
@@ -35,8 +35,8 @@ function mine(u: User, r: Row, hasDir = true) {
     return false;
   }
   if (can(u, "approve") && hasDir) {
-    if (st === "request_review" && !r.endorsed) return false;   // รอ Finance Director ก่อน
-    if (st === "clear_review") return false;                    // Finance Director ตรวจเคลียร์
+    if (st === "request_review" && !r.endorsed) return false;   // รอ Finance Controller ก่อน
+    if (st === "clear_review") return false;                    // Finance Controller ตรวจเคลียร์
   }
   if (st === "verify" && can(u, "approve")) return !closeBlocked(u, { created_by: r.created_by, submitted_by: r.c_submitted_by });
   const scoped = own || u.role === "manager";   // ขั้นของผู้เบิก: เจ้าของคำขอ หรือ Manager สาขาเดียวกัน (query กรองสาขาแล้ว) — Owner/ผู้อนุมัติไม่ทำแทน
@@ -154,12 +154,12 @@ export async function getFlowItem(url: URL, u: User) {
     edit_request: st === "draft" && manage,
     submit_request: st === "draft" && manage,
     attach_request: ["draft", "request_review", "to_clear"].includes(st) && manage,
-    // คำขอ: Finance Director เห็นชอบ → Owner อนุมัติ (Owner อนุมัติแทนได้ แม้ยังไม่เห็นชอบ) · director-flow.ts
+    // คำขอ: Finance Controller เห็นชอบ → Owner อนุมัติ (Owner อนุมัติแทนได้ แม้ยังไม่เห็นชอบ) · director-flow.ts
     endorse_request: st === "request_review" && dir && !it.endorsed && doc.created_by !== u.actorRef,
     approve_request: st === "request_review" && apv && notMakerOf(doc.created_by),
     return_request: st === "request_review" && (apv || (dir && !it.endorsed)),
     clear: st === "to_clear" && manage,
-    // เคลียร์: Finance Director ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
+    // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
     approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
     return_clearance: st === "clear_review" && (apv || dir),
     verify: st === "verify" && apv && closeOk,

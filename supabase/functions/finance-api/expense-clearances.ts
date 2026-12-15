@@ -155,7 +155,7 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
 }
 
 export async function approveClearance(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // ขั้น 1 ตรวจเคลียร์ = Finance Director (Owner อนุมัติแทนได้) · ปิดงาน = Owner (verifyClearance)
+  needDirOrApprove(u);   // ขั้น 1 ตรวจเคลียร์ = Finance Controller (Owner อนุมัติแทนได้) · ปิดงาน = Owner (verifyClearance)
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
     const [c] = await tx`select c.* from finance.expense_clearances c where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update`;

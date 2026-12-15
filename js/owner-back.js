@@ -5,7 +5,7 @@
   try { if (/[?&]from=owner/.test(location.search)) sessionStorage.setItem(K, '1'); } catch (e) { /* */ }
   const from = () => { try { return sessionStorage.getItem(K) === '1'; } catch (e) { return false; } };
   const isOwner = () => typeof S !== 'undefined' && S.me && S.me.role === 'owner';
-  /* Director (กลุ่มระบบ verifier · 15 ธ.ค. 2569 เจ้าของร้านกำหนด): ใช้แอปเดียวกับ Owner — เข้า "จัดการร้าน" ได้ · ระบบ IT ไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ) */
+  /* Controller (กลุ่มระบบ verifier · 15 ธ.ค. 2569 เจ้าของร้านกำหนด): ใช้แอปเดียวกับ Owner — เข้า "จัดการร้าน" ได้ · ระบบ IT ไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ) */
   const isDirector = () => typeof S !== 'undefined' && S.me && S.me.role === 'verifier';
   /* Role Manager ของแผนก IT เข้าระบบ IT ได้ด้วย (10 ธ.ค. 2569) — ถามเซิร์ฟเวอร์ครั้งเดียวต่อ session (it-monitor ?access=1 → private.it_access)
    * null = กำลังถาม (ยังไม่บล็อก ยังไม่โชว์ปุ่ม) · true / false = ผลจากเซิร์ฟเวอร์ */
@@ -30,7 +30,7 @@
       blocking = true; const t = S.token;
       try { API.call('logout', { t }).catch(() => {}); } catch (e) { /* */ }
       S.token = ''; S.me = null; try { SS.set('amz.tok', ''); } catch (e) { /* */ }
-      const msg = 'แอป Owner ใช้ได้เฉพาะบัญชี Owner · Director และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)';
+      const msg = 'แอป Owner ใช้ได้เฉพาะบัญชี Owner · Controller และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)';
       if (typeof renderLogin === 'function') { renderLogin(msg); setTimeout(() => { if (!S.token) renderLogin(msg); }, 150); }   // หลังขั้นตอนเข้าระบบเดิมวาดหน้าเสร็จ แสดงข้อความซ้ำ
       setTimeout(() => { blocking = false; }, 600);
       return;

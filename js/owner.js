@@ -52,7 +52,7 @@ function ocLogin(msg) {
     try {
       const r = await busy($('#oc-go'), () => API.call('login', { code, pin, from: 'Owner Console' }), 'กำลังเข้าสู่ระบบ…');
       await ocItCheck(r, r && r.token);
-      // Director (verifier · 15 ธ.ค. 2569): แอปเดียวกับ Owner แต่ไม่มีระบบ IT → เข้าระบบแล้วไป "จัดการร้าน" เสมอ
+      // Controller (verifier · 15 ธ.ค. 2569): แอปเดียวกับ Owner แต่ไม่มีระบบ IT → เข้าระบบแล้วไป "จัดการร้าน" เสมอ
       if (r && r.role === 'verifier' && !ocCan(r)) { S.token = r.token; SS.set('amz.tok', r.token); LS.set('amz.lastCode', code); location.href = 'index.html?from=owner'; return; }
       if (!ocCan(r)) { API.call('logout', { t: r.token }).catch(() => {}); $('#oc-err').textContent = 'แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)'; return; }
       S.token = r.token; OC.me = r; SS.set(OC.tok, r.token); LS.set('amz.lastCode', code);

@@ -47,7 +47,7 @@
     const pages = {
       manager: ['dashboard', 'expflow', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // Manager/Staff ใช้ ค่าใช้จ่าย (เบิก–เคลียร์) อย่างเดียว
       staff: ['expflow', 'statement', 'document', 'payments', 'verification'],
-      // verifier = Finance Director (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner — ไม่จำกัดหน้า
+      // verifier = Finance Controller (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner — ไม่จำกัดหน้า
     };
     return !pages[role] || pages[role].includes(key);
   };

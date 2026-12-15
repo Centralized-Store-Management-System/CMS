@@ -69,6 +69,11 @@
   กติกาอยู่ที่ `finance-api/director-flow.ts` จุดเดียว · ไม่มี Finance Director ในระบบ = Owner ทุกขั้น · Owner อนุมัติแทนได้ทุกขั้น · เงินเดือน = HR Director ส่ง → Finance Director ตรวจ → Owner อนุมัติ
   HR Director = งานของ HR (`hrDoer` ใน staff-request-api: ยื่นแทน · คำขอเงินเดือน · หนังสือรับรอง) + นับเป็น `private.hr_mgr` · Finance Director (verifier) อ่าน Finance ได้ทุกหน้า
 - **Director ใช้แอปเดียวกับ Owner** (`owner.html`): เข้าระบบแล้วไป "จัดการร้าน" · ระบบ IT ไม่ได้ (`owner-back.js` · `owner.js`)
+- **ชื่อตำแหน่ง = Finance Controller · HR Controller** (เจ้าของร้าน 15 ธ.ค. 2569 22:14 · รหัส DIR_FIN / DIR_HR · ในโค้ดยังใช้คำว่า director / `dir_*` / `verifier`) — หน้าจอใช้คำ Controller ทั้งหมด
+- **Workflow ที่เจ้าของร้านยืนยัน** (15 ธ.ค. 2569):
+  Finance = Staff/Store Manager ขอเบิก+เอกสาร → Finance Controller ตรวจ → Owner อนุมัติ → ผู้เบิกจ่าย+หลักฐาน → Finance Controller ตรวจหลักฐาน → Owner ปิดรายการ (ลงบัญชี → P&L)
+  HR = ยื่นคำขอ → HR Controller ตรวจ → Owner อนุมัติ → **HR Controller ดำเนินการ + ตรวจเอกสาร** (ขั้น scope `done`) → เสร็จ
+  Payroll = HR Controller จัดทำ+ตรวจ → ส่ง → Finance Controller ตรวจยอด/ภาษี → Owner อนุมัติ (เข้า P&L) → Finance Controller จ่าย + เลขอ้างอิง (`payroll.pay` · Dr 2201 / Cr เงินสด-ธนาคาร) → HR Controller ยืนยัน (`payroll.confirm`) → เสร็จ · `finance.payroll_payments` · `finance-api/payroll-pay.ts` · หน้าจอ `fin-payroll-pay.js` + `js/payroll-pay-hr.js`
 
 ## ซิงก์อัตโนมัติ + ตัวกวาด + ชุดทดสอบ (เจ้าของร้านกำหนด 9 ธ.ค. 2569: แก้ที่เดียวต้องไปถึงทุกที่ ไม่ต้องให้คนไล่ตรวจ)
 - **ซิงก์สิทธิ์ทำที่เซิร์ฟเวอร์ทุกนาที** — pg_cron `iam-auto-sync` → `private.iam_auto_cycle()` (migration `supabase/migrations/20261209_iam_auto_propagate.sql`)

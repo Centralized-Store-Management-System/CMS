@@ -76,7 +76,7 @@
       preparing: ['กำลังจัดทำ', 'n'], review: ['รอตรวจ', 'warn'], submitted: ['ยื่นแล้ว', 'info'], amended: ['ยื่นเพิ่มเติม', 'info'],
       reviewed: ['รอยื่น', 'n'], filed: ['ยื่นแล้ว', 'ok'], adjusted: ['ปรับปรุง', 'mute'], unreviewed: ['ยังไม่ตรวจ', 'n'],
     },
-    role: { owner: 'เจ้าของ (Owner)', approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'Finance Director', accountant: 'ผู้บันทึกบัญชี', viewer: 'ดูอย่างเดียว' },
+    role: { owner: 'เจ้าของ (Owner)', approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'Finance Controller', accountant: 'ผู้บันทึกบัญชี', viewer: 'ดูอย่างเดียว' },
     method: { cash: 'เงินสด', bank_transfer: 'โอนเงิน', credit_card: 'บัตรเครดิต', cheque: 'เช็ค', other: 'อื่นๆ' },
     payType: { receipt: 'รับเงิน', disbursement: 'จ่ายเงิน', refund: 'คืนเงิน' },
     acType: { asset: 'สินทรัพย์', liability: 'หนี้สิน', equity: 'ส่วนของเจ้าของ', revenue: 'รายได้', expense: 'ค่าใช้จ่าย' },
@@ -159,7 +159,7 @@
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.2': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
-    'js/fin-pages-paydocs.js?v=1.2.1': ['paydocs'],
+    'js/fin-pages-paydocs.js?v=1.2.2': ['paydocs'],
     'js/fin-pages-assets.js?v=1.1.0': ['assets', 'asset'],
   };
   const loaded = {};
@@ -180,7 +180,7 @@
     const rolePages = {
       manager: ['dashboard', 'expflow', 'wht50', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // สินทรัพย์ของสาขา: ดู + แจ้งชำรุด (14 ธ.ค. 2569) · บิลผู้ขาย / รายได้อื่น = Owner · ฝ่ายบัญชี (14 ธ.ค. 2569)
       staff: ['expflow', 'wht50', 'statement', 'document', 'payments', 'verification'],
-      // verifier = Finance Director (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner (คู่กับ finance-api limitedReads)
+      // verifier = Finance Controller (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner (คู่กับ finance-api limitedReads)
     };
     // Staff / ผู้ตรวจสุดท้าย เริ่มที่หน้าเบิก–เคลียร์ (งานหลักของบทบาท)
     if (role === 'staff' && key === 'dashboard') { key = 'expflow'; W.location.hash = EMB ? '#fin/expflow' : '#expflow'; return go('#' + key, opt0); }

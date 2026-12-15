@@ -8,18 +8,18 @@
 
   const STEPS = [
     ['draft', 'ขอเบิก', 'กรอก + แนบเอกสาร'],
-    ['request_review', 'Finance Director → Owner', 'เห็นชอบ · อนุมัติวงเงิน'],
+    ['request_review', 'Finance Controller → Owner', 'เห็นชอบ · อนุมัติวงเงิน'],
     ['to_clear', 'จ่ายเงิน + เคลียร์', 'สลิป ใบเสร็จ เงินคืน'],
-    ['clear_review', 'Finance Director ตรวจเคลียร์', 'ตรวจยอดจริง · เอกสาร'],
+    ['clear_review', 'Finance Controller ตรวจเคลียร์', 'ตรวจยอดจริง · เอกสาร'],
     ['verify', 'Owner ปิดงาน', 'อนุมัติ · ลงบัญชี'],
     ['closed', 'ปิดงาน', 'ลงบัญชีอัตโนมัติ'],
   ];
   const STAGE = {
     draft: ['ร่าง · รอส่งขออนุมัติ', 'n'], request_review: ['รอ Owner อนุมัติ', 'warn'], to_clear: ['รอจ่ายเงิน / เคลียร์', 'info'],
-    clear_review: ['รอ Finance Director ตรวจเคลียร์', 'warn'], verify: ['รอ Owner ปิดงาน', 'warn'], closed: ['ปิดงานแล้ว', 'ok'], cancelled: ['ยกเลิก', 'mute'],
+    clear_review: ['รอ Finance Controller ตรวจเคลียร์', 'warn'], verify: ['รอ Owner ปิดงาน', 'warn'], closed: ['ปิดงานแล้ว', 'ok'], cancelled: ['ยกเลิก', 'mute'],
   };
   const TODO = { draft: 'แก้ไข / ส่งขออนุมัติ', request_review: 'อนุมัติคำขอ', to_clear: 'บันทึกจ่ายเงิน + เคลียร์', clear_review: 'ตรวจเคลียร์', verify: 'ปิดงาน (อนุมัติ + ลงบัญชี)' };
-  const WAIT = { draft: 'ผู้เบิกส่งขออนุมัติ', request_review: 'Owner อนุมัติคำขอ', to_clear: 'ผู้เบิกบันทึกจ่ายเงินและเคลียร์', clear_review: 'Finance Director ตรวจเคลียร์', verify: 'Owner ปิดงาน' };
+  const WAIT = { draft: 'ผู้เบิกส่งขออนุมัติ', request_review: 'Owner อนุมัติคำขอ', to_clear: 'ผู้เบิกบันทึกจ่ายเงินและเคลียร์', clear_review: 'Finance Controller ตรวจเคลียร์', verify: 'Owner ปิดงาน' };
   const RETURNED = { owner_request: 'ส่งคำขอกลับ', owner_clear: 'ส่งเคลียร์กลับ (ขั้นตรวจเคลียร์)', verifier: 'Owner ส่งกลับ (ขั้นปิดงาน)' };
   const FILE = {
     quotation: 'ใบเสนอราคา', supporting: 'เอกสารประกอบ', receipt_invoice: 'ใบเสร็จ / ใบแจ้งหนี้', tax_invoice: 'ใบกำกับภาษี',
@@ -28,7 +28,7 @@
   const REQ_FILES = ['quotation', 'supporting', 'receipt_invoice', 'tax_invoice'];
   const CLR_FILES = ['payment_evidence', 'receipt_invoice', 'tax_invoice', 'wht_document', 'refund_evidence', 'supporting'];
   const EVENT = {
-    'document:submitted': 'ส่งขออนุมัติ', 'document:director_endorsed': 'Finance Director เห็นชอบ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
+    'document:submitted': 'ส่งขออนุมัติ', 'document:director_endorsed': 'Finance Controller เห็นชอบ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
     'document:reversed': 'กลับรายการบัญชี', 'expense_clearance:submitted': 'ส่งเคลียร์', 'expense_clearance:owner_approved': 'ตรวจเคลียร์ผ่าน',
     'expense_clearance:returned': 'ส่งเคลียร์กลับ (ขั้นตรวจเคลียร์)', 'expense_clearance:verifier_returned': 'Owner ส่งกลับ (ขั้นปิดงาน)',
     'expense_clearance:resubmitted_to_verifier': 'แก้ไขแล้ว ส่งกลับไปผู้ตรวจ', 'expense_clearance:verified': 'Owner ปิดงาน ลงบัญชีแล้ว',
@@ -36,10 +36,10 @@
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
   const role = () => (F.session && F.session.actor && F.session.actor.role) || '';
   const stepIdx = st => st === 'closed' ? 5 : STEPS.findIndex(s => s[0] === st);
-  // ลำดับ Director → Owner (15 ธ.ค. 2569): คำขอที่ Finance Director ยังไม่เห็นชอบ = รอ Finance Director · ไม่มี Director ในระบบ = Owner ทุกขั้น
+  // ลำดับ Controller → Owner (15 ธ.ค. 2569): คำขอที่ Finance Controller ยังไม่เห็นชอบ = รอ Finance Controller · ไม่มี Controller ในระบบ = Owner ทุกขั้น
   const dirWait = (st, it) => it && it.has_director !== false && st === 'request_review' && !it.endorsed;
   const noDir = it => it && it.has_director === false;
-  const stageBadge = (st, it) => { const x = it && it.rejected ? ['ไม่อนุมัติ', 'bad'] : dirWait(st, it) ? ['รอ Finance Director เห็นชอบ', 'warn'] : noDir(it) && st === 'clear_review' ? ['รอ Owner ตรวจเคลียร์', 'warn'] : STAGE[st] || [st, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
+  const stageBadge = (st, it) => { const x = it && it.rejected ? ['ไม่อนุมัติ', 'bad'] : dirWait(st, it) ? ['รอ Finance Controller เห็นชอบ', 'warn'] : noDir(it) && st === 'clear_review' ? ['รอ Owner ตรวจเคลียร์', 'warn'] : STAGE[st] || [st, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
   const kb = n => Math.max(1, Math.round(Number(n || 0) / 1024)) + ' KB';
   let tab = 'todo';
 
@@ -73,7 +73,7 @@
   // ---------- รายการ ----------
   async function list(el) {
     const canNew = F.can('request');
-    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Finance Director เห็นชอบ → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Director ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
+    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Finance Controller เห็นชอบ → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Controller ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
       (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-light" data-go="#expflow/travel">✈ ขออนุมัติเดินทาง</button> <button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
       `<div class="fm-tabs" id="ffTabs"></div><div class="fm-toolbar"><input type="search" id="ffQ" placeholder="ค้นหา รายการ / เลขที่ / ผู้เบิก / ร้าน" style="flex:1;min-width:200px"></div><div id="ffList">${F.loading()}</div>`;
     let data = null;
@@ -200,9 +200,9 @@
     if (a.submit_request) act = `<section class="fm-panel ff-act"><h2>ขั้นที่ 1 · ตรวจรายละเอียด แนบเอกสาร แล้วส่งขออนุมัติ</h2><p>Owner จะได้รับคำขอทันที</p>
         ${uploader('req', REQ_FILES)}<div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="submit-request">ส่งขออนุมัติ</button>
         <button class="fm-btn fm-btn-light" data-go="#expflow/edit:${esc(d.id)}">แก้ไขคำขอ</button><button class="fm-btn fm-btn-ghost" data-do="void">ยกเลิกคำขอ</button></div></section>`;
-    else if (a.endorse_request) act = `<section class="fm-panel ff-act"><h2>เห็นชอบคำขอเบิก ${baht(amount)}</h2><p>Finance Director ตรวจรายละเอียดและเอกสาร · เห็นชอบแล้วส่งต่อให้ Owner อนุมัติวงเงิน</p>
+    else if (a.endorse_request) act = `<section class="fm-panel ff-act"><h2>เห็นชอบคำขอเบิก ${baht(amount)}</h2><p>Finance Controller ตรวจรายละเอียดและเอกสาร · เห็นชอบแล้วส่งต่อให้ Owner อนุมัติวงเงิน</p>
         <div class="ff-btns"><button class="fm-btn fm-btn-primary" data-do="endorse-request">เห็นชอบ ส่ง Owner</button><button class="fm-btn fm-btn-light" data-do="return-request">ส่งกลับให้แก้</button>${a.reject_request ? '<button class="fm-btn fm-btn-ghost ff-rej" data-do="reject-request">ไม่อนุมัติ</button>' : ''}</div></section>`;
-    else if (a.approve_request || a.return_request) act = `<section class="fm-panel ff-act"><h2>อนุมัติคำขอเบิก ${baht(amount)}</h2><p>อนุมัติ = ให้ผู้เบิกจ่ายเงินได้ไม่เกินวงเงินนี้ (ยังไม่ลงบัญชีจนกว่าจะเคลียร์และปิดงาน)${dirWait('request_review', it) ? ' · <b>Finance Director ยังไม่เห็นชอบ</b> — Owner อนุมัติแทนได้' : it.endorsed ? ' · Finance Director เห็นชอบแล้ว' : ''}</p>
+    else if (a.approve_request || a.return_request) act = `<section class="fm-panel ff-act"><h2>อนุมัติคำขอเบิก ${baht(amount)}</h2><p>อนุมัติ = ให้ผู้เบิกจ่ายเงินได้ไม่เกินวงเงินนี้ (ยังไม่ลงบัญชีจนกว่าจะเคลียร์และปิดงาน)${dirWait('request_review', it) ? ' · <b>Finance Controller ยังไม่เห็นชอบ</b> — Owner อนุมัติแทนได้' : it.endorsed ? ' · Finance Controller เห็นชอบแล้ว' : ''}</p>
         <div class="ff-btns">${a.approve_request ? '<button class="fm-btn fm-btn-primary" data-do="approve-request">อนุมัติวงเงิน</button>' : ''}<button class="fm-btn fm-btn-light" data-do="return-request">ส่งกลับให้แก้</button>${a.reject_request ? '<button class="fm-btn fm-btn-ghost ff-rej" data-do="reject-request">ไม่อนุมัติ</button>' : ''}</div></section>`;
     else if (a.clear) act = clearForm(d, c, r.pay_accounts, evidence, clrFiles);
     else if (a.approve_clearance || a.return_clearance) act = `<section class="fm-panel ff-act"><h2>ตรวจเคลียร์</h2><p>ตรวจยอดจ่ายจริง ใบเสร็จ และเงินคืน แล้วอนุมัติ หรือส่งกลับให้แก้</p>${sumBox(c)}${taxInvReview(d, a)}
@@ -215,7 +215,7 @@
     else if (it.stage === 'closed') act = `<div class="fm-notice"><span>✓</span><div><b>ปิดงานแล้ว${c && c.journal_number ? ' · ลงบัญชี ' + esc(c.journal_number) : ''}</b><small>${c ? 'ค่าใช้จ่ายจริง ' + baht(c.actual_expense_amount) + (Number(c.refund_amount) > 0 ? ' · คืนเงิน ' + baht(c.refund_amount) : '') + ' · ' : ''}รายงานและแดชบอร์ดอัปเดตแล้ว
         ${c && c.journal_entry_id && !['manager', 'staff', 'verifier'].includes(role()) ? ` · <a href="#journal/${esc(c.journal_entry_id)}">ดูรายการบัญชี</a>` : ''}</small></div></div>`;
     else if (it.rejected) act = `<div class="fm-notice bad"><span>✕</span><div><b>ไม่อนุมัติ — ปิดเรื่องแล้ว</b><small>${esc(it.reject_note || '')}${c && Number(c.actual_paid_amount) > 0 ? ' · ถ้าใช้เงินบริษัทจ่ายไปแล้ว ผู้เบิกต้องคืนเงิน ' + baht(c.actual_paid_amount) + ' ให้บริษัท (รายการนี้ไม่ลงบัญชี)' : ''} · ถ้ายังต้องเบิก ให้ทำคำขอใหม่</small></div></div>`;
-    else if (it.stage !== 'cancelled') act = `<div class="fm-notice warn"><span>⏳</span><div><b>รอ ${esc(dirWait(it.stage, it) ? 'Finance Director เห็นชอบคำขอ' : noDir(it) && it.stage === 'clear_review' ? 'Owner ตรวจเคลียร์' : WAIT[it.stage] || '')}</b><small>${a.attach_request ? 'แนบเอกสารเพิ่มได้ด้านล่าง' : 'ระบบจะขึ้นในรายการ "ต้องทำ" ของผู้รับผิดชอบ'}</small></div></div>` +
+    else if (it.stage !== 'cancelled') act = `<div class="fm-notice warn"><span>⏳</span><div><b>รอ ${esc(dirWait(it.stage, it) ? 'Finance Controller เห็นชอบคำขอ' : noDir(it) && it.stage === 'clear_review' ? 'Owner ตรวจเคลียร์' : WAIT[it.stage] || '')}</b><small>${a.attach_request ? 'แนบเอกสารเพิ่มได้ด้านล่าง' : 'ระบบจะขึ้นในรายการ "ต้องทำ" ของผู้รับผิดชอบ'}</small></div></div>` +
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
     if (!a.clear && !a.approve_clearance && !a.return_clearance && !a.verify && a.tax_invoice_edit) act += `<section class="fm-panel">${taxInvReview(d, a)}</section>`;
     const block = a.self_blocked || a.sod_blocked;
@@ -235,7 +235,7 @@
         <section class="fm-panel"><div class="fm-panel-head"><h2>การจ่ายเงิน / เคลียร์</h2></div>
           ${c ? `${sumBox(c)}<dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b> · ${esc(F.branch(d.branch_code, d.department))}</dd>${c.journal_number ? `<dt>เลขที่ลงบัญชี</dt><dd>${esc(c.journal_number)}</dd>` : ''}<dt>วันที่จ่าย</dt><dd>${esc(thDate(c.payment_date))}</dd><dt>ช่องทาง</dt><dd>${esc(F.L.method[c.payment_method] || c.payment_method)}${c.payment_account_name ? ' · ' + esc(c.payment_account_code + ' ' + c.payment_account_name) : ''}</dd>
             ${c.reference_number ? `<dt>เลขอ้างอิง</dt><dd>${esc(c.reference_number)}</dd>` : ''}${c.notes ? `<dt>หมายเหตุ</dt><dd>${esc(c.notes)}</dd>` : ''}
-            ${c.owner_approved_by_name ? `<dt>Owner อนุมัติเคลียร์</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>Finance Director</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
+            ${c.owner_approved_by_name ? `<dt>Owner อนุมัติเคลียร์</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>Finance Controller</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
             <h3 class="ff-h3">หลักฐานการจ่าย / ใบเสร็จ</h3>${fileList(clrFiles, canDelClr)}` : `<p class="fm-muted" style="margin:0">เลขที่เอกสาร <b>${esc(d.document_number || '–')}</b> · ยังไม่ได้บันทึกการจ่ายเงิน</p>`}</section>
       </div>
       ${whtPanel(d, wht, a)}
@@ -450,7 +450,7 @@
           if (v.actual_expense_amount > v.actual_paid_amount) { F.toast('ค่าใช้จ่ายจริงมากกว่ายอดที่จ่าย — ถ้าใช้เกิน ให้ขอเบิกเพิ่ม', 'bad'); return; }
           if (!r.files.some(f => f.stage === 'clearance' && f.file_category === 'payment_evidence')) { F.toast('แนบหลักฐานการจ่ายเงิน (สลิป) อย่างน้อย 1 ไฟล์ก่อนส่ง', 'bad'); return; }
           { const m = F.receipts && F.receipts.active(el) ? F.receipts.check(el, true) : taxInvCheck(v, Number(d.vat_total) > 0); if (m) { F.toast(m, 'bad'); return; } }
-          return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ Owner ปิดงาน' : 'ส่งเคลียร์แล้ว — รอ Finance Director ตรวจ')(() => api.post('expense-clearance.submit', v));
+          return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ Owner ปิดงาน' : 'ส่งเคลียร์แล้ว — รอ Finance Controller ตรวจ')(() => api.post('expense-clearance.submit', v));
         }
         case 'save-tax-invoice': {
           const v = taxInvRead(el, 'ffTiR'), m = taxInvCheck(v, true);

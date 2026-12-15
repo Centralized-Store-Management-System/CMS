@@ -79,7 +79,7 @@ ok('ปิดงานเคลียร์: เต็มรูปแต่ไ�
 ok('ส่งเคลียร์บังคับชนิดใบกำกับเมื่อเอกสารมี VAT (บริษัทจด VAT)', 'applyTaxInvoice(tx, u, documentId, body, submit && num(doc.vat_total) > 0, rid, submit)' in clr)
 ok('ภาษีซื้อเข้ารายงานเฉพาะที่ขอคืนได้ (claimVat)', 'if (claimVat) await tx`insert into finance.tax_transactions' in clr)
 ok('บิลผู้ขายลงบัญชีตรง: อย่างย่อ / ไม่มี = ไม่ขอคืน (ยังไม่ระบุ = แบบเดิม)', docs.count('claimsInputVat(u.vatRegistered, vat, doc.tax_invoice_type, false)') == 2)
-ok('API แก้ใบกำกับ: expense-clearance.tax-invoice เฉพาะ Owner / ผู้อนุมัติ / ฝ่ายบัญชี / Finance Director (ตรวจเคลียร์ · 15 ธ.ค. 2569) — Manager/Staff ไม่ได้', '"expense-clearance.tax-invoice": setTaxInvoice' in idx and 'CAN.write' in ti and 'u.role !== "verifier"' in ti
+ok('API แก้ใบกำกับ: expense-clearance.tax-invoice เฉพาะ Owner / ผู้อนุมัติ / ฝ่ายบัญชี / Finance Controller (ตรวจเคลียร์ · 15 ธ.ค. 2569) — Manager/Staff ไม่ได้', '"expense-clearance.tax-invoice": setTaxInvoice' in idx and 'CAN.write' in ti and 'u.role !== "verifier"' in ti
    and all('expense-clearance.tax-invoice' not in l for l in idx.split('const limitedWrites')[1].split('};')[0].split('\n') if l.strip().startswith(('manager:', 'staff:'))))
 ok('API แก้ใบกำกับ: ปิดงานแล้วแก้ไม่ได้ + เก็บประวัติ (audit ก่อน/หลัง)', 'ปิดงานและลงบัญชีแล้ว' in ti and '"set_tax_invoice"' in ti and 'before' in ti)
 ok('รายงานภาษีส่งเลขที่ + วันที่ใบกำกับ', 'd.tax_invoice_no, d.tax_invoice_date' in tax)

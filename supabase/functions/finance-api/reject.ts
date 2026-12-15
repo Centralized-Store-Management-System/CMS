@@ -18,7 +18,7 @@ function reason(body: Record<string, unknown>) {
 
 /** POST document.reject {document_id, note} — เอกสารที่รออนุมัติ (คำขอเบิก · บิลผู้ขาย · เอกสารรายได้) */
 export async function rejectDocument(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // Finance Director ไม่อนุมัติคำขอเบิกได้ (ขั้นเห็นชอบ)
+  needDirOrApprove(u);   // Finance Controller ไม่อนุมัติคำขอเบิกได้ (ขั้นเห็นชอบ)
   const id = uuid(body.document_id, "รหัสเอกสาร")!, note = reason(body);
   return await db().begin(async (tx: Tx) => {
     const [r] = await tx`select id, status, document_number, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
@@ -40,7 +40,7 @@ export async function rejectClearance(body: Record<string, unknown>, u: User, ri
     const [c] = await tx`select c.*, d.created_by, d.status as doc_status, d.document_number from finance.expense_clearances c
       join finance.documents d on d.id = c.document_id where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c, d`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
-    // ขั้น 1 ตรวจเคลียร์ = Finance Director (หรือ Owner) · ขั้น 2 ปิดงาน = Owner (director-flow.ts)
+    // ขั้น 1 ตรวจเคลียร์ = Finance Controller (หรือ Owner) · ขั้น 2 ปิดงาน = Owner (director-flow.ts)
     if (c.status === "pending_owner_review") needDirOrApprove(u);
     else if (c.status === "owner_approved") {
       needOwner(u);
