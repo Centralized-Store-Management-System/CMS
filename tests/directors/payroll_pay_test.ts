@@ -17,5 +17,6 @@ ok("ตาราง payroll_payments: ปิดสิทธิ์ anon/authentic
 const fp = await rd("modules/finance/js/fin-pages-paydocs.js"), fpp = await rd("modules/finance/js/fin-payroll-pay.js"), hr = await rd("js/payroll-pay-hr.js"), html = await rd("index.html");
 ok("Finance: หน้าเอกสารประกอบเงินเดือนโหลดส่วนจ่ายเงิน + ปุ่มบันทึกจ่ายเฉพาะผู้บันทึกจ่าย", /fin-payroll-pay\.js\?v=/.test(fp) && /FinPayrollPay\.mount/.test(fp) && /PAYERS\.includes\(myRole\(\)\)/.test(fpp) && /F\.api\.post\('payroll\.pay', body\)/.test(fpp));
 ok("หลังร้าน Payroll: ปุ่มยืนยันผลการจ่าย (HR Controller) โหลดต่อจาก payroll-finance.js", /data-a="ppConfirm"/.test(hr) && /call\('POST', 'payroll\.confirm'/.test(hr) && html.indexOf("js/payroll-pay-hr.js") > html.indexOf("js/payroll-finance.js"));
+ok("ห่อหน้า Payroll ต่อจาก payroll-finance.js โดยคงธง __pf (ไม่ให้กล่องส่งเงินเดือนซ้ำ 2 กล่อง — CI จับได้ 15 ธ.ค. 2569)", /Object\.keys\(v0\)\.forEach\(k => \{ tgt\.view\[k\] = v0\[k\]; \}\)/.test(hr));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);

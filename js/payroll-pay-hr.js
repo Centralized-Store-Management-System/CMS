@@ -53,6 +53,7 @@
     if (typeof tgt.view !== 'function' || tgt.view.__ppHr) return;
     const v0 = tgt.view;
     tgt.view = function () { const h = v0.apply(this, arguments); try { return panel() + h; } catch (e) { return h; } };
+    Object.keys(v0).forEach(k => { tgt.view[k] = v0[k]; });   // คงธงของตัวห่อเดิม (__pf) ไม่ให้ payroll-finance.js ห่อซ้ำตอน load
     tgt.view.__ppHr = 1;
   }
   wrap(); window.addEventListener('load', wrap);
