@@ -16,6 +16,7 @@ import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
 import { lineSigOk, parseSecrets, ipHash as ipHashOf, loginFailed, LOGIN_BLOCK } from './security.ts';
+import { directorDeny } from './director-guard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/backoffice';
@@ -263,6 +264,13 @@ Deno.serve(async (req: Request) => {
     const isLogin = e.parameter.action === 'login';
     const ih = isLogin ? ipHash(req) : '';
     if (isLogin) { let blocked = false; try { blocked = await loginBlocked(ih); } catch (_) { /* ฐานข้อมูลช้า: ไม่บล็อก */ } if (blocked) return jsonp(url.searchParams.get('callback'), { ok: false, error: 'ใส่รหัสผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่' }); }
+    // Director (verifier): ห้ามลบพนักงาน/สาขา/บัญชี + ห้ามระบบ IT — ตรวจ Role จาก session จริง (director-guard.ts)
+    const dDeny = await directorDeny(e, body, req.method, async (t: string) => {
+      const x = await (await runtime()).run((g: { fn(n: string): (t: string) => unknown }) => g.fn('session_')(t));
+      if (x.error) throw x.error;
+      return String((x.value as { role?: string } | null)?.role || '');
+    });
+    if (dDeny) return jsonp(url.searchParams.get('callback'), { ok: false, error: dDeny, code: 'DIRECTOR' });
     const T0 = Date.now(), cold = !rt;
     const R = await runtime();
     const r = await R.run((g: { fn(n: string): (e: unknown) => unknown }) => g.fn(req.method === 'POST' ? 'doPost' : 'doGet')(e));

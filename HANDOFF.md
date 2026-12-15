@@ -2,6 +2,13 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## ใหม่: Director 2 ฝ่าย แทน Final Verifier (15 ธ.ค. 2569 · Claude Opus · PR feat/directors)
+- migration `20261215_directors.sql` (**ยังไม่ apply** — apply พร้อม deploy `staff-request-api` + `backoffice` ไม่งั้นขั้น dir_hr ไม่มีใครกดได้นอกจาก Owner): `private.director_of` · ตำแหน่ง DIR_FIN / DIR_HR + สิทธิ์ · แก้ fallback Finance verifier ใน `iam_propagate` · `salary_viewers_sync` · ลำดับอนุมัติ
+- `staff-request-api`: ขั้น `dir_hr` / `dir_fin` · Director เห็นทุกเรื่อง · `backoffice/director-guard.ts`: ห้ามลบ employees/branches/users + action it / adminFix
+- หน้าเว็บ: `js/director-labels.js` (Role verifier แสดง "Director") · Approval Flow เลือกขั้น Director ได้
+- ทดสอบ rollback กับฐานข้อมูลจริง (E004 ถือ DIR_HR / DIR_FIN) ผ่าน · ชุดทดสอบ `tests/directors/*` (12 + 10 + 16)
+- ยังไม่ทำ: ป้าย "Final Verifier" ที่เขียนตายตัวในบางหน้า (org-structure ฯลฯ) · ปุ่มลบในหน้าจอยังแสดง (เซิร์ฟเวอร์ปฏิเสธพร้อมข้อความ) · ให้ Director ดู Dashboard / P&L ต้องแก้โค้ดหลัก/`finance-api` pnl (role owner)
+
 ## Cost Insights: Cloudflare Workers AI + วิเคราะห์อัตโนมัติ (14 ธ.ค. 2569 · PR feat/cost-insights-cloudflare-auto)
 - finance-api 1.11.0: ผู้ให้บริการ AI = Cloudflare (CF_ACCOUNT_ID + CF_AI_TOKEN) ก่อน OpenAI · `cost-insights.cron` (header x-fin-cron)
 - migration `20261214_fin_ai_insights_cron.sql` (ใช้แล้ว): `private.fin_cron` · `private.fin_ai_insights_tick()` · pg_cron `finance-ai-insights` 22:13 UTC

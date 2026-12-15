@@ -78,6 +78,7 @@ NODE_TESTS=(
   tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
+  tests/directors/director_migration_test.mjs  # Director 2 ฝ่าย: ตำแหน่ง · สิทธิ์ไม่มี IT · ลำดับอนุมัติจบที่ Owner (15 ธ.ค. 2569)
   tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
   tests/finance/expflow_scope_test.mjs  # เบิก–เคลียร์: ใครเห็นอะไร = docScope · Manager สาขาไม่เห็นใบ Back Office ของ Owner (บั๊ก 12 ธ.ค. 2569)
@@ -99,6 +100,8 @@ if command -v deno >/dev/null; then
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/salary_flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/salary_flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/salary_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(RA_TEST=1 timeout 120 deno run --allow-env --quiet tests/recruit/clean_test.ts 2>&1); then summary+=("✓ tests/recruit/clean_test.ts"); else fail=1; summary+=("✗ tests/recruit/clean_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(HF_TEST=1 timeout 120 deno run --allow-env --quiet tests/onboard/forms_test.ts 2>&1); then summary+=("✓ tests/onboard/forms_test.ts"); else fail=1; summary+=("✗ tests/onboard/forms_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/directors/director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(timeout 120 deno run --allow-env --quiet tests/directors/director_guard_test.ts 2>&1); then summary+=("✓ tests/directors/director_guard_test.ts"); else fail=1; summary+=("✗ tests/directors/director_guard_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --quiet tests/security/backoffice_test.ts 2>&1); then summary+=("✓ tests/security/backoffice_test.ts"); else fail=1; summary+=("✗ tests/security/backoffice_test.ts"); printf '%s\n' "$out" | tail -10; fi
 fi
 for t in "${NODE_TESTS[@]}"; do

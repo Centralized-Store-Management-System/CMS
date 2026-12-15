@@ -56,6 +56,15 @@
 - **กลุ่มพนักงาน (ใครเห็นใคร) ตัดสินที่ `js/role-groups.js` จุดเดียว** (เซิร์ฟเวอร์คู่กัน `70_RoleGroups.gs`) — ห้ามเขียนเงื่อนไข Role/สาขาเองในหน้าใหม่ ใช้ `empGroup(e)` · `empInScope(e)` · `canSeeBO()` · `isExecEmp(e)`
   ผู้บริหารสูงสุด (Owner · Final Verifier) ไม่อยู่ในลงเวลา/ตาราง/เงินเดือน/วันลา · Back Office (HR · Admin) เห็นเฉพาะคนดูกลุ่มผู้บริหาร/Back Office · สาขา (Manager · Staff) เห็นเฉพาะพนักงานสาขาตัวเอง แม้บัญชีเห็นทุกสาขา · Role ใหม่ เพิ่มที่ `ROLE_GROUP`
 
+## Director 2 ฝ่าย (ผู้บริหารสูงสุด · 15 ธ.ค. 2569 · เจ้าของร้านกำหนด)
+- ตำแหน่ง **Finance & Accounting Director** (`DIR_FIN` แผนก Finance · แทน Final Verifier เดิม) · **Human Resources Director** (`DIR_HR` แผนก HR) · ระดับ `Executive`
+- กลุ่มระบบ = `verifier` (ผู้บริหาร: **ไม่มีกะ ไม่อยู่ในตาราง/ลงเวลา/เงินเดือน** · เห็นทุกสาขา) · ฝ่าย = `private.director_of(emp)` → `fin` | `hr` (ตำแหน่ง verifier + รหัสแผนก FIN% / HR%)
+- **ดูได้ทุกอย่างเหมือน Owner ยกเว้น IT และการลบ** — สิทธิ์ตามตำแหน่ง (Owner ปรับที่ Settings › Permissions แท็บ Role) ห้ามใส่ `users` `admin` `settings` `reqadmin` · Dashboard / P&L / Settings ยังเป็นของ Owner (โค้ดหลักล็อก)
+  Finance: Finance Director = `verifier` (ตรวจขั้นสุดท้าย/ตรวจเงินเดือน) · HR Director = `viewer` · เงินเดือน Back Office เห็นได้ทั้ง 2 คน (`salary_viewers_sync`) · Staff Request เห็นทุกเรื่อง
+- **อนุมัติแยกฝ่าย จบที่ Owner**: ขั้น `dir_hr` / `dir_fin` ใน `staff_request_flows` (ลาออก · ย้ายสาขา · Access · เงินเดือน · หนังสือรับรองเงินเดือน = HR Director) · ยังไม่มีคนถือตำแหน่ง = Owner อนุมัติแทน
+- **ห้ามลบพนักงาน / สาขา / บัญชีผู้ใช้ และห้ามระบบ IT** — ตรวจที่ Edge Function `backoffice` (`director-guard.ts`) ก่อนเข้าโค้ดหลัก ด้วย Role จาก session จริง (ห้ามเอาออก)
+- บทบาท Finance `verifier` อัตโนมัติจาก Role ให้เฉพาะคนที่ไม่มีตำแหน่ง (`iam_propagate`) — ตำแหน่งกำหนดบทบาท Finance เอง
+
 ## ซิงก์อัตโนมัติ + ตัวกวาด + ชุดทดสอบ (เจ้าของร้านกำหนด 9 ธ.ค. 2569: แก้ที่เดียวต้องไปถึงทุกที่ ไม่ต้องให้คนไล่ตรวจ)
 - **ซิงก์สิทธิ์ทำที่เซิร์ฟเวอร์ทุกนาที** — pg_cron `iam-auto-sync` → `private.iam_auto_cycle()` (migration `supabase/migrations/20261209_iam_auto_propagate.sql`)
   ตำแหน่ง → Role พนักงาน / Role + สิทธิ์เมนู + ขอบเขตทุกสาขาของบัญชี · พนักงาน → บัญชี (Role ถ้าตำแหน่งไม่ตั้ง, สาขาหลัก, ลาออก = ปิดบัญชี) · ตำแหน่ง/Role → สิทธิ์ Finance
