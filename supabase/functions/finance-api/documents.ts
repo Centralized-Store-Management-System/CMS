@@ -5,6 +5,7 @@ import { makerChecker, need, User } from "./auth.ts";
 import { requireExpenseCodes } from "./expense-codes.ts";
 import { claimsInputVat } from "./tax-invoice.ts";
 import { applyTravel } from "./travel.ts";
+import { dirOnlyExpense, needDirOrApprove } from "./director-flow.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
 const TYPES = [...REVENUE_DOCS, ...EXPENSE_DOCS] as const;
@@ -144,14 +145,15 @@ export async function submitDocument(body: Record<string, unknown>, u: User, rid
 }
 
 export async function returnDocument(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "approve");
+  needDirOrApprove(u);   // Finance Director ส่งคำขอเบิกกลับได้ (ขั้นเห็นชอบ · director-flow.ts)
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   const note = text(body.note, 500);
   if (!note) fail(400, "กรุณาระบุเหตุผลที่ตีกลับ");
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
+    const [r] = await tx`select id, status, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
     if (r.status !== "pending_review") fail(409, "ตีกลับได้เฉพาะเอกสารที่รออนุมัติ");
+    dirOnlyExpense(u, r.document_type);
     const [doc] = await tx`update finance.documents set status = 'draft' where id = ${id}::uuid returning id, document_number, status`;
     await approvalEvent(tx, u, "document", id, "returned", note, rid);
     await audit(tx, u, "return", "document", id, { ...doc, note }, rid);

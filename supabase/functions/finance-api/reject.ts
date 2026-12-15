@@ -7,6 +7,7 @@
 //   แบบภาษี → 'rejected' (จัดทำใหม่ในงวดเดียวกันได้) · ตัดจำหน่ายสินทรัพย์ → 'rejected' (สินทรัพย์กลับเป็นใช้งาน)
 import { approvalEvent, audit, db, fail, text, Tx, uuid } from "./util.ts";
 import { need, User } from "./auth.ts";
+import { closeBlocked, dirOnlyExpense, needDirOrApprove, needOwner } from "./director-flow.ts";
 
 export const REJECT_PREFIX = "ไม่อนุมัติ: ";
 function reason(body: Record<string, unknown>) {
@@ -17,12 +18,13 @@ function reason(body: Record<string, unknown>) {
 
 /** POST document.reject {document_id, note} — เอกสารที่รออนุมัติ (คำขอเบิก · บิลผู้ขาย · เอกสารรายได้) */
 export async function rejectDocument(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "approve");
+  needDirOrApprove(u);   // Finance Director ไม่อนุมัติคำขอเบิกได้ (ขั้นเห็นชอบ)
   const id = uuid(body.document_id, "รหัสเอกสาร")!, note = reason(body);
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status, document_number from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
+    const [r] = await tx`select id, status, document_number, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
     if (r.status !== "pending_review") fail(409, "ไม่อนุมัติได้เฉพาะเอกสารที่รออนุมัติ");
+    dirOnlyExpense(u, r.document_type);
     const [doc] = await tx`update finance.documents set status = 'voided', voided_by = ${u.actorRef}, void_reason = ${REJECT_PREFIX + note}
       where id = ${id}::uuid returning id, document_number, status`;
     await approvalEvent(tx, u, "document", id, "rejected", note, rid);
@@ -38,11 +40,12 @@ export async function rejectClearance(body: Record<string, unknown>, u: User, ri
     const [c] = await tx`select c.*, d.created_by, d.status as doc_status, d.document_number from finance.expense_clearances c
       join finance.documents d on d.id = c.document_id where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c, d`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
-    if (c.status === "pending_owner_review") need(u, "approve");
+    // ขั้น 1 ตรวจเคลียร์ = Finance Director (หรือ Owner) · ขั้น 2 ปิดงาน = Owner (director-flow.ts)
+    if (c.status === "pending_owner_review") needDirOrApprove(u);
     else if (c.status === "owner_approved") {
-      need(u, "verify");
-      if ([c.created_by, c.submitted_by, c.owner_approved_by].includes(u.actorRef)) fail(403, "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ ไม่สามารถเป็นผู้ตรวจสุดท้ายของรายการเดียวกัน");
-    } else fail(409, "ไม่อนุมัติได้เฉพาะรายการที่รอ Owner ตรวจเคลียร์ หรือรอผู้ตรวจสุดท้าย");
+      needOwner(u);
+      if (closeBlocked(u, c)) fail(403, "ผู้สร้าง หรือผู้ส่งเคลียร์ ไม่สามารถปิดงานรายการเดียวกัน");
+    } else fail(409, "ไม่อนุมัติได้เฉพาะรายการที่รอตรวจเคลียร์ หรือรอ Owner ปิดงาน");
     if (c.doc_status !== "approved") fail(409, "สถานะเอกสารเบิกไม่ถูกต้อง");
     const stage = c.status === "pending_owner_review" ? "owner" : "verifier";
     const [out] = await tx`update finance.expense_clearances set status = 'rejected', returned_stage = ${stage}, returned_by = ${u.actorRef}, returned_at = now(),

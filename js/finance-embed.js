@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.22', BASE = 'modules/finance/';
+  const V = '1.9.24', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -47,7 +47,7 @@
     const pages = {
       manager: ['dashboard', 'expflow', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // Manager/Staff ใช้ ค่าใช้จ่าย (เบิก–เคลียร์) อย่างเดียว
       staff: ['expflow', 'statement', 'document', 'payments', 'verification'],
-      verifier: ['expflow', 'verification', 'paydocs', 'assets', 'asset'],
+      // verifier = Finance Director (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner — ไม่จำกัดหน้า
     };
     return !pages[role] || pages[role].includes(key);
   };

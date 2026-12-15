@@ -5,6 +5,8 @@
   try { if (/[?&]from=owner/.test(location.search)) sessionStorage.setItem(K, '1'); } catch (e) { /* */ }
   const from = () => { try { return sessionStorage.getItem(K) === '1'; } catch (e) { return false; } };
   const isOwner = () => typeof S !== 'undefined' && S.me && S.me.role === 'owner';
+  /* Director (กลุ่มระบบ verifier · 15 ธ.ค. 2569 เจ้าของร้านกำหนด): ใช้แอปเดียวกับ Owner — เข้า "จัดการร้าน" ได้ · ระบบ IT ไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ) */
+  const isDirector = () => typeof S !== 'undefined' && S.me && S.me.role === 'verifier';
   /* Role Manager ของแผนก IT เข้าระบบ IT ได้ด้วย (10 ธ.ค. 2569) — ถามเซิร์ฟเวอร์ครั้งเดียวต่อ session (it-monitor ?access=1 → private.it_access)
    * null = กำลังถาม (ยังไม่บล็อก ยังไม่โชว์ปุ่ม) · true / false = ผลจากเซิร์ฟเวอร์ */
   const IT = { tok: '', ok: null };
@@ -24,16 +26,16 @@
   function put() {
     // แอป Owner: บัญชีพนักงานเข้า "จัดการร้าน" จากทางนี้ไม่ได้ (ใช้แอปพนักงาน)
     const it = itOk();
-    if (from() && !blocking && typeof S !== 'undefined' && S.token && S.me && S.me.role !== 'owner' && it !== true && it !== null) {
+    if (from() && !blocking && typeof S !== 'undefined' && S.token && S.me && S.me.role !== 'owner' && !isDirector() && it !== true && it !== null) {
       blocking = true; const t = S.token;
       try { API.call('logout', { t }).catch(() => {}); } catch (e) { /* */ }
       S.token = ''; S.me = null; try { SS.set('amz.tok', ''); } catch (e) { /* */ }
-      const msg = 'แอป Owner ใช้ได้เฉพาะบัญชี Owner และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)';
+      const msg = 'แอป Owner ใช้ได้เฉพาะบัญชี Owner · Director และ IT Manager · พนักงานใช้แอปพนักงาน (หลังร้าน / ลงเวลา / LINE)';
       if (typeof renderLogin === 'function') { renderLogin(msg); setTimeout(() => { if (!S.token) renderLogin(msg); }, 150); }   // หลังขั้นตอนเข้าระบบเดิมวาดหน้าเสร็จ แสดงข้อความซ้ำ
       setTimeout(() => { blocking = false; }, 600);
       return;
     }
-    if (!from() && !isOwner() && it !== true) return;
+    if (!from() && !isOwner() && !isDirector() && it !== true) return;
     const alt = document.querySelector('.login-alt');
     if (alt && !S.token && !document.querySelector('.login-card [data-ob]')) alt.insertAdjacentHTML('afterend', link('ob-card ob-login'));
     const ub = document.getElementById('userbox');

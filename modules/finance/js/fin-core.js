@@ -155,7 +155,7 @@
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.2': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
-    'js/fin-pages-flow.js?v=1.5.2': ['expflow'],
+    'js/fin-pages-flow.js?v=1.5.3': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.2': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
@@ -180,10 +180,10 @@
     const rolePages = {
       manager: ['dashboard', 'expflow', 'wht50', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // สินทรัพย์ของสาขา: ดู + แจ้งชำรุด (14 ธ.ค. 2569) · บิลผู้ขาย / รายได้อื่น = Owner · ฝ่ายบัญชี (14 ธ.ค. 2569)
       staff: ['expflow', 'wht50', 'statement', 'document', 'payments', 'verification'],
-      verifier: ['expflow', 'wht50', 'verification', 'assets', 'asset'],
+      // verifier = Finance Director (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner (คู่กับ finance-api limitedReads)
     };
     // Staff / ผู้ตรวจสุดท้าย เริ่มที่หน้าเบิก–เคลียร์ (งานหลักของบทบาท)
-    if ((role === 'staff' || role === 'verifier') && key === 'dashboard') { key = 'expflow'; W.location.hash = EMB ? '#fin/expflow' : '#expflow'; return go('#' + key, opt0); }
+    if (role === 'staff' && key === 'dashboard') { key = 'expflow'; W.location.hash = EMB ? '#fin/expflow' : '#expflow'; return go('#' + key, opt0); }
     if (rolePages[role] && !rolePages[role].includes(key)) {
       content.innerHTML = head('FINANCE', 'ไม่มีสิทธิ์เข้าถึง') + errorBox('บทบาทของคุณไม่มีสิทธิ์เข้าถึงหน้านี้');
       return;

@@ -145,7 +145,7 @@ const REVIEW_STAGES = ["pending_owner_review", "owner_approved", "draft", "retur
 
 /** Owner / ผู้อนุมัติ / ฝ่ายบัญชี ตรวจแล้วแก้ชนิด–เลขที่–วันที่ใบกำกับ + ผู้ขาย ก่อนปิดงาน */
 export async function setTaxInvoice(body: Record<string, unknown>, u: User, rid: string) {
-  if (!(CAN.write as readonly string[]).includes(u.role)) fail(403, "แก้ข้อมูลใบกำกับภาษีได้เฉพาะ Owner ผู้อนุมัติ และฝ่ายบัญชี (ผู้เบิกแก้ในฟอร์มเคลียร์)");
+  if (!(CAN.write as readonly string[]).includes(u.role) && u.role !== "verifier") fail(403, "แก้ข้อมูลใบกำกับภาษีได้เฉพาะ Owner ผู้อนุมัติ และฝ่ายบัญชี (ผู้เบิกแก้ในฟอร์มเคลียร์)");
   if (!u.vatRegistered) fail(409, "บริษัทยังไม่ได้จดทะเบียน VAT — ไม่ต้องระบุใบกำกับภาษี");
   const id = uuid(body.document_id, "เอกสารเบิก")!;
   return await db().begin(async (tx: Tx) => {

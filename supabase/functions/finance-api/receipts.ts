@@ -148,7 +148,7 @@ export async function checkDuplicate(url: URL, u: User) {
 /** POST expense-clearance.receipts — Owner / ผู้อนุมัติ / ฝ่ายบัญชี แก้รายการใบเสร็จระหว่างตรวจ (ก่อนปิดงาน)
  * ยอดรวมใบเสร็จต้องเท่าค่าใช้จ่ายจริงเดิม (ถ้ายอดเปลี่ยน ให้ส่งกลับผู้เบิก) */
 export async function reviewReceipts(body: Record<string, unknown>, u: User, rid: string) {
-  if (!["owner", "approver", "accountant"].includes(u.role)) fail(403, "แก้รายการใบเสร็จได้เฉพาะ Owner ผู้อนุมัติ และฝ่ายบัญชี (ผู้เบิกแก้ในฟอร์มเคลียร์)");
+  if (!["owner", "approver", "accountant", "verifier"].includes(u.role)) fail(403, "แก้รายการใบเสร็จได้เฉพาะ Owner ผู้อนุมัติ และฝ่ายบัญชี (ผู้เบิกแก้ในฟอร์มเคลียร์)");
   const id = uuid(body.document_id, "เอกสารเบิก")!;
   return await db().begin(async (tx: Tx) => {
     const [d] = await tx`select d.id, d.status, d.wht_total, d.document_number, c.status as clr_status, c.actual_expense_amount, c.payment_date

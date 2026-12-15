@@ -1,5 +1,5 @@
 // Director 2 ฝ่าย (15 ธ.ค. 2569): ขั้น dir_hr / dir_fin ของ Staff Request — SR_TEST=1 deno run --allow-env tests/directors/director_flow_test.ts
-import { canAct, skipOwn, visible, stepLabel, roleMatch, type Actor, type Req } from "../../supabase/functions/staff-request-api/index.ts";
+import { canAct, skipOwn, visible, stepLabel, roleMatch, hrDoer, canOnBehalf, type Actor, type Req } from "../../supabase/functions/staff-request-api/index.ts";
 const A = (role: string, ref: string, extra: Partial<Actor> = {}): Actor => ({ kind: "user", ref, name: ref, role, uid: ref, empId: "E-" + ref, branch: "B0001", access: role === "manager" ? ["B0001"] : "*", perms: [], admin: role === "owner" || role === "admin", ...extra });
 const R = (type: string, chain: Req["chain"], extra: Partial<Req> = {}): Req => ({ id: "x", no: "SR", type, emp_id: "E-s1", emp_name: "n", user_id: "s1", requester_ref: "s1", branch: "B0001", payload: {}, attachments: [], chain, step: 0, status: "pending", history: [], apply_result: null, apply_at: null, created_at: "", updated_at: "", ...extra });
 let fail = 0, total = 0; const ok = (n: string, c: boolean) => { total++; console.log((c ? "✓ " : "✗ ") + n); if (!c) fail++; };
@@ -21,5 +21,13 @@ ok("Director ดูได้ทุกเรื่องเหมือน Owner 
 const r2 = R("salary_adjust", [HR, OWN], { requester_ref: "dhr" }); skipOwn(r2, dhr, "requester");
 ok("HR Director ยื่นเอง → ข้ามขั้นตัวเองไปที่ Owner", r2.step === 1);
 ok("ป้ายขั้น: HR Director / Finance Director", stepLabel(HR) === "HR Director" && stepLabel(FIN) === "Finance Director");
+// ยังไม่มีพนักงาน HR (15 ธ.ค. 2569): HR Director ทำงาน HR เอง — ยื่นแทน · คำขอเงินเดือน · พิมพ์หนังสือรับรอง
+ok("งาน HR: HR / HR Director ทำได้ · Finance Director / Manager ไม่ได้", hrDoer(hrs) && hrDoer(dhr) && !hrDoer(dfin) && !hrDoer(mgr) && !hrDoer(fv));
+ok("ยื่นแทนพนักงาน: HR Director ได้", canOnBehalf(dhr) && canOnBehalf(mgr) && !canOnBehalf(dfin));
+const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20261215_director_flows.sql", import.meta.url));
+ok("ลำดับอนุมัติ HR ทุกเรื่อง: HR Director → Owner", /set steps = '\[\{"role":"dir_hr","scope":"all"\},\{"role":"owner","scope":"all"\}\]'::jsonb\s+where type in \('access', 'resign', 'transfer', 'profile', 'cert', 'cert_salary', 'salary_adjust', 'salary_view', 'salary_export'\)/.test(mig));
+ok("HR Director นับเป็น HR Manager (แก้ข้อบังคับ · เห็นเงินเดือน BO)", /or coalesce\(private\.director_of\(p_emp\), ''\) = 'hr'/.test(mig));
+const r3 = R("resign", [HR, OWN], { requester_ref: "s1" });
+ok("Staff ยื่นลาออก → ขั้นแรก HR Director", r3.step === 0 && canAct(dhr, r3, r3.chain[0]) && !canAct(mgr, r3, r3.chain[0]));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);

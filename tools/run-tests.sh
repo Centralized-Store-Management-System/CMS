@@ -78,6 +78,7 @@ NODE_TESTS=(
   tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
+  tests/directors/director_app_test.mjs  # Director ใช้แอป Owner (จัดการร้าน · ไม่มี IT) + Finance เห็นทุกหน้า (15 ธ.ค. 2569)
   tests/directors/director_labels_test.mjs  # ไม่เหลือคำ Final Verifier บนหน้าจอ + บทบาท Finance ของบัญชีที่ถูกลบปิดเอง (15 ธ.ค. 2569)
   tests/directors/director_migration_test.mjs  # Director 2 ฝ่าย: ตำแหน่ง · สิทธิ์ไม่มี IT · ลำดับอนุมัติจบที่ Owner (15 ธ.ค. 2569)
   tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
@@ -101,7 +102,8 @@ if command -v deno >/dev/null; then
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/staff-request/salary_flow_test.ts 2>&1); then summary+=("✓ tests/staff-request/salary_flow_test.ts"); else fail=1; summary+=("✗ tests/staff-request/salary_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(RA_TEST=1 timeout 120 deno run --allow-env --quiet tests/recruit/clean_test.ts 2>&1); then summary+=("✓ tests/recruit/clean_test.ts"); else fail=1; summary+=("✗ tests/recruit/clean_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(HF_TEST=1 timeout 120 deno run --allow-env --quiet tests/onboard/forms_test.ts 2>&1); then summary+=("✓ tests/onboard/forms_test.ts"); else fail=1; summary+=("✗ tests/onboard/forms_test.ts"); printf '%s\n' "$out" | tail -10; fi
-  if out=$(SR_TEST=1 timeout 120 deno run --allow-env --quiet tests/directors/director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(SR_TEST=1 timeout 120 deno run --allow-env --allow-read --quiet tests/directors/director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(timeout 120 deno run --allow-env --allow-read --quiet tests/directors/fin_director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/fin_director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/fin_director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --quiet tests/directors/director_guard_test.ts 2>&1); then summary+=("✓ tests/directors/director_guard_test.ts"); else fail=1; summary+=("✗ tests/directors/director_guard_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --quiet tests/security/backoffice_test.ts 2>&1); then summary+=("✓ tests/security/backoffice_test.ts"); else fail=1; summary+=("✗ tests/security/backoffice_test.ts"); printf '%s\n' "$out" | tail -10; fi
 fi
