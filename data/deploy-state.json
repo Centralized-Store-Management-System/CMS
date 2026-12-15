@@ -74,8 +74,8 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 19,
-      "deployed_at": "2026-12-11",
+      "version": 22,
+      "deployed_at": "2026-12-15",
       "verified": true,
       "pinned_commit": "60c04ae23450fa8508491ca403e2c8f8b988d9b6",
       "pinned_files": [
@@ -83,17 +83,17 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า",
-      "sha256": "011dcdb13954285ecb1c5dcd37ff607f69ce5d2455ae7ea589a1882bf0aa6e94",
-      "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef"
+      "note": "ล็อกทีละแผ่น + อุ่นเครื่อง + เช็กโค้ดเบื้องหลัง · server/*.js ปัก 292736c · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า · v22: Director ห้ามลบพนักงาน/สาขา/บัญชี + ห้ามระบบ IT (director-guard.ts)",
+      "sha256": "1e430e34afafdef46ca5f27b80dc7019e4eb9b10b9d2b177b484d2798de20a62",
+      "pinned_sha": "b43cadd8bd83395e108aa8e7c457fda04a502fc6"
     },
     "staff-request-api": {
-      "sha256": "c9efd37fc6080bda9a134cca68778bb7ed7657cccc2e6e38508698bdb04335f0",
-      "version": 9,
-      "deployed_at": "2026-12-11",
+      "sha256": "88fbc349231c0c9735b46c7484f6b6b8dac768c07546133e38ca7d6e9d0c6f8a",
+      "version": 12,
+      "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "3fee80769f3234cd1eba9211ae91750befb897e0",
-      "note": "Special Access + Payroll ดูอย่างเดียว (payroll-view)"
+      "pinned_sha": "b43cadd8bd83395e108aa8e7c457fda04a502fc6",
+      "note": "v12: ขั้น Director (dir_hr / dir_fin) · Director เห็นทุกเรื่อง"
     },
     "iam-authorize": {
       "in_repo": true,

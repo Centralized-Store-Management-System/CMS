@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T06:58:39.421Z",
+ "generated_at": "2026-12-15T13:00:01.859Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 169,
+  "scripts": 170,
   "functions": 21,
   "tables": 93,
-  "edges": 499,
+  "edges": 500,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -545,6 +545,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/db-busy-retry.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/director-labels.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/director-labels.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2605,7 +2613,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.1"
+   "note": "v=1.2.2"
   },
   {
    "from": "clock.html",
@@ -3083,6 +3091,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/director-labels.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/role-no-position.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3133,7 +3147,7 @@
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.1"
+   "note": "v=1.2.2"
   },
   {
    "from": "index.html",
