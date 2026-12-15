@@ -383,6 +383,6 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   // Owner → System Health · IT Manager (เซิร์ฟเวอร์ยืนยัน it-monitor ?access=1) → AI Analysis · บัญชีอื่น/หมดอายุ → ขั้นตอนเดิม
   if (!S.token && SS.get('amz.tok')) { try { const t = SS.get('amz.tok'), me = await API.call('me', { t }); if (me && (me.role === 'owner' || (me.role === 'admin' && await ocItCheck(me, t)))) { S.token = t; SS.set(OC.tok, t); OC.me = me; return ocGo(want && want !== 'home' ? want : (me.role === 'owner' ? 'it' : 'ai')); } } catch (e) { /* ใช้ขั้นตอนเดิม */ } }
   if (!S.token) { if (want && want !== 'home') { OC.after = want; return ocLogin(); } return ocLanding(); }   // หน้าหลักไม่ต้องเข้าระบบ
-  try { const me = await API.call('me', { t: S.token }); await ocItCheck(me, S.token); if (!ocCan(me)) return ocLanding(me && me.role === 'verifier' ? '' : 'แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager');   // Director: หน้าแรก กด "จัดการร้าน" ได้ OC.me = me; if (app && !want) return ocLanding(); ocGo(want || (me.role === 'owner' ? 'dash' : 'ai')); }
+  try { const me = await API.call('me', { t: S.token }); await ocItCheck(me, S.token); if (!ocCan(me)) return ocLanding(me && me.role === 'verifier' ? '' : 'แอปนี้ใช้ได้เฉพาะบัญชี Owner และ IT Manager'); OC.me = me; if (app && !want) return ocLanding(); ocGo(want || (me.role === 'owner' ? 'dash' : 'ai')); }
   catch (e) { S.token = ''; SS.set(OC.tok, ''); ocLanding(e.code === 'SESSION' ? 'หมดเวลาการใช้งาน กดเมนูเพื่อเข้าสู่ระบบใหม่' : e.message); }
 })();
