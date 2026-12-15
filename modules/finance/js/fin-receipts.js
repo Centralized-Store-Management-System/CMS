@@ -1,7 +1,7 @@
 /* fin-receipts.js — ใบเสร็จหลายใบในการเคลียร์ 1 ครั้ง (15 ธ.ค. 2569 · เจ้าของร้าน)
  * ผู้เบิกกด "＋ เพิ่มใบเสร็จ" ทีละใบ: ชนิด (เต็มรูป / อย่างย่อ / ไม่มี) · ร้าน · ยอดรวมตามใบ · หมวดค่าใช้จ่าย · วันที่ · รูปใบเสร็จ
  *   เต็มรูป = + เลขผู้เสียภาษีร้าน · สำนักงานใหญ่/สาขา · เลขที่ใบกำกับ
- * ค่าใช้จ่ายจริง = ผลรวมใบเสร็จ (ระบบคิดเอง) · เตือน: ใบกำกับซ้ำกับที่เคยเบิก · ใบกำกับเกินกำหนดขอคืนภาษี · ยอดเกินที่จ่าย/วงเงิน
+ * ค่าใช้จ่ายจริง = ผลรวมใบเสร็จ (ระบบคิดเอง) · เตือน: ใบกำกับซ้ำกับที่เคยเบิก · ใบกำกับเกินกำหนดขอคืนภาษี · ใบเสร็จอายุเกิน 30 วัน · ยอดเกินที่จ่าย/วงเงิน
  * เลือกร้านเดิมได้ (พิมพ์ชื่อ/เลขภาษี) · ใช้กับเอกสารที่ไม่มีหัก ณ ที่จ่าย (มีหัก = ใบกำกับใบเดียวแบบเดิม)
  * fin-pages-flow.js เรียก F.receipts.mount() หลังวาดหน้า · read() / check() ตอนบันทึก */
 (function () {
@@ -11,6 +11,8 @@
   const TYPES = { full: 'ใบกำกับเต็มรูป', abbreviated: 'ใบกำกับอย่างย่อ', none: 'ไม่มีใบกำกับ (บิลเงินสด)' };
   const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
   const baht = n => '฿' + Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // อายุใบเสร็จ (วัน) นับถึงวันที่อ้างอิง — เกินกำหนด (ค่าเริ่ม 30 วัน) = เตือน ไม่บล็อก (เจ้าของร้านกำหนด 15 ธ.ค. 2569)
+  const ageDays = (d, ref) => Math.round((Date.parse(ref.slice(0, 10)) - Date.parse(d.slice(0, 10))) / 864e5);
   const months = (a, b) => { const [y1, m1] = a.slice(0, 7).split('-').map(Number), [y2, m2] = b.slice(0, 7).split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
   const vatReg = () => !!(F.session.company && F.session.company.vatRegistered);
   const brTxt = b => !b || /^0+$/.test(b) ? 'สำนักงานใหญ่' : 'สาขา ' + b;
@@ -102,8 +104,9 @@
 
   function refresh(el, ctx) {
     const box = F.$('#ffRc', el); if (!box) return;
-    const list = rows(el), sum = total(list), rules = ctx.rules || { vatRate: 7, claimMonths: 6 };
-    const pd = ctx.paymentDate ? ctx.paymentDate() : F.today();
+    const list = rows(el), sum = total(list), rules = Object.assign({ vatRate: 7, claimMonths: 6, maxAgeDays: 30 }, ctx.rules || {});
+    const pd = ctx.paymentDate ? ctx.paymentDate() : F.today(), ref = ctx.refDate ? ctx.refDate() : F.today();
+    const old = [];
     let vat = 0;
     box.querySelectorAll('[data-rc-row]').forEach((row, i) => {
       row.querySelector('.rc-no').textContent = 'ใบที่ ' + (i + 1);
@@ -116,12 +119,17 @@
         if (late) m = `⚠ ใบกำกับเกิน ${rules.claimMonths} เดือน ขอคืนภาษีไม่ได้ — บันทึกเป็นค่าใช้จ่ายเต็มจำนวน`;
         else { const base = r2(x.amount * 100 / (100 + rules.vatRate)), v = r2(x.amount - base); vat += v; m = `ค่าใช้จ่าย ${baht(base)} + ภาษีซื้อขอคืนได้ ${baht(v)}`; }
       } else if (x.amount > 0) m = 'ค่าใช้จ่ายเต็มจำนวน ' + baht(x.amount);
+      if (x.receipt_date && rules.maxAgeDays > 0) {
+        const age = ageDays(x.receipt_date, ref);
+        if (age > rules.maxAgeDays) { old.push(i + 1); m = `⚠ ใบเสร็จอายุ ${age} วัน เกินกำหนด ${rules.maxAgeDays} วัน` + (m ? ' · ' + m : ''); }
+      }
       if (row.dataset.dup) m = '⚠ ' + row.dataset.dup + (m ? ' · ' + m : '');
       msg.textContent = m; msg.classList.toggle('warn', /⚠/.test(m));
     });
     F.$('#rcCount', box).textContent = list.length + ' ใบ';
     const paid = ctx.paid ? ctx.paid() : null, approved = Number(ctx.approved || 0), exp = ctx.expense ? ctx.expense() : null;
     const warn = [];
+    if (old.length) warn.push(`ใบเสร็จใบที่ ${old.join(', ')} อายุเกิน ${rules.maxAgeDays} วัน — ใบเสร็จที่ใช้เบิก/เคลียร์ ต้องมีอายุไม่เกิน ${rules.maxAgeDays} วัน (ผู้อนุมัติพิจารณา)`);
     if (paid != null && sum > paid + 0.004) warn.push(`ยอดใบเสร็จเกินยอดที่จ่ายไป ${baht(r2(sum - paid))} — ถ้าใช้เกินวงเงิน ต้องทำคำขอเบิกเพิ่ม`);
     if (approved && sum > approved + 0.004) warn.push(`ยอดใบเสร็จเกินวงเงินที่อนุมัติ ${baht(approved)}`);
     if (exp != null && Math.abs(sum - exp) > 0.004) warn.push(`ยอดรวมใบเสร็จต้องเท่าค่าใช้จ่ายจริง ${baht(exp)} (ถ้ายอดเปลี่ยน ให้ส่งกลับผู้เบิก)`);

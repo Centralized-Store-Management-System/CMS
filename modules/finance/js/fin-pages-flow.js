@@ -138,6 +138,7 @@
           ${vatReg ? `<label class="fm-check fm-field-full"><input type="checkbox" name="vat" ${vat0 ? 'checked' : ''}> มีใบกำกับภาษีเต็มรูป (มีชื่อและเลขผู้เสียภาษีของบริษัท) · ยอดข้างบนรวม VAT 7% แล้ว<small class="sub">ใบเสร็จธรรมดา / ใบกำกับอย่างย่อจากปั๊มหรือร้านสะดวกซื้อ ไม่ต้องติ๊ก — ยืนยันชนิดใบกำกับอีกครั้งตอนเคลียร์</small></label>` : ''}
           <label class="fm-field"><span>หัก ณ ที่จ่าย</span><select name="wht_rate">${[0, 1, 2, 3, 5, 10].map(v => `<option value="${v}" ${v === wht0 ? 'selected' : ''}>${v ? v + '%' : 'ไม่หัก'}</option>`).join('')}</select></label>
           <label class="fm-field fm-field-full"><span>หมายเหตุ</span><textarea name="notes" rows="2" maxlength="2000">${esc(d ? d.notes || '' : '')}</textarea></label>
+          <p class="fm-muted fm-field-full ff-age-note">ใบเสร็จที่ใช้เบิก/เคลียร์ ต้องมีอายุไม่เกิน 30 วัน นับจากวันที่ในใบเสร็จ</p>
         </div>
         <p class="ff-preview" id="ffPrev"></p>
         ${id ? '' : `<div class="fm-field fm-field-full"><span>แนบเอกสาร (ไม่บังคับ)</span><div class="ff-up"><select name="cat">${REQ_FILES.map(c => `<option value="${c}">${esc(FILE[c])}</option>`).join('')}</select><input type="file" name="files" multiple accept="${ACCEPT}"></div></div>`}
@@ -244,7 +245,9 @@
     if (!F.receipts) return;
     const a = r.actions, d = r.document, clr = F.$('#ffClr', el);
     const mode = a.clear ? 'clear' : a.tax_invoice_edit && (a.approve_clearance || a.verify || a.return_clearance || a.verifier_return) ? 'review' : 'view';
-    F.receipts.mount(el, { r, mode, approved: Number(d.grand_total),
+    F.receipts.mount(el, { r, mode, approved: Number(d.grand_total), rules: r.receipt_rules || null,
+      // อายุใบเสร็จ: ผู้เบิกนับถึงวันนี้ · ผู้ตรวจนับถึงวันที่ส่งเคลียร์
+      refDate: () => mode === 'clear' || !r.clearance || !r.clearance.submitted_at ? F.today() : F.d10(r.clearance.submitted_at),
       paid: clr ? () => Number(clr.actual_paid_amount.value || 0) : () => r.clearance ? Number(r.clearance.actual_paid_amount) : null,
       expense: mode === 'review' ? () => Number(r.clearance.actual_expense_amount) : null,
       paymentDate: () => clr ? clr.payment_date.value : r.clearance ? F.d10(r.clearance.payment_date) : F.today(),
@@ -368,6 +371,17 @@
       <div class="ff-btns" style="margin-top:12px"><button class="fm-btn fm-btn-primary" data-do="submit-clearance">ส่งเคลียร์ให้ Owner</button><button class="fm-btn fm-btn-light" data-do="save-clearance">บันทึกร่าง</button></div></section>`;
   }
 
+  // ใบเสร็จ/ใบกำกับที่ใช้เบิก-เคลียร์ ต้องมีอายุไม่เกินกำหนด (ค่าเริ่ม 30 วัน) — เตือนเท่านั้น ไม่บล็อก (15 ธ.ค. 2569)
+  function tiAge(box, v, r) {
+    if (!box) return;
+    let w = box.querySelector('.ff-ti-age');
+    if (!w) { box.querySelector('.ff-ti-full').insertAdjacentHTML('beforeend', '<p class="rc-warn ff-ti-age" hidden></p>'); w = box.querySelector('.ff-ti-age'); }
+    const max = (r && r.receipt_rules && r.receipt_rules.maxAgeDays) || 30;
+    const ref = !r || !r.clearance || !r.clearance.submitted_at || box.id === 'ffTi' ? F.today() : F.d10(r.clearance.submitted_at);
+    const age = v ? Math.round((Date.parse(ref) - Date.parse(v)) / 864e5) : 0;
+    w.hidden = !(age > max);
+    w.textContent = age > max ? `⚠ ใบกำกับอายุ ${age} วัน เกินกำหนด ${max} วัน — ใบเสร็จที่ใช้เบิก/เคลียร์ ต้องมีอายุไม่เกิน ${max} วัน (ผู้อนุมัติพิจารณา)` : '';
+  }
   function wire(el, r) {
     const { document: d, clearance: c } = r;
     const clr = F.$('#ffClr', el);
@@ -381,12 +395,14 @@
     // เลือกชนิดใบกำกับ → แสดงช่องเลขที่/วันที่ เฉพาะเต็มรูป
     el.querySelectorAll('.ff-ti').forEach(box => box.addEventListener('change', e => {
       if (e.target.matches('select[name$=_vhq]')) { box.querySelector('.ff-ti-br').hidden = e.target.value === 'hq'; return; }
+      if (e.target.matches('input[type=date][name$=_date]')) { tiAge(box, e.target.value, r); return; }
       if (!e.target.matches('input[type=radio]')) return;
       box.querySelector('.ff-ti-full').hidden = e.target.value !== 'full';
       const sp = box.querySelector('.ff-ti-split'); if (sp) sp.hidden = e.target.value !== 'full';
       box.querySelector('.ff-ti-hint').textContent = TI_HINT[e.target.value] || '';
       const bd = box.querySelector('.ff-h3 .fm-badge'); if (bd) { bd.textContent = TI_LABEL[e.target.value] || ''; bd.classList.remove('warn'); }
     }));
+    el.querySelectorAll('.ff-ti input[type=date][name$=_date]').forEach(i => i.value && tiAge(i.closest('.ff-ti'), i.value, r));
     if (clr) {
       clr.addEventListener('input', () => {
         const p = Number(clr.actual_paid_amount.value || 0), x = Number(clr.actual_expense_amount.value || 0);

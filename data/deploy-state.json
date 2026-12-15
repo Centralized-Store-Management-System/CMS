@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "2038094f8afd59466593743e0965dc8d96cd057e9fe96392cbb64cf51a3739c1",
-      "version": 46,
+      "version": 47,
       "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "a9d7e51beb352d758a9ad78999ce3edb0a53dbc3",
-      "note": "v46: ใบเสร็จหลายใบตอนเคลียร์ (receipts.ts · postReceipts · expandReceipts) + คำขอเดินทาง (travel.ts) + ค่าใช้จ่ายตามหมวด (expense-categories.ts) · migration receipts_travel"
+      "pinned_sha": "89489235ae87957d09d3f7619baa1c07abea88f4",
+      "note": "v47: receiptRules + maxAgeDays (เตือนใบเสร็จอายุเกิน 30 วัน)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

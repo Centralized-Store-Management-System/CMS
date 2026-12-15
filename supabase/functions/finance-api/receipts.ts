@@ -115,13 +115,14 @@ export function receiptPosting(list: { amount: number; base: number; vat: number
   return { byCode: [...byCode.entries()].map(([code, amount]) => ({ code, amount })), vat, taxBase, total };
 }
 
-/** อัตรา VAT + กำหนดเดือนขอคืน ของบริษัท (company_tax_profiles · ไม่ตั้ง = 7% / 6 เดือน) */
+/** อัตรา VAT + กำหนดเดือนขอคืน + อายุใบเสร็จที่เบิกได้ (company_tax_profiles · ไม่ตั้ง = 7% / 6 เดือน / 30 วัน · อายุเกิน = เตือนเท่านั้น) */
 export async function receiptRules(tx: Tx, u: User) {
   const rate = await vatRateOf(tx, u);
-  const [p] = await tx`select input_vat_claim_months from finance.company_tax_profiles where company_id = ${u.companyId}::uuid
+  const [p] = await tx`select input_vat_claim_months, receipt_max_age_days from finance.company_tax_profiles where company_id = ${u.companyId}::uuid
     order by effective_from desc nulls last limit 1`;
   const m = p && p.input_vat_claim_months != null ? Number(p.input_vat_claim_months) : 6;
-  return { vatRate: rate, claimMonths: m >= 0 && m <= 24 ? m : 6 };
+  const a = p && p.receipt_max_age_days != null ? Number(p.receipt_max_age_days) : 30;
+  return { vatRate: rate, claimMonths: m >= 0 && m <= 24 ? m : 6, maxAgeDays: a >= 1 && a <= 365 ? a : 30 };
 }
 
 // ---------- อ่าน (หน้าเคลียร์) ----------
