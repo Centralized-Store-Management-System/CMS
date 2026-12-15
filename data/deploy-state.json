@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "2038094f8afd59466593743e0965dc8d96cd057e9fe96392cbb64cf51a3739c1",
-      "version": 47,
+      "sha256": "0e125ca670448fa3b875720908ab4008fb4d964a5750142ad2523bf77dddc355",
+      "version": 48,
       "deployed_at": "2026-12-15",
       "verified": true,
-      "pinned_sha": "89489235ae87957d09d3f7619baa1c07abea88f4",
-      "note": "v47: receiptRules + maxAgeDays (เตือนใบเสร็จอายุเกิน 30 วัน)"
+      "pinned_sha": "261feda755468ac531f351f8991e570a0916d61e",
+      "note": "v48: ภาษีขายจากยอดขายหน้าร้านในรายงาน/ภ.พ.30 + tax.cancel-approved + late_count"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
