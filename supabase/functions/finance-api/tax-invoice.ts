@@ -100,8 +100,8 @@ export async function ensureVatSplit(tx: Tx, u: User, docId: string) {
   return { rate, before: { subtotal: num(d.subtotal), vat: 0, wht: num(d.wht_total), grand: num(d.grand_total) }, after: { subtotal: s.subtotal, vat: s.vat, wht: s.wht, grand: s.grand } };
 }
 
-/** หา/สร้างผู้ขายจากเลขผู้เสียภาษี + สาขา แล้วผูกกับเอกสาร (ข้อมูลเดิมของคู่ค้าที่มีอยู่แล้วไม่ถูกเขียนทับ ยกเว้นที่อยู่ที่ยังว่าง) */
-export async function linkVendor(tx: Tx, u: User, docId: string, v: Vendor, rid: string) {
+/** หา/สร้างผู้ขายจากเลขผู้เสียภาษี + สาขา (ข้อมูลเดิมของคู่ค้าที่มีอยู่แล้วไม่ถูกเขียนทับ ยกเว้นที่อยู่ที่ยังว่าง) · คืน partner id */
+export async function findVendor(tx: Tx, u: User, v: Vendor, rid: string) {
   let [p] = await tx`select id, address from finance.partners where company_id = ${u.companyId}::uuid and tax_id = ${v.taxId}
     and coalesce(nullif(branch_number, ''), '00000') = ${v.branch} order by is_active desc, created_at limit 1`;
   if (p) {
@@ -112,8 +112,14 @@ export async function linkVendor(tx: Tx, u: User, docId: string, v: Vendor, rid:
       returning id, display_name`;
     await audit(tx, u, "create", "partner", p.id, { display_name: v.name, tax_id: v.taxId, branch_number: v.branch, via: "tax_invoice" }, rid);
   }
-  await tx`update finance.documents set partner_id = ${p.id}::uuid where id = ${docId}::uuid`;
   return String(p.id);
+}
+
+/** ผูกผู้ขายกับเอกสาร (ใบกำกับใบเดียวของเอกสาร) */
+export async function linkVendor(tx: Tx, u: User, docId: string, v: Vendor, rid: string) {
+  const id = await findVendor(tx, u, v, rid);
+  await tx`update finance.documents set partner_id = ${id}::uuid where id = ${docId}::uuid`;
+  return id;
 }
 
 /** เขียนลงเอกสาร (ใช้ใน transaction ของผู้เรียก) */

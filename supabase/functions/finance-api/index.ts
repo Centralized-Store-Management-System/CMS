@@ -13,6 +13,8 @@ import * as V from "./verification.ts";
 import * as C from "./expense-clearances.ts";
 import { setTaxInvoice } from "./tax-invoice.ts";
 import * as RJ from "./reject.ts";
+import * as RC from "./receipts.ts";
+import * as EC from "./expense-categories.ts";
 import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
@@ -37,7 +39,7 @@ const READ: Record<string, Reader> = {
   documents: D.listDocuments, document: D.getDocument,
   payments: P.listPayments, "open-documents": P.openDocuments,
   "verification-queue": V.verificationQueue, "payment-files": V.listPaymentFiles, "file-url": V.fileUrl,
-  "expense-flow": EF.listFlow, "expense-flow-item": EF.getFlowItem,
+  "expense-flow": EF.listFlow, "expense-flow-item": EF.getFlowItem, "expense-receipt.vendors": RC.listVendors, "expense-receipt.dup": RC.checkDuplicate, "expense-categories": EC.expenseCategories, "expense-category-items": EC.expenseCategoryItems,
   "wht-certificates": W.listWht, "wht-certificate": W.getWht, "wht-certificate-draft": W.whtDraft,
   "expense-clearances": C.listClearances, "expense-clearance-files": C.listClearanceFiles, "expense-clearance-file-url": C.clearanceFileUrl,
   journals: J.listJournals, journal: J.getJournal, periods: J.listPeriods,
@@ -54,7 +56,7 @@ const WRITE: Record<string, Writer> = {
   "payment.create": P.createPayment, "payment.approve": P.approvePayment, "payment.reject": P.rejectPayment, "payment.cancel": P.cancelPayment, "payment.mark-paid": P.markPaid,
   "payment.verify-documents": V.verifyPaymentDocuments,
   "expense-clearance.submit": C.submitClearance, "expense-clearance.approve": C.approveClearance, "expense-clearance.return": C.returnClearance, "expense-clearance.verify": C.verifyClearance,
-  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-clearance.tax-invoice": setTaxInvoice,
+  "expense-clearance.verifier-return": C.verifierReturnClearance, "expense-clearance.tax-invoice": setTaxInvoice, "expense-clearance.receipts": RC.reviewReceipts,
   "document.reject": RJ.rejectDocument, "expense-clearance.reject": RJ.rejectClearance, "journal.reject-final": RJ.rejectJournalFinal, "tax.reject": RJ.rejectFiling, "expense-file.delete": EF.deleteFile,
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
@@ -104,8 +106,8 @@ Deno.serve(async (req: Request) => {
         capabilities: capabilities(user),
       } }, 200, origin);
       const limitedReads: Record<string, string[]> = {
-        manager: ["summary", "accounts", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
-        staff: ["accounts", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
+        manager: ["summary", "accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
+        staff: ["accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
         verifier: ["verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
       };
       const allowedReads = limitedReads[user.role];

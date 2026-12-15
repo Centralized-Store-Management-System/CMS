@@ -1,4 +1,5 @@
 # 14 ธ.ค. 2569 (เจ้าของร้าน): ใบกำกับภาษีตอนเคลียร์ + ส่งออก PDF รายงานภาษี
+# (15 ธ.ค. 2569: ส่วนใบกำกับใบเดียวนี้ใช้กับเอกสารที่มีหัก ณ ที่จ่าย · ไม่มีหัก = ใบเสร็จหลายใบ)
 #  1. ฟอร์มเคลียร์ (เอกสารมี VAT) ต้องเลือกชนิดใบกำกับ: เต็มรูป (เลขที่ + วันที่) / อย่างย่อ / ไม่มี — กันลืม
 #  2. Owner / ฝ่ายบัญชี ตรวจแล้วแก้ชนิด–เลขที่–วันที่ ได้จนกว่าจะปิดงาน
 #  3. ใบกำกับเต็มรูปเท่านั้นที่ขอคืนภาษีซื้อ · อย่างย่อ / ไม่มี = VAT เป็นค่าใช้จ่ายเต็มจำนวน (ฝั่งเซิร์ฟเวอร์)
@@ -96,7 +97,7 @@ TAXREP = {'period': '2026-12', 'items': [
 def item():
     st = ST['stage']; staff = ST['role'] == 'staff'
     nv = ST['novat']
-    d = {'id': 'doc1', 'document_type': 'expense', 'document_number': 'EXP-202612-0011', 'document_date': '2026-12-14', 'status': 'approved', 'subtotal': 1000 if nv else 467.29, 'vat_total': 0 if nv else 32.71, 'wht_total': 0, 'grand_total': 1000 if nv else 500,
+    d = {'id': 'doc1', 'document_type': 'expense', 'document_number': 'EXP-202612-0011', 'document_date': '2026-12-14', 'status': 'approved', 'subtotal': 1000 if nv else 467.29, 'vat_total': 0 if nv else 32.71, 'wht_total': 0.01, 'grand_total': 1000 if nv else 500,   # มีหัก ณ ที่จ่าย = ใบกำกับใบเดียว (ไม่มีหัก = ใบเสร็จหลายใบ · receipts_travel_test)
          'reference': 'PTT', 'notes': '', 'branch_code': 'B0001', 'department': '', 'created_by': 'u:S', 'created_by_name': 'Staff S',
          'tax_invoice_type': (ST['ti'] or {}).get('tax_invoice_type'), 'tax_invoice_no': (ST['ti'] or {}).get('tax_invoice_no'), 'tax_invoice_date': (ST['ti'] or {}).get('tax_invoice_date')}
     c = None if st == 'to_clear' else {'id': 'c1', 'status': 'owner_approved' if st == 'verify' else 'pending_owner_review', 'actual_paid_amount': 500, 'actual_expense_amount': 500, 'refund_amount': 0, 'payment_date': '2026-12-14', 'payment_method': 'cash', 'submitted_by': 'u:S'}

@@ -53,3 +53,19 @@ body.fm-noscroll{overflow:hidden}
 .fin-embed .ff-ti-split{margin:6px 0 0;font-size:13px}
 /* ไม่อนุมัติ (14 ธ.ค. 2569) */
 .fin-embed .ff-rej{color:#b3261e!important;border-color:#efc4c0!important}
+/* ใบเสร็จหลายใบ (15 ธ.ค. 2569) */
+.fin-embed .rc-box{margin-top:16px}.fin-embed .rc-intro{margin:2px 0 10px;font-size:13px}.fin-embed .rc-list{display:grid;gap:10px;margin-bottom:10px}
+.fin-embed .rc-row{border:1px solid #dfe8e3;border-radius:12px;padding:10px 12px;background:#fbfdfc}
+.fin-embed .rc-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}.fin-embed .rc-top select{flex:1;max-width:280px}.fin-embed .rc-no{min-width:58px;font-size:13px}.fin-embed .rc-del{margin-left:auto;color:#b3261e}
+.fin-embed .rc-grid{display:grid;grid-template-columns:2fr 1fr 1.4fr 1fr;gap:8px 10px}.fin-embed .rc-full{grid-column:1/-1;display:grid;grid-template-columns:1.4fr 1fr .8fr 1.2fr;gap:8px 10px}
+.fin-embed .rc-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}.fin-embed .rc-msg{flex:1;color:#4b6358}.fin-embed .rc-msg.warn{color:#9a5b00;font-weight:600}.fin-embed .rc-file{padding:4px 10px;font-size:13px;cursor:pointer}
+.fin-embed .rc-sum{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.fin-embed .rc-sum>div{background:#eef5f1;border-radius:10px;padding:8px 12px;min-width:120px}.fin-embed .rc-sum small{display:block;font-size:12px;color:#5d7368}
+.fin-embed .rc-warn{flex-basis:100%;margin:4px 0 0;color:#9a5b00;font-size:13px}.fin-embed .rc-table .sub{display:block;font-size:12px;color:#6b7f75}
+@media(max-width:760px){.fin-embed .rc-grid,.fin-embed .rc-full{grid-template-columns:1fr 1fr}.fin-embed .rc-wide{grid-column:1/-1}}
+/* ค่าใช้จ่ายตามหมวด + การเดินทาง (15 ธ.ค. 2569) */
+.fin-embed .ec-kind{margin:4px 0 12px}.fin-embed .ec-total{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.fin-embed .ec-total>div{background:#eef5f1;border-radius:12px;padding:10px 16px;min-width:150px}.fin-embed .ec-total small{display:block;font-size:12px;color:#5d7368}.fin-embed .ec-total b{font-size:18px}.fin-embed .ec-total p{flex-basis:100%;margin:0;font-size:12px}
+.fin-embed .ec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:16px}.fin-embed .ec-card{margin:0}.fin-embed .ec-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.fin-embed .ec-head h2{font-size:15px;margin:0}
+.fin-embed .ec-bar{height:6px;border-radius:4px;background:#e5eee9;margin:8px 0 2px;overflow:hidden}.fin-embed .ec-bar span{display:block;height:100%;background:#1f7a55}
+.fin-embed .ec-codes{list-style:none;margin:10px 0 0;padding:0}.fin-embed .ec-codes li .ec-code{display:flex;width:100%;justify-content:space-between;gap:10px;padding:7px 4px;border:0;border-top:1px solid #edf2ef;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.fin-embed .ec-codes li .ec-code:hover{background:#f4f9f6}.fin-embed .ec-codes small{display:block;font-size:12px;color:#6b7f75}
+.fin-embed .ec-pop-total{margin:0 0 10px}.fin-embed .tv-box{margin-bottom:6px}.fin-embed .tv-fields{margin-top:10px}.fin-embed .tv-hint{margin:0;font-size:13px}.fin-embed .tv-tag{margin-left:8px;font-size:12px}
+.fin-embed .tv-card{background:#f2f7fb;border:1px solid #d9e6f0;border-radius:12px;padding:10px 14px;margin:0 0 12px}.fin-embed .tv-card dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px}.fin-embed .tv-card dt{color:#5d7368}.fin-embed .tv-card dd{margin:0}

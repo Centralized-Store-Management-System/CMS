@@ -16,15 +16,17 @@ function dueDate(p: string, day: number) {   // กำหนดยื่นแ�
 
 export async function taxReport(url: URL, u: User) {
   const p = period(url.searchParams.get("period"));
-  const rows = await db()`select t.id, t.tax_type, t.tax_form_code, t.tax_base, t.tax_rate, t.tax_amount, t.status,
+  const rows = await db()`select t.id, t.document_id, t.tax_type, t.tax_form_code, t.tax_base, t.tax_rate, t.tax_amount, t.status,
       d.document_number, d.document_type, d.document_date, d.reference, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, pt.display_name as partner_name, pt.tax_id as partner_tax_id, pt.branch_number as partner_branch
     from finance.tax_transactions t join finance.documents d on d.id = t.document_id left join finance.partners pt on pt.id = t.counterparty_id
     where t.company_id = ${u.companyId}::uuid and t.tax_period = ${p} and t.status in ('reviewed','filed')
     order by t.tax_type, d.document_date, d.document_number`;
   const sum = (f: (r: Record<string, unknown>) => boolean, k: string) => round2(rows.filter(f).reduce((a: number, r: Record<string, unknown>) => a + num(r[k]), 0));
+  // ใบเสร็จหลายใบ (15 ธ.ค. 2569): ภาษีซื้อของเอกสารที่เคลียร์ด้วยใบเสร็จ → แสดงทีละใบกำกับ (ยอดรวมเท่าเดิม ใช้ตัวเลขชุดเดียวกับ ภ.พ.30)
+  const items = await expandReceipts(rows, u);
   const output = sum(r => r.tax_type === "vat_output", "tax_amount"), input = sum(r => r.tax_type === "vat_input", "tax_amount");
   return {
-    period: p, items: rows,
+    period: p, items,
     totals: {
       sales_base: sum(r => r.tax_type === "vat_output", "tax_base"), vat_output: output,
       purchase_base: sum(r => r.tax_type === "vat_input", "tax_base"), vat_input: input, vat_net: round2(output - input),
@@ -33,6 +35,26 @@ export async function taxReport(url: URL, u: User) {
       wht_received: sum(r => r.tax_type === "wht" && r.tax_form_code === "WHT_RECEIVED", "tax_amount"),
     },
   };
+}
+
+async function expandReceipts(rows: Record<string, any>[], u: User) {
+  const ids = rows.filter(r => r.tax_type === "vat_input" && r.document_id).map(r => String(r.document_id));
+  if (!ids.length) return rows;
+  const rc = await db()`select r.document_id, r.line_no, r.vendor_name, r.tax_invoice_no, r.receipt_date, r.base_amount, r.vat_amount, r.vat_rate,
+      p.display_name as partner_name, p.tax_id as partner_tax_id, p.branch_number as partner_branch
+    from finance.expense_receipts r left join finance.partners p on p.id = r.partner_id
+    where r.company_id = ${u.companyId}::uuid and r.document_id = any(${ids}::uuid[]) and r.claimable and r.vat_amount > 0 order by r.document_id, r.line_no`;
+  if (!rc.length) return rows;
+  const by = new Map<string, Record<string, any>[]>();
+  for (const r of rc) { const k = String(r.document_id); if (!by.has(k)) by.set(k, []); by.get(k)!.push(r); }
+  const out: Record<string, any>[] = [];
+  for (const row of rows) {
+    const list = row.tax_type === "vat_input" ? by.get(String(row.document_id)) : null;
+    if (!list) { out.push(row); continue; }
+    for (const r of list) out.push({ ...row, id: row.id + ":" + r.line_no, receipt_no: r.line_no, tax_invoice_type: "full", tax_invoice_no: r.tax_invoice_no, tax_invoice_date: r.receipt_date,
+      partner_name: r.partner_name || r.vendor_name, partner_tax_id: r.partner_tax_id, partner_branch: r.partner_branch, tax_base: r.base_amount, tax_amount: r.vat_amount, tax_rate: r.vat_rate });
+  }
+  return out;
 }
 
 export async function prepareFiling(body: Record<string, unknown>, u: User, rid: string) {
