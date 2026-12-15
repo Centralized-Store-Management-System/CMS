@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T15:25:13.413Z",
+ "generated_at": "2026-12-15T01:19:58.038Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,9 +79,9 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 165,
+  "scripts": 168,
   "functions": 21,
-  "tables": 92,
+  "tables": 93,
   "edges": 498,
   "errors": 0,
   "warns": 1,
@@ -1428,6 +1428,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-pages-expcat.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-pages-expcat.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-pages-export.js",
    "status": "ok",
    "issues": 0,
@@ -1500,11 +1508,27 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-receipts.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-receipts.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-tax-export.js",
    "status": "ok",
    "issues": 0,
    "kind": "script",
    "label": "modules/finance/js/fin-tax-export.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "modules/finance/js/fin-travel.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-travel.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1857,6 +1881,14 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.expense_clearances",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.expense_receipts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.expense_receipts",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -3081,7 +3113,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.18"
+   "note": "v=1.9.19"
   },
   {
    "from": "index.html",
@@ -3213,7 +3245,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.5.0"
+   "note": "v=1.6.0"
   },
   {
    "from": "owner.html",

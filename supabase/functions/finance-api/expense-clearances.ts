@@ -6,6 +6,7 @@ import { makerChecker, need, User } from "./auth.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
 import { actorBranch, docScope, scopeWhere } from "./scope.ts";
 import { applyTaxInvoice, claimsInputVat } from "./tax-invoice.ts";
+import { duplicateReceipts, parseReceipts, receiptPosting, receiptRules, saveReceipts } from "./receipts.ts";
 
 const METHODS = ["cash", "bank_transfer", "credit_card", "cheque", "other"] as const;
 const EDITABLE = ["draft", "returned"];
@@ -90,7 +91,7 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
   return await db().begin(async (tx: Tx) => {
     const payAcc = await checkAccount(tx, u, payAccIn, methodTypes(method), "บัญชีที่จ่าย");
     const refundAcc = await checkAccount(tx, u, refundAccIn, ["asset"], "บัญชีรับเงินคืน");
-    const [doc] = await tx`select id, document_type, document_number, status, created_by, branch_code, grand_total, vat_total from finance.documents
+    const [doc] = await tx`select id, document_type, document_number, status, created_by, branch_code, grand_total, vat_total, wht_total from finance.documents
       where id = ${documentId}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!doc) fail(404, "ไม่พบเอกสารเบิก");
     if (!EXPENSE_DOCS.includes(doc.document_type)) fail(400, "เอกสารนี้ไม่ใช่เอกสารรายจ่าย");
@@ -112,7 +113,22 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
     }
     // ใบกำกับภาษี (14 ธ.ค. 2569): บริษัทจด VAT → ผู้เบิกระบุชนิดใบกำกับ (+ ผู้ขาย ถ้าเต็มรูป) · เอกสารที่มี VAT บังคับตอนส่ง · ร่างไม่บังคับ
     // ขอเบิกโดยไม่ติ๊ก VAT แต่ได้ใบกำกับเต็มรูป → แยก VAT ออกจากยอดเดิม (applyTaxInvoice)
-    if (u.vatRegistered) await applyTaxInvoice(tx, u, documentId, body, submit && num(doc.vat_total) > 0, rid, submit);
+    // ใบเสร็จหลายใบ (15 ธ.ค. 2569): เอกสารที่ไม่มีหัก ณ ที่จ่าย ส่ง receipts มา → ค่าใช้จ่ายจริง = ผลรวมใบเสร็จ · ใบกำกับรายใบ (ไม่ใช้ใบกำกับระดับเอกสาร)
+    const receiptMode = num(doc.wht_total) === 0 && Array.isArray(body.receipts);
+    if (receiptMode) {
+      const list = parseReceipts(body.receipts, { submit, vatRegistered: u.vatRegistered, ...(await receiptRules(tx, u)), period: paidOn })!;
+      if (submit && !list.length) fail(400, "เพิ่มใบเสร็จอย่างน้อย 1 ใบ");
+      if (list.length) {
+        const sum = round2(list.reduce((a, r) => a + r.amount, 0));
+        if (Math.abs(sum - expense) > 0.005) fail(400, `ค่าใช้จ่ายจริงต้องเท่ากับยอดรวมใบเสร็จ (${sum.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท)`);
+      }
+      if (submit) {
+        const dup = await duplicateReceipts(tx, u, documentId, list);
+        if (dup.length) fail(409, "ใบกำกับภาษีนี้เคยใช้เบิกแล้ว: " + dup.map((x: Record<string, unknown>) => `${x.tax_invoice_no} (${x.document_number})`).join(", "));
+      }
+      await saveReceipts(tx, u, documentId, list, rid);
+      await tx`update finance.documents set tax_invoice_type = null, tax_invoice_no = null, tax_invoice_date = null where id = ${documentId}::uuid`;
+    } else if (u.vatRegistered) await applyTaxInvoice(tx, u, documentId, body, submit && num(doc.vat_total) > 0, rid, submit);
     const vals = { paid, expense, refund, payAcc, refundAcc, paidOn, method, ref: opt(body.reference_number, 120), notes: opt(body.notes, 1000) };
     let row;
     if (ex) {
@@ -188,6 +204,42 @@ function allocate(total: number, weights: number[]) {
 }
 
 /** ผู้ตรวจสุดท้ายยืนยัน = ปิดงาน: ลงบัญชีค่าใช้จ่ายจริง (เคลียร์บางส่วน/มีเงินคืน ได้) + ภาษีซื้อ/หัก ณ ที่จ่ายตามสัดส่วน */
+/** ปิดงานเคลียร์แบบใบเสร็จหลายใบ: ค่าใช้จ่ายตามรหัสของแต่ละใบ + ภาษีซื้อเฉพาะใบเต็มรูปที่ขอคืนได้ · ไม่มีหัก ณ ที่จ่าย */
+async function postReceipts(tx: Tx, u: User, rid: string, id: string, c: Record<string, any>, receipts: Record<string, any>[], paid: number, expense: number, refund: number) {
+  const pd = c.payment_date instanceof Date ? c.payment_date.toISOString().slice(0, 10) : String(c.payment_date).slice(0, 10);
+  const p = receiptPosting(receipts.map(r => ({ amount: num(r.amount), base: num(r.base_amount), vat: num(r.vat_amount), claimable: !!r.claimable && u.vatRegistered, account_code: String(r.account_code) })));
+  if (Math.abs(p.total - expense) > 0.005) fail(409, `ยอดรวมใบเสร็จ (${p.total}) ไม่ตรงกับค่าใช้จ่ายจริง (${expense}) — ส่งกลับให้ผู้เบิกแก้`);
+  const desc = String(c.document_number);
+  const jl: Line[] = [];
+  for (const b of p.byCode) {
+    const names = receipts.filter(r => String(r.account_code) === b.code).map(r => r.vendor_name).filter(Boolean);
+    jl.push({ account_id: await accountByCode(tx, u, b.code, ["expense", "asset"]), debit: b.amount, credit: 0, description: desc + (names.length ? " · " + [...new Set(names)].join(", ").slice(0, 200) : "") });
+  }
+  if (p.vat > 0) jl.push({ account_id: await sysAccount(tx, u, "vat_input"), debit: p.vat, credit: 0, description: desc + " · ภาษีซื้อ " + receipts.filter(r => r.claimable).length + " ใบ" });
+  const defKey = c.payment_method === "bank_transfer" || c.payment_method === "cheque" ? "bank" : c.payment_method === "cash" ? "cash" : null;
+  const payAccOpt = c.payment_account_id ? String(c.payment_account_id) : defKey ? await sysAccount(tx, u, defKey) : null;
+  if (!payAccOpt) fail(409, "ยังไม่ได้เลือกบัญชีที่ใช้จ่ายสำหรับช่องทางนี้ ให้ผู้เบิกแก้ไขรายการ");
+  const payAcc = String(payAccOpt);
+  if (refund > 0) {
+    const refundAcc = String(c.refund_account_id ? c.refund_account_id : c.payment_method === "cash" || !defKey ? await sysAccount(tx, u, "cash") : payAcc);
+    jl.push({ account_id: refundAcc, debit: refund, credit: 0, description: "รับเงินคืน " + desc });
+  }
+  jl.push({ account_id: payAcc, debit: 0, credit: paid, description: desc });
+  const je = await postEntry(tx, u, { date: pd, description: "เคลียร์ค่าใช้จ่าย " + desc + " (ใบเสร็จ " + receipts.length + " ใบ)", source_type: "expense_clearance", source_document_id: c.doc_id, created_by: c.created_by, lines: jl });
+  // รายงานภาษีซื้อ: 1 แถวต่อเอกสาร (ผลรวมใบเต็มรูปที่ขอคืนได้) · หน้ารายงานแตกเป็นรายใบจาก expense_receipts
+  if (p.vat > 0) await tx`insert into finance.tax_transactions
+    (company_id, document_id, tax_type, tax_period, tax_base, tax_rate, tax_amount, counterparty_id, tax_form_code, status)
+    values (${u.companyId}::uuid, ${c.doc_id}::uuid, 'vat_input', ${pd.slice(0, 7)}, ${p.taxBase}, ${num(receipts.find(r => r.claimable)?.vat_rate)}, ${p.vat}, null, 'PP30', 'reviewed')
+    on conflict (document_id, tax_type, tax_period) do update set tax_base = excluded.tax_base, tax_amount = excluded.tax_amount, status = 'reviewed'`;
+  const [doc] = await tx`update finance.documents set status = 'posted', posted_at = now()
+    where id = ${c.doc_id}::uuid and status = 'approved' returning id, document_number, status, grand_total, posted_at`;
+  const [out] = await tx`update finance.expense_clearances set status = 'verified', verified_by = ${u.actorRef}, verified_at = now(),
+    journal_entry_id = ${je.id}::uuid, updated_at = now() where id = ${id}::uuid and status = 'owner_approved' returning *`;
+  await approvalEvent(tx, u, "expense_clearance", id, "verified", "ตรวจครบถ้วน ปิดงานและลงบัญชีแล้ว", rid);
+  await audit(tx, u, "verify_and_post_expense_clearance", "expense_clearance", id, { clearance: out, document: doc, journal: je.journal_number, expense, refund, vat: p.vat, receipts: receipts.length }, rid);
+  return { clearance: out, document: doc, journal_number: je.journal_number, journal_id: je.id, accounting_posted: true, expense, refund, vat: p.vat, wht: 0, receipts: receipts.length };
+}
+
 export async function verifyClearance(body: Record<string, unknown>, u: User, rid: string) {
   need(u, "verify");
   if (body.confirm_complete !== true) fail(400, "กรุณาติ๊กยืนยันว่าตรวจเอกสารและหลักฐานครบถ้วนแล้ว");
@@ -202,9 +254,15 @@ export async function verifyClearance(body: Record<string, unknown>, u: User, ri
     if (c.status === "verified") fail(409, "รายการนี้ปิดงานแล้ว");
     if (c.status !== "owner_approved") fail(409, "รายการนี้ยังไม่ผ่าน Owner ตรวจเคลียร์");
     if (c.doc_status !== "approved") fail(409, "สถานะเอกสารเบิกไม่ถูกต้อง");
-    if (num(c.vat_total) > 0 && c.tax_invoice_type === "full" && (!c.tax_invoice_no || !c.tax_invoice_date)) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีเลขที่หรือวันที่ — กรอกให้ครบก่อนปิดงาน");
-    if (c.tax_invoice_type === "full" && !c.partner_tax_id) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีข้อมูลผู้ขาย (ชื่อ + เลขประจำตัวผู้เสียภาษี) — Owner หรือฝ่ายบัญชีกรอกให้ได้ที่ส่วน \"ใบกำกับภาษี\"");
-    if (num(c.vat_total) > 0 && !c.tax_invoice_type) fail(409, "ยังไม่ได้ระบุชนิดใบกำกับภาษี (เต็มรูป / อย่างย่อ / ไม่มี) — Owner หรือฝ่ายบัญชีระบุให้ได้ที่ส่วน \"ใบกำกับภาษี\" หรือส่งกลับให้ผู้เบิกแก้");
+    const receipts = await tx`select * from finance.expense_receipts where document_id = ${c.doc_id}::uuid order by line_no`;
+    const rMode = receipts.length > 0;   // ใบเสร็จหลายใบ: ใบกำกับรายใบ (ข้ามการตรวจใบกำกับระดับเอกสาร)
+    if (rMode) {
+      const bad = receipts.find((r: Record<string, unknown>) => r.receipt_type === "full" && (!r.tax_invoice_no || !r.receipt_date || !r.partner_id));
+      if (bad) fail(409, `ใบเสร็จใบที่ ${bad.line_no} (เต็มรูป) ยังกรอกเลขที่ วันที่ หรือข้อมูลผู้ขายไม่ครบ — ส่งกลับให้ผู้เบิกแก้`);
+    }
+    if (!rMode && num(c.vat_total) > 0 && c.tax_invoice_type === "full" && (!c.tax_invoice_no || !c.tax_invoice_date)) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีเลขที่หรือวันที่ — กรอกให้ครบก่อนปิดงาน");
+    if (!rMode && c.tax_invoice_type === "full" && !c.partner_tax_id) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีข้อมูลผู้ขาย (ชื่อ + เลขประจำตัวผู้เสียภาษี) — Owner หรือฝ่ายบัญชีกรอกให้ได้ที่ส่วน \"ใบกำกับภาษี\"");
+    if (!rMode && num(c.vat_total) > 0 && !c.tax_invoice_type) fail(409, "ยังไม่ได้ระบุชนิดใบกำกับภาษี (เต็มรูป / อย่างย่อ / ไม่มี) — Owner หรือฝ่ายบัญชีระบุให้ได้ที่ส่วน \"ใบกำกับภาษี\" หรือส่งกลับให้ผู้เบิกแก้");
     if ([c.created_by, c.submitted_by, c.owner_approved_by].filter(Boolean).includes(u.actorRef))
       fail(403, "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ ไม่สามารถเป็นผู้ตรวจสุดท้ายของรายการเดียวกัน");
     const [ev] = await tx`select count(*)::int n from finance.document_files
@@ -215,6 +273,7 @@ export async function verifyClearance(body: Record<string, unknown>, u: User, ri
 
     const grand = round2(num(c.grand_total)), paid = round2(num(c.actual_paid_amount ?? c.actual_amount));
     const expense = round2(num(c.actual_expense_amount ?? paid)), refund = round2(paid - expense);
+    if (rMode) return await postReceipts(tx, u, rid, id, c, receipts, paid, expense, refund);
     const full = Math.abs(expense - grand) < 0.005;
     const ratio = grand > 0 ? expense / grand : 1;
     const vat = full ? round2(num(c.vat_total)) : round2(num(c.vat_total) * ratio);

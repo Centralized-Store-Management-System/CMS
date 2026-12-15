@@ -29,6 +29,7 @@
     "finance.document_sequences",
     "finance.documents",
     "finance.expense_clearances",
+    "finance.expense_receipts",
     "finance.fixed_assets",
     "finance.integration_inbox",
     "finance.integration_outbox",

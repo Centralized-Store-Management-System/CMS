@@ -71,7 +71,7 @@
   async function list(el) {
     const canNew = F.can('request');
     el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Owner ตรวจ → ผู้ตรวจสุดท้าย → ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
-      (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
+      (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-light" data-go="#expflow/travel">✈ ขออนุมัติเดินทาง</button> <button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
       `<div class="fm-tabs" id="ffTabs"></div><div class="fm-toolbar"><input type="search" id="ffQ" placeholder="ค้นหา รายการ / เลขที่ / ผู้เบิก / ร้าน" style="flex:1;min-width:200px"></div><div id="ffList">${F.loading()}</div>`;
     let data = null;
     const draw = () => {
@@ -83,7 +83,7 @@
       if (tab === 'ap') { F.$('#ffList', el).innerHTML = apView(data.ap || []); return; }
       const items = data.items || [];
       F.$('#ffList', el).innerHTML = items.length ? `<div class="ff-list">${items.map(it => `<a class="ff-item" href="#expflow/${esc(it.id)}">
-          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b><small>${esc(it.document_number)}${' · ' + esc(F.branch(it.branch_code, it.department))} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
+          <div class="ff-item-main"><b>${esc(it.title || 'คำขอเบิก')}</b>${F.travel ? F.travel.tag(it) : ''}<small>${esc(it.document_number)}${' · ' + esc(F.branch(it.branch_code, it.department))} · ${esc(thDate(it.document_date))}${it.payee ? ' · ' + esc(it.payee) : ''} · ผู้เบิก ${esc(it.created_by_name || '')}</small></div>
           <div class="ff-item-side"><b>${baht(it.clearance && it.stage === 'closed' ? it.clearance.expense : it.amount)}</b>${stageBadge(it.stage, it)}</div>
           ${it.stage !== 'cancelled' ? dots(it.stage, it.returned) : ''}
           ${it.returned ? `<div class="ff-flag">${esc(RETURNED[it.returned])}${it.return_note ? ': ' + esc(it.return_note) : ''}</div>` : ''}
@@ -115,7 +115,7 @@
   }
 
   // ---------- ขอเบิก (ฟอร์มง่าย 1 รายการ) ----------
-  async function requestForm(el, id) {
+  async function requestForm(el, id, travelPreset) {
     if (!F.can('request')) { el.innerHTML = F.errorBox('บทบาทของคุณขอเบิกไม่ได้'); return; }
     const vatReg = !!(F.session.company && F.session.company.vatRegistered);
     const [accounts, item] = await Promise.all([F.accounts().catch(() => []), id ? api.get('expense-flow-item', { id }) : null]);
@@ -145,6 +145,7 @@
         ${F.can('write') ? `<small class="fm-muted">หลายรายการ / เลือกผู้ขายในระบบ → <a href="#expense/new">ใช้ฟอร์มรายจ่ายแบบละเอียด</a></small>` : ''}
       </form>`;
     const form = F.$('#ffReq', el);
+    if (F.travel) F.travel.mountForm(form, d, travelPreset);
     const vals = () => {
       const fd = new FormData(form), amount = Math.round(Number(fd.get('amount')) * 100) / 100, vat = vatReg && fd.get('vat') === 'on', wht = Number(fd.get('wht_rate') || 0);
       const base = vat ? Math.round(amount * 100 / 107 * 100) / 100 : amount, vatAmt = Math.round((amount - base) * 100) / 100, whtAmt = Math.round(base * wht) / 100;
@@ -158,9 +159,11 @@
       const b = e.target.closest('[data-save]'); if (!b) return;
       if (!form.reportValidity()) return;
       const v = vals(), submit = b.dataset.save === 'submit', wht = b.dataset.save === 'wht';
+      const tv = F.travel ? F.travel.read(form) : {}, tm = F.travel ? F.travel.check(tv) : '';
+      if (tm) { F.toast(tm, 'bad'); return; }
       const body = { document_type: 'expense', document_date: v.fd.get('document_date'), reference: v.fd.get('reference'), notes: v.fd.get('notes'),
         ...(form.branch_code ? { branch_code: form.branch_code.value } : {}),
-        vat_rate: v.vat ? 7 : 0, vat_inclusive: v.vat, wht_rate: v.wht,
+        vat_rate: v.vat ? 7 : 0, vat_inclusive: v.vat, wht_rate: v.wht, ...tv,
         lines: [{ description: v.fd.get('description'), quantity: 1, unit_price: v.amount, account_code: v.fd.get('account_code') || null }] };
       const r = await run(b, async () => {
         let docId = id, docNo = id ? d.document_number : '';
@@ -177,7 +180,7 @@
 
   // ---------- รายละเอียด + ปุ่มตามขั้น ----------
   async function detail(el, id) {
-    const r = await api.get('expense-flow-item', { id });
+    const [r] = await Promise.all([api.get('expense-flow-item', { id }), F.receipts ? null : F.load('receipts').catch(() => null)]);   // ใบเสร็จหลายใบ (fin-receipts.js)
     const { item: it, document: d, clearance: c, files, events, actions: a } = r;
     const wht = r.wht || [], whtOn = wht.filter(w => w.status === 'active');
     const reqFiles = files.filter(f => f.stage === 'request'), clrFiles = files.filter(f => f.stage === 'clearance');
@@ -217,7 +220,7 @@
       (it.returned ? `<div class="fm-notice bad"><span>↩</span><div><b>${esc(RETURNED[it.returned])}</b><small>${esc(it.return_note || '')} — แก้ไขแล้วส่งใหม่</small></div></div>` : '') +
       (block ? `<div class="fm-notice"><span>ⓘ</span><div><b>${esc(block)}</b></div></div>` : '') + act +
       `<div class="fm-grid2">
-        <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage, it)}</div>
+        <section class="fm-panel"><div class="fm-panel-head"><h2>คำขอเบิก</h2>${stageBadge(it.stage, it)}</div>${F.travel ? F.travel.card(d) : ''}
           <dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b></dd><dt>สาขา</dt><dd>${esc(F.branch(d.branch_code, d.department))}</dd><dt>ยอดที่อนุมัติ/ขอเบิก</dt><dd><b>${baht(amount)}</b></dd>
           ${Number(d.vat_total) ? `<dt>VAT</dt><dd>${baht(d.vat_total)}</dd>` : ''}${Number(d.vat_total) || d.tax_invoice_type ? `<dt>ใบกำกับภาษี</dt><dd>${taxInvText(d)}</dd>` : ''}${Number(d.wht_total) ? `<dt>หัก ณ ที่จ่าย</dt><dd>${baht(d.wht_total)}</dd>` : ''}
           <dt>รายการ</dt><dd>${r.lines.map(l => esc(l.description) + (r.lines.length > 1 ? ' · ' + baht(Number(l.line_total) + Number(l.vat_amount || 0)) : '')).join('<br>')}</dd>
@@ -233,6 +236,37 @@
       <section class="fm-panel"><div class="fm-panel-head"><h2>ประวัติ</h2></div>${events.length ? `<ol class="ff-time">${events.map(e => `<li class="${/return/.test(e.action) ? 'bad' : ''}"><div><b>${esc(EVENT[e.entity_type + ':' + e.action] || e.action)}</b>
         <small>${esc(e.actor_name)} · ${esc(thDateTime(e.created_at))}${e.note ? ' · ' + esc(e.note) : ''}</small></div></li>`).join('')}</ol>` : '<p class="fm-muted" style="margin:0">ยังไม่มีประวัติ</p>'}</section>`;
     wire(el, r);
+    mountReceipts(el, r);
+  }
+
+  // ใบเสร็จหลายใบ (15 ธ.ค. 2569): fin-receipts.js วางตารางใบเสร็จแทนส่วนใบกำกับใบเดียว (เอกสารที่ไม่มีหัก ณ ที่จ่าย)
+  function mountReceipts(el, r) {
+    if (!F.receipts) return;
+    const a = r.actions, d = r.document, clr = F.$('#ffClr', el);
+    const mode = a.clear ? 'clear' : a.tax_invoice_edit && (a.approve_clearance || a.verify || a.return_clearance || a.verifier_return) ? 'review' : 'view';
+    F.receipts.mount(el, { r, mode, approved: Number(d.grand_total),
+      paid: clr ? () => Number(clr.actual_paid_amount.value || 0) : () => r.clearance ? Number(r.clearance.actual_paid_amount) : null,
+      expense: mode === 'review' ? () => Number(r.clearance.actual_expense_amount) : null,
+      paymentDate: () => clr ? clr.payment_date.value : r.clearance ? F.d10(r.clearance.payment_date) : F.today(),
+      onTotal: sum => { if (!clr || !(sum > 0)) return; clr.actual_expense_amount.value = sum; clr.dispatchEvent(new Event('input')); },
+      // แนบรูปใบเสร็จรายใบ: บันทึกร่าง → อัปโหลด → ผูกไฟล์กับใบนั้น → โหลดใหม่
+      attach: async (i, file) => run(null, async () => {
+        const v = wireVals(el, d, clr, false);
+        const s = await api.post('expense-clearance.submit', v);
+        const up = await F.upload('expense-clearance.file.upload', { clearance_id: s.id, category: v.receipts[i].receipt_type === 'full' ? 'tax_invoice' : 'receipt_invoice' }, file);
+        v.receipts[i].file_id = up.id;
+        await api.post('expense-clearance.submit', v);
+        F.reload();
+      }, 'แนบรูปใบเสร็จแล้ว'),
+      save: (list, btn) => run(btn, () => api.post('expense-clearance.receipts', { document_id: d.id, receipts: list }), 'บันทึกรายการใบเสร็จแล้ว').then(x => x && F.reload()),
+    });
+  }
+  function wireVals(el, d, clr, submit) {
+    const fd = new FormData(clr);
+    return { document_id: d.id, submit, payment_date: fd.get('payment_date'), payment_method: fd.get('payment_method'),
+      payment_account_id: ['credit_card', 'other'].includes(fd.get('payment_method')) ? fd.get('payment_account_id') || null : null,
+      actual_paid_amount: Number(fd.get('actual_paid_amount')), actual_expense_amount: Number(fd.get('actual_expense_amount')),
+      reference_number: fd.get('reference_number'), notes: fd.get('notes'), ...(F.receipts ? F.receipts.read(el) : {}) };
   }
 
   // หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ที่ผูกกับคำขอนี้
@@ -342,7 +376,7 @@
       return { document_id: d.id, submit, payment_date: fd.get('payment_date'), payment_method: fd.get('payment_method'),
         payment_account_id: ['credit_card', 'other'].includes(fd.get('payment_method')) ? fd.get('payment_account_id') || null : null,
         actual_paid_amount: Number(fd.get('actual_paid_amount')), actual_expense_amount: Number(fd.get('actual_expense_amount')),
-        reference_number: fd.get('reference_number'), notes: fd.get('notes'), ...taxInvRead(el, 'ffTi') };
+        reference_number: fd.get('reference_number'), notes: fd.get('notes'), ...taxInvRead(el, 'ffTi'), ...(F.receipts ? F.receipts.read(el) : {}) };
     };
     // เลือกชนิดใบกำกับ → แสดงช่องเลขที่/วันที่ เฉพาะเต็มรูป
     el.querySelectorAll('.ff-ti').forEach(box => box.addEventListener('change', e => {
@@ -394,7 +428,7 @@
           const v = clrVals(true);
           if (v.actual_expense_amount > v.actual_paid_amount) { F.toast('ค่าใช้จ่ายจริงมากกว่ายอดที่จ่าย — ถ้าใช้เกิน ให้ขอเบิกเพิ่ม', 'bad'); return; }
           if (!r.files.some(f => f.stage === 'clearance' && f.file_category === 'payment_evidence')) { F.toast('แนบหลักฐานการจ่ายเงิน (สลิป) อย่างน้อย 1 ไฟล์ก่อนส่ง', 'bad'); return; }
-          { const m = taxInvCheck(v, Number(d.vat_total) > 0); if (m) { F.toast(m, 'bad'); return; } }
+          { const m = F.receipts && F.receipts.active(el) ? F.receipts.check(el, true) : taxInvCheck(v, Number(d.vat_total) > 0); if (m) { F.toast(m, 'bad'); return; } }
           return done(x => x && x.next_step === 'final_verification' ? 'ส่งแล้ว — กลับไปที่ผู้ตรวจสุดท้าย' : 'ส่งเคลียร์แล้ว — รอ Owner ตรวจ')(() => api.post('expense-clearance.submit', v));
         }
         case 'save-tax-invoice': {
@@ -418,7 +452,8 @@
   F.page('expflow', {
     title: 'เบิก–เคลียร์ค่าใช้จ่าย',
     async render(el, arg) {
-      if (arg === 'new') return requestForm(el, null);
+      if (!F.travel) await F.load('travel').catch(() => null);   // คำขอเดินทาง (fin-travel.js)
+      if (arg === 'new' || arg === 'travel') return requestForm(el, null, arg === 'travel');
       if (arg && arg.startsWith('edit:')) return requestForm(el, arg.slice(5));
       if (arg) return detail(el, arg);
       return list(el);

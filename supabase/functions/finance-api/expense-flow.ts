@@ -1,4 +1,5 @@
 // หน้า "เบิก–เคลียร์ค่าใช้จ่าย": รายการตามขั้นตอน + งานที่ต้องทำของแต่ละบทบาท + รายละเอียดครบในที่เดียว
+import { receiptRules } from "./receipts.ts";
 import { audit, db, fail, oneOf, text, Tx, uuid } from "./util.ts";
 import { CAN, need, User } from "./auth.ts";
 import { EXPENSE_DOCS } from "./posting.ts";
@@ -38,7 +39,7 @@ function mine(u: User, r: Row) {
 // ใครเห็นรายการไหน = กติกาเดียวกับเอกสารการเงินทุกหน้า (docScope · scope.ts) แบบ AND กับเงื่อนไขเดิม
 // (12 ธ.ค. 2569: Manager สาขาเห็นคำขอเบิก Back Office ของ Owner เพราะเงื่อนไขเดิมถอยไปเทียบสาขาในตารางพนักงานของระบบออเดอร์)
 const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
-  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department, d.void_reason,
+  select d.id, d.document_type, d.document_number, d.document_date, d.status, d.grand_total, d.created_by, d.created_at, d.notes, d.branch_code, d.department, d.void_reason, d.expense_kind, d.travel->>'destination' as travel_dest,
     coalesce(p.display_name, d.reference) as payee,
     (select l.description from finance.document_lines l where l.document_id = d.id order by l.line_no limit 1) as title,
     c.id as c_id, c.status as c_status, c.returned_stage as c_returned_stage, c.return_note as c_return_note,
@@ -63,6 +64,7 @@ function shape(u: User, r: Row) {
   return {
     id: r.id, document_number: r.document_number, document_date: r.document_date, document_type: r.document_type, title: r.title, payee: r.payee,
     amount: Number(r.grand_total), status: r.status, stage, returned,
+    kind: r.expense_kind || "general", travel_dest: r.travel_dest || null,   // คำขอเดินทาง (15 ธ.ค. 2569)
     // ไม่อนุมัติ (14 ธ.ค. 2569): ปิดเรื่องถาวร · แยกจาก "ยกเลิก" โดยผู้เบิก
     rejected: stage === "cancelled" && r.last_doc_action === "rejected", reject_note: stage === "cancelled" && r.last_doc_action === "rejected" ? String(r.void_reason || "").replace(/^ไม่อนุมัติ: /, "") : null,
     return_note: returned === "owner_request" ? r.request_return_note : returned ? r.c_return_note : null,
@@ -100,7 +102,7 @@ export async function getFlowItem(url: URL, u: User) {
   }
   const it = shape(u, r);
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
-      d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name, p.tax_id as partner_tax_id, p.branch_number as partner_branch, p.address->>'text' as partner_address
+      d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, d.expense_kind, d.travel, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name, p.tax_id as partner_tax_id, p.branch_number as partner_branch, p.address->>'text' as partner_address
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;
   const lines = await sql`select line_no, description, quantity, unit_price, vat_rate, vat_amount, wht_rate, wht_amount, account_code, line_total
     from finance.document_lines where document_id = ${id}::uuid order by line_no`;
@@ -160,7 +162,16 @@ export async function getFlowItem(url: URL, u: User) {
     where company_id = ${u.companyId}::uuid and is_active = true and account_type in ('asset','liability')
       and (system_key in ('cash','bank') or account_code like '10%' or account_code like '20%')
     order by account_code limit 60`;
+  // ใบเสร็จหลายใบ (15 ธ.ค. 2569) + รหัสค่าใช้จ่ายที่เลือกได้ในแต่ละใบ
+  const receipts = await sql`select r.line_no, r.receipt_type, r.vendor_name, r.tax_invoice_no, r.receipt_date, r.amount, r.base_amount, r.vat_amount, r.claimable, r.account_code, r.file_id,
+      f.original_name as file_name, p.tax_id as vendor_tax_id, coalesce(nullif(p.branch_number, ''), '00000') as vendor_branch
+    from finance.expense_receipts r left join finance.document_files f on f.id = r.file_id and f.deleted_at is null left join finance.partners p on p.id = r.partner_id
+    where r.document_id = ${id}::uuid order by r.line_no`;
+  const codes = actions.clear || actions.tax_invoice_edit ? await sql`select account_code as code, account_name as name from finance.chart_of_accounts
+    where company_id = ${u.companyId}::uuid and is_active and allow_post and account_type = 'expense' order by account_code` : [];
+  const receipt_rules = actions.clear || actions.tax_invoice_edit ? await receiptRules(sql, u) : null;
   return {
+    receipts, codes, receipt_rules,
     item: it, document: { ...doc, created_by_name: nameOf[doc.created_by] || doc.created_by, approved_by_name: doc.approved_by ? nameOf[doc.approved_by] || doc.approved_by : null },
     lines, clearance: clr ? { ...clr, submitted_by_name: nameOf[clr.submitted_by] || clr.submitted_by,
       owner_approved_by_name: clr.owner_approved_by ? nameOf[clr.owner_approved_by] || clr.owner_approved_by : null,
