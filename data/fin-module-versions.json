@@ -14,8 +14,8 @@
       "sha256": "8a9f242f929294c585b4edee208fb4e89f69dc14c17988d751c48bfb6e494073"
     },
     "js/fin-pages-tax.js": {
-      "v": "1.2.0",
-      "sha256": "c09b9d66f3b5d03383f1f667a3b78f7cc82370afe38922bca21125d691f0c694"
+      "v": "1.3.0",
+      "sha256": "387affd2cba182a1c3628daecfcf05037e86a0c50a3c953d8291b287b28f10dd"
     },
     "js/fin-tax-export.js": {
       "v": "1.0.0",

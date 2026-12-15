@@ -3,7 +3,7 @@
 // ระบบนี้ "ไม่ได้ยื่นแบบให้อัตโนมัติ" — ผู้ใช้ยื่นที่ระบบของกรมสรรพากรเอง แล้วกลับมาบันทึกเลขอ้างอิง
 import { approvalEvent, audit, date, db, fail, num, oneOf, opt, period, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
-import { accountById, postEntry, sysAccount } from "./posting.ts";
+import { accountById, postEntry, reverseEntry, sysAccount } from "./posting.ts";
 
 const FORMS = { PP30: { type: "vat", label: "ภ.พ.30", dueDay: 23 }, PND3: { type: "wht", label: "ภ.ง.ด.3", dueDay: 15 }, PND53: { type: "wht", label: "ภ.ง.ด.53", dueDay: 15 } } as const;
 type Form = keyof typeof FORMS;
@@ -14,13 +14,22 @@ function dueDate(p: string, day: number) {   // กำหนดยื่นแ�
   return ny + "-" + String(nm).padStart(2, "0") + "-" + String(day).padStart(2, "0");
 }
 
+const SALES_REF = "ยอดขายหน้าร้าน + เดลิเวอรี่ (ใบกำกับภาษีอย่างย่อ · สรุปจากปิดยอดรายวัน)";
+const SALES_PARTY = "ขายปลีก (ลูกค้าทั่วไป)";
+
 export async function taxReport(url: URL, u: User) {
   const p = period(url.searchParams.get("period"));
-  const rows = await db()`select t.id, t.document_id, t.tax_type, t.tax_form_code, t.tax_base, t.tax_rate, t.tax_amount, t.status,
-      d.document_number, d.document_type, d.document_date, d.reference, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, pt.display_name as partner_name, pt.tax_id as partner_tax_id, pt.branch_number as partner_branch
-    from finance.tax_transactions t join finance.documents d on d.id = t.document_id left join finance.partners pt on pt.id = t.counterparty_id
+  // ภาษีขายจากยอดขายหน้าร้าน (15 ธ.ค. 2569): แถวที่ผูกสมุดรายวันยอดขาย (ไม่มีเอกสาร) → เลขที่/วันที่/สาขาจากสมุดรายวัน
+  const rows = await db()`select t.id, t.document_id, t.journal_entry_id, t.tax_type, t.tax_form_code, t.tax_base, t.tax_rate, t.tax_amount, t.status,
+      coalesce(d.document_number, je.journal_number) as document_number, coalesce(d.document_type, 'sales_summary') as document_type, coalesce(d.document_date, je.journal_date) as document_date,
+      case when d.id is null then ${SALES_REF} else d.reference end as reference,
+      case when d.id is null then 'abbreviated' else d.tax_invoice_type end as tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date,
+      coalesce(d.branch_code, je.branch_code, '') as branch_code, coalesce(d.department, je.department, '') as department,
+      coalesce(pt.display_name, case when d.id is null then ${SALES_PARTY} end) as partner_name, pt.tax_id as partner_tax_id, pt.branch_number as partner_branch
+    from finance.tax_transactions t left join finance.documents d on d.id = t.document_id left join finance.journal_entries je on je.id = t.journal_entry_id
+      left join finance.partners pt on pt.id = t.counterparty_id
     where t.company_id = ${u.companyId}::uuid and t.tax_period = ${p} and t.status in ('reviewed','filed')
-    order by t.tax_type, d.document_date, d.document_number`;
+    order by t.tax_type, coalesce(d.document_date, je.journal_date), coalesce(d.document_number, je.journal_number)`;
   const sum = (f: (r: Record<string, unknown>) => boolean, k: string) => round2(rows.filter(f).reduce((a: number, r: Record<string, unknown>) => a + num(r[k]), 0));
   // ใบเสร็จหลายใบ (15 ธ.ค. 2569): ภาษีซื้อของเอกสารที่เคลียร์ด้วยใบเสร็จ → แสดงทีละใบกำกับ (ยอดรวมเท่าเดิม ใช้ตัวเลขชุดเดียวกับ ภ.พ.30)
   const items = await expandReceipts(rows, u);
@@ -209,7 +218,37 @@ export async function markFilingPaid(body: Record<string, unknown>, u: User, rid
 
 export async function listFilings(_url: URL, u: User) {
   const rows = await db()`select id, tax_type, tax_period, form_code, due_date, status, return_amount, totals, receipt_reference, submitted_at, prepared_by, approved_by, submitted_by, notes, created_at,
-      (select count(*)::int from finance.tax_filing_lines l where l.filing_id = f.id) as line_count
+      (select count(*)::int from finance.tax_filing_lines l where l.filing_id = f.id) as line_count,
+      -- มีรายการภาษีลงบัญชีเพิ่มหลังจัดทำ/อนุมัติแบบ (เช่น ยอดขายสิ้นเดือน) → ตัวเลขในแบบไม่ครบ
+      (select count(*)::int from finance.tax_transactions t where t.company_id = f.company_id and t.tax_period = f.tax_period and t.status = 'reviewed'
+         and (case when f.form_code = 'PP30' then t.tax_type in ('vat_output','vat_input') else t.tax_type = 'wht' and t.tax_form_code = f.form_code end)
+         and not exists (select 1 from finance.tax_filing_lines l where l.filing_id = f.id and l.source_tax_transaction_id = t.id)) as late_count
     from finance.tax_filings f where company_id = ${u.companyId}::uuid order by tax_period desc, form_code`;
   return { items: rows };
+}
+
+/** POST tax.cancel-approved {filing_id, note} — Owner · แบบที่อนุมัติแล้วแต่ยัง "ไม่ได้ยื่น" (15 ธ.ค. 2569)
+ *  กลับรายการสมุดรายวันปิดภาษี (ไม่ลบ) · รายการภาษีกลับเป็น "รอยื่น" · แบบเป็น "ไม่อนุมัติ" → จัดทำใหม่ในงวดเดิมได้
+ *  ยื่นแล้ว (submitted / paid) ทำไม่ได้ — ต้องยื่นแบบเพิ่มเติมที่กรมสรรพากร */
+export async function cancelApprovedFiling(body: Record<string, unknown>, u: User, rid: string) {
+  if (u.role !== "owner") fail(403, "ยกเลิกการอนุมัติแบบภาษีได้เฉพาะ Owner");
+  const id = uuid(body.filing_id, "แบบภาษี")!;
+  const note = text(body.note, 500);
+  if (!note) fail(400, "กรุณาระบุเหตุผลที่ยกเลิกการอนุมัติ");
+  return await db().begin(async (tx: Tx) => {
+    const f = await lockFiling(tx, u, id);
+    if (f.status !== "approved") fail(409, f.status === "submitted" || f.status === "paid" ? "แบบนี้บันทึกว่ายื่นแล้ว — ยกเลิกไม่ได้ ต้องยื่นแบบเพิ่มเติมที่กรมสรรพากร" : "ยกเลิกได้เฉพาะแบบที่อนุมัติแล้วแต่ยังไม่ได้ยื่น");
+    let reversal: string | null = null;
+    if (f.journal_entry_id) {
+      const lastDay = new Date(Date.UTC(Number(f.tax_period.slice(0, 4)), Number(f.tax_period.slice(5, 7)), 0)).toISOString().slice(0, 10);
+      const [je] = await tx`select status from finance.journal_entries where id = ${f.journal_entry_id}::uuid`;
+      if (je && je.status === "posted") reversal = (await reverseEntry(tx, u, f.journal_entry_id, lastDay, "ยกเลิกการอนุมัติ " + FORMS[f.form_code as Form].label + " งวด " + f.tax_period)).journal_number;
+    }
+    await tx`update finance.tax_transactions set status = 'reviewed' where status = 'filed' and id in (select source_tax_transaction_id from finance.tax_filing_lines where filing_id = ${id}::uuid)`;
+    const [out] = await tx`update finance.tax_filings set status = 'rejected', journal_entry_id = null, notes = ${"ยกเลิกการอนุมัติ: " + note}, updated_at = now()
+      where id = ${id}::uuid returning id, status`;
+    await approvalEvent(tx, u, "tax_filing", id, "rejected", "ยกเลิกการอนุมัติ: " + note, rid);
+    await audit(tx, u, "cancel_approved", "tax_filing", id, { ...out, form: f.form_code, period: f.tax_period, reversal, note }, rid);
+    return { ...out, reversal_journal: reversal };
+  });
 }

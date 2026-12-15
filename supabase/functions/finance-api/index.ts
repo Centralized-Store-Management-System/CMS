@@ -63,7 +63,7 @@ const WRITE: Record<string, Writer> = {
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
   "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "cost-insights.ai": CI.costInsightsAI, "recurring.set": PL.recurringSet,
   "asset.save": FA.saveAsset, "asset.dispose": FA.reportDisposal, "asset.dispose.check": FA.checkDisposal, "asset.dispose.approve": FA.approveDisposal, "asset.settings": FA.saveAssetSettings,
-  "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid,
+  "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid, "tax.cancel-approved": T.cancelApprovedFiling,
 };
 
 function cors(origin: string): Record<string, string> {

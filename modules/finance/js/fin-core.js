@@ -147,7 +147,7 @@
     'js/fin-pages-main.js?v=1.3.0': ['dashboard', 'approvals'],
     'js/fin-pages-docs.js?v=1.4.0': ['income', 'expense', 'document', 'payments'],
     'js/fin-pages-acct.js?v=1.2.0': ['journals', 'journal', 'accounts', 'periods'],
-    'js/fin-pages-tax.js?v=1.2.0': ['vat', 'wht', 'filings'],
+    'js/fin-pages-tax.js?v=1.3.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-receipts.js?v=1.0.1': ['receipts'],
     'js/fin-travel.js?v=1.0.0': ['travel'],
