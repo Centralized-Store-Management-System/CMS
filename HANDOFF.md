@@ -2,6 +2,21 @@
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
+## Controller (เปลี่ยนชื่อจาก Director) + HR ขั้นดำเนินการ + เงินเดือนช่วงจ่ายเงิน (15 ธ.ค. 2569 22:14 · Claude Opus · PR #230 ต่อ)
+- เจ้าของร้านส่ง workflow 3 ชุด (Finance · HR · Payroll) → ยืนยันว่าถูก → ทำตาม · ชื่อตำแหน่ง Finance Controller / HR Controller ทุกหน้าจอ
+- HR: `staff_request_flows` = dir_hr → owner → dir_hr (scope `done` = ดำเนินการ + ตรวจเอกสาร) · migration `20261215_director_flows.sql`
+- Payroll: `20261215_payroll_payments.sql` + `payroll-pay.ts` (payroll.pay / payroll.confirm / withPayment → `pay_status`) · Finance Controller เรียก `payroll.check` ได้แล้ว (เดิม limitedWrites บล็อก — บั๊ก)
+- ข้อจำกัด: หลักฐานการจ่ายเงินเดือน = เลขอ้างอิงการโอน (ยังไม่มีแนบไฟล์) · ประกันสังคม/ภาษีที่หักไว้ (2202/2203) นำส่งแยก ยังไม่มีหน้าจอ
+
+## ลำดับอนุมัติ Director → Owner + Director ใช้แอป Owner (15 ธ.ค. 2569 ค่ำ · Claude Opus · PR feat/director-flows)
+- เจ้าของร้าน: ตอนนี้มีแค่พนักงานหน้าร้าน + Director 2 คน + Owner → Director ทำงานและอนุมัติเอง
+- Finance (`finance-api` 1.12.0 · `director-flow.ts`): ขอเบิก → Finance Director เห็นชอบ (`document.endorse` · approval_events `director_endorsed`) → Owner อนุมัติ → เคลียร์ → Finance Director ตรวจเคลียร์ (`expense-clearance.approve`) → Owner ปิดงาน (`expense-clearance.verify` · Owner เท่านั้น) · Finance Director อ่านได้ทุกหน้า + แก้ใบกำกับ/ใบเสร็จระหว่างตรวจ
+  สถานะในฐานข้อมูลไม่เปลี่ยนชื่อ (`pending_owner_review` = รอ Finance Director ตรวจเคลียร์ · `owner_approved` = รอ Owner ปิดงาน) · หน้าจอ `fin-pages-flow.js` เปลี่ยนป้าย/ปุ่ม
+- HR (`20261215_director_flows.sql`): Staff Request ทุกเรื่อง = HR Director → Owner · `private.hr_mgr` รวม HR Director · `staff-request-api` `hrDoer`
+- แอป Owner: Director เข้าได้ ไป "จัดการร้าน" (ระบบ IT ไม่ได้)
+- ชุดทดสอบ: `tests/directors/fin_director_flow_test.ts` · `director_app_test.mjs` · เพิ่มใน `director_flow_test.ts` · ปรับ `paydoc_test` / `finance_reject_test` ตามกติกาใหม่
+- e2e (`tests/finance/e2e/*` ไม่อยู่ใน CI) ยังเขียนตามลำดับเดิม (Owner ตรวจเคลียร์ → ผู้ตรวจสุดท้าย) — ต้องแก้ก่อนรันครั้งหน้า
+
 ## เคลียร์ข้อมูลทดสอบ + คำ Director (15 ธ.ค. 2569 ค่ำ · Claude Opus · PR fix/cleanup-orphans-director-labels)
 - **กลับรายการ** ใบเบิกทดสอบสาขา B0002 (ลบไปแล้ว) 3 ใบ EXP-202612-0003 / 0005 / 0006 รวม 8,000 → สถานะ reversed + สมุดรายวันกลับรายการ JV-202612-00008..00010 (แบบเดียวกับปุ่มกลับรายการ · audit request_id `claude-cleanup-b0002`) · งบทดลองสมดุล
 - ตารางงานวันที่ 11 ธ.ค. ของ Pae ที่ชี้ B0002 → B0001 (bump ver) · ไม่เหลือแถวที่อ้าง B0002

@@ -31,7 +31,7 @@
       return `<tr><td>${esc(p.name_th)}</td><td>${t.role ? esc(P.ROLE_TH[t.role] || t.role) : '<span class="muted">คง Role เดิม</span>'}</td><td>${t.finance ? esc(finTxt(t.finance)) : '<span class="muted">ไม่ใช้ Finance</span>'}</td><td>${t.perms.length ? t.perms.length + ' เมนู' : '<span class="muted">ตามค่าเริ่มต้นของ Role</span>'}</td><td><input type="checkbox" data-sched="${esc(p.id)}"${off.has(p.id) ? '' : ' checked'} aria-label="จัดตารางงาน: ${esc(p.name_th)}"></td><td><button class="btn" data-a="posEdit:${esc(p.id)}">แก้ไข</button></td></tr>`;
     }).join('');
     return H + `
-      <p class="note" style="margin-top:0">Role ของพนักงานและบัญชีผู้ใช้ตั้งตามตำแหน่ง · บทบาท Finance (ผู้อนุมัติ / Finance Director / บัญชี) ตั้งที่ตำแหน่งเช่นกัน กด "แก้ไข" เพื่อเปลี่ยน ทุกคนในตำแหน่งนั้นเปลี่ยนตาม</p>
+      <p class="note" style="margin-top:0">Role ของพนักงานและบัญชีผู้ใช้ตั้งตามตำแหน่ง · บทบาท Finance (ผู้อนุมัติ / Finance Controller / บัญชี) ตั้งที่ตำแหน่งเช่นกัน กด "แก้ไข" เพื่อเปลี่ยน ทุกคนในตำแหน่งนั้นเปลี่ยนตาม</p>
       <div class="group"><table class="perm"><thead><tr><th>ตำแหน่ง</th><th>Role หลังร้าน</th><th>บทบาท Finance</th><th>สิทธิ์เมนู</th><th>จัดตารางงาน</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6">ยังไม่มีตำแหน่ง</td></tr>'}</tbody></table></div>
       <p class="note">"จัดตารางงาน" ติ๊กไว้ = ตำแหน่งนี้ขึ้นในตารางงาน (เฉพาะ Role Manager / Staff) · เอาติ๊กออก = ไม่ต้องจัดตาราง (คนที่มีกะอยู่แล้วยังแสดง)</p>
       <div class="actions"><button class="btn primary" data-a="posSaveSched">บันทึกตำแหน่งที่จัดตารางงาน</button></div>

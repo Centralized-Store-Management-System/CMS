@@ -8,6 +8,9 @@
   'use strict';
   const F = window.FIN; if (!F || !F.page) return;
   const { esc } = F;
+  // ช่วงจ่ายเงินเดือน (15 ธ.ค. 2569): fin-payroll-pay.js โหลดคู่กับหน้านี้ (ตัวโหลดหน้า Finance รับไฟล์เดียวต่อหน้า)
+  const PP_SRC = String((document.currentScript && document.currentScript.src) || '').replace(/fin-pages-paydocs\.js.*$/, 'fin-payroll-pay.js?v=1.0.0');
+  if (PP_SRC && !window.FinPayrollPay && !document.querySelector('script[data-fpp]')) { const sc = document.createElement('script'); sc.src = PP_SRC; sc.dataset.fpp = '1'; document.head.appendChild(sc); }
   const pad = x => String(x).padStart(2, '0');
   const now = new Date(), prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const ST = { month: `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}`, ev: null, err: '' };
@@ -40,7 +43,7 @@
       <div class="fm-toolbar" style="margin:12px 0 0"><button class="fm-btn fm-btn-primary" data-pd="pdf">ดาวน์โหลด PDF</button><button class="fm-btn fm-btn-light" data-pd="xlsx">Excel</button>${ev.status === 'checked' && F.can('approve') ? '<button class="fm-btn fm-btn-primary" data-go="#approvals">ไปอนุมัติเงินเดือน</button>' : ''}</div>
       ${ev.status === 'pending' && CHECKERS.includes(myRole()) ? `<div class="fm-notice" style="margin:12px 0 0"><span>✓</span><div><b>ตรวจเงินเดือนก่อนส่งให้ Owner</b><small>เทียบชั่วโมงทำงาน OT และผู้อนุมัติ กับยอดที่ส่งเข้ามา แล้วเลือก</small>
         <div class="fm-toolbar" style="margin:8px 0 0"><button class="fm-btn fm-btn-primary" data-ck="ok">ตรวจแล้ว · ส่งให้ Owner อนุมัติ</button><button class="fm-btn fm-btn-light" data-ck="return">ส่งกลับให้ HR แก้</button><button class="fm-btn fm-btn-ghost ff-rej" data-ck="reject">ไม่อนุมัติ</button></div></div></div>` : ''}
-      ${ev.status === 'pending' && !CHECKERS.includes(myRole()) ? '<p class="sub" style="margin:10px 0 0">รอฝ่าย Finance (Finance Manager · บัญชี · Finance Director) ตรวจก่อน Owner จึงอนุมัติได้</p>' : ''}
+      ${ev.status === 'pending' && !CHECKERS.includes(myRole()) ? '<p class="sub" style="margin:10px 0 0">รอฝ่าย Finance (Finance Manager · บัญชี · Finance Controller) ตรวจก่อน Owner จึงอนุมัติได้</p>' : ''}
       ${ev.status === 'checked' ? `<p class="sub" style="margin:10px 0 0">Finance ตรวจแล้ว${(ev.entries || [])[0] && ev.entries[0].checked_at ? ' เมื่อ ' + esc(thDT(ev.entries[0].checked_at)) : ''}</p>` : ''}
       ${ev.status === 'returned' ? `<p class="sub" style="margin:10px 0 0">เหตุผลที่ตีกลับ: ${esc(((ev.entries || []).find(e => e.note) || {}).note || '')}</p>` : ''}</section>`;
     if ((ev.entries || []).length) h += `<section class="fm-panel"><div class="fm-panel-head"><h2>ยอดที่ส่งเข้า Finance</h2></div>${F.table([
@@ -51,7 +54,9 @@
       { h: 'เวลา', f: x => esc([x.startTime, x.endTime].filter(Boolean).join('–')) }, { h: 'อนุมัติ (ชม.)', num: 1, f: x => x.status === 'อนุมัติ' ? fmt(P.hrs(x.otOk !== '' && x.otOk != null ? x.otOk : x.minutes)) : '–' },
       { h: 'สถานะ', f: x => esc(x.status || '') }, { h: 'ผู้อนุมัติ', f: x => esc(x.decidedBy || '–') }], ot, { compact: true, empty: 'ไม่มีคำขอ OT ในเดือนนี้' })}</section>`;
     h += `<p class="sub">รายละเอียดลงเวลารายวัน · การลา · คำขอแก้เวลา อยู่ในไฟล์ PDF / Excel · ไม่แสดงเงินเดือนรายคน (ตามกติกาการเห็นเงินเดือน)</p>`;
-    host.innerHTML = h;
+    host.innerHTML = h + '<div id="pdPay"></div>';
+    const mountPay = () => window.FinPayrollPay && window.FinPayrollPay.mount(host.querySelector('#pdPay'), ST.month);
+    if (window.FinPayrollPay) mountPay(); else setTimeout(mountPay, 800);
   }
   F.page('paydocs', {
     title: 'เอกสารประกอบเงินเดือน',

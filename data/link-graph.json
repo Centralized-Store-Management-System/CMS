@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T13:30:58.270Z",
+ "generated_at": "2026-12-15T15:19:53.291Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,11 +79,11 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 170,
+  "scripts": 172,
   "functions": 21,
-  "tables": 93,
-  "edges": 500,
-  "errors": 0,
+  "tables": 94,
+  "edges": 502,
+  "errors": 2,
   "warns": 1,
   "debt": 14,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -126,8 +126,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -260,8 +260,8 @@
   },
   {
    "id": "fn:staff-request-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1084,6 +1084,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/payroll-pay-hr.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/payroll-pay-hr.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/payroll-view.js",
    "status": "ok",
    "issues": 0,
@@ -1524,6 +1532,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-payroll-pay.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-payroll-pay.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-receipts.js",
    "status": "ok",
    "issues": 0,
@@ -1581,8 +1597,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1701,8 +1717,8 @@
   },
   {
    "id": "supabase/functions/staff-request-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1985,6 +2001,14 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.payroll_evidence",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.payroll_payments",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.payroll_payments",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2613,7 +2637,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.3"
+   "note": "v=1.2.4"
   },
   {
    "from": "clock.html",
@@ -2787,7 +2811,7 @@
    "from": "index.html",
    "to": "js/mod-hr.js",
    "kind": "script",
-   "note": "v=5.3.4"
+   "note": "v=5.3.5"
   },
   {
    "from": "index.html",
@@ -2967,7 +2991,7 @@
    "from": "index.html",
    "to": "js/owner-back.js",
    "kind": "script",
-   "note": "v=4.6.0"
+   "note": "v=4.6.1"
   },
   {
    "from": "index.html",
@@ -3021,7 +3045,7 @@
    "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.5.3"
+   "note": "v=1.5.4"
   },
   {
    "from": "index.html",
@@ -3039,7 +3063,7 @@
    "from": "index.html",
    "to": "js/schedule-central.js",
    "kind": "script",
-   "note": "v=1.2.1"
+   "note": "v=1.2.2"
   },
   {
    "from": "index.html",
@@ -3051,13 +3075,13 @@
    "from": "index.html",
    "to": "js/exec-exclude.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.0.4"
   },
   {
    "from": "index.html",
    "to": "js/perms-positions.js",
    "kind": "script",
-   "note": "v=1.0.5"
+   "note": "v=1.0.6"
   },
   {
    "from": "index.html",
@@ -3069,7 +3093,7 @@
    "from": "index.html",
    "to": "js/level-presets.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
   },
   {
    "from": "index.html",
@@ -3087,13 +3111,13 @@
    "from": "index.html",
    "to": "js/role-verifier.js",
    "kind": "script",
-   "note": "v=1.0.2"
+   "note": "v=1.0.3"
   },
   {
    "from": "index.html",
    "to": "js/director-labels.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -3111,7 +3135,7 @@
    "from": "index.html",
    "to": "js/today-verifier.js",
    "kind": "script",
-   "note": "v=1.0.5"
+   "note": "v=1.0.6"
   },
   {
    "from": "index.html",
@@ -3141,13 +3165,13 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.22"
+   "note": "v=1.9.24"
   },
   {
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.3"
+   "note": "v=1.2.4"
   },
   {
    "from": "index.html",
@@ -3213,13 +3237,13 @@
    "from": "index.html",
    "to": "js/perm-roles.js",
    "kind": "script",
-   "note": "v=1.0.3"
+   "note": "v=1.0.4"
   },
   {
    "from": "index.html",
    "to": "js/org-structure.js",
    "kind": "script",
-   "note": "v=1.3.5"
+   "note": "v=1.3.6"
   },
   {
    "from": "index.html",
@@ -3244,6 +3268,12 @@
    "to": "js/payroll-finance.js",
    "kind": "script",
    "note": "v=1.3.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/payroll-pay-hr.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3273,7 +3303,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.6.3"
+   "note": "v=1.6.5"
   },
   {
    "from": "owner.html",
@@ -3405,7 +3435,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.4"
+   "note": "v=5.3.5"
   },
   {
    "from": "owner.html",
@@ -3489,7 +3519,7 @@
    "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.5.7"
+   "note": "v=2.5.8"
   },
   {
    "from": "owner.html",
@@ -5059,6 +5089,11 @@
    "kind": "call"
   },
   {
+   "from": "js/payroll-pay-hr.js",
+   "to": "fn:finance-api",
+   "kind": "call"
+  },
+  {
    "from": "js/payroll-view.js",
    "to": "fn:staff-request-api",
    "kind": "call"
@@ -5135,6 +5170,34 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 48 เมื่อ 2026-12-15) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "fn-drift|staff-request-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:staff-request-api",
+    "supabase/functions/staff-request-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/staff-request-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 13 เมื่อ 2026-12-15) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/staff-request-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

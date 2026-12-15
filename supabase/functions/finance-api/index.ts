@@ -13,6 +13,7 @@ import * as V from "./verification.ts";
 import * as C from "./expense-clearances.ts";
 import { setTaxInvoice } from "./tax-invoice.ts";
 import * as RJ from "./reject.ts";
+import { endorseDocument } from "./director-flow.ts";
 import * as RC from "./receipts.ts";
 import * as EC from "./expense-categories.ts";
 import * as EF from "./expense-flow.ts";
@@ -21,6 +22,7 @@ import * as PL from "./pnl.ts";
 import * as CI from "./insights.ts";
 import * as FA from "./assets.ts";
 import * as PR from "./payroll.ts";
+import * as PP from "./payroll-pay.ts";
 import * as ME from "./monthend.ts";
 
 const ORIGINS = new Set([
@@ -28,7 +30,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.11.0";
+const VERSION = "1.12.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -52,7 +54,7 @@ const WRITE: Record<string, Writer> = {
   "company.update": A.updateCompany, "setup.defaults": A.setupDefaults, "account.save": A.saveAccount, "partner.save": A.savePartner,
   "user.set": A.setUser, "company.purge-test-data": A.purgeTestData, "company.go-live": A.goLive,
   "document.create": D.createDocument, "document.update": D.updateDocument, "document.submit": D.submitDocument, "document.return": D.returnDocument,
-  "document.void": D.voidDocument, "document.approve": D.approveDocument, "document.reverse": D.reverseDocument,
+  "document.void": D.voidDocument, "document.approve": D.approveDocument, "document.endorse": endorseDocument, "document.reverse": D.reverseDocument,
   "payment.create": P.createPayment, "payment.approve": P.approvePayment, "payment.reject": P.rejectPayment, "payment.cancel": P.cancelPayment, "payment.mark-paid": P.markPaid,
   "payment.verify-documents": V.verifyPaymentDocuments,
   "expense-clearance.submit": C.submitClearance, "expense-clearance.approve": C.approveClearance, "expense-clearance.return": C.returnClearance, "expense-clearance.verify": C.verifyClearance,
@@ -61,7 +63,7 @@ const WRITE: Record<string, Writer> = {
   "wht-certificate.save": W.saveWht, "wht-certificate.void": W.voidWht,
   "journal.create": J.createJournal, "journal.submit": J.submitJournal, "journal.post": J.postJournal, "journal.reject": J.rejectJournal, "journal.delete": J.deleteDraftJournal, "journal.reverse": J.reverseJournal,
   "period.create-year": J.createPeriods, "period.close": J.closePeriod, "period.reopen": J.reopenPeriod,
-  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "cost-insights.ai": CI.costInsightsAI, "recurring.set": PL.recurringSet,
+  "pnl.save": PL.pnlSave, "pnl.close": PL.pnlClose, "pnl.reopen": PL.pnlReopen, "month-end.create": ME.monthEndCreate, "payroll.check": PR.payrollCheck, "payroll.pay": PP.payrollPay, "cost-insights.ai": CI.costInsightsAI, "recurring.set": PL.recurringSet,
   "asset.save": FA.saveAsset, "asset.dispose": FA.reportDisposal, "asset.dispose.check": FA.checkDisposal, "asset.dispose.approve": FA.approveDisposal, "asset.settings": FA.saveAssetSettings,
   "tax.prepare": T.prepareFiling, "tax.submit-review": T.submitFilingReview, "tax.return": T.returnFiling, "tax.approve": T.approveFiling, "tax.mark-submitted": T.markFiled, "tax.mark-paid": T.markFilingPaid, "tax.cancel-approved": T.cancelApprovedFiling,
 };
@@ -89,8 +91,14 @@ Deno.serve(async (req: Request) => {
     const qa = url.searchParams.get("action") || "";
     // วิเคราะห์ค่าใช้จ่ายอัตโนมัติรายวัน (pg_cron finance-ai-insights · ตรวจ header x-fin-cron กับ private.fin_cron) — 14 ธ.ค. 2569
     if (qa === "cost-insights.cron" && req.method === "POST") return json({ ok: true, data: await CI.costInsightsCron(req) }, 200, origin);
-    if (qa === "payroll-status" && req.method === "GET") return json({ ok: true, data: await PR.payrollStatus(url, req.headers.get("x-cms-session") || "") }, 200, origin);
+    if (qa === "payroll-status" && req.method === "GET") return json({ ok: true, data: await PP.withPayment(await PR.payrollStatus(url, req.headers.get("x-cms-session") || "")) }, 200, origin);
     if (qa === "payroll-evidence" && req.method === "GET") return json({ ok: true, data: await PR.payrollEvidence(url, req.headers.get("x-cms-session") || "") }, 200, origin);
+    // HR Controller ยืนยันผลการจ่ายเงินเดือน (ขั้นสุดท้าย · 15 ธ.ค. 2569) — สิทธิ์ HR/payroll/Owner เหมือน payroll.send
+    if (qa === "payroll.confirm" && req.method === "POST") {
+      const raw = await req.text(); let b: Record<string, unknown> = {};
+      try { b = JSON.parse(raw || "{}"); } catch (_) { throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง"); }
+      return json({ ok: true, data: await PP.payrollConfirm(b, req.headers.get("x-cms-session") || "", rid) }, 200, origin);
+    }
     if (qa === "payroll.send" && req.method === "POST") {
       const raw = await req.text(); let b: Record<string, unknown> = {};
       try { b = JSON.parse(raw || "{}"); } catch (_) { throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง"); }
@@ -108,7 +116,7 @@ Deno.serve(async (req: Request) => {
       const limitedReads: Record<string, string[]> = {
         manager: ["summary", "accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
         staff: ["accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
-        verifier: ["verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
+        // verifier (Finance Controller · 15 ธ.ค. 2569): ดูได้ทุกหน้าเหมือน Owner — ไม่จำกัดการอ่านแล้ว (เขียน/อนุมัติยังจำกัดตาม limitedWrites)
       };
       const allowedReads = limitedReads[user.role];
       if (allowedReads && !allowedReads.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ดูข้อมูลส่วนนี้");
@@ -138,7 +146,8 @@ Deno.serve(async (req: Request) => {
     const limitedWrites: Record<string, string[]> = {
       manager: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
-      verifier: ["payment.verify-documents", "expense-clearance.verify", "expense-clearance.verifier-return", "expense-clearance.reject", "asset.dispose.check"],
+      // Finance Controller (15 ธ.ค. 2569): เห็นชอบ/ส่งกลับ/ไม่อนุมัติคำขอเบิก + ตรวจเคลียร์ขั้น 1 · ปิดงาน = Owner (director-flow.ts)
+      verifier: ["payment.verify-documents", "payroll.check", "payroll.pay", "document.endorse", "document.return", "document.reject", "expense-clearance.approve", "expense-clearance.return", "expense-clearance.reject", "expense-clearance.tax-invoice", "expense-clearance.receipts", "asset.dispose.check"],
     };
     const allowedWrites = limitedWrites[user.role];
     if (allowedWrites && !allowedWrites.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ทำรายการนี้");

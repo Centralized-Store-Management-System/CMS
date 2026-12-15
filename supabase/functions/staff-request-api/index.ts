@@ -21,7 +21,7 @@ const cors = (o: string): Record<string, string> => o ? { "access-control-allow-
 const reply = (x: unknown, s = 200, o = "") => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...cors(o) } });
 function jsonp(t: string) { try { return JSON.parse(t); } catch { const a = t.indexOf("("), b = t.lastIndexOf(")"); if (a < 0 || b <= a) throw new HttpError(401, "Session ไม่ถูกต้อง"); return JSON.parse(t.slice(a + 1, b)); } }
 const UUID = /^[0-9a-f-]{36}$/i, DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ROLES = ["manager", "hr", "hr_mgr", "verifier", "dir_hr", "dir_fin", "owner", "admin"], SCOPES = ["branch", "to_branch", "all"];
+const ROLES = ["manager", "hr", "hr_mgr", "verifier", "dir_hr", "dir_fin", "owner", "admin"], SCOPES = ["branch", "to_branch", "all", "done"];
 const PROFILE_KEYS = ["phone", "address", "bank", "bankAcct", "emergency", "email", "nickname", "firstName", "lastName", "nameEn"];
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const PV = "payroll_view", PV_DAYS = 7;
@@ -34,9 +34,11 @@ const SAL_TYPES = ["salary_adjust", "salary_view", "salary_export"], isSal = (t:
 const PAY_TYPES = ["monthly", "daily", "hourly"];
 // HR Manager = Role Manager ของแผนก HR (private.hr_mgr) — กลุ่มระบบ hr เหมือนกับ HR Staff จึงต้องดูจากตำแหน่ง
 async function withHrMgr(a: Actor): Promise<Actor> { if (a.role === "hr" && a.empId) { const [r] = await sql!`select private.hr_mgr(${a.empId}) as m`; a.hrMgr = !!(r && r.m); } return withDir(a); }
-// Director (15 ธ.ค. 2569): กลุ่มระบบ verifier + ตำแหน่งในแผนก Finance / HR (private.director_of) → ขั้น dir_fin / dir_hr
+// Controller (15 ธ.ค. 2569): กลุ่มระบบ verifier + ตำแหน่งในแผนก Finance / HR (private.director_of) → ขั้น dir_fin / dir_hr
 async function withDir(a: Actor): Promise<Actor> { if (a.role === "verifier" && a.empId) { const [r] = await sql!`select private.director_of(${a.empId}) as d`; a.dir = String((r && r.d) || ""); } return a; }
 const DIR_STEP: Record<string, string> = { dir_hr: "hr", dir_fin: "fin" };
+// งานของ HR (ยื่นแทน · คำขอเงินเดือน · พิมพ์หนังสือรับรอง): HR หรือ HR Controller (15 ธ.ค. 2569: ยังไม่มีพนักงาน HR — HR Controller ทำเอง)
+const hrDoer = (a: Actor) => a.role === "hr" || (a.role === "verifier" && a.dir === "hr");
 /** ผู้กระทำอยู่ในขั้นนี้ได้ไหม (ไม่นับขอบเขตสาขา) */
 const roleMatch = (a: Actor, s: Step) => DIR_STEP[s.role] ? a.role === "verifier" && a.dir === DIR_STEP[s.role] : s.role === "hr_mgr" ? a.role === "hr" && !!a.hrMgr : s.role === a.role;
 
@@ -101,8 +103,9 @@ function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
   if (s.scope === "to_branch") return inScope(a, String(r.payload.toBranch || ""));
   return true;
 }
-const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Director", dir_hr: "HR Director", dir_fin: "Finance Director", owner: "Owner", admin: "Admin (IT)" };
-const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : "");
+const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Controller", dir_hr: "HR Controller", dir_fin: "Finance Controller", owner: "Owner", admin: "Admin (IT)" };
+// scope "done" (15 ธ.ค. 2569) = ขั้นหลัง Owner อนุมัติ: ผู้ควบคุมดำเนินการตามที่อนุมัติ + ตรวจเอกสาร แล้วปิดเรื่อง (ทุกสาขา)
+const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : s.scope === "done" ? " (ดำเนินการ + ตรวจเอกสาร)" : "");
 const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
 // ตรงขั้นแบบไม่นับสิทธิ์อนุมัติแทนของ Owner (ใช้ตัดสินการข้ามขั้น)
 const exact = (a: Actor, r: Req, s: Step) => s.role === "owner" ? a.role === "owner" : (a.role !== "owner" && canAct(a, r, s));
@@ -135,7 +138,7 @@ async function branches() { return (await sheetRows("สาขา")).filter(b =>
 // ยื่นแทน: เรื่องที่ยื่นแทนได้ · ใครยื่นแทนใครได้ (Manager = ลูกน้องสาขาที่ดูแล · HR / Admin / Owner = ทุกคน)
 const ON_BEHALF = ["resign", "transfer", "profile"];
 const OB_REASON: Record<string, string> = { verbal: "พนักงานแจ้งด้วยวาจา", letter: "พนักงานส่งเอกสารมา", absent: "ขาดงานติดต่อกัน / ติดต่อไม่ได้" };
-const canOnBehalf = (a: Actor) => ["manager", "hr", "admin", "owner"].includes(a.role) && a.kind === "user";
+const canOnBehalf = (a: Actor) => (["manager", "hr", "admin", "owner"].includes(a.role) || hrDoer(a)) && a.kind === "user";
 async function team(a: Actor) {
   if (!canOnBehalf(a)) return [];
   const all = await sheetRows("พนักงาน");
@@ -168,7 +171,7 @@ function salReady(r: Req, a: Actor) {
     && Date.parse(String(res.until || "")) > Date.now() && !(r.type === "salary_export" && res.used === true);
 }
 function visible(r: Req, a: Actor) {
-  if (a.role === "verifier" && a.dir) return true;   // Director ดูได้ทุกเรื่องเหมือน Owner (อนุมัติเฉพาะขั้นฝ่ายตัวเอง · ดูข้อมูลเงินเดือนจริงไม่ได้ — salReady)
+  if (a.role === "verifier" && a.dir) return true;   // Controller ดูได้ทุกเรื่องเหมือน Owner (อนุมัติเฉพาะขั้นฝ่ายตัวเอง · ดูข้อมูลเงินเดือนจริงไม่ได้ — salReady)
   if (isSal(r.type)) return r.requester_ref === a.ref || a.role === "owner" || r.chain.some(s => canAct(a, r, s));
   if (a.admin || r.requester_ref === a.ref || (a.empId && r.emp_id === a.empId)) return true;
   return r.chain.some(s => canAct(a, r, s));
@@ -259,8 +262,8 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const fl = await flows();
     // เมนูแยกตามเรื่อง: เห็นเรื่องที่ตัวเองอยู่ในลำดับอนุมัติ (Owner/IT/reqadmin เห็นทุกเรื่อง)
     const approverOf = fl.filter(f => (a.admin && (!isSal(f.type) || a.role === "owner")) || f.steps.some(s => roleMatch(a, s))).map(f => f.type);
-    const salaryTargets = a.role === "hr" ? (await sheetRows("พนักงาน")).filter(e => e.status !== "ลาออก" && e.role !== "owner" && e.id !== a.empId).map(e => ({ id: e.id, name: String(e.nickname || e.firstName || e.code), code: e.code, branch: e.branch })) : [];
-    return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch, hrMgr: !!a.hrMgr, dir: a.dir || "", salaryOK: a.role === "hr" }, flows: fl, approverOf, salaryTargets,
+    const salaryTargets = hrDoer(a) ? (await sheetRows("พนักงาน")).filter(e => e.status !== "ลาออก" && e.role !== "owner" && e.id !== a.empId).map(e => ({ id: e.id, name: String(e.nickname || e.firstName || e.code), code: e.code, branch: e.branch })) : [];
+    return { me: { name: a.name, role: a.role, ref: a.ref, admin: a.admin, hasUser: !!a.uid, empId: a.empId, branch: a.branch, hrMgr: !!a.hrMgr, dir: a.dir || "", salaryOK: hrDoer(a) }, flows: fl, approverOf, salaryTargets,
       inbox: inbox.length, byType: Object.fromEntries(fl.map(f => [f.type, inbox.filter(r => r.type === f.type).length])),
       perms: await requestable(), allPerms: a.admin ? await permCatalog() : [], branches: await branches(), today: today(), team: await team(a), onBehalfTypes: ON_BEHALF, obReasons: OB_REASON };
   }
@@ -341,7 +344,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
       subj = { ...a, ref: "e:" + t.id, name: t.name, empId: t.id, branch: t.branch, uid: u ? u.id : "", role: "staff", perms: [] };
     }
     if (!subj.empId && type !== "access") throw new HttpError(400, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ขอได้เฉพาะสิทธิ์หน้าจอ");
-    if (isSal(type) && (a.role !== "hr" || ob)) throw new HttpError(403, "คำขอเรื่องเงินเดือนยื่นได้เฉพาะ HR");
+    if (isSal(type) && (!hrDoer(a) || ob)) throw new HttpError(403, "คำขอเรื่องเงินเดือนยื่นได้เฉพาะ HR / HR Controller");
     const payload = await validate(type, (b.payload || {}) as Record<string, unknown>, subj);
     if (ob) Object.assign(payload, { onBehalfReason: ob, onBehalfNote: clip(b.onBehalfNote, 500) });
     const attachments = cleanFiles(b.attachments, a);
@@ -397,7 +400,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
   if (act === "cert") {
     const r = await load(String(b.id));
     if (!["cert", "cert_salary"].includes(r.type) || r.status !== "done") throw new HttpError(409, "หนังสือรับรองยังไม่อนุมัติ");
-    if (!(r.requester_ref === a.ref || a.admin || a.role === "hr")) throw new HttpError(403, "เฉพาะผู้ขอ / HR");
+    if (!(r.requester_ref === a.ref || a.admin || hrDoer(a))) throw new HttpError(403, "เฉพาะผู้ขอ / HR");
     const e = (await sheetRows("พนักงาน", "and vals->>0 = $2", [r.emp_id]))[0] || {};
     const set = Object.fromEntries((await sql!`select vals->>0 k, vals->>1 v from backoffice.rows where sheet = 'ตั้งค่า' and r > 2 and vals->>0 in ('shopName','companyName','companyAddress','companyTaxId','companyPhone')` as unknown as Array<{ k: string; v: string }>).map(x => [x.k, x.v]));
     const pos = e.positionId && UUID.test(e.positionId) ? (await sql!`select name_th, name_en from public.hr_positions where id = ${e.positionId}`)[0] : null;
@@ -436,7 +439,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
   throw new HttpError(400, "ไม่รู้จักคำสั่ง");
 }
 
-export { canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal, roleMatch };
+export { canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal, roleMatch, hrDoer, canOnBehalf };
 export type { Actor, Req, Step };
 // ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
 if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {

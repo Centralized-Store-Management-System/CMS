@@ -5,6 +5,7 @@ import { CAN, need, User } from "./auth.ts";
 import { EXPENSE_DOCS } from "./posting.ts";
 import { canManage, canSee, scopeSql, storeFile } from "./expense-clearances.ts";
 import { docScope, DocScope, scopeWhere } from "./scope.ts";
+import { closeBlocked, ENDORSED_SQL, hasFinDir, isFinDir } from "./director-flow.ts";
 
 // ขั้นตอน (ตรงกับแผนภาพ): ร่าง → รอ Owner อนุมัติคำขอ → รอบันทึกจ่าย/เคลียร์ → รอ Owner ตรวจเคลียร์ → รอผู้ตรวจสุดท้าย → ปิดงาน
 export const STAGES = ["draft", "request_review", "to_clear", "clear_review", "verify", "closed", "cancelled"] as const;
@@ -23,16 +24,27 @@ function stageOf(r: Row) {
   return "draft";
 }
 const can = (u: User, cap: keyof typeof CAN) => (CAN[cap] as readonly string[]).includes(u.role);
-function mine(u: User, r: Row) {
+// งานรอของฉัน (15 ธ.ค. 2569 · director-flow.ts): คำขอ = Finance Controller เห็นชอบ → Owner อนุมัติ · เคลียร์ = Finance Controller ตรวจ → Owner ปิดงาน
+// ไม่มี Finance Controller ในระบบ (hasDir = false) → Owner ทำทุกขั้นแบบเดิม
+function mine(u: User, r: Row, hasDir = true) {
   const st = stageOf(r);
   const own = r.created_by === u.actorRef;
+  if (isFinDir(u)) {
+    if (st === "request_review") return !r.endorsed && r.created_by !== u.actorRef;
+    if (st === "clear_review") return r.c_submitted_by !== u.actorRef;
+    return false;
+  }
+  if (can(u, "approve") && hasDir) {
+    if (st === "request_review" && !r.endorsed) return false;   // รอ Finance Controller ก่อน
+    if (st === "clear_review") return false;                    // Finance Controller ตรวจเคลียร์
+  }
+  if (st === "verify" && can(u, "approve")) return !closeBlocked(u, { created_by: r.created_by, submitted_by: r.c_submitted_by });
   const scoped = own || u.role === "manager";   // ขั้นของผู้เบิก: เจ้าของคำขอ หรือ Manager สาขาเดียวกัน (query กรองสาขาแล้ว) — Owner/ผู้อนุมัติไม่ทำแทน
   if ((st === "draft" || st === "to_clear") && can(u, "request") && scoped) return true;
   if ((st === "request_review" || st === "clear_review") && can(u, "approve")) {
     const maker = st === "request_review" ? r.created_by : r.c_submitted_by;
     return maker !== u.actorRef || u.allowSelfApproval === true;
   }
-  if (st === "verify" && can(u, "verify")) return ![r.created_by, r.c_submitted_by, r.c_owner_approved_by].includes(u.actorRef);
   return false;
 }
 
@@ -45,6 +57,7 @@ const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
     c.id as c_id, c.status as c_status, c.returned_stage as c_returned_stage, c.return_note as c_return_note,
     c.actual_paid_amount as c_paid, c.actual_expense_amount as c_expense, c.refund_amount as c_refund,
     c.submitted_by as c_submitted_by, c.owner_approved_by as c_owner_approved_by, c.updated_at as c_updated_at,
+    ${sql.unsafe(ENDORSED_SQL)} as endorsed,
     (select e.note from finance.approval_events e where e.company_id = d.company_id and e.entity_type = 'document' and e.entity_id = d.id
        and e.action = 'returned' order by e.created_at desc limit 1) as request_return_note,
     (select e.action from finance.approval_events e where e.company_id = d.company_id and e.entity_type = 'document' and e.entity_id = d.id
@@ -57,19 +70,19 @@ const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
   left join finance.user_roles cr on cr.company_id = d.company_id and cr.cms_actor_ref = d.created_by
   where d.company_id = ${u.companyId}::uuid and d.document_type = any(${EXPENSE_DOCS}) and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, scope)}`;
 
-function shape(u: User, r: Row) {
+function shape(u: User, r: Row, hasDir = true) {
   const stage = stageOf(r);
   const returned = (stage === "draft" && r.last_doc_action === "returned") ? "owner_request"
     : (stage === "to_clear" && r.c_status === "returned") ? (r.c_returned_stage === "verifier" ? "verifier" : "owner_clear") : null;
   return {
     id: r.id, document_number: r.document_number, document_date: r.document_date, document_type: r.document_type, title: r.title, payee: r.payee,
-    amount: Number(r.grand_total), status: r.status, stage, returned,
+    amount: Number(r.grand_total), status: r.status, stage, returned, endorsed: !!r.endorsed, has_director: hasDir,
     kind: r.expense_kind || "general", travel_dest: r.travel_dest || null,   // คำขอเดินทาง (15 ธ.ค. 2569)
     // ไม่อนุมัติ (14 ธ.ค. 2569): ปิดเรื่องถาวร · แยกจาก "ยกเลิก" โดยผู้เบิก
     rejected: stage === "cancelled" && r.last_doc_action === "rejected", reject_note: stage === "cancelled" && r.last_doc_action === "rejected" ? String(r.void_reason || "").replace(/^ไม่อนุมัติ: /, "") : null,
     return_note: returned === "owner_request" ? r.request_return_note : returned ? r.c_return_note : null,
     clearance: r.c_id ? { id: r.c_id, status: r.c_status, paid: Number(r.c_paid || 0), expense: Number(r.c_expense || 0), refund: Number(r.c_refund || 0) } : null,
-    branch_code: r.branch_code || "", department: r.department || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r),
+    branch_code: r.branch_code || "", department: r.department || "", created_by: r.created_by, created_by_name: r.created_by_name, touched_at: r.touched_at, my_action: mine(u, r, hasDir),
   };
 }
 
@@ -79,7 +92,8 @@ export async function listFlow(url: URL, u: User) {
   const q = text(url.searchParams.get("q"), 80).toLowerCase();
   const sql = db();
   const rows = await sql`select * from (${ROW_SQL(sql, u, await docScope(sql, u))}) x order by touched_at desc limit 400`;
-  const all = rows.map((r: Row) => shape(u, r));
+  const hasDir = await hasFinDir(sql, u.companyId);
+  const all = rows.map((r: Row) => shape(u, r, hasDir));
   const counts: Record<string, number> = { todo: 0 };
   for (const s of STAGES) counts[s] = 0;
   for (const it of all) { counts[it.stage]++; if (it.my_action) counts.todo++; }
@@ -100,7 +114,8 @@ export async function getFlowItem(url: URL, u: User) {
     const [exists] = await sql`select 1 from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
     fail(exists ? 403 : 404, exists ? "รายการนี้อยู่นอกสิทธิ์/สาขาที่รับผิดชอบ" : "ไม่พบคำขอเบิก");
   }
-  const it = shape(u, r);
+  const hasDir = await hasFinDir(sql, u.companyId);
+  const it = shape(u, r, hasDir);
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
       d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, d.expense_kind, d.travel, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name, p.tax_id as partner_tax_id, p.branch_number as partner_branch, p.address->>'text' as partner_address
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;
@@ -133,29 +148,33 @@ export async function getFlowItem(url: URL, u: User) {
   let manage = false;
   try { await canManage(sql, u, doc.created_by, doc.branch_code); manage = can(u, "request"); } catch (_) { manage = false; }
   const notMakerOf = (maker: string | null) => maker !== u.actorRef || u.allowSelfApproval === true;
-  const sod = ![doc.created_by, clr?.submitted_by, clr?.owner_approved_by].filter(Boolean).includes(u.actorRef);
+  const dir = isFinDir(u), apv = can(u, "approve");
+  const closeOk = !closeBlocked(u, { created_by: doc.created_by, submitted_by: clr?.submitted_by });
   const actions = {
     edit_request: st === "draft" && manage,
     submit_request: st === "draft" && manage,
     attach_request: ["draft", "request_review", "to_clear"].includes(st) && manage,
-    approve_request: st === "request_review" && can(u, "approve") && notMakerOf(doc.created_by),
-    return_request: st === "request_review" && can(u, "approve"),
+    // คำขอ: Finance Controller เห็นชอบ → Owner อนุมัติ (Owner อนุมัติแทนได้ แม้ยังไม่เห็นชอบ) · director-flow.ts
+    endorse_request: st === "request_review" && dir && !it.endorsed && doc.created_by !== u.actorRef,
+    approve_request: st === "request_review" && apv && notMakerOf(doc.created_by),
+    return_request: st === "request_review" && (apv || (dir && !it.endorsed)),
     clear: st === "to_clear" && manage,
-    approve_clearance: st === "clear_review" && can(u, "approve") && notMakerOf(clr?.submitted_by),
-    return_clearance: st === "clear_review" && can(u, "approve"),
-    verify: st === "verify" && can(u, "verify") && sod,
-    verifier_return: st === "verify" && can(u, "verify") && sod,
+    // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
+    approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
+    return_clearance: st === "clear_review" && (apv || dir),
+    verify: st === "verify" && apv && closeOk,
+    verifier_return: st === "verify" && apv && closeOk,
     // ไม่อนุมัติ = คนเดียวกับที่ส่งกลับได้ในขั้นนั้น (14 ธ.ค. 2569)
-    reject_request: st === "request_review" && can(u, "approve"),
-    reject_clearance: (st === "clear_review" && can(u, "approve")) || (st === "verify" && can(u, "verify") && sod),
-    self_blocked: (st === "request_review" && can(u, "approve") && !notMakerOf(doc.created_by)) || (st === "clear_review" && can(u, "approve") && !notMakerOf(clr?.submitted_by))
+    reject_request: st === "request_review" && (apv || (dir && !it.endorsed)),
+    reject_clearance: (st === "clear_review" && (apv || dir)) || (st === "verify" && apv && closeOk),
+    self_blocked: (st === "request_review" && apv && !notMakerOf(doc.created_by)) || (st === "clear_review" && apv && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,
     wht_create: st !== "cancelled" && manage,
     // แก้หนังสือรับรองที่ออกผิด: ผู้เบิก (ก่อนปิดงาน) · Owner/ผู้อนุมัติ/ฝ่ายบัญชี ได้ทุกขั้น (14 ธ.ค. 2569)
     wht_edit: st !== "cancelled" && ((st !== "closed" && manage) || can(u, "write")),
     // ใบกำกับภาษี: ผู้เบิกกรอกในฟอร์มเคลียร์ · Owner / ผู้อนุมัติ / ฝ่ายบัญชี แก้ได้ระหว่างตรวจ (ก่อนปิดงาน) (14 ธ.ค. 2569)
-    tax_invoice_edit: u.vatRegistered && ["to_clear", "clear_review", "verify"].includes(st) && can(u, "write"),
-    sod_blocked: st === "verify" && can(u, "verify") && !sod ? "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ เป็นผู้ตรวจสุดท้ายของรายการเดียวกันไม่ได้" : null,
+    tax_invoice_edit: u.vatRegistered && ["to_clear", "clear_review", "verify"].includes(st) && (can(u, "write") || dir),
+    sod_blocked: st === "verify" && apv && !closeOk ? "ผู้สร้าง หรือผู้ส่งเคลียร์ ปิดงานรายการเดียวกันไม่ได้" : null,
   };
   let pay_accounts: Row[] = [];
   if (actions.clear) pay_accounts = await sql`select id, account_code as code, account_name as name, account_type, system_key from finance.chart_of_accounts
@@ -217,3 +236,4 @@ export async function deleteFile(body: Record<string, unknown>, u: User, rid: st
   });
 }
 export { canSee };
+export { mine as flowMine, stageOf as flowStage };   // ชุดทดสอบ tests/directors/fin_director_flow_test.ts

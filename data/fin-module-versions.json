@@ -39,15 +39,15 @@
     },
     "js/fin-pages-admin.js": {
       "v": "1.0.2",
-      "sha256": "191a8710e5bd55c30c131ed4816fb39007b148073669effaf8ed3dae2ae23777"
+      "sha256": "a3ce86521e14e9a8653ffd8bdc27726697318f5951700dbca9e32ea69c92d558"
     },
     "js/fin-pages-verification.js": {
       "v": "1.0.2",
-      "sha256": "514ba9f65c1ab3fd124282c13e619e404371c7ed5bfb03da9d9a9a2be8551441"
+      "sha256": "5491a602601514466a986254b9358e453db6d4db36f372325152f8b905d1e07b"
     },
     "js/fin-pages-flow.js": {
-      "v": "1.5.2",
-      "sha256": "edf3262132b4bbc977a1bfd33c4ba043c067d6f9016b67f170de3aabb816e2c2"
+      "v": "1.5.3",
+      "sha256": "600bda0fdef2418865c0033a9636a4d3f0ec827aafbf45bfc56f87024ea5af90"
     },
     "js/fin-pages-wht.js": {
       "v": "1.1.0",
@@ -55,15 +55,15 @@
     },
     "js/fin-pages-export.js": {
       "v": "1.2.2",
-      "sha256": "5a6778c65450009cf46f727be3f43b94132aba133bdc0080931be3e9f84d37d2"
+      "sha256": "af686acc67846314706dbb0e8b2aa474377beb46c12b1013b82866f77c410c17"
     },
     "js/fin-pages-statement.js": {
       "v": "1.0.2",
       "sha256": "c0e6e7204794dabbffaebd923e168d6f3633f1b0114eb8e5daabc1e3bffe5d32"
     },
     "js/fin-pages-paydocs.js": {
-      "v": "1.2.1",
-      "sha256": "653ecade2c6ac01ac5a9cee7e01a53b61aa8c8543b19a839a99c7f1d2febce29"
+      "v": "1.2.2",
+      "sha256": "5f1fb2470427e4a95d8d875b4365425901446c38caaf6e4c8b479079a63cec6d"
     },
     "js/fin-pages-assets.js": {
       "v": "1.1.0",

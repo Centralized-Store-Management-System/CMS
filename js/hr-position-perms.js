@@ -64,8 +64,8 @@
   };
 
   const EMP_ROLES = ['staff', 'manager', 'hr', 'verifier'];   // Role ที่ตำแหน่งตั้งให้พนักงานได้ (ไม่รวม owner/admin)
-  const ROLE_TH = { admin: 'Admin', hr: 'HR', manager: 'Manager', staff: 'Staff', verifier: 'Director' };
-  const FIN_TH = { approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'Finance Director (ผู้ตรวจสุดท้าย)', accountant: 'บัญชี', viewer: 'ดูอย่างเดียว' };
+  const ROLE_TH = { admin: 'Admin', hr: 'HR', manager: 'Manager', staff: 'Staff', verifier: 'Controller' };
+  const FIN_TH = { approver: 'ผู้อนุมัติ', manager: 'Manager', staff: 'Staff', verifier: 'Finance Controller (ผู้ตรวจสุดท้าย)', accountant: 'บัญชี', viewer: 'ดูอย่างเดียว' };
   const permName = k => ((S.permList || []).find(p => p[0] === k) || [k, k])[1];
   const sortJoin = a => a.slice().sort().join(',');
   /* สิทธิ์ที่เซิร์ฟเวอร์ backoffice ไม่รู้จัก (บันทึกผ่านหน้าเว็บแล้วถูกตัดทิ้ง) — ซิงก์ฝั่งฐานข้อมูล (iam_propagate) เป็นผู้ใส่ให้
@@ -225,7 +225,7 @@
     const t = id ? tmpl(id) : { set: false, role: 'staff', perms: [], finance: '' };
     const own = S.me.role === 'owner', adm = S.me.role === 'admin', mine = S.me.perms || [];
     const permOpts = (S.permList || []).filter(x => !x[2] && (own || adm || mine.includes(x[0]) || t.perms.includes(x[0]))).map(x => [x[0], x[1]]);
-    const roleOpts = [['', 'ไม่กำหนด (คง Role เดิมของแต่ละคน)'], ['staff', 'Staff — พนักงาน'], ['manager', 'Manager — บริหารสาขา'], ['hr', 'HR — บุคคล เงินเดือน'], ['verifier', 'Director — ผู้บริหารสูงสุดฝ่าย Finance / HR (เห็นทุกสาขา)'], ...(own || adm || t.role === 'admin' ? [['admin', 'Admin — ดูแลระบบ ผู้ใช้']] : [])];
+    const roleOpts = [['', 'ไม่กำหนด (คง Role เดิมของแต่ละคน)'], ['staff', 'Staff — พนักงาน'], ['manager', 'Manager — บริหารสาขา'], ['hr', 'HR — บุคคล เงินเดือน'], ['verifier', 'Controller — ผู้บริหารสูงสุดฝ่าย Finance / HR (เห็นทุกสาขา)'], ...(own || adm || t.role === 'admin' ? [['admin', 'Admin — ดูแลระบบ ผู้ใช้']] : [])];
     const high = ['approver', 'verifier', 'accountant'];
     const finOpts = [['', 'ไม่ใช้ Finance'], ['staff', 'Staff — สร้างคำขอเบิก'], ['manager', 'Manager — สาขาที่ดูแล'], ['viewer', 'ดูอย่างเดียว'], ...high.filter(r => own || t.finance === r).map(r => [r, FIN_TH[r] + (own ? '' : ' (Owner ตั้งไว้)')])];
     // ตั้งขอบเขต "ทุกสาขา" ได้เฉพาะคนที่ตัวเองดูแลทุกสาขา (เทียบกับช่อง "ดูแลสาขา" ในฟอร์มผู้ใช้)
@@ -243,7 +243,7 @@
         { k: 'status', label: 'สถานะ', half: 1, type: 'select', options: [['active', 'ใช้งาน'], ['inactive', 'ปิดใช้งาน']] },
         { k: 'description', label: 'หน้าที่ของตำแหน่ง', type: 'textarea', rows: 2 },
         { k: 't_role', label: 'Role ของบัญชีผู้ใช้ในตำแหน่งนี้', half: 1, type: 'select', options: roleOpts },
-        { k: 't_fin', label: 'บทบาทใน Finance', half: 1, type: 'select', options: finOpts, help: own ? '' : 'ผู้อนุมัติ / Finance Director / บัญชี ให้ Owner เป็นผู้กำหนด' },
+        { k: 't_fin', label: 'บทบาทใน Finance', half: 1, type: 'select', options: finOpts, help: own ? '' : 'ผู้อนุมัติ / Finance Controller / บัญชี ให้ Owner เป็นผู้กำหนด' },
         { k: 't_perms', label: 'สิทธิ์เมนู (ไม่เลือก = ตามค่าเริ่มต้นของ Role ที่ Settings › Permissions)', type: 'multi', options: permOpts },
         // ขอบเขตสาขา = แกนที่ 2 ของสิทธิ์ (สิทธิ์เมนูบอกว่าเห็นอะไร ขอบเขตบอกว่าเห็นข้อมูลสาขาไหน)
         // ตั้ง "ทุกสาขา" ได้เฉพาะคนที่ตัวเองดูแลทุกสาขา — หลักเดียวกับช่อง "ดูแลสาขา" ในฟอร์มผู้ใช้

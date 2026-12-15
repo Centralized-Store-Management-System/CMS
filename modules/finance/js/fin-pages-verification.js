@@ -46,7 +46,7 @@
           ${verifyAction}
         </section>`;
       }).join("");
-      el.innerHTML = F.head("FINAL VERIFICATION", "ตรวจเอกสารหลังจ่าย", "Manager / Staff แนบหลักฐานหลังจ่ายเงินจริง · Finance Director ตรวจและยืนยันความครบถ้วน") +
+      el.innerHTML = F.head("FINAL VERIFICATION", "ตรวจเอกสารหลังจ่าย", "Manager / Staff แนบหลักฐานหลังจ่ายเงินจริง · Finance Controller ตรวจและยืนยันความครบถ้วน") +
         (items.length ? cards : '<section class="fm-panel"><div class="fm-empty"><b>ยังไม่มีรายการที่จ่ายเงินจริง</b><small>รายการจะปรากฏที่นี่หลังบันทึกการจ่ายเงินจริงแล้ว</small></div></section>');
       el.querySelectorAll("[data-upload-form]").forEach(form => {
         form.addEventListener("submit", async e => {

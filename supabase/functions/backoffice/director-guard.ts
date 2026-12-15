@@ -1,4 +1,4 @@
-// Director (กลุ่มระบบ verifier · 15 ธ.ค. 2569 · เจ้าของร้านกำหนด): สิทธิ์เกือบเท่า Owner แต่
+// Controller (กลุ่มระบบ verifier · 15 ธ.ค. 2569 · เจ้าของร้านกำหนด): สิทธิ์เกือบเท่า Owner แต่
 //   - ห้ามลบพนักงาน / สาขา / บัญชีผู้ใช้
 //   - ห้ามเข้าระบบ IT (คำสั่ง it · adminFix)
 // ตรวจก่อนส่งเข้าตัวรันโค้ดหลัก (โค้ดหลักเข้ารหัส แก้ไม่ได้) · Owner ทำได้ตามเดิม · Role อื่นไม่ยุ่ง (ให้โค้ดหลักตัดสินเหมือนเดิม)
@@ -6,8 +6,8 @@ type Ev = { parameter: Record<string, string> };
 type Run = (token: string) => Promise<string>;   // คืน Role ของ session ('' = ไม่รู้ / session ผิด)
 
 export const NO_REMOVE = ['employees', 'branches', 'users'];
-export const DENY_REMOVE = 'Director ลบพนักงาน สาขา หรือบัญชีผู้ใช้ไม่ได้ — ให้ Owner เป็นผู้ลบ';
-export const DENY_IT = 'Director เข้าระบบ IT ไม่ได้ — ให้ Owner หรือ IT Manager ทำ';
+export const DENY_REMOVE = 'Controller ลบพนักงาน สาขา หรือบัญชีผู้ใช้ไม่ได้ — ให้ Owner เป็นผู้ลบ';
+export const DENY_IT = 'Controller เข้าระบบ IT ไม่ได้ — ให้ Owner หรือ IT Manager ทำ';
 
 /** คำขอนี้ต้องตรวจไหม → { token, msg } | null (อ่านอย่างเดียว ไม่แตะฐานข้อมูล) */
 export function needsCheck(e: Ev, body: string, method: string): { token: string; msg: string } | null {

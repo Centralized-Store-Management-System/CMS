@@ -11,7 +11,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const LV = ['Staff', 'Supervisory', 'Management'];
   const LV_TH = { Staff: 'Staff — ผู้ปฏิบัติงาน', Supervisory: 'Supervisory — หัวหน้างาน', Management: 'Management — ผู้จัดการ' };
-  const ROLE_OPTS = [['', 'คง Role เดิม'], ['staff', 'Staff'], ['manager', 'Manager'], ['hr', 'HR'], ['verifier', 'Director'], ['admin', 'Admin']];
+  const ROLE_OPTS = [['', 'คง Role เดิม'], ['staff', 'Staff'], ['manager', 'Manager'], ['hr', 'HR'], ['verifier', 'Controller'], ['admin', 'Admin']];
   // ค่าเริ่มต้น = ตรงกับตำแหน่งที่ใช้อยู่จริง (บาริสต้า / ผู้ช่วยผู้จัดการ / ผู้จัดการร้าน) และค่าเริ่มต้นของ Role HR
   // Finance / IT Advance ยังไม่มีตำแหน่งที่ใช้ระดับเหล่านี้ จึงให้เจ้าของร้านตั้งเอง ไม่เดาให้
   const DEFAULTS = {

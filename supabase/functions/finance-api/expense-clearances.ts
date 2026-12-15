@@ -3,6 +3,7 @@
 // → Owner ตรวจเคลียร์ (ส่งกลับได้) → ผู้ตรวจสุดท้าย (ส่งกลับได้) → ปิดงาน = ลงบัญชี + ภาษี + รายงาน/แดชบอร์ดอัปเดต
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
+import { closeBlocked, needDirOrApprove, needOwner } from "./director-flow.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
 import { actorBranch, docScope, scopeWhere } from "./scope.ts";
 import { applyTaxInvoice, claimsInputVat } from "./tax-invoice.ts";
@@ -154,7 +155,7 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
 }
 
 export async function approveClearance(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "approve");
+  needDirOrApprove(u);   // ขั้น 1 ตรวจเคลียร์ = Finance Controller (Owner อนุมัติแทนได้) · ปิดงาน = Owner (verifyClearance)
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
     const [c] = await tx`select c.* from finance.expense_clearances c where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update`;
@@ -178,9 +179,9 @@ async function sendBack(body: Record<string, unknown>, u: User, rid: string, sta
       where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
     const want = stage === "owner" ? "pending_owner_review" : "owner_approved";
-    if (c.status !== want) fail(409, stage === "owner" ? "ส่งกลับได้เฉพาะรายการที่รอ Owner ตรวจ" : "ส่งกลับได้เฉพาะรายการที่รอผู้ตรวจสุดท้าย");
-    if (stage === "verifier" && [c.created_by, c.submitted_by, c.owner_approved_by].filter(Boolean).includes(u.actorRef))
-      fail(403, "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ ไม่สามารถเป็นผู้ตรวจสุดท้ายของรายการเดียวกัน");
+    if (c.status !== want) fail(409, stage === "owner" ? "ส่งกลับได้เฉพาะรายการที่รอตรวจเคลียร์" : "ส่งกลับได้เฉพาะรายการที่รอ Owner ปิดงาน");
+    if (stage === "verifier" && closeBlocked(u, c))
+      fail(403, "ผู้สร้าง หรือผู้ส่งเคลียร์ ไม่สามารถปิดงานรายการเดียวกัน");
     const [out] = await tx`update finance.expense_clearances set status = 'returned', returned_stage = ${stage}, returned_by = ${u.actorRef},
       returned_at = now(), return_note = ${note}, updated_at = now(),
       owner_approved_by = ${stage === "owner" ? null : c.owner_approved_by}, owner_approved_at = ${stage === "owner" ? null : c.owner_approved_at}
@@ -190,8 +191,8 @@ async function sendBack(body: Record<string, unknown>, u: User, rid: string, sta
     return { ...out, next_step: "manager_correct" };
   });
 }
-export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { need(u, "approve"); return sendBack(body, u, rid, "owner"); }
-export async function verifierReturnClearance(body: Record<string, unknown>, u: User, rid: string) { need(u, "verify"); return sendBack(body, u, rid, "verifier"); }
+export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { needDirOrApprove(u); return sendBack(body, u, rid, "owner"); }
+export async function verifierReturnClearance(body: Record<string, unknown>, u: User, rid: string) { needOwner(u); return sendBack(body, u, rid, "verifier"); }
 
 // แบ่งยอดตามสัดส่วน (เศษสตางค์ไปบรรทัดสุดท้าย)
 function allocate(total: number, weights: number[]) {
@@ -241,7 +242,7 @@ async function postReceipts(tx: Tx, u: User, rid: string, id: string, c: Record<
 }
 
 export async function verifyClearance(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "verify");
+  needOwner(u);   // ปิดงาน + ลงบัญชี = Owner (15 ธ.ค. 2569 · เดิมผู้ตรวจสุดท้าย)
   if (body.confirm_complete !== true) fail(400, "กรุณาติ๊กยืนยันว่าตรวจเอกสารและหลักฐานครบถ้วนแล้ว");
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
@@ -263,8 +264,7 @@ export async function verifyClearance(body: Record<string, unknown>, u: User, ri
     if (!rMode && num(c.vat_total) > 0 && c.tax_invoice_type === "full" && (!c.tax_invoice_no || !c.tax_invoice_date)) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีเลขที่หรือวันที่ — กรอกให้ครบก่อนปิดงาน");
     if (!rMode && c.tax_invoice_type === "full" && !c.partner_tax_id) fail(409, "ใบกำกับภาษีเต็มรูปยังไม่มีข้อมูลผู้ขาย (ชื่อ + เลขประจำตัวผู้เสียภาษี) — Owner หรือฝ่ายบัญชีกรอกให้ได้ที่ส่วน \"ใบกำกับภาษี\"");
     if (!rMode && num(c.vat_total) > 0 && !c.tax_invoice_type) fail(409, "ยังไม่ได้ระบุชนิดใบกำกับภาษี (เต็มรูป / อย่างย่อ / ไม่มี) — Owner หรือฝ่ายบัญชีระบุให้ได้ที่ส่วน \"ใบกำกับภาษี\" หรือส่งกลับให้ผู้เบิกแก้");
-    if ([c.created_by, c.submitted_by, c.owner_approved_by].filter(Boolean).includes(u.actorRef))
-      fail(403, "ผู้สร้าง ผู้ส่งเคลียร์ หรือ Owner ผู้อนุมัติ ไม่สามารถเป็นผู้ตรวจสุดท้ายของรายการเดียวกัน");
+    if (closeBlocked(u, c)) fail(403, "ผู้สร้าง หรือผู้ส่งเคลียร์ ไม่สามารถปิดงานรายการเดียวกัน");
     const [ev] = await tx`select count(*)::int n from finance.document_files
       where company_id = ${u.companyId}::uuid and clearance_id = ${id}::uuid and deleted_at is null and file_category = 'payment_evidence'`;
     if (Number(ev.n) < 1) fail(409, "ต้องมีหลักฐานการจ่ายเงินอย่างน้อย 1 ไฟล์");
