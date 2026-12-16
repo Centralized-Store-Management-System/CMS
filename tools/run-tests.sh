@@ -16,6 +16,7 @@ sleep 2
 PY_TESTS=(
   tests/staff-request/notifications_test.py  # Notification Center · recipient scope · Web Push · sensitive data guard
   tests/staff-request/push_dispatch_test.py  # แจ้งเตือนหน้าจอล็อก: ไม่มีกระดิ่งลอย · Finance · เกินกำหนด 7 วัน · ส่ง Push ทุกนาที (16 ธ.ค. 2569)
+  tests/web/owner_name_label_test.py  # ชื่อคนแทนคำว่า Owner ในขั้นตอนอนุมัติ Finance + Staff Request (16 ธ.ค. 2569)
   tests/hr/salary_privacy_test.py   # เงินเดือนเห็นเฉพาะของตัวเอง + Owner: XXXX ทุกหน้า · ฟอร์มแก้ไม่ได้ · ไม่ส่ง XXXX ทับของจริง · พนักงานใหม่ใส่ได้
   tests/hr/role_groups_test.py      # กลุ่มพนักงาน ทุก Role × ทุกหน้า (ใครเห็นใคร)
   tests/hr/role_contract_test.py    # ทุก Role ที่เซิร์ฟเวอร์รู้จัก มีครบทุกรายการฝั่งหน้าเว็บ
