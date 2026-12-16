@@ -177,7 +177,7 @@ export async function voidDocument(body: Record<string, unknown>, u: User, rid: 
   const reason = text(body.reason, 500);
   if (!reason) fail(400, "กรุณาระบุเหตุผลที่ยกเลิก");
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status, created_by from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
+    const [r] = await tx`select id, status, created_by, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
     viewerExpenseOnly(u, r.document_type);
     if (!["draft", "pending_review"].includes(r.status)) fail(409, "ยกเลิกได้เฉพาะเอกสารที่ยังไม่ลงบัญชี — เอกสารที่ลงบัญชีแล้วให้ใช้ \"กลับรายการ\"");
