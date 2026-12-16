@@ -134,12 +134,25 @@ export async function saveAccount(body: Record<string, unknown>, u: User, rid: s
 const PCOLS = "id, partner_type, display_name, legal_name, tax_id, branch_number, email, phone, address, default_wht_type, default_wht_rate, is_active, created_at";
 export async function listPartners(url: URL, u: User) {
   const q = text(url.searchParams.get("q"), 80);
+  // ค้นหาจากเลขผู้เสียภาษี / เบอร์โทร โดยไม่สนใจช่องว่าง ขีด หรือเครื่องหมาย +
+  const qDigits = q.replace(/[^0-9]/g, "");
   const type = text(url.searchParams.get("type"), 20);
   const all = url.searchParams.get("all") === "1";
   const rows = await db()`select id, partner_type, display_name, legal_name, tax_id, branch_number, email, phone, address, default_wht_type, default_wht_rate, is_active, created_at
     from finance.partners where company_id = ${u.companyId}::uuid and (${all} or is_active)
       and (${type} = '' or partner_type = ${type} or partner_type = 'both')
-      and (${q} = '' or display_name ilike ${"%" + q + "%"} or coalesce(tax_id,'') like ${q + "%"})
+      and (
+        ${q} = ''
+        or display_name ilike ${"%" + q + "%"}
+        or coalesce(legal_name, '') ilike ${"%" + q + "%"}
+        or (
+          ${qDigits} <> ''
+          and (
+            regexp_replace(coalesce(tax_id, ''), '[^0-9]', '', 'g') like ${qDigits + "%"}
+            or regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') like ${qDigits + "%"}
+          )
+        )
+      )
     order by display_name limit 500`;
   return { items: rows };
 }
