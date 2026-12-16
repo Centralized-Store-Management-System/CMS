@@ -81,10 +81,16 @@ export async function actorBranch(sql: Tx, u: User): Promise<string | null> {
 
 export async function docScope(sql: Tx, u: User): Promise<DocScope> {
   if (u.actorRef === "owner") return { kind: "all" };
-  const hit = cache.get(u.actorRef);
+  const cacheKey = u.actorRef + ":" + u.role;
+  const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < TTL) return hit.v;
 
   let v: DocScope = { kind: "self" };
+  // HR Controller (viewer) ใช้เมนูเบิก–เคลียร์เฉพาะรายการของตนเอง ไม่ใช้ scope ตามแผนก
+  if (u.role === "viewer") {
+    cache.set(cacheKey, { at: Date.now(), v });
+    return v;
+  }
   try {
     const p = await cmsProfile(sql, u.actorRef);
     const branch = (p?.user_branch || p?.emp_branch || "") as string;
@@ -99,7 +105,7 @@ export async function docScope(sql: Tx, u: User): Promise<DocScope> {
   } catch (_) {
     // อ่านโปรไฟล์ไม่ได้ → คงไว้ที่ self (แคบที่สุด) ดีกว่าเปิดให้เห็นเกิน
   }
-  cache.set(u.actorRef, { at: Date.now(), v });
+  cache.set(cacheKey, { at: Date.now(), v });
   return v;
 }
 

@@ -33,7 +33,9 @@ export async function createPayment(body: Record<string, unknown>, u: User, rid:
     if (docId) {
       const [doc] = await tx`select id, document_type, status, partner_id, created_by, approved_by from finance.documents where id = ${docId}::uuid and company_id = ${u.companyId}::uuid for update`;
       if (!doc) fail(400, "ไม่พบเอกสาร");
-      if (u.role === "staff" && doc.created_by !== u.actorRef) fail(403, "Staff สร้างรายการรับ/จ่ายได้เฉพาะเอกสารที่ตนเองจัดทำ");
+      if (["staff", "viewer"].includes(u.role) && doc.created_by !== u.actorRef) {
+        fail(403, u.role === "viewer" ? "HR Controller สร้างรายการรับ/จ่ายได้เฉพาะเอกสารของตนเอง" : "Staff สร้างรายการรับ/จ่ายได้เฉพาะเอกสารที่ตนเองจัดทำ");
+      }
       if (doc.status !== "posted") fail(409, "รับ/จ่ายได้เฉพาะเอกสารที่อนุมัติและลงบัญชีแล้ว");
       if (doc.document_type === "credit_note") fail(400, "ใบลดหนี้ไม่ต้องรับ/จ่ายเงินผ่านเมนูนี้");
       const want = REVENUE_DOCS.includes(doc.document_type) ? "receipt" : "disbursement";

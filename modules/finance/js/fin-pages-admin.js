@@ -74,7 +74,7 @@
         `<section class="fm-panel"><div class="fm-form-grid three" style="font-size:12.5px">
           <div><b>Manager / Staff</b><br><span class="fm-muted">สร้างคำขอรายรับ–รายจ่าย ส่งให้ Owner อนุมัติ บันทึกการจ่ายเงินจริงหลังอนุมัติ และแนบหลักฐานได้ แต่อนุมัติเองไม่ได้</span></div>
           <div><b>Finance Controller</b><br><span class="fm-muted">ตรวจดูหลักฐานที่แนบและยืนยันความครบถ้วนหลังจ่าย ไม่มีสิทธิ์อนุมัติหรือแก้ไขยอดเงิน</span></div>
-          <div><b>Approver / Accountant / Viewer</b><br><span class="fm-muted">คงสิทธิ์ตามบทบาทเดิม: ผู้อนุมัติ, ผู้บันทึกบัญชี หรือดูอย่างเดียว</span></div></div></section>` +
+          <div><b>Approver / Accountant / HR Controller</b><br><span class="fm-muted">Approver อนุมัติตามสิทธิ์ · Accountant บันทึกบัญชี · HR Controller ยื่นเบิก/เดินทาง แนบหลักฐาน และเคลียร์ได้เฉพาะรายการของตนเอง โดยคำขอส่งให้ Owner อนุมัติและปิดงาน</span></div></div></section>` +
         table([{ h: 'ผู้ใช้', f: u => `<b>${esc(u.display_name || u.cms_actor_ref)}</b><span class="sub">${esc(u.cms_actor_ref)}</span>` }, { h: 'สิทธิ์', f: u => esc(L.role[u.role_code]) }, { h: 'สถานะ', f: u => u.is_active ? '<span class="fm-badge ok">ใช้งาน</span>' : '<span class="fm-badge mute">ปิด</span>' }, { h: 'ปรับล่าสุด', f: u => F.thDateTime(u.updated_at) },
           { h: '', cls: 'acts', f: u => u.role_code === 'owner' ? '' : `<button class="fm-btn fm-btn-sm" data-u="${esc(u.cms_actor_ref)}">แก้ไข</button>` }], users, { empty: 'ยังไม่มีผู้ใช้' });
       const edit = async (cur) => {
