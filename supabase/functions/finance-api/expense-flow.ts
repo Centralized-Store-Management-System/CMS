@@ -162,13 +162,14 @@ export async function getFlowItem(url: URL, u: User) {
     recall_request: st === "request_review" && (manage || doc.submitted_by === u.actorRef),
     recall_clearance: st === "clear_review" && (manage || clr?.submitted_by === u.actorRef),
     // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
-    approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
-    return_clearance: st === "clear_review" && (apv || dir),
+    // มี Finance Controller = ขั้นนี้ของ Controller เท่านั้น (Owner ไม่มีปุ่ม · 16 ธ.ค. 2569)
+    approve_clearance: st === "clear_review" && (dir || (apv && !it.has_director)) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
+    return_clearance: st === "clear_review" && (dir || (apv && !it.has_director)),
     verify: st === "verify" && apv && closeOk,
     verifier_return: st === "verify" && apv && closeOk,
     // ไม่อนุมัติ = คนเดียวกับที่ส่งกลับได้ในขั้นนั้น (14 ธ.ค. 2569)
     reject_request: st === "request_review" && apv,
-    reject_clearance: (st === "clear_review" && (apv || dir)) || (st === "verify" && apv && closeOk),
+    reject_clearance: (st === "clear_review" && (dir || (apv && !it.has_director))) || (st === "verify" && apv && closeOk),
     self_blocked: (st === "request_review" && apv && !notMakerOf(doc.created_by)) || (st === "clear_review" && apv && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,
     wht_create: st !== "cancelled" && manage,
@@ -185,7 +186,7 @@ export async function getFlowItem(url: URL, u: User) {
     order by account_code limit 60`;
   // ใบเสร็จหลายใบ (15 ธ.ค. 2569) + รหัสค่าใช้จ่ายที่เลือกได้ในแต่ละใบ
   const receipts = await sql`select r.line_no, r.receipt_type, r.vendor_name, r.tax_invoice_no, r.receipt_date, r.amount, r.base_amount, r.vat_amount, r.claimable, r.account_code, r.file_id,
-      f.original_name as file_name, p.tax_id as vendor_tax_id, coalesce(nullif(p.branch_number, ''), '00000') as vendor_branch
+      f.original_name as file_name, p.tax_id as vendor_tax_id, coalesce(nullif(p.branch_number, ''), '00000') as vendor_branch, coalesce(p.address->>'text', '') as vendor_address
     from finance.expense_receipts r left join finance.document_files f on f.id = r.file_id and f.deleted_at is null left join finance.partners p on p.id = r.partner_id
     where r.document_id = ${id}::uuid order by r.line_no`;
   const codes = actions.clear || actions.tax_invoice_edit ? await sql`select account_code as code, account_name as name from finance.chart_of_accounts

@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "e484ac824a41b8d157cc40808939fc897df2a8c4546c13bb9239ef059132b27e",
-      "version": 52,
+      "sha256": "2554f55a90c5081a14792ca84bf75bb8225462c854aef255c1420be2d5020a0c",
+      "version": 53,
       "deployed_at": "2026-12-16",
       "verified": true,
-      "pinned_sha": "cd30054f561c5e3e3b43624d85ea603b4c5c907f",
-      "note": "v52: Controller ดู P&L / Cost Insights ได้อย่างเดียว (ownerOrCtrl)"
+      "pinned_sha": "c32c403900618151fe67fc4adf0145ca6e29b827",
+      "note": "v53: Vendor ดึงข้อมูล/ที่อยู่ตอนเคลียร์ + Dashboard Vendor · Finance Controller เห็นทุกสาขา · มี Controller แล้ว Owner ตรวจเคลียร์แทนไม่ได้"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
@@ -88,12 +88,12 @@
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "be3beda057a9745dc8a11cb3c0134b1c5b7b6a3fb76cff6a54f9cc12de0f4993",
-      "version": 19,
+      "sha256": "e18a86d99f71e39fae4d4bab2d7becfaa14185376c5a3be7ff7707c989a49f6e",
+      "version": 20,
       "deployed_at": "2026-12-16",
       "verified": true,
-      "pinned_sha": "b98431c1a044dab8e2914494ab4bd2290e241ab0",
-      "note": "v19: แจ้งเตือนหน้าจอล็อก (push-dispatch · VAPID สร้างเอง · cms_notify ทุกรหัส) + owner-name"
+      "pinned_sha": "c32c403900618151fe67fc4adf0145ca6e29b827",
+      "note": "v20: มี HR/Finance Controller แล้ว Owner กดแทนขั้น Controller ไม่ได้"
     },
     "iam-authorize": {
       "in_repo": true,

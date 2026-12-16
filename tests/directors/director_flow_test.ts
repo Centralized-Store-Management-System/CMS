@@ -13,6 +13,8 @@ ok("ขั้น HR Controller: Finance Controller / Final Verifier (ไม่�
 ok("ขั้น Finance Controller: เฉพาะ Finance Controller", canAct(dfin, resign, FIN) && ![dhr, fv, hrm, it].some(a => canAct(a, resign, FIN)));
 ok("ขั้น Owner: Controller อนุมัติไม่ได้ (จบที่ Owner)", !canAct(dhr, resign, OWN) && !canAct(dfin, resign, OWN) && canAct(own, resign, OWN));
 ok("Owner อนุมัติแทนขั้น Controller ได้ (ตอนยังไม่มีคนถือตำแหน่ง)", canAct(own, resign, HR) && canAct(own, resign, FIN));
+const ownHr = A("owner", "owner", { dirHeld: ["hr"] });
+ok("มี HR Controller แล้ว: Owner กดแทนขั้น HR Controller (ตรวจ + ดำเนินการ) ไม่ได้ · ขั้น Owner / ขั้น Finance Controller ที่ยังว่าง ยังได้ (16 ธ.ค. 2569)", !canAct(ownHr, resign, HR) && !canAct(ownHr, resign, { role: "dir_hr", scope: "done" }) && canAct(ownHr, resign, OWN) && canAct(ownHr, resign, FIN));
 ok("roleMatch: Controller ตรงเฉพาะฝ่ายตัวเอง", roleMatch(dhr, HR) && !roleMatch(dhr, FIN) && roleMatch(dfin, FIN) && !roleMatch(fv, HR));
 
 const sal = R("salary_adjust", [HR, OWN], { requester_ref: "hrs" });

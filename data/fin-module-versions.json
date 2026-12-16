@@ -22,8 +22,8 @@
       "sha256": "9a4c2f909ae7a909bee2189b8b000cafa54f7c63671184b473b79e52cc2447df"
     },
     "js/fin-receipts.js": {
-      "v": "1.0.1",
-      "sha256": "b732fbd1818f75c53162f983b45270370f7caa0968c903212a7e7ac64bd9daac"
+      "v": "1.0.3",
+      "sha256": "80f50746c921b9635d91982ab1dd611eeb8da39e195fb1ddab4be5d454e8f9b1"
     },
     "js/fin-travel.js": {
       "v": "1.0.0",
@@ -33,13 +33,17 @@
       "v": "1.0.0",
       "sha256": "fc9cf5f2d886124a5995511cbfd9e408bb302bc1aac24666e672a2d0ea21341d"
     },
+    "js/fin-pages-vendors.js": {
+      "v": "1.0.0",
+      "sha256": "cf471bd7128c0d6d4e6db13e117366761a878c25175c85cfccb306c44ac6088a"
+    },
     "js/fin-pages-reports.js": {
       "v": "1.0.0",
       "sha256": "72b28e1739220602e38ba4d556769ede86794cc0dc89217e1361e554403282a8"
     },
     "js/fin-pages-admin.js": {
-      "v": "1.0.2",
-      "sha256": "a3ce86521e14e9a8653ffd8bdc27726697318f5951700dbca9e32ea69c92d558"
+      "v": "1.0.3",
+      "sha256": "113ebc3b4faedffd8d5381a2338337d86ac3d328b9729813967e28322251adc1"
     },
     "js/fin-pages-verification.js": {
       "v": "1.0.2",

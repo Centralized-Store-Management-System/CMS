@@ -14,6 +14,12 @@ export const isFinDir = (u: User) => u.role === "verifier";
 export function needDirOrApprove(u: User) {
   if (!isFinDir(u) && !canApprove(u)) fail(403, "สิทธิ์ของคุณไม่พอ — ต้องเป็น Finance Controller หรือ Owner");
 }
+/** ขั้นตรวจเคลียร์ (ขั้น 4): มี Finance Controller ใช้งานอยู่ = Controller เท่านั้น (Owner กดแทนไม่ได้ · 16 ธ.ค. 2569 เจ้าของร้าน)
+ * ไม่มี Controller ในระบบ = Owner / ผู้อนุมัติทำแทนได้เหมือนเดิม (งานไม่ค้าง) */
+export async function needClearanceChecker(tx: Tx, u: User) {
+  needDirOrApprove(u);
+  if (!isFinDir(u) && await hasFinDir(tx, u.companyId)) fail(403, "ขั้นตรวจเคลียร์เป็นของ Finance Controller — รอ Controller ตรวจก่อน แล้ว Owner ปิดงาน");
+}
 /** ขั้นที่ 2 (อนุมัติคำขอ / ปิดงานเคลียร์): Owner (ผู้อนุมัติ) เท่านั้น */
 export function needOwner(u: User) {
   if (!canApprove(u)) fail(403, "ขั้นนี้ Owner เป็นผู้อนุมัติ");

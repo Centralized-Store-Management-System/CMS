@@ -30,7 +30,8 @@
         <select data-k="receipt_type" aria-label="ชนิดใบเสร็จ">${Object.entries(TYPES).filter(([k]) => vatReg() || k !== 'full' || t === 'full').map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <button type="button" class="fm-btn fm-btn-ghost rc-del" data-rc="del" title="ลบใบนี้">✕</button></div>
       <div class="rc-grid">
-        <label class="fm-field rc-wide"><span>ร้าน / ผู้ขาย *</span><input data-k="vendor_name" list="rcVendors" maxlength="200" value="${esc(x.vendor_name || '')}" placeholder="พิมพ์ชื่อหรือเลขภาษี เพื่อเลือกร้านเดิม"></label>
+        <label class="fm-field rc-wide"><span>ร้าน / ผู้ขาย *</span><input data-k="vendor_name" list="rcVendors" maxlength="200" value="${esc(x.vendor_name || '')}" placeholder="พิมพ์ชื่อ เลขภาษี หรือเบอร์โทร เพื่อดึงจากฐานข้อมูล Vendor"></label>
+        <div class="rc-pick rc-wide" hidden></div>
         <label class="fm-field"><span>ยอดรวมตามใบ (บาท) *</span><input data-k="amount" type="number" inputmode="decimal" step="0.01" min="0.01" value="${x.amount != null ? esc(x.amount) : ''}"></label>
         <label class="fm-field"><span>หมวดค่าใช้จ่าย *</span><select data-k="account_code">${codeOpts(codes, x.account_code)}</select></label>
         <label class="fm-field"><span>วันที่ใบเสร็จ${t === 'full' ? ' *' : ''}</span><input data-k="receipt_date" type="date" max="${F.today()}" value="${esc(x.receipt_date ? F.d10(x.receipt_date) : '')}"></label>
@@ -39,6 +40,7 @@
           <label class="fm-field"><span>สำนักงานใหญ่ / สาขา</span><select data-k="hq"><option value="hq" ${head ? 'selected' : ''}>สำนักงานใหญ่</option><option value="br" ${head ? '' : 'selected'}>สาขา</option></select></label>
           <label class="fm-field" data-br ${head ? 'hidden' : ''}><span>เลขที่สาขา</span><input data-k="vendor_branch" inputmode="numeric" maxlength="5" value="${esc(head ? '' : x.vendor_branch || '')}"></label>
           <label class="fm-field"><span>เลขที่ใบกำกับ *</span><input data-k="tax_invoice_no" maxlength="40" value="${esc(x.tax_invoice_no || '')}"></label>
+          <label class="fm-field rc-wide rc-addr"><span>ที่อยู่ผู้ขาย * <small class="rc-src">${x.vendor_address ? '· จากฐานข้อมูล Vendor' : ''}</small></span><textarea data-k="vendor_address" rows="2" maxlength="300" placeholder="กรอกตามใบกำกับ (ดึงให้เองเมื่อเลือกร้านจากฐานข้อมูล Vendor)">${esc(x.vendor_address || '')}</textarea></label>
         </div>
       </div>
       <input type="hidden" data-k="file_id" value="${esc(x.file_id || '')}">
@@ -59,7 +61,7 @@
     const d = r.document, c = r.clearance, l = (r.lines || [])[0] || {};
     return { receipt_type: d.tax_invoice_type || (Number(d.vat_total) > 0 && vatReg() ? 'full' : 'none'), vendor_name: d.partner_name || d.reference || '',
       amount: c ? Number(c.actual_expense_amount) : Number(d.grand_total), account_code: l.account_code || '', receipt_date: d.tax_invoice_date || '',
-      vendor_tax_id: d.partner_tax_id || '', vendor_branch: d.partner_branch || '', tax_invoice_no: d.tax_invoice_no || '' };
+      vendor_tax_id: d.partner_tax_id || '', vendor_branch: d.partner_branch || '', tax_invoice_no: d.tax_invoice_no || '', vendor_address: d.partner_address || '' };
   }
 
   /** อ่านรายการจากหน้าจอ */
@@ -70,7 +72,8 @@
       return { receipt_type: t, vendor_name: q('vendor_name').value.trim(), amount: q('amount').value === '' ? null : Number(q('amount').value), account_code: q('account_code').value,
         receipt_date: q('receipt_date').value || null, file_id: q('file_id').value || null,
         vendor_tax_id: t === 'full' ? q('vendor_tax_id').value.replace(/[\s-]/g, '') : null, vendor_branch: t === 'full' ? (hq ? '00000' : q('vendor_branch').value.trim().padStart(5, '0')) : null,
-        tax_invoice_no: t === 'full' ? q('tax_invoice_no').value.trim() : null };
+        tax_invoice_no: t === 'full' ? q('tax_invoice_no').value.trim() : null,
+        vendor_address: t === 'full' ? q('vendor_address').value.trim() : null };
     });
   }
   function total(list) { return r2((list || []).reduce((a, x) => a + (Number(x.amount) || 0), 0)); }
@@ -90,6 +93,7 @@
         if (!/^\d{5}$/.test(x.vendor_branch || '')) return at + 'เลขที่สาขาต้องเป็นตัวเลข (สำนักงานใหญ่ = 00000)';
         if (!x.tax_invoice_no) return at + 'กรอกเลขที่ใบกำกับ';
         if (!x.receipt_date) return at + 'ระบุวันที่ใบกำกับ';
+        if (!x.vendor_address && F.$('#ffRc', el).dataset.mode !== 'review') return at + 'กรอกที่อยู่ผู้ขาย (หรือเลือกร้านจากฐานข้อมูล Vendor ให้ดึงมาเอง)';
       }
     }
     return '';
@@ -143,6 +147,34 @@
     try { const r = await api.get('expense-receipt.vendors', { q }); vendorCache = r.items || []; } catch (e) { vendorCache = []; }
     return vendorCache;
   }
+  /* ดึงจากฐานข้อมูล Vendor (16 ธ.ค. 2569 · เจ้าของร้าน): เลือกร้าน = เติมชื่อ เลขภาษี สาขา ที่อยู่ให้เอง
+   * หลายรายการ (สาขาต่างกัน / เบอร์เดียวกัน) = ให้เลือกเอง ไม่เลือกให้ · ไม่แตะเลขที่/วันที่ใบกำกับที่ผู้ใช้กรอก */
+  function applyVendor(row, v) {
+    const q = k => row.querySelector(`[data-k=${k}]`), hq = /^0+$/.test(v.branch || '00000');
+    q('vendor_name').value = v.name; q('vendor_tax_id').value = v.tax_id; q('hq').value = hq ? 'hq' : 'br'; q('vendor_branch').value = hq ? '' : v.branch;
+    const br = row.querySelector('[data-br]'); if (br) br.hidden = hq;
+    const a = q('vendor_address'), src = row.querySelector('.rc-src');
+    if (v.address) { a.value = v.address; a.readOnly = true; if (src) src.textContent = '· จากฐานข้อมูล Vendor'; }
+    else { a.readOnly = false; if (src) src.textContent = '· ฐานข้อมูลยังไม่มีที่อยู่ กรอกครั้งเดียวระบบจำให้'; }
+    row.dataset.vendorId = v.id || '';
+    const pk = row.querySelector('.rc-pick'); if (pk) { pk.hidden = true; pk.innerHTML = ''; }
+  }
+  function choose(row, list) {
+    const pk = row.querySelector('.rc-pick'); if (!pk) return;
+    pk._list = list; pk.hidden = false;
+    pk.innerHTML = `<label class="fm-field"><span>พบ ${list.length} รายการ เลือกร้านที่ถูกต้อง</span><select data-k="vendor_pick"><option value="">— เลือก —</option>${list.map((v, i) => `<option value="${i}">${esc(v.name + ' · ' + v.tax_id + ' · ' + brTxt(v.branch) + (v.phone ? ' · ' + v.phone : ''))}</option>`).join('')}</select></label>`;
+  }
+  function unlock(row) {
+    const a = row.querySelector('[data-k=vendor_address]'), src = row.querySelector('.rc-src');
+    if (a && a.readOnly) { a.readOnly = false; if (src) src.textContent = ''; }
+    delete row.dataset.vendorId;
+  }
+  async function lookupTax(row) {
+    const tax = row.querySelector('[data-k=vendor_tax_id]').value.replace(/[\s-]/g, '');
+    if (!/^\d{13}$/.test(tax)) return;
+    const l = (await vendors(tax)).filter(v => v.tax_id === tax);
+    if (l.length === 1) applyVendor(row, l[0]); else if (l.length > 1) choose(row, l);
+  }
   async function dupCheck(el, row, docId) {
     const q = k => row.querySelector(`[data-k=${k}]`);
     const tax = q('vendor_tax_id').value.replace(/[\s-]/g, ''), no = q('tax_invoice_no').value.trim();
@@ -189,9 +221,12 @@
     box.addEventListener('change', async e => {
       const row = e.target.closest('[data-rc-row]');
       if (row && e.target.dataset.k === 'vendor_name') {
-        const v = vendorCache.find(x => x.name === e.target.value.trim() || x.tax_id === e.target.value.trim());
-        if (v) { e.target.value = v.name; row.querySelector('[data-k=vendor_tax_id]').value = v.tax_id; const hq = /^0+$/.test(v.branch); row.querySelector('[data-k=hq]').value = hq ? 'hq' : 'br'; row.querySelector('[data-k=vendor_branch]').value = hq ? '' : v.branch; }
+        const val = e.target.value.trim(), dg = val.replace(/[^0-9]/g, '');
+        const l = vendorCache.filter(x => x.name === val || x.tax_id === val || (dg.length >= 9 && String(x.phone || '').replace(/[^0-9]/g, '') === dg));
+        if (l.length === 1) applyVendor(row, l[0]); else if (l.length > 1) choose(row, l);
       }
+      if (row && e.target.dataset.k === 'vendor_pick') { const pk = row.querySelector('.rc-pick'), v = pk && pk._list && pk._list[Number(e.target.value)]; if (v) applyVendor(row, v); }
+      if (row && e.target.dataset.k === 'vendor_tax_id') { unlock(row); await lookupTax(row); }
       if (row && ['vendor_tax_id', 'tax_invoice_no', 'vendor_name'].includes(e.target.dataset.k)) await dupCheck(el, row, d.id);
       if (e.target.dataset.rc === 'file' && e.target.files[0] && ctx.attach) {
         const i = [...box.querySelectorAll('[data-rc-row]')].indexOf(row);
@@ -205,7 +240,7 @@
       if (e.target.dataset.k !== 'vendor_name') return;
       clearTimeout(t); t = setTimeout(async () => {
         const l = await vendors(e.target.value.trim());
-        F.$('#rcVendors', box).innerHTML = l.map(v => `<option value="${esc(v.name)}">${esc(v.tax_id + ' · ' + brTxt(v.branch))}</option>`).join('');
+        F.$('#rcVendors', box).innerHTML = l.map(v => `<option value="${esc(v.name)}">${esc(v.tax_id + ' · ' + brTxt(v.branch) + (v.phone ? ' · ' + v.phone : ''))}</option>`).join('');
       }, 250);
     });
     box.addEventListener('click', async e => {
@@ -234,11 +269,26 @@
     const vat = r2(list.reduce((a, x) => a + (x.claimable ? Number(x.vat_amount) : 0), 0));
     return `<div class="rc-box rc-view"><h3 class="ff-h3">ใบเสร็จ <span class="fm-badge">${list.length} ใบ</span></h3>
       <div class="fm-table-wrap"><table class="fm-table rc-table"><thead><tr><th>#</th><th>ชนิด</th><th>ร้าน</th><th>ใบกำกับ</th><th>หมวด</th><th class="num">ยอด</th><th class="num">ภาษีซื้อ</th><th>รูป</th></tr></thead><tbody>
-      ${list.map(x => `<tr><td>${x.line_no}</td><td>${esc(TYPES[x.receipt_type] || x.receipt_type)}</td><td>${esc(x.vendor_name || '–')}${x.vendor_tax_id ? `<span class="sub">${esc(x.vendor_tax_id)} · ${esc(brTxt(x.vendor_branch))}</span>` : ''}</td>
+      ${list.map(x => `<tr><td>${x.line_no}</td><td>${esc(TYPES[x.receipt_type] || x.receipt_type)}</td><td>${esc(x.vendor_name || '–')}${x.vendor_tax_id ? `<span class="sub">${esc(x.vendor_tax_id)} · ${esc(brTxt(x.vendor_branch))}</span>` : ''}${x.vendor_address ? `<span class="sub">${esc(x.vendor_address)}</span>` : ''}</td>
         <td>${x.tax_invoice_no ? esc(x.tax_invoice_no) + (x.receipt_date ? `<span class="sub">${esc(F.thDate(F.d10(x.receipt_date)))}</span>` : '') : '–'}</td><td>${esc(x.account_code)}</td>
         <td class="num">${baht(x.amount)}</td><td class="num">${x.claimable && Number(x.vat_amount) > 0 ? baht(x.vat_amount) : '–'}</td><td>${x.file_name ? '📄' : '–'}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="5">รวม</td><td class="num">${baht(list.reduce((a, x) => a + Number(x.amount), 0))}</td><td class="num">${vat ? baht(vat) : '–'}</td><td></td></tr></tfoot></table></div></div>`;
   }
+
+  // ใบกำกับใบเดียว (เอกสารที่มีหัก ณ ที่จ่าย · fin-pages-flow taxInvFields): กรอกเลขภาษี 13 หลัก → ดึงชื่อ สาขา ที่อยู่จากฐานข้อมูล Vendor
+  document.addEventListener('change', async e => {
+    const t = e.target; if (!t || !t.name || !/_vtax$/.test(t.name)) return;
+    const pre = t.name.slice(0, -4), box = t.closest('[id]') || document, q = n => box.querySelector(`[name="${pre}${n}"]`);
+    const tax = t.value.replace(/[\s-]/g, ''); if (!/^\d{13}$/.test(tax)) return;
+    const l = (await vendors(tax)).filter(v => v.tax_id === tax);
+    if (l.length !== 1) { if (l.length > 1) F.toast(`พบ ${l.length} สาขาของเลขภาษีนี้ — กรอกสาขาเอง หรือเลือกที่ฐานข้อมูล Vendor`); return; }
+    const v = l[0], hq = /^0+$/.test(v.branch || '00000');
+    if (q('vname') && !q('vname').value.trim()) q('vname').value = v.name;
+    if (q('vhq')) { q('vhq').value = hq ? 'hq' : 'br'; q('vhq').dispatchEvent(new Event('change', { bubbles: true })); }
+    if (q('vbr')) q('vbr').value = hq ? '' : v.branch;
+    if (q('vaddr') && v.address) q('vaddr').value = v.address;
+    F.toast('ดึงข้อมูลผู้ขายจากฐานข้อมูล Vendor แล้ว');
+  });
 
   F.receipts = { mount, read, check, rows, total, usable, active: el => !!F.$('#ffRc', el) && !!F.$('#ffRc', el).querySelector('[data-rc-row]') };
 })();

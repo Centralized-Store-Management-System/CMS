@@ -32,7 +32,7 @@ const r: any = {};
 const T = (f: () => any) => { try { return f(); } catch (e: any) { return 'ERR ' + e.status + ' ' + e.message; } };
 const O = { submit: true, vatRegistered: true, vatRate: 7, claimMonths: 6, period: '2026-12-15', today: '2026-12-15' };
 const L = [
-  { receipt_type: 'full', vendor_name: 'แม็คโคร', vendor_tax_id: '0107-5370-00521', vendor_branch: '00012', tax_invoice_no: 'MK-1', receipt_date: '2026-12-10', amount: 1070, account_code: '5003' },
+  { receipt_type: 'full', vendor_name: 'แม็คโคร', vendor_tax_id: '0107-5370-00521', vendor_branch: '00012', tax_invoice_no: 'MK-1', receipt_date: '2026-12-10', amount: 1070, account_code: '5003', vendor_address: 'บางกะปิ กรุงเทพฯ' },
   { receipt_type: 'abbreviated', vendor_name: 'ปั๊ม ปตท.', amount: 500, account_code: '5901', receipt_date: '2026-12-11' },
   { receipt_type: 'none', vendor_name: 'ตลาดสด', amount: 300, account_code: '5003' }];
 r.list = T(() => parseReceipts(L, O));
@@ -41,6 +41,8 @@ r.late = T(() => parseReceipts([{ ...L[0], receipt_date: '2026-05-31' }], O));
 r.edge = T(() => parseReceipts([{ ...L[0], receipt_date: '2026-06-01' }], O));
 r.novat = T(() => parseReceipts([L[0]], { ...O, vatRegistered: false }));
 r.noTax = T(() => parseReceipts([{ ...L[0], vendor_tax_id: '' }], O));
+r.noAddr = T(() => parseReceipts([{ ...L[0], vendor_address: '' }], O));
+r.noAddrReview = T(() => parseReceipts([{ ...L[0], vendor_address: '' }], { ...O, needAddress: false }));
 r.noTaxDraft = T(() => parseReceipts([{ receipt_type: 'full', vendor_name: '', amount: 100, account_code: '5003' }], { ...O, submit: false }));
 r.noCode = T(() => parseReceipts([{ receipt_type: 'none', vendor_name: 'x', amount: 10 }], O));
 r.zero = T(() => parseReceipts([{ receipt_type: 'none', vendor_name: 'x', amount: 0, account_code: '5003' }], O));
@@ -67,6 +69,7 @@ ok('ใบกำกับเกิน 6 เดือน (พ.ค. → ธ.ค.) 
    isinstance(lt, list) and not lt[0]['claimable'] and lt[0]['base'] == 1070 and isinstance(eg, list) and eg[0]['claimable'], (lt, eg))
 ok('บริษัทไม่จด VAT → ใบเต็มรูปก็ไม่แยกภาษี', isinstance(T.get('novat'), list) and T['novat'][0]['base'] == 1070 and not T['novat'][0]['claimable'])
 ok('เต็มรูปตอนส่งต้องมีเลขภาษีผู้ขาย 13 หลัก (บอกใบที่) · ร่างไม่บังคับ', str(T.get('noTax', '')).startswith('ERR 400 ใบเสร็จใบที่ 1') and isinstance(T.get('noTaxDraft'), list), (T.get('noTax'), T.get('noTaxDraft')))
+ok('เต็มรูปตอนส่งต้องมีที่อยู่ผู้ขาย · Owner/บัญชีแก้ระหว่างตรวจไม่บังคับ (16 ธ.ค. 2569)', str(T.get('noAddr', '')).startswith('ERR 400 ใบเสร็จใบที่ 1') and 'ที่อยู่' in str(T.get('noAddr', '')) and isinstance(T.get('noAddrReview'), list), (T.get('noAddr'), T.get('noAddrReview')))
 ok('ทุกใบต้องมีหมวด · ยอด > 0 · ไม่เกิน 50 ใบ', all(str(T.get(k, '')).startswith('ERR 400') for k in ['noCode', 'zero', 'tooMany']) and T.get('notArr') is None)
 ok('นับเดือนขอคืน: 30 มิ.ย. → 1 ธ.ค. = 6 · 31 ธ.ค. 68 → 1 ม.ค. 69 = 1', T.get('months') == [6, 1], T.get('months'))
 tvo = T.get('tv') or {}
@@ -125,7 +128,7 @@ def fin(r):
         return J({'company': {'name': 'PJD', 'environment': 'uat', 'vatRegistered': True}, 'actor': {'displayName': 'x', 'role': ST['role'], 'ref': 'owner' if own else 'u:S'},
                   'capabilities': {'admin': own, 'approve': own, 'write': own, 'request': True, 'read': True, 'verify': own}})
     if 'action=expense-flow-item' in q.url: return J(item())
-    if 'action=expense-receipt.vendors' in q.url: return J({'items': [{'name': 'บริษัท สยามแม็คโคร จำกัด (มหาชน)', 'tax_id': '0107537000521', 'branch': '00012'}]})
+    if 'action=expense-receipt.vendors' in q.url: return J({'items': [{'id': 'p1', 'name': 'บริษัท สยามแม็คโคร จำกัด (มหาชน)', 'tax_id': '0107537000521', 'branch': '00012', 'phone': '02-123-4567', 'address': '3498 ถนนลาดพร้าว แขวงคลองจั่น เขตบางกะปิ กรุงเทพฯ 10240'}]})
     if 'action=expense-receipt.dup' in q.url: return J({'items': ['EXP-202611-0009'] if 'no=MK-OLD' in q.url else []})
     if 'action=expense-categories' in q.url: return J(CAT)
     if 'action=expense-category-items' in q.url: return J(ITEMS)
@@ -173,6 +176,7 @@ with sync_playwright() as p:
     ok('พิมพ์ชื่อร้าน → รายชื่อร้านเดิมขึ้นให้เลือก', 'สยามแม็คโคร' in pg.inner_html('#rcVendors'))
     row(pg, 0).locator('[data-k=vendor_name]').fill('บริษัท สยามแม็คโคร จำกัด (มหาชน)'); row(pg, 0).locator('[data-k=vendor_name]').dispatch_event('change'); pg.wait_for_timeout(400)
     ok('เลือกร้านเดิม → เติมเลขภาษี + สาขา 00012 ให้', row(pg, 0).locator('[data-k=vendor_tax_id]').input_value() == '0107537000521' and row(pg, 0).locator('[data-k=hq]').input_value() == 'br' and row(pg, 0).locator('[data-k=vendor_branch]').input_value() == '00012')
+    ok('เลือกร้านจากฐานข้อมูล Vendor → ดึงที่อยู่มาแสดงเอง (ล็อกไว้)', 'ลาดพร้าว' in row(pg, 0).locator('[data-k=vendor_address]').input_value() and row(pg, 0).locator('[data-k=vendor_address]').evaluate('e => e.readOnly'))
     fill(pg, 0, tax_invoice_no='MK-OLD'); row(pg, 0).locator('[data-k=tax_invoice_no]').dispatch_event('change'); pg.wait_for_timeout(600)
     ok('ใบกำกับที่เคยเบิกแล้ว → เตือนในแถวทันที', 'เคยใช้เบิกแล้วใน EXP-202611-0009' in row(pg, 0).locator('.rc-msg').inner_text())
     fill(pg, 0, tax_invoice_no='MK-1'); row(pg, 0).locator('[data-k=tax_invoice_no]').dispatch_event('change'); pg.wait_for_timeout(500)

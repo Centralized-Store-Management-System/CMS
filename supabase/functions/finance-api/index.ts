@@ -17,6 +17,7 @@ import { endorseDocument } from "./director-flow.ts";
 import { recallClearance, recallDocument } from "./recall.ts";
 import * as RC from "./receipts.ts";
 import * as EC from "./expense-categories.ts";
+import { vendorInsights } from "./vendor-insights.ts";
 import * as EF from "./expense-flow.ts";
 import * as W from "./wht-certificates.ts";
 import * as PL from "./pnl.ts";
@@ -31,7 +32,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.13.2";
+const VERSION = "1.14.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -42,7 +43,7 @@ const READ: Record<string, Reader> = {
   documents: D.listDocuments, document: D.getDocument,
   payments: P.listPayments, "open-documents": P.openDocuments,
   "verification-queue": V.verificationQueue, "payment-files": V.listPaymentFiles, "file-url": V.fileUrl,
-  "expense-flow": EF.listFlow, "expense-flow-item": EF.getFlowItem, "expense-receipt.vendors": RC.listVendors, "expense-receipt.dup": RC.checkDuplicate, "expense-categories": EC.expenseCategories, "expense-category-items": EC.expenseCategoryItems,
+  "expense-flow": EF.listFlow, "expense-flow-item": EF.getFlowItem, "expense-receipt.vendors": RC.listVendors, "expense-receipt.dup": RC.checkDuplicate, "expense-categories": EC.expenseCategories, "vendor-insights": vendorInsights, "expense-category-items": EC.expenseCategoryItems,
   "wht-certificates": W.listWht, "wht-certificate": W.getWht, "wht-certificate-draft": W.whtDraft,
   "expense-clearances": C.listClearances, "expense-clearance-files": C.listClearanceFiles, "expense-clearance-file-url": C.clearanceFileUrl,
   journals: J.listJournals, journal: J.getJournal, periods: J.listPeriods,

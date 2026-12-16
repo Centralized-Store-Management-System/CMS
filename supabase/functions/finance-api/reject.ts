@@ -7,7 +7,7 @@
 //   แบบภาษี → 'rejected' (จัดทำใหม่ในงวดเดียวกันได้) · ตัดจำหน่ายสินทรัพย์ → 'rejected' (สินทรัพย์กลับเป็นใช้งาน)
 import { approvalEvent, audit, db, fail, text, Tx, uuid } from "./util.ts";
 import { need, User } from "./auth.ts";
-import { closeBlocked, dirOnlyExpense, needDirOrApprove, needOwner } from "./director-flow.ts";
+import { closeBlocked, dirOnlyExpense, needDirOrApprove, needOwner, needClearanceChecker } from "./director-flow.ts";
 
 export const REJECT_PREFIX = "ไม่อนุมัติ: ";
 function reason(body: Record<string, unknown>) {
@@ -41,7 +41,7 @@ export async function rejectClearance(body: Record<string, unknown>, u: User, ri
       join finance.documents d on d.id = c.document_id where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c, d`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
     // ขั้น 1 ตรวจเคลียร์ = Finance Controller (หรือ Owner) · ขั้น 2 ปิดงาน = Owner (director-flow.ts)
-    if (c.status === "pending_owner_review") needDirOrApprove(u);
+    if (c.status === "pending_owner_review") await needClearanceChecker(tx, u);
     else if (c.status === "owner_approved") {
       needOwner(u);
       if (closeBlocked(u, c)) fail(403, "ผู้สร้าง หรือผู้ส่งเคลียร์ ไม่สามารถปิดงานรายการเดียวกัน");
