@@ -51,7 +51,7 @@ export async function monthEndData(sql: Tx, m: string, vat: boolean) {
 
 /** POST {action:"month-end.create", month} — Owner */
 export async function monthEndCreate(body: Record<string, unknown>, u: User, rid: string) {
-  if (u.role !== "owner") fail(403, "สร้างรายการสิ้นเดือนได้เฉพาะ Owner");
+  if (u.role !== "owner" && u.role !== "verifier") fail(403, "สร้างรายการสิ้นเดือนได้เฉพาะ Owner / Finance Controller");   // จัดทำแล้วรอ Owner อนุมัติ (16 ธ.ค. 2569)
   const m = text(body.month, 7); if (!MONTH.test(m)) fail(400, "เดือนไม่ถูกต้อง");
   if (m >= todayBangkok().slice(0, 7)) fail(409, "สร้างได้เมื่อจบเดือนแล้ว");
   const entries = await monthEndData(db(), m, u.vatRegistered);

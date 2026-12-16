@@ -5,7 +5,7 @@ import { CAN, need, User } from "./auth.ts";
 import { EXPENSE_DOCS } from "./posting.ts";
 import { canManage, canSee, scopeSql, storeFile } from "./expense-clearances.ts";
 import { docScope, DocScope, scopeWhere } from "./scope.ts";
-import { closeBlocked, ENDORSED_SQL, hasFinDir, isFinDir } from "./director-flow.ts";
+import { closeBlocked, ENDORSED_SQL, finDirRefs, isFinDir, otherFinDir } from "./director-flow.ts";
 
 // ขั้นตอน (ตรงกับแผนภาพ): ร่าง → รอ Owner อนุมัติคำขอ → รอบันทึกจ่าย/เคลียร์ → รอ Owner ตรวจเคลียร์ → รอผู้ตรวจสุดท้าย → ปิดงาน
 export const STAGES = ["draft", "request_review", "to_clear", "clear_review", "verify", "closed", "cancelled"] as const;
@@ -26,7 +26,7 @@ function stageOf(r: Row) {
 const can = (u: User, cap: keyof typeof CAN) => (CAN[cap] as readonly string[]).includes(u.role);
 // งานรอของฉัน (15 ธ.ค. 2569 · director-flow.ts): คำขอ = Finance Controller เห็นชอบ → Owner อนุมัติ · เคลียร์ = Finance Controller ตรวจ → Owner ปิดงาน
 // ไม่มี Finance Controller ในระบบ (hasDir = false) → Owner ทำทุกขั้นแบบเดิม
-function mine(u: User, r: Row, hasDir = true) {
+function mine(u: User, r: Row, hasDir = true) {   // hasDir = มี Controller คนอื่นตรวจเคลียร์รายการนี้ได้
   const st = stageOf(r);
   const own = r.created_by === u.actorRef;
   if (isFinDir(u)) {
@@ -69,7 +69,8 @@ const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
   left join finance.user_roles cr on cr.company_id = d.company_id and cr.cms_actor_ref = d.created_by
   where d.company_id = ${u.companyId}::uuid and d.document_type = any(${EXPENSE_DOCS}) and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, scope)}`;
 
-function shape(u: User, r: Row, hasDir = true) {
+function shape(u: User, r: Row, dirs: string[] = []) {
+  const hasDir = otherFinDir(dirs, [r.c_submitted_by]);   // Controller ส่งเคลียร์เอง → Owner ตรวจแทน (16 ธ.ค. 2569)
   const stage = stageOf(r);
   const returned = (stage === "draft" && r.last_doc_action === "returned") ? "owner_request"
     : (stage === "to_clear" && r.c_status === "returned") ? (r.c_returned_stage === "verifier" ? "verifier" : "owner_clear") : null;
@@ -91,8 +92,8 @@ export async function listFlow(url: URL, u: User) {
   const q = text(url.searchParams.get("q"), 80).toLowerCase();
   const sql = db();
   const rows = await sql`select * from (${ROW_SQL(sql, u, await docScope(sql, u))}) x order by touched_at desc limit 400`;
-  const hasDir = await hasFinDir(sql, u.companyId);
-  const all = rows.map((r: Row) => shape(u, r, hasDir));
+  const dirs = await finDirRefs(sql, u.companyId);
+  const all = rows.map((r: Row) => shape(u, r, dirs));
   const counts: Record<string, number> = { todo: 0 };
   for (const s of STAGES) counts[s] = 0;
   for (const it of all) { counts[it.stage]++; if (it.my_action) counts.todo++; }
@@ -113,8 +114,7 @@ export async function getFlowItem(url: URL, u: User) {
     const [exists] = await sql`select 1 from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
     fail(exists ? 403 : 404, exists ? "รายการนี้อยู่นอกสิทธิ์/สาขาที่รับผิดชอบ" : "ไม่พบคำขอเบิก");
   }
-  const hasDir = await hasFinDir(sql, u.companyId);
-  const it = shape(u, r, hasDir);
+  const it = shape(u, r, await finDirRefs(sql, u.companyId));
   const [doc] = await sql`select d.id, d.document_type, d.document_number, d.document_date, d.status, d.subtotal, d.vat_total, d.wht_total, d.grand_total,
       d.reference, d.notes, d.branch_code, d.department, d.partner_id, d.tax_invoice_type, d.tax_invoice_no, d.tax_invoice_date, d.expense_kind, d.travel, d.created_by, d.submitted_by, d.approved_by, d.posted_at, p.display_name as partner_name, p.tax_id as partner_tax_id, p.branch_number as partner_branch, p.address->>'text' as partner_address
     from finance.documents d left join finance.partners p on p.id = d.partner_id where d.id = ${id}::uuid`;

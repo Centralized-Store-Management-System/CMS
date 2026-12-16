@@ -176,7 +176,7 @@ export async function approveFiling(body: Record<string, unknown>, u: User, rid:
 }
 
 export async function markFiled(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "approve");
+  if (u.role !== "verifier") need(u, "approve");   // ยื่น/จ่ายหลัง Owner อนุมัติ: Finance Controller ทำได้ (16 ธ.ค. 2569)
   const id = uuid(body.filing_id, "แบบภาษี")!;
   const ref = text(body.receipt_reference, 120);
   if (!ref) fail(400, "กรุณาระบุเลขอ้างอิงการยื่นแบบจากกรมสรรพากร");
@@ -193,7 +193,7 @@ export async function markFiled(body: Record<string, unknown>, u: User, rid: str
 
 // บันทึกว่าชำระภาษีแล้ว → ลงบัญชี Dr ภาษีค้างจ่าย / Cr เงินสด-ธนาคาร
 export async function markFilingPaid(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "approve");
+  if (u.role !== "verifier") need(u, "approve");   // ยื่น/จ่ายหลัง Owner อนุมัติ: Finance Controller ทำได้ (16 ธ.ค. 2569)
   const id = uuid(body.filing_id, "แบบภาษี")!;
   const d = date(body.paid_date, "วันที่ชำระ");
   return await db().begin(async (tx: Tx) => {

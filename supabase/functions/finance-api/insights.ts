@@ -22,6 +22,7 @@ const POSTED = ["posted", "reversed"];
 
 function owner(u: User) { if (u.role !== "owner") fail(403, "วิเคราะห์ค่าใช้จ่ายดูได้เฉพาะ Owner"); }
 /** ดูอย่างเดียว: Owner + Controller (Finance / HR · กลุ่มระบบ verifier) — เจ้าของร้าน 16 ธ.ค. 2569 · บันทึก/ปิดเดือน/สั่ง AI ยังเป็นของ Owner */
+function ownerOrFinCtrl(u: User) { if (u.role !== "owner" && u.role !== "verifier") fail(403, "สั่งวิเคราะห์ได้เฉพาะ Owner / Finance Controller"); }
 function ownerOrCtrl(u: User) { if (u.role !== "owner" && u.cmsRole !== "verifier") fail(403, "วิเคราะห์ค่าใช้จ่ายดูได้เฉพาะ Owner และ Controller"); }
 const curMonth = () => todayBangkok().slice(0, 7);
 function addMonth(m: string, n: number) { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); }
@@ -279,7 +280,7 @@ async function runInsight(u: { companyId: string; vatRegistered: boolean; actorR
 }
 /** POST {action:"cost-insights.ai", months, question} — Owner (หน้าเว็บเรียกเองเมื่อผลเก่ากว่า 1 วัน · ถามเพิ่มได้) */
 export async function costInsightsAI(body: Record<string, unknown>, u: User, _rid: string) {
-  owner(u);
+  ownerOrFinCtrl(u);   // สั่ง AI: Owner + Finance Controller (16 ธ.ค. 2569)
   if (!PROVIDER) fail(503, "ยังไม่ได้ตั้งค่า AI (Cloudflare: CF_ACCOUNT_ID + CF_AI_TOKEN ใน Supabase Edge Function Secrets) — ตัวเลขวิเคราะห์ด้านบนยังใช้ได้");
   const n = Math.min(24, Math.max(3, num(body.months) || 12)), question = text(body.question, 600);
   // กันกดซ้ำ/เปิดหลายแท็บ: ผลอัตโนมัติไม่เกิน 6 ชม. ใช้ของเดิม
