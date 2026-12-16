@@ -30,12 +30,11 @@ function mine(u: User, r: Row, hasDir = true) {
   const st = stageOf(r);
   const own = r.created_by === u.actorRef;
   if (isFinDir(u)) {
-    if (st === "request_review") return !r.endorsed && r.created_by !== u.actorRef;
+    if (st === "request_review") return false;   // คำขอไป Owner โดยตรง (16 ธ.ค. 2569)
     if (st === "clear_review") return r.c_submitted_by !== u.actorRef;
     return false;
   }
   if (can(u, "approve") && hasDir) {
-    if (st === "request_review" && !r.endorsed) return false;   // รอ Finance Controller ก่อน
     if (st === "clear_review") return false;                    // Finance Controller ตรวจเคลียร์
   }
   if (st === "verify" && can(u, "approve")) return !closeBlocked(u, { created_by: r.created_by, submitted_by: r.c_submitted_by });
@@ -155,17 +154,20 @@ export async function getFlowItem(url: URL, u: User) {
     submit_request: st === "draft" && manage,
     attach_request: ["draft", "request_review", "to_clear"].includes(st) && manage,
     // คำขอ: Finance Controller เห็นชอบ → Owner อนุมัติ (Owner อนุมัติแทนได้ แม้ยังไม่เห็นชอบ) · director-flow.ts
-    endorse_request: st === "request_review" && dir && !it.endorsed && doc.created_by !== u.actorRef,
+    endorse_request: false,   // เลิกขั้นเห็นชอบ (16 ธ.ค. 2569) · คำขอ = Owner อนุมัติ
     approve_request: st === "request_review" && apv && notMakerOf(doc.created_by),
-    return_request: st === "request_review" && (apv || (dir && !it.endorsed)),
+    return_request: st === "request_review" && apv,
     clear: st === "to_clear" && manage,
+    // เรียกคืน (16 ธ.ค. 2569 · recall.ts): ผู้เบิก/ผู้ส่ง ดึงกลับมาแก้เองก่อนผู้อนุมัติทำ
+    recall_request: st === "request_review" && (manage || doc.submitted_by === u.actorRef),
+    recall_clearance: st === "clear_review" && (manage || clr?.submitted_by === u.actorRef),
     // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
     approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
     return_clearance: st === "clear_review" && (apv || dir),
     verify: st === "verify" && apv && closeOk,
     verifier_return: st === "verify" && apv && closeOk,
     // ไม่อนุมัติ = คนเดียวกับที่ส่งกลับได้ในขั้นนั้น (14 ธ.ค. 2569)
-    reject_request: st === "request_review" && (apv || (dir && !it.endorsed)),
+    reject_request: st === "request_review" && apv,
     reject_clearance: (st === "clear_review" && (apv || dir)) || (st === "verify" && apv && closeOk),
     self_blocked: (st === "request_review" && apv && !notMakerOf(doc.created_by)) || (st === "clear_review" && apv && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,

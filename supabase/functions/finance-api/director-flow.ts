@@ -1,5 +1,6 @@
-// ลำดับอนุมัติคำขอเบิก–เคลียร์ (15 ธ.ค. 2569 · เจ้าของร้านกำหนด):
-//   Staff / Manager ขอเบิก → Finance Controller เห็นชอบ → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Controller ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชี)
+// ลำดับอนุมัติคำขอเบิก–เคลียร์ (เจ้าของร้านกำหนด 16 ธ.ค. 2569 · แทนแบบ 15 ธ.ค.):
+//   Staff / Manager ขอเบิก (ทั่วไป / เดินทาง) → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Controller ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชี → P&L)
+//   คำขอไม่ผ่าน Finance Controller แล้ว (เลิกขั้น "เห็นชอบ" · document.endorse ตอบ 409)
 // Finance Controller = บทบาท Finance "verifier" (ตำแหน่ง DIR_FIN) · Owner อนุมัติแทนได้ทุกขั้น (เช่น ยังไม่มีคนนั่งตำแหน่ง)
 // กติกาอยู่ที่ไฟล์นี้จุดเดียว — documents.ts / expense-clearances.ts / reject.ts / expense-flow.ts เรียกใช้
 import { approvalEvent, audit, db, fail, opt, Tx, uuid } from "./util.ts";
@@ -41,8 +42,10 @@ export async function hasFinDir(tx: Tx, companyId: string) {
   return !!(r && r.ok);
 }
 
-/** POST document.endorse {document_id, note?} — Finance Controller เห็นชอบคำขอเบิก → รอ Owner อนุมัติ */
+/** POST document.endorse — เลิกใช้ 16 ธ.ค. 2569 (คำขอเบิกไป Owner โดยตรง) · เก็บ route ไว้ให้หน้าเว็บรุ่นเก่าได้ข้อความชัดเจน */
+export const ENDORSE_RETIRED = true;
 export async function endorseDocument(body: Record<string, unknown>, u: User, rid: string) {
+  if (ENDORSE_RETIRED) fail(409, "คำขอเบิกส่งให้ Owner อนุมัติโดยตรงแล้ว — Finance Controller ตรวจตอนเคลียร์");
   if (!isFinDir(u)) fail(403, "เห็นชอบคำขอได้เฉพาะ Finance Controller");
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   return await db().begin(async (tx: Tx) => {

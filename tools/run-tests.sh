@@ -81,6 +81,7 @@ NODE_TESTS=(
   tests/directors/director_app_test.mjs  # Director ใช้แอป Owner (จัดการร้าน · ไม่มี IT) + Finance เห็นทุกหน้า (15 ธ.ค. 2569)
   tests/directors/director_labels_test.mjs  # ไม่เหลือคำ Final Verifier บนหน้าจอ + บทบาท Finance ของบัญชีที่ถูกลบปิดเอง (15 ธ.ค. 2569)
   tests/directors/controller_username_test.mjs  # Controller ตั้งชื่อผู้ใช้เองทั้งชื่อ ไม่เติม/ตัดคำนำหน้า (16 ธ.ค. 2569)
+  tests/finance/recall_test.mjs  # ผู้เบิกเรียกคืนคำขอ/เคลียร์มาแก้เอง (16 ธ.ค. 2569)
   tests/directors/director_migration_test.mjs  # Director 2 ฝ่าย: ตำแหน่ง · สิทธิ์ไม่มี IT · ลำดับอนุมัติจบที่ Owner (15 ธ.ค. 2569)
   tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)

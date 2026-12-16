@@ -5,7 +5,7 @@ import { makerChecker, need, User } from "./auth.ts";
 import { requireExpenseCodes } from "./expense-codes.ts";
 import { claimsInputVat } from "./tax-invoice.ts";
 import { applyTravel } from "./travel.ts";
-import { dirOnlyExpense, needDirOrApprove } from "./director-flow.ts";
+import { dirOnlyExpense, needOwner } from "./director-flow.ts";
 import { accountByCode, EXPENSE_DOCS, Line, nextDocNumber, postEntry, reverseEntry, REVENUE_DOCS, sysAccount } from "./posting.ts";
 
 const TYPES = [...REVENUE_DOCS, ...EXPENSE_DOCS] as const;
@@ -145,7 +145,7 @@ export async function submitDocument(body: Record<string, unknown>, u: User, rid
 }
 
 export async function returnDocument(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // Finance Controller ส่งคำขอเบิกกลับได้ (ขั้นเห็นชอบ · director-flow.ts)
+  needOwner(u);   // ขั้นคำขอ = Owner เท่านั้น (16 ธ.ค. 2569 · director-flow.ts)
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   const note = text(body.note, 500);
   if (!note) fail(400, "กรุณาระบุเหตุผลที่ตีกลับ");

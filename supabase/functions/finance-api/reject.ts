@@ -18,7 +18,7 @@ function reason(body: Record<string, unknown>) {
 
 /** POST document.reject {document_id, note} — เอกสารที่รออนุมัติ (คำขอเบิก · บิลผู้ขาย · เอกสารรายได้) */
 export async function rejectDocument(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // Finance Controller ไม่อนุมัติคำขอเบิกได้ (ขั้นเห็นชอบ)
+  needOwner(u);   // ขั้นคำขอ = Owner เท่านั้น (16 ธ.ค. 2569)
   const id = uuid(body.document_id, "รหัสเอกสาร")!, note = reason(body);
   return await db().begin(async (tx: Tx) => {
     const [r] = await tx`select id, status, document_number, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
