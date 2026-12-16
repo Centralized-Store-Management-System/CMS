@@ -90,7 +90,9 @@ export async function docScope(sql: Tx, u: User): Promise<DocScope> {
     const branch = (p?.user_branch || p?.emp_branch || "") as string;
     const dept = (p?.department || "") as string;
     const pos = String(p?.position_code || "");
-    if (u.role === "verifier" || NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" };   // ตรวจก่อน: Final Verifier อยู่แผนก Finance
+    // Finance Controller (verifier · 16 ธ.ค. 2569): ตรวจเคลียร์ขั้น 4 + อ่าน Finance ได้ทุกหน้า → เห็นทุกสาขา (เดิมเห็นเฉพาะขั้นปิดงาน = งานตรวจไม่ขึ้น)
+    if (u.role === "verifier") v = { kind: "all" };
+    else if (NOT_ALL_POSITIONS.includes(pos)) v = { kind: "verify" };   // ตรวจก่อน: Final Verifier อยู่แผนก Finance
     else if (p && (SEE_ALL_POSITIONS.includes(pos) || SEE_ALL_DEPTS.includes(dept))) v = { kind: "all" };
     else if (branch) v = { kind: "branch", code: branch };
     else if (dept) v = { kind: "dept", dept, no: String(p?.dept_no || "") };

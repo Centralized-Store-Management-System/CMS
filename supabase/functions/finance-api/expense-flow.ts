@@ -162,13 +162,14 @@ export async function getFlowItem(url: URL, u: User) {
     recall_request: st === "request_review" && (manage || doc.submitted_by === u.actorRef),
     recall_clearance: st === "clear_review" && (manage || clr?.submitted_by === u.actorRef),
     // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
-    approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
-    return_clearance: st === "clear_review" && (apv || dir),
+    // มี Finance Controller = ขั้นนี้ของ Controller เท่านั้น (Owner ไม่มีปุ่ม · 16 ธ.ค. 2569)
+    approve_clearance: st === "clear_review" && (dir || (apv && !it.has_director)) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
+    return_clearance: st === "clear_review" && (dir || (apv && !it.has_director)),
     verify: st === "verify" && apv && closeOk,
     verifier_return: st === "verify" && apv && closeOk,
     // ไม่อนุมัติ = คนเดียวกับที่ส่งกลับได้ในขั้นนั้น (14 ธ.ค. 2569)
     reject_request: st === "request_review" && apv,
-    reject_clearance: (st === "clear_review" && (apv || dir)) || (st === "verify" && apv && closeOk),
+    reject_clearance: (st === "clear_review" && (dir || (apv && !it.has_director))) || (st === "verify" && apv && closeOk),
     self_blocked: (st === "request_review" && apv && !notMakerOf(doc.created_by)) || (st === "clear_review" && apv && !notMakerOf(clr?.submitted_by))
       ? "คุณเป็นผู้สร้าง/ผู้ส่งรายการนี้ ต้องให้ผู้อนุมัติคนอื่นอนุมัติ (หรือเปิด \"อนุมัติรายการของตัวเองได้\" ในตั้งค่า)" : null,
     wht_create: st !== "cancelled" && manage,

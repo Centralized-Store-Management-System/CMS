@@ -3,7 +3,7 @@
 // → Owner ตรวจเคลียร์ (ส่งกลับได้) → ผู้ตรวจสุดท้าย (ส่งกลับได้) → ปิดงาน = ลงบัญชี + ภาษี + รายงาน/แดชบอร์ดอัปเดต
 import { approvalEvent, audit, date, db, fail, money, num, oneOf, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
-import { closeBlocked, needDirOrApprove, needOwner } from "./director-flow.ts";
+import { closeBlocked, needDirOrApprove, needOwner, needClearanceChecker } from "./director-flow.ts";
 import { EXPENSE_DOCS, postEntry, sysAccount, accountByCode, accountById, Line } from "./posting.ts";
 import { actorBranch, docScope, scopeWhere } from "./scope.ts";
 import { applyTaxInvoice, claimsInputVat } from "./tax-invoice.ts";
@@ -155,9 +155,10 @@ export async function submitClearance(body: Record<string, unknown>, u: User, ri
 }
 
 export async function approveClearance(body: Record<string, unknown>, u: User, rid: string) {
-  needDirOrApprove(u);   // ขั้น 1 ตรวจเคลียร์ = Finance Controller (Owner อนุมัติแทนได้) · ปิดงาน = Owner (verifyClearance)
+  needDirOrApprove(u);   // ขั้น 4 ตรวจเคลียร์ = Finance Controller (ไม่มี Controller = Owner แทน) · ปิดงาน = Owner (verifyClearance)
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
+    await needClearanceChecker(tx, u);
     const [c] = await tx`select c.* from finance.expense_clearances c where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
     if (c.status !== "pending_owner_review") fail(409, "รายการนี้ไม่ได้รอ Owner ตรวจเคลียร์");
@@ -191,7 +192,7 @@ async function sendBack(body: Record<string, unknown>, u: User, rid: string, sta
     return { ...out, next_step: "manager_correct" };
   });
 }
-export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { needDirOrApprove(u); return sendBack(body, u, rid, "owner"); }
+export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { needDirOrApprove(u); await needClearanceChecker(db(), u); return sendBack(body, u, rid, "owner"); }
 export async function verifierReturnClearance(body: Record<string, unknown>, u: User, rid: string) { needOwner(u); return sendBack(body, u, rid, "verifier"); }
 
 // แบ่งยอดตามสัดส่วน (เศษสตางค์ไปบรรทัดสุดท้าย)
