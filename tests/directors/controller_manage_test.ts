@@ -44,7 +44,7 @@ ok("HR Controller ไม่ได้สิทธิ์สร้าง/จ่า�
 const docs = F("supabase/functions/finance-api/documents.ts"), recall = F("supabase/functions/finance-api/recall.ts"), wht = F("supabase/functions/finance-api/wht-certificates.ts");
 ok("HR Controller สร้างเอกสารได้เฉพาะคำขอรายจ่าย/เดินทาง", /viewerExpenseOnly\(u, type\)/.test(docs) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(documentType\)/.test(docs));
 ok("HR Controller แก้ไข/ส่ง/ยกเลิกได้เฉพาะเอกสารรายจ่ายของตน", /viewerExpenseOnly\(u, old\.document_type\)/.test(docs) && (docs.match(/viewerExpenseOnly\(u, r\.document_type\)/g) || []).length === 2);
-ok("HR Controller เห็นเฉพาะเอกสารรายจ่ายในรายการและรายละเอียด", /u\\.role === "viewer" \\\? EXPENSE_DOCS/.test(docs) && docs.includes('and (${u.role !== "viewer"} or d.document_type = any(${EXPENSE_DOCS}))'));
+ok("HR Controller เห็นเฉพาะเอกสารรายจ่ายในรายการและรายละเอียด", docs.includes('const types = u.role === "viewer" ? EXPENSE_DOCS') && docs.includes('and (${u.role !== "viewer"} or d.document_type = any(${EXPENSE_DOCS}))'));
 ok("HR Controller เรียกคืนได้เฉพาะคำขอเบิก/เดินทาง", /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(r\.document_type\)/.test(recall));
 ok("HR Controller ดู/ยกเลิก 50 ทวิได้เฉพาะเอกสารรายจ่าย", (wht.match(/!EXPENSE_DOCS\.includes\(c\.document_type\)/g) || []).length >= 2);
 const embed = F("js/finance-embed.js"), core = F("modules/finance/js/fin-core.js");
