@@ -108,7 +108,8 @@ export const CAN = {
   read: ["owner", "approver", "manager", "staff", "verifier", "accountant", "viewer"],
   // Finance Controller (verifier · 16 ธ.ค. 2569 · เจ้าของร้าน): จัดการ Finance ได้ทั้งหมดเทียบ Owner — บันทึก/จัดทำ/ตรวจ/จ่าย
   // อนุมัติ (approve) + ตั้งค่าบริษัท/สิทธิ์ (admin) ยังเป็นของ Owner
-  request: ["owner", "approver", "manager", "staff", "accountant", "verifier"],
+  // viewer = HR Controller (DIR_HR): ขอเบิก/ขออนุมัติเดินทางของตัวเองได้ (16 ธ.ค. 2569) · เขียนอย่างอื่นไม่ได้ (limitedWrites ใน index.ts)
+  request: ["owner", "approver", "manager", "staff", "accountant", "verifier", "viewer"],
   write: ["owner", "approver", "accountant", "verifier"],
   approve: ["owner", "approver"],
   verify: ["owner", "verifier"],

@@ -148,6 +148,7 @@ Deno.serve(async (req: Request) => {
     const limitedWrites: Record<string, string[]> = {
       manager: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
+      viewer: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],   // HR Controller: เฉพาะคำขอของตัวเอง
       // Finance Controller (verifier): จัดการได้ทุกอย่างของ Finance แล้ว (16 ธ.ค. 2569) — ไม่จำกัดรายการเขียน · อนุมัติ/ตั้งค่า ตรวจในแต่ละฟังก์ชัน
     };
     const allowedWrites = limitedWrites[user.role];
