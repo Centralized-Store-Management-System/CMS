@@ -66,3 +66,9 @@ Complete the user-facing vendor lookup/autofill across these workflows without d
 - Do not merge this PR without the owner's approval.
 - Do not deploy `finance-api` until the lookup/autofill tests pass.
 - Do not build a separate `finance.vendors` table unless the owner explicitly changes the data-model decision.
+
+## Claude — 16 ธ.ค. 2569 (ทำต่อแล้ว)
+- **เคลียร์ (ตารางใบเสร็จ)**: พิมพ์ชื่อ / เลขภาษี / เบอร์โทร → เลือกร้านจากฐานข้อมูล Vendor → เติมชื่อ เลขภาษี สาขา **ที่อยู่** ให้เอง (ที่อยู่ล็อก แก้ที่ฐานข้อมูล Vendor) · หลายรายการ = ให้เลือกเอง · กรอกเอง = ช่องที่อยู่ (เต็มรูปต้องมี) → `findVendor` เก็บลงฐานข้อมูล Vendor ให้ครั้งต่อไปดึงได้ · ไม่ทับเลขที่/วันที่ใบกำกับ
+- **ใบกำกับใบเดียว** (เอกสารมีหัก ณ ที่จ่าย): กรอกเลขภาษี 13 หลัก → ดึงสาขา + ที่อยู่ (ชื่อเติมเฉพาะเมื่อยังว่าง)
+- **Dashboard Vendor** (`#fin/vendor-dash` · `finance-api?action=vendor-insights` · `vendor-insights.ts`): มูลค่าสูงสุด · รายการเยอะสุด · การ์ดสินค้า/รายการที่ซื้อเยอะสุดต่อผู้ขาย · นับเฉพาะปิดงานแล้ว · ยอดก่อน VAT · Owner / ผู้อนุมัติ / บัญชี / Controller
+- ยังไม่ทำ (ข้อ 2–3 เดิม): ค้นหา Vendor ในฟอร์มรับ–จ่ายเงิน และลูกค้าในฟอร์มรายรับ

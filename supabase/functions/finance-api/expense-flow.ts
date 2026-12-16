@@ -185,7 +185,7 @@ export async function getFlowItem(url: URL, u: User) {
     order by account_code limit 60`;
   // ใบเสร็จหลายใบ (15 ธ.ค. 2569) + รหัสค่าใช้จ่ายที่เลือกได้ในแต่ละใบ
   const receipts = await sql`select r.line_no, r.receipt_type, r.vendor_name, r.tax_invoice_no, r.receipt_date, r.amount, r.base_amount, r.vat_amount, r.claimable, r.account_code, r.file_id,
-      f.original_name as file_name, p.tax_id as vendor_tax_id, coalesce(nullif(p.branch_number, ''), '00000') as vendor_branch
+      f.original_name as file_name, p.tax_id as vendor_tax_id, coalesce(nullif(p.branch_number, ''), '00000') as vendor_branch, coalesce(p.address->>'text', '') as vendor_address
     from finance.expense_receipts r left join finance.document_files f on f.id = r.file_id and f.deleted_at is null left join finance.partners p on p.id = r.partner_id
     where r.document_id = ${id}::uuid order by r.line_no`;
   const codes = actions.clear || actions.tax_invoice_edit ? await sql`select account_code as code, account_name as name from finance.chart_of_accounts

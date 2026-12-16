@@ -10,7 +10,7 @@ import { TAX_INVOICE_TYPES, findVendor, parseVendor, vatRateOf } from "./tax-inv
 
 export const MAX_RECEIPTS = 50;
 export type Receipt = {
-  line_no: number; receipt_type: string; vendor_name: string; vendor_tax_id: string | null; vendor_branch: string | null;
+  line_no: number; receipt_type: string; vendor_name: string; vendor_tax_id: string | null; vendor_branch: string | null; vendor_address: string | null;
   tax_invoice_no: string | null; receipt_date: string | null; amount: number; account_code: string; file_id: string | null;
   claimable: boolean; base: number; vat: number; vat_rate: number;
 };
@@ -36,19 +36,22 @@ export function parseReceipts(raw: unknown, opt: { submit: boolean; vatRegistere
     if (!name && opt.submit) fail(400, at + "กรอกชื่อร้าน");
     const rd = text(r.receipt_date, 10) ? date(r.receipt_date, at + "วันที่ใบเสร็จ") : null;
     if (rd && rd > today) fail(400, at + "วันที่ใบเสร็จต้องไม่เกินวันนี้");
-    let taxId: string | null = null, branch: string | null = null, no: string | null = null;
+    let taxId: string | null = null, branch: string | null = null, no: string | null = null, addr: string | null = null;
     if (type === "full") {
       no = text(r.tax_invoice_no, 40) || null;
       if (opt.submit && !no) fail(400, at + "ใบกำกับเต็มรูป ต้องกรอกเลขที่ใบกำกับ");
       if (opt.submit && !rd) fail(400, at + "ใบกำกับเต็มรูป ต้องระบุวันที่ใบกำกับ");
       const v = parseVendorSafe({ vendor_name: name, vendor_tax_id: r.vendor_tax_id, vendor_branch: r.vendor_branch }, opt.submit, at);
       if (v) { taxId = v.taxId; branch = v.branch; }
+      // ที่อยู่ผู้ขาย (16 ธ.ค. 2569 · เจ้าของร้าน): เต็มรูปต้องมี · ดึงจากฐานข้อมูล Vendor อัตโนมัติ หรือกรอกเอง
+      addr = text(r.vendor_address, 300) || null;
+      if (opt.submit && !addr) fail(400, at + "ใบกำกับเต็มรูป ต้องมีที่อยู่ผู้ขาย (เลือกร้านจากฐานข้อมูล Vendor หรือกรอกเอง)");
     }
     // ขอคืนภาษีซื้อได้: บริษัทจด VAT + ใบเต็มรูป + ยังไม่เกินกำหนด (นับจากเดือนใบกำกับถึงงวดที่ลงบัญชี)
     const inTime = !rd || monthsBetween(rd, opt.period) <= opt.claimMonths;
     const claimable = opt.vatRegistered && type === "full" && inTime && opt.vatRate > 0;
     const base = claimable ? round2(amount * 100 / (100 + opt.vatRate)) : amount;
-    return { line_no: i + 1, receipt_type: type, vendor_name: name, vendor_tax_id: taxId, vendor_branch: branch, tax_invoice_no: no, receipt_date: rd,
+    return { line_no: i + 1, receipt_type: type, vendor_name: name, vendor_tax_id: taxId, vendor_branch: branch, vendor_address: addr, tax_invoice_no: no, receipt_date: rd,
       amount, account_code: code, file_id: uuid(r.file_id, at + "ไฟล์", false), claimable, base, vat: round2(amount - base), vat_rate: claimable ? opt.vatRate : 0 };
   });
 }
@@ -90,7 +93,7 @@ export async function saveReceipts(tx: Tx, u: User, docId: string, list: Receipt
   await tx`delete from finance.expense_receipts where document_id = ${docId}::uuid`;
   for (const r of list) {
     const partner = r.receipt_type === "full" && r.vendor_tax_id
-      ? await findVendor(tx, u, { name: r.vendor_name, taxId: r.vendor_tax_id, branch: r.vendor_branch || "00000", address: null }, rid) : null;
+      ? await findVendor(tx, u, { name: r.vendor_name, taxId: r.vendor_tax_id, branch: r.vendor_branch || "00000", address: r.vendor_address }, rid) : null;
     await tx`insert into finance.expense_receipts (company_id, document_id, line_no, receipt_type, vendor_name, partner_id, tax_invoice_no, receipt_date,
         amount, vat_rate, base_amount, vat_amount, claimable, account_code, file_id, created_by)
       values (${u.companyId}::uuid, ${docId}::uuid, ${r.line_no}, ${r.receipt_type}, ${r.vendor_name || null}, ${partner}::uuid, ${r.tax_invoice_no}, ${r.receipt_date}::date,
@@ -126,13 +129,18 @@ export async function receiptRules(tx: Tx, u: User) {
 }
 
 // ---------- อ่าน (หน้าเคลียร์) ----------
-/** GET expense-receipt.vendors?q= — ร้านที่เคยใช้ (ชื่อ · เลขผู้เสียภาษี · สาขา) สำหรับเลือกซ้ำ */
+/** GET expense-receipt.vendors?q= — ร้านจากฐานข้อมูล Vendor (finance.partners) สำหรับเลือก/ดึงอัตโนมัติ
+ * ค้นจากชื่อ · ชื่อตามกฎหมาย · เลขผู้เสียภาษี · เบอร์โทร (ไม่สนช่องว่าง/ขีด) · คืนที่อยู่ไว้แสดงเอง (16 ธ.ค. 2569)
+ * หลายรายการ (เช่น เบอร์เดียวกัน / หลายสาขา) = หน้าจอให้เลือกเอง ไม่เลือกให้อัตโนมัติ */
 export async function listVendors(url: URL, u: User) {
   const q = text(url.searchParams.get("q"), 60);
   const like = "%" + q.replace(/[%_]/g, "") + "%";
-  const rows = await db()`select display_name as name, tax_id, coalesce(nullif(branch_number, ''), '00000') as branch
+  const digits = q.replace(/[^0-9]/g, "");
+  const rows = await db()`select id, display_name as name, legal_name, tax_id, coalesce(nullif(branch_number, ''), '00000') as branch, phone,
+      coalesce(address->>'text', '') as address
     from finance.partners where company_id = ${u.companyId}::uuid and is_active and tax_id ~ '^[0-9]{13}$' and partner_type in ('vendor', 'both')
-      and (${q} = '' or display_name ilike ${like} or tax_id like ${like})
+      and (${q} = '' or display_name ilike ${like} or coalesce(legal_name, '') ilike ${like}
+        or (${digits.length >= 3} and (tax_id like ${digits + "%"} or regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') like ${digits + "%"})))
     order by updated_at desc nulls last limit 20`;
   return { items: rows };
 }
