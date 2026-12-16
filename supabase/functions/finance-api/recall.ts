@@ -5,6 +5,7 @@
 import { approvalEvent, audit, db, fail, opt, Tx, uuid } from "./util.ts";
 import { User } from "./auth.ts";
 import { canManage } from "./expense-clearances.ts";
+import { EXPENSE_DOCS } from "./posting.ts";
 
 /** คนเรียกคืนได้: ผู้ส่ง หรือคนที่จัดการเรื่องนี้ได้ (ผู้สร้าง / Manager สาขาเดียวกัน · canManage) */
 async function needRecall(tx: Tx, u: User, creator: string, submitter: string | null | undefined, branch?: string | null) {
@@ -16,9 +17,10 @@ async function needRecall(tx: Tx, u: User, creator: string, submitter: string | 
 export async function recallDocument(body: Record<string, unknown>, u: User, rid: string) {
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status, document_number, created_by, submitted_by, branch_code from finance.documents
+    const [r] = await tx`select id, status, document_number, document_type, created_by, submitted_by, branch_code from finance.documents
       where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
+    if (u.role === "viewer" && !EXPENSE_DOCS.includes(r.document_type)) fail(403, "HR Controller เรียกคืนได้เฉพาะคำขอเบิก/เดินทางของตนเอง");
     if (r.status !== "pending_review") fail(409, "เรียกคืนได้เฉพาะคำขอที่รออนุมัติ (อนุมัติแล้วเรียกคืนไม่ได้)");
     await needRecall(tx, u, r.created_by, r.submitted_by, r.branch_code);
     const [doc] = await tx`update finance.documents set status = 'draft' where id = ${id}::uuid returning id, document_number, status`;
