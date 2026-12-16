@@ -14,3 +14,7 @@ ok(!/verifier: \[[^\]]*recall/.test(idx), 'Finance Controller ไม่มีป
 ok(/recall_request: st === "request_review" && \(manage \|\| doc\.submitted_by === u\.actorRef\)/.test(ef) && /recall_clearance: st === "clear_review"/.test(ef), 'flag ปุ่มตามขั้น');
 ok(/data-do="\$\{a\.recall_request \? 'recall-request' : 'recall-clearance'\}"/.test(ui) && /api\.post\('document\.recall'/.test(ui) && /api\.post\('expense-clearance\.recall'/.test(ui), 'ปุ่มหน้าจอ');
 console.log('recall_test: ' + n + ' passed');
+// บั๊ก 16 ธ.ค. 2569: approval_events_action_check ไม่รับ 'recalled' → กดเรียกคืนแล้ว error
+const mig = R('supabase/migrations/20261216_approval_events_recalled.sql');
+if (!/approval_events_action_check check \(action = any \(array\[[^\]]*'recalled'/.test(mig)) { console.error('FAIL migration ต้องเพิ่ม recalled'); process.exit(1); }
+console.log('recall_test: migration ok');
