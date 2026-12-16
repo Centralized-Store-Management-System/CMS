@@ -52,4 +52,5 @@ class NotificationContractTests(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(NotificationContractTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
+    print(('ผ่าน' if result.wasSuccessful() else '✗ ไม่ผ่าน') + f' {result.testsRun - len(result.failures) - len(result.errors)} / {result.testsRun}')   # รูปแบบที่ tools/run-tests.sh อ่าน
     raise SystemExit(not result.wasSuccessful())

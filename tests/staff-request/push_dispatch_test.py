@@ -48,4 +48,5 @@ class PushDispatch(unittest.TestCase):
 
 if __name__ == "__main__":
     r = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(PushDispatch))
+    print(('ผ่าน' if r.wasSuccessful() else '✗ ไม่ผ่าน') + f' {r.testsRun - len(r.failures) - len(r.errors)} / {r.testsRun}')   # รูปแบบที่ tools/run-tests.sh อ่าน
     raise SystemExit(not r.wasSuccessful())
