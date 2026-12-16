@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.25', BASE = 'modules/finance/';
+  const V = '1.9.26', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -17,7 +17,7 @@
   const MENU = [
     ['', [['dashboard', 'ภาพรวม'], ['expflow', 'ค่าใช้จ่าย (เบิก–เคลียร์ · บิล)'], ['approvals', 'รออนุมัติ', 'approve']]],
     // รายรับ / ลูกหนี้ + รายจ่าย / เจ้าหนี้ ถอดจากเมนู (14 ธ.ค. 2569 · เจ้าของร้าน: ซ้ำกับค่าใช้จ่าย) — หน้ายังเปิดได้จากปุ่ม/ลิงก์
-    ['รับ–จ่ายเงิน', [['payments', 'รับ–จ่ายเงิน'], ['statement', 'Statement ค่าใช้จ่าย'], ['partners', 'คู่ค้า']]],
+    ['รับ–จ่ายเงิน', [['payments', 'รับ–จ่ายเงิน'], ['statement', 'Statement ค่าใช้จ่าย'], ['partners', 'ฐานข้อมูล Vendor']]],
     ['ภาษี', [['vat', 'ภาษีซื้อ–ภาษีขาย (VAT)'], ['wht', 'ภาษีหัก ณ ที่จ่าย'], ['filings', 'แบบภาษี (ภ.พ.30 / ภ.ง.ด.)']]],
     ['บัญชี', [['journals', 'สมุดรายวัน'], ['paydocs', 'เอกสารประกอบเงินเดือน'], ['assets', 'สินทรัพย์ถาวร'], ['accounts', 'ผังบัญชี'], ['periods', 'รอบบัญชี']]],
     ['รายงาน', [['expcat', 'ค่าใช้จ่ายตามหมวด', 'write'], ['profit-loss', 'งบกำไรขาดทุน'], ['balance-sheet', 'งบแสดงฐานะการเงิน'], ['trial-balance', 'งบทดลอง'], ['ledger', 'บัญชีแยกประเภท'], ['aging', 'อายุลูกหนี้ / เจ้าหนี้'], ['export', 'Export ทุกสาขา']]],
