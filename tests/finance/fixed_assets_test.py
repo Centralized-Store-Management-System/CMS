@@ -14,7 +14,7 @@ ok('ตารางใช้ผ่าน finance-api เท่านั้น (�
 ok('ค่าเสื่อมสร้างพร้อมรายการสิ้นเดือน (Dr 5802 / Cr 1590)', 'monthEndDepreciation(tx, u, m)' in me and '"5802"' in srv and '"1590"' in srv)
 ok('ขั้นอนุมัติ: แจ้ง → Finance ตรวจ (ห้ามผู้แจ้ง · Owner ตรวจแทนไม่ได้) → Owner อนุมัติ', 'ผู้แจ้งตรวจรายการของตัวเองไม่ได้' in srv and 'CHECKERS = ["approver", "accountant", "verifier"]' in srv and 'ต้องให้ Finance ตรวจก่อน Owner จึงอนุมัติได้' in srv and 'u.role !== "owner"' in srv)
 ok('ของทดแทนต้องแจ้งตัดจำหน่ายของเดิมก่อน + ผูกสองทาง', 'แจ้งตัดจำหน่ายของเดิมก่อน' in srv and 'replacement_asset_id = ${a.id}' in srv)
-ok('ผู้จัดการ: ดูสาขาตัวเอง + แจ้งตัดจำหน่ายได้ · ผู้ตรวจ: ตรวจได้', '"assets", "asset"]' in idx and '"asset.dispose"]' in idx and '"asset.dispose.check"]' in idx)
+ok('ผู้จัดการ: ดู/แจ้งตัดจำหน่าย · Finance Controller: ตรวจได้', 'assets: FA.listAssets, asset: FA.getAsset' in idx and '"asset.dispose": FA.reportDisposal' in idx and '"asset.dispose.check": FA.checkDisposal' in idx and 'CHECKERS = ["approver", "accountant", "verifier"]' in srv)
 CATS = [{'id': 'c1', 'code': 'EQ', 'name': 'เครื่องชงกาแฟ / อุปกรณ์ร้าน', 'useful_life_months': 60, 'is_active': True}, {'id': 'c2', 'code': 'IT', 'name': 'คอมพิวเตอร์ / POS', 'useful_life_months': 36, 'is_active': True}]
 def A(**k):
     base = {'id': 'a1', 'asset_code': 'FA-EQ-0001', 'name': 'เครื่องชงกาแฟ 2 หัว', 'category_id': 'c1', 'category_code': 'EQ', 'category_name': 'เครื่องชงกาแฟ / อุปกรณ์ร้าน', 'branch_code': 'B0001', 'department_no': None,
