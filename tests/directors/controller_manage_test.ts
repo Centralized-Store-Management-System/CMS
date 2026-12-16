@@ -25,5 +25,6 @@ const mig = F("supabase/migrations/20261216104454_controller_cms_permissions.sql
 ok("หลังร้าน: Finance Controller ไม่มี admin / reqadmin / approve_time / schedule_edit", /'admin', 'reqadmin', 'approve_time', 'schedule_edit'/.test(mig) && /position_code = 'DIR_FIN'/.test(mig));
 ok("หน้าผังบัญชีใช้สิทธิ์ coa", (F("modules/finance/js/fin-pages-acct.js").match(/F\.can\('coa'\)/g) || []).length === 2);
 ok("HR Controller (viewer) ขอเบิก/ขออนุมัติเดินทางได้ · เขียนอย่างอื่นไม่ได้", has("request", "viewer") && !has("write", "viewer") && /^\s+viewer: \["document\.create", "document\.update", "document\.submit"/m.test(idx));
+ok("HR Controller ไม่ได้สิทธิ์อนุมัติหรือดูแลระบบ Finance", !has("approve", "viewer") && !has("admin", "viewer") && !has("write", "viewer"));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);
