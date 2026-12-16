@@ -36,7 +36,7 @@ def fin(r):
     if q.method == 'POST':
         b = json.loads(q.post_data or '{}'); POSTS.append(b)
         return J({'id': 'new', 'account_code': '5603' if b.get('auto') == 'sub' else '6000', 'account_name': b.get('account_name')})
-    if 'action=session' in q.url: return J({'company': {'name': 'PJD', 'environment': 'production'}, 'actor': {'displayName': 'Owner', 'role': 'owner', 'ref': 'owner'}, 'capabilities': {'admin': True, 'approve': True, 'read': True, 'write': True}})
+    if 'action=session' in q.url: return J({'company': {'name': 'PJD', 'environment': 'production'}, 'actor': {'displayName': 'Owner', 'role': 'owner', 'ref': 'owner'}, 'capabilities': {'admin': True, 'approve': True, 'read': True, 'write': True, 'coa': True}})
     if 'action=accounts' in q.url: return J({'items': ACC})
     return J({})
 with sync_playwright() as p:
