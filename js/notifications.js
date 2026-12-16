@@ -175,7 +175,7 @@
   });
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
-  state.timer = setInterval(function () { if (!document.hidden && token()) refresh(); }, 25000);
+  state.timer = setInterval(function () { if (!document.hidden && token()) refresh(); }, 15000);
   if (location.hash === '#notifications') setOpen(true);
   refresh();
   window.CMSNotify = { refresh: refresh, open: function () { setOpen(true); }, close: function () { setOpen(false); } };

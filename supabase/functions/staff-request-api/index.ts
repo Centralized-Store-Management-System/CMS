@@ -576,6 +576,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
   if (act === "cancel" || act === "resubmit") {
     const r = await load(String(b.id));
     if (r.requester_ref !== a.ref) throw new HttpError(403, "เฉพาะผู้ขอ");
+    const pendingRecipients = act === "cancel" && r.status === "pending" ? await approverRecipients(r) : [];
     if (act === "cancel") { if (!["pending", "returned"].includes(r.status)) throw new HttpError(409, "ยกเลิกไม่ได้แล้ว"); r.status = "cancelled"; r.history.push(hist(a, "cancelled")); }
     else {
       if (r.status !== "returned") throw new HttpError(409, "ส่งใหม่ได้เฉพาะเรื่องที่ถูกส่งกลับให้แก้");
@@ -587,6 +588,11 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
       r.status = "pending"; r.history.push(hist(a, "resubmitted", clip(b.note, 300)));
     }
     await save(r);
+    if (act === "cancel" && pendingRecipients.length) {
+      const copy = { event_type: "request_status", title: "คำขอถูกยกเลิก", body: isSal(r.type) ? "มีการเปลี่ยนแปลงรายการที่รอพิจารณา โปรดเข้าสู่ระบบเพื่อตรวจสอบ" : "เลขที่ " + r.no + " · คำขอถูกยกเลิก" };
+      const eventKey = requestEventKey(r, "cancelled");
+      await Promise.all(pendingRecipients.map(ref => addCmsNotification(ref, eventKey, copy)));
+    }
     if (act === "resubmit") await notifyCurrentApprovers(r, requestEventKey(r, "resubmitted"));
     return { row: view(r, a) };
   }
