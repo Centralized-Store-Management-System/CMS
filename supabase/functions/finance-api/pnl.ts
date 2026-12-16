@@ -16,6 +16,8 @@ const SYSTEM_GROUPS: string[] = [];
 export const MANUAL_CODES: string[] = [];   // เลิกกรอกเองในหน้ากำไรขาดทุน (ค่าเช่า/น้ำ/ไฟ = บิลใน Finance)
 
 function owner(u: User) { if (u.role !== "owner") fail(403, "หน้ากำไรขาดทุนดูได้เฉพาะ Owner"); }
+/** ดูอย่างเดียว: Owner + Controller (Finance / HR · กลุ่มระบบ verifier) — เจ้าของร้าน 16 ธ.ค. 2569 · บันทึก/ปิดเดือน/สั่ง AI ยังเป็นของ Owner */
+function ownerOrCtrl(u: User) { if (u.role !== "owner" && u.cmsRole !== "verifier") fail(403, "หน้ากำไรขาดทุนดูได้เฉพาะ Owner และ Controller"); }
 function month(v: unknown) {
   const m = text(v, 7);
   if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(m)) fail(400, "เดือนไม่ถูกต้อง (YYYY-MM)");
@@ -132,7 +134,7 @@ function financeDeduct(rows: Record<string, unknown>[], branch: string, closedRu
 }
 
 export async function pnlMonth(url: URL, u: User) {
-  owner(u);
+  ownerOrCtrl(u);
   const m = month(url.searchParams.get("month") || curMonth());
   const sql = db();
   const [fin, unc, sales, pay, me, rec, saved, hist, dept, cat] = await Promise.all([

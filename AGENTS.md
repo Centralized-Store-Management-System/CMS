@@ -59,7 +59,8 @@
 ## Director 2 ฝ่าย (ผู้บริหารสูงสุด · 15 ธ.ค. 2569 · เจ้าของร้านกำหนด)
 - ตำแหน่ง **Finance & Accounting Director** (`DIR_FIN` แผนก Finance · แทน Final Verifier เดิม) · **Human Resources Director** (`DIR_HR` แผนก HR) · ระดับ `Executive`
 - กลุ่มระบบ = `verifier` (ผู้บริหาร: **ไม่มีกะ ไม่อยู่ในตาราง/ลงเวลา/เงินเดือน** · เห็นทุกสาขา) · ฝ่าย = `private.director_of(emp)` → `fin` | `hr` (ตำแหน่ง verifier + รหัสแผนก FIN% / HR%)
-- **ดูได้ทุกอย่างเหมือน Owner ยกเว้น IT และการลบ** — สิทธิ์ตามตำแหน่ง (Owner ปรับที่ Settings › Permissions แท็บ Role) ห้ามใส่ `users` `admin` `settings` `reqadmin` · Dashboard / P&L / Settings ยังเป็นของ Owner (โค้ดหลักล็อก)
+- **ดูได้ทุกอย่างเหมือน Owner ยกเว้น IT และการลบ** — สิทธิ์ตามตำแหน่ง (Owner ปรับที่ Settings › Permissions แท็บ Role) ห้ามใส่ `users` `admin` `settings` `reqadmin` · **Dashboard + P&L (Monthly · YTD · Cost Insights) ดูได้อย่างเดียว** (16 ธ.ค. 2569 · เซิร์ฟเวอร์ `74_ControllerAccess.gs` เพิ่ม dash/pnl ใน permsOf_ แต่ requirePerm_ ไม่นับ · finance-api `ownerOrCtrl`) · บันทึก/ปิดเดือน/สั่ง AI/Settings = Owner
+- **ชื่อผู้ใช้ Controller: f_ (Finance) · h_ (HR) · fv_ เดิมยังใช้ได้** (`74_ControllerAccess.gs` · หน้าเว็บอ่าน `settings.ctrlPrefix` — เซิร์ฟเวอร์รุ่นเก่า = fv_) · ระบบเชื่อมกันด้วย `u:<id>` ไม่ใช่ชื่อผู้ใช้
   Finance: Finance Director = `verifier` (ตรวจขั้นสุดท้าย/ตรวจเงินเดือน) · HR Director = `viewer` · เงินเดือน Back Office เห็นได้ทั้ง 2 คน (`salary_viewers_sync`) · Staff Request เห็นทุกเรื่อง
 - **อนุมัติแยกฝ่าย จบที่ Owner**: ขั้น `dir_hr` / `dir_fin` ใน `staff_request_flows` (ลาออก · ย้ายสาขา · Access · เงินเดือน · หนังสือรับรองเงินเดือน = HR Director) · ยังไม่มีคนถือตำแหน่ง = Owner อนุมัติแทน
 - **ห้ามลบพนักงาน / สาขา / บัญชีผู้ใช้ และห้ามระบบ IT** — ตรวจที่ Edge Function `backoffice` (`director-guard.ts`) ก่อนเข้าโค้ดหลัก ด้วย Role จาก session จริง (ห้ามเอาออก)
