@@ -1,6 +1,6 @@
 {
   "note": "รายชื่อตาราง มุมมอง และฟังก์ชันจริงใน Postgres · ใช้ให้ tools/link-check.mjs ตรวจว่า SQL ใน repo อ้างของที่มีอยู่จริง · อัปเดตเมื่อ schema เปลี่ยน",
-  "generated_at": "2026-12-12T10:00:00Z",
+  "generated_at": "2026-12-16T03:50:35.462Z",
   "project": "ytxbnqosenolojifeikf",
   "tables": [
     "backoffice.books",
@@ -56,6 +56,8 @@
     "public.branch_products",
     "public.branches",
     "public.categories",
+    "public.cms_notifications",
+    "public.cms_push_subscriptions",
     "public.customer_location_shares",
     "public.customer_locations",
     "public.customers",
