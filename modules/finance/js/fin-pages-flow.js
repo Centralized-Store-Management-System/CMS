@@ -28,7 +28,7 @@
   const REQ_FILES = ['quotation', 'supporting', 'receipt_invoice', 'tax_invoice'];
   const CLR_FILES = ['payment_evidence', 'receipt_invoice', 'tax_invoice', 'wht_document', 'refund_evidence', 'supporting'];
   const EVENT = {
-    'document:submitted': 'ส่งขออนุมัติ', 'document:director_endorsed': 'Finance Controller เห็นชอบ', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
+    'document:submitted': 'ส่งขออนุมัติ', 'document:director_endorsed': 'Finance Controller เห็นชอบ', 'document:recalled': 'ผู้เบิกเรียกคืนมาแก้', 'expense_clearance:recalled': 'ผู้เบิกเรียกคืนเคลียร์มาแก้', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',
     'document:reversed': 'กลับรายการบัญชี', 'expense_clearance:submitted': 'ส่งเคลียร์', 'expense_clearance:owner_approved': 'ตรวจเคลียร์ผ่าน',
     'expense_clearance:returned': 'ส่งเคลียร์กลับ (ขั้นตรวจเคลียร์)', 'expense_clearance:verifier_returned': 'Owner ส่งกลับ (ขั้นปิดงาน)',
     'expense_clearance:resubmitted_to_verifier': 'แก้ไขแล้ว ส่งกลับไปผู้ตรวจ', 'expense_clearance:verified': 'Owner ปิดงาน ลงบัญชีแล้ว',
@@ -217,6 +217,9 @@
     else if (it.rejected) act = `<div class="fm-notice bad"><span>✕</span><div><b>ไม่อนุมัติ — ปิดเรื่องแล้ว</b><small>${esc(it.reject_note || '')}${c && Number(c.actual_paid_amount) > 0 ? ' · ถ้าใช้เงินบริษัทจ่ายไปแล้ว ผู้เบิกต้องคืนเงิน ' + baht(c.actual_paid_amount) + ' ให้บริษัท (รายการนี้ไม่ลงบัญชี)' : ''} · ถ้ายังต้องเบิก ให้ทำคำขอใหม่</small></div></div>`;
     else if (it.stage !== 'cancelled') act = `<div class="fm-notice warn"><span>⏳</span><div><b>รอ ${esc(dirWait(it.stage, it) ? 'Finance Controller เห็นชอบคำขอ' : noDir(it) && it.stage === 'clear_review' ? 'Owner ตรวจเคลียร์' : WAIT[it.stage] || '')}</b><small>${a.attach_request ? 'แนบเอกสารเพิ่มได้ด้านล่าง' : 'ระบบจะขึ้นในรายการ "ต้องทำ" ของผู้รับผิดชอบ'}</small></div></div>` +
       (a.attach_request && it.stage === 'request_review' ? `<section class="fm-panel">${uploader('req', REQ_FILES)}</section>` : '');
+    // เรียกคืน (16 ธ.ค. 2569): ผู้เบิกดึงกลับมาแก้เอง ไม่ต้องรอส่งกลับ/ไม่อนุมัติ
+    if (a.recall_request || a.recall_clearance) act += `<section class="fm-panel ff-recall"><p style="margin:0 0 8px">กรอกไม่ครบหรือแนบเอกสารผิด? เรียกคืนมาแก้เองได้ก่อน${a.recall_request ? ' Owner อนุมัติ' : ' Finance Controller ตรวจ'}</p>
+        <div class="ff-btns"><button class="fm-btn fm-btn-light" data-do="${a.recall_request ? 'recall-request' : 'recall-clearance'}">↩ เรียกคืนมาแก้ไข</button></div></section>`;
     if (!a.clear && !a.approve_clearance && !a.return_clearance && !a.verify && a.tax_invoice_edit) act += `<section class="fm-panel">${taxInvReview(d, a)}</section>`;
     const block = a.self_blocked || a.sod_blocked;
 
@@ -459,6 +462,8 @@
         }
         case 'reject-request': return done(null)(() => F.reject(null, d.document_number, n => api.post('document.reject', { document_id: d.id, note: n })));
         case 'reject-clearance': return done(null)(() => F.reject(null, d.document_number, n => api.post('expense-clearance.reject', { clearance_id: c.id, note: n })));
+        case 'recall-request': { if (!(await F.ask('เรียกคืนคำขอ', 'ดึงคำขอนี้กลับมาเป็นร่างเพื่อแก้ไข แล้วส่งขออนุมัติใหม่?', { ok: 'เรียกคืน' }))) return; return done('เรียกคืนแล้ว — แก้ไขแล้วกดส่งขออนุมัติใหม่')(() => api.post('document.recall', { document_id: d.id })); }
+        case 'recall-clearance': { if (!(await F.ask('เรียกคืนเคลียร์', 'ดึงการเคลียร์นี้กลับมาแก้ไข แล้วส่งเคลียร์ใหม่?', { ok: 'เรียกคืน' }))) return; return done('เรียกคืนแล้ว — แก้ไขแล้วกดส่งเคลียร์ใหม่')(() => api.post('expense-clearance.recall', { clearance_id: c.id })); }
         case 'endorse-request': return done('เห็นชอบแล้ว — รอ Owner อนุมัติ')(() => api.post('document.endorse', { document_id: d.id }));
         case 'approve-clearance': return done('ตรวจเคลียร์ผ่านแล้ว — รอ Owner ปิดงาน')(() => api.post('expense-clearance.approve', { clearance_id: c.id }));
         case 'return-clearance': { const why = await F.ask('ส่งเคลียร์กลับให้แก้', 'บอกผู้เบิกว่าต้องแก้อะไร', { input: true, required: true, label: 'เหตุผล', ok: 'ส่งกลับ' }); if (why) return done('ส่งกลับแล้ว')(() => api.post('expense-clearance.return', { clearance_id: c.id, note: why })); return; }

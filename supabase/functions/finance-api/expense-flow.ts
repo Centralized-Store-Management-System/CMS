@@ -158,6 +158,9 @@ export async function getFlowItem(url: URL, u: User) {
     approve_request: st === "request_review" && apv && notMakerOf(doc.created_by),
     return_request: st === "request_review" && apv,
     clear: st === "to_clear" && manage,
+    // เรียกคืน (16 ธ.ค. 2569 · recall.ts): ผู้เบิก/ผู้ส่ง ดึงกลับมาแก้เองก่อนผู้อนุมัติทำ
+    recall_request: st === "request_review" && (manage || doc.submitted_by === u.actorRef),
+    recall_clearance: st === "clear_review" && (manage || clr?.submitted_by === u.actorRef),
     // เคลียร์: Finance Controller ตรวจ (ขั้น 1) → Owner ปิดงาน + ลงบัญชี (ขั้น 2)
     approve_clearance: st === "clear_review" && (apv || dir) && (dir ? clr?.submitted_by !== u.actorRef : notMakerOf(clr?.submitted_by)),
     return_clearance: st === "clear_review" && (apv || dir),

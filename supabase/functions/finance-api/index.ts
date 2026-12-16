@@ -14,6 +14,7 @@ import * as C from "./expense-clearances.ts";
 import { setTaxInvoice } from "./tax-invoice.ts";
 import * as RJ from "./reject.ts";
 import { endorseDocument } from "./director-flow.ts";
+import { recallClearance, recallDocument } from "./recall.ts";
 import * as RC from "./receipts.ts";
 import * as EC from "./expense-categories.ts";
 import * as EF from "./expense-flow.ts";
@@ -30,7 +31,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.12.1";
+const VERSION = "1.13.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -54,7 +55,7 @@ const WRITE: Record<string, Writer> = {
   "company.update": A.updateCompany, "setup.defaults": A.setupDefaults, "account.save": A.saveAccount, "partner.save": A.savePartner,
   "user.set": A.setUser, "company.purge-test-data": A.purgeTestData, "company.go-live": A.goLive,
   "document.create": D.createDocument, "document.update": D.updateDocument, "document.submit": D.submitDocument, "document.return": D.returnDocument,
-  "document.void": D.voidDocument, "document.approve": D.approveDocument, "document.endorse": endorseDocument, "document.reverse": D.reverseDocument,
+  "document.void": D.voidDocument, "document.approve": D.approveDocument, "document.endorse": endorseDocument, "document.recall": recallDocument, "expense-clearance.recall": recallClearance, "document.reverse": D.reverseDocument,
   "payment.create": P.createPayment, "payment.approve": P.approvePayment, "payment.reject": P.rejectPayment, "payment.cancel": P.cancelPayment, "payment.mark-paid": P.markPaid,
   "payment.verify-documents": V.verifyPaymentDocuments,
   "expense-clearance.submit": C.submitClearance, "expense-clearance.approve": C.approveClearance, "expense-clearance.return": C.returnClearance, "expense-clearance.verify": C.verifyClearance,
@@ -144,8 +145,8 @@ Deno.serve(async (req: Request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง");
     const action = text(body.action, 40);
     const limitedWrites: Record<string, string[]> = {
-      manager: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
-      staff: ["document.create", "document.update", "document.submit", "document.void", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
+      manager: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
+      staff: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
       // Finance Controller (15 ธ.ค. 2569): เห็นชอบ/ส่งกลับ/ไม่อนุมัติคำขอเบิก + ตรวจเคลียร์ขั้น 1 · ปิดงาน = Owner (director-flow.ts)
       verifier: ["payment.verify-documents", "payroll.check", "payroll.pay", "document.endorse", "document.return", "document.reject", "expense-clearance.approve", "expense-clearance.return", "expense-clearance.reject", "expense-clearance.tax-invoice", "expense-clearance.receipts", "asset.dispose.check"],
     };
