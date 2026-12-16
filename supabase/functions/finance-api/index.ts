@@ -118,6 +118,7 @@ Deno.serve(async (req: Request) => {
       const limitedReads: Record<string, string[]> = {
         manager: ["summary", "accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft", "assets", "asset"],
         staff: ["accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"],
+        viewer: ["accounts", "expense-receipt.vendors", "expense-receipt.dup", "partners", "documents", "document", "payments", "open-documents", "verification-queue", "payment-files", "file-url", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"], // HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในเบิก–เคลียร์ เหมือน Staff
         // verifier (Finance Controller · 15 ธ.ค. 2569): ดูได้ทุกหน้าเหมือน Owner — ไม่จำกัดการอ่านแล้ว (เขียน/อนุมัติยังจำกัดตาม limitedWrites)
       };
       const allowedReads = limitedReads[user.role];
@@ -134,7 +135,12 @@ Deno.serve(async (req: Request) => {
       const form = await req.formData();
       const uploadAction = text(form.get("action"), 40);
       if (!["file.upload", "expense-clearance.file.upload", "expense-request.file.upload"].includes(uploadAction)) throw new HttpError(404, "ไม่พบ Finance API action");
-      if (!["owner", "manager", "staff", "approver", "accountant"].includes(user.role)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์แนบเอกสาร");
+      // Controller แนบได้เฉพาะไฟล์ของคำขอ/เคลียร์ของตนเอง (ตัว handler ตรวจ canManage ซ้ำ)
+      // การอัปโหลดไฟล์จ่ายเงินทั่วไปยังคงสิทธิ์เดิม ไม่เปิดให้ Controller ผ่านทางนี้
+      const uploadRoles = uploadAction === "file.upload"
+        ? ["owner", "manager", "staff", "approver", "accountant"]
+        : ["owner", "manager", "staff", "approver", "accountant", "verifier", "viewer"];
+      if (!uploadRoles.includes(user.role)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์แนบเอกสาร");
       const data = uploadAction === "expense-clearance.file.upload" ? await C.uploadClearanceFile(form, user, rid)
         : uploadAction === "expense-request.file.upload" ? await EF.uploadRequestFile(form, user, rid) : await V.uploadPaymentFile(form, user, rid);
       return json({ ok: true, data }, 201, origin);
