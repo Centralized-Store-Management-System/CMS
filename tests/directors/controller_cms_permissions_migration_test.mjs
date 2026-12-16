@@ -30,7 +30,7 @@ ok('IAM Template เป็น VIEW ที่สะท้อน permission_codes 
   sql.includes('it_position_permissions.permission_codes') &&
   !(/^\s*update\s+private\.iam_templates/im.test(sql)));
 ok('ไม่แก้ DIR_HR หรือบทบาทอื่น',
-  !/p\.position_code\s+in\s*\(/i.test(sql));
+  !/p\.position_code\s+in\s*\(/i.test(sql) && !sql.includes("position_code = 'DIR_HR'"));
 
 console.log('ผ่าน ' + checks.filter(Boolean).length + ' / ' + checks.length);
 if (checks.some(x => !x)) process.exit(1);
