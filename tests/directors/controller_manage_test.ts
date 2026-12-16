@@ -35,7 +35,11 @@ ok("อัปโหลดไฟล์จ่ายเงินทั่วไป�
 const verification = F("supabase/functions/finance-api/verification.ts"), payments = F("supabase/functions/finance-api/payments.ts");
 ok("HR Controller เปิดไฟล์หลักฐานการจ่ายได้เฉพาะรายการของตนเอง", /if \(\["staff", "viewer"\]\.includes\(u\.role\) && createdBy !== u\.actorRef\)/.test(verification));
 ok("HR Controller สร้างรายการรับ/จ่ายได้เฉพาะเอกสารของตนเอง", /if \(\["staff", "viewer"\]\.includes\(u\.role\) && doc\.created_by !== u\.actorRef\)/.test(payments));
-const viewerWrites = (idx.match(/^\s+viewer: \[([^\]]+)\]/m) || [])[1] || "";
+const readAccessBlock = (idx.split("const limitedReads:")[1] || "").split("};")[0];
+const writeAccessBlock = (idx.split("const limitedWrites:")[1] || "").split("};")[0];
+const viewerReads = (readAccessBlock.match(/^\s+viewer: \[([^\]]+)\]/m) || [])[1] || "";
+const viewerWrites = (writeAccessBlock.match(/^\s+viewer: \[([^\]]+)\]/m) || [])[1] || "";
+ok("HR Controller ไม่เห็นข้อมูลรายการรับ–จ่ายและหลักฐานจ่ายทั่วไป", !/payments|open-documents|verification-queue|payment-files|file-url/.test(viewerReads));
 ok("HR Controller ไม่ได้สิทธิ์สร้าง/จ่าย/ยกเลิกรายการรับ–จ่ายทั่วไป", !/payment\.(create|mark-paid|cancel)/.test(viewerWrites));
 const embed = F("js/finance-embed.js"), core = F("modules/finance/js/fin-core.js");
 ok("HR Controller เห็นเฉพาะเมนูเบิก–เคลียร์ · Finance Controller ไม่ถูกจำกัดเมนู", embed.includes("viewer: ['expflow']") && core.includes("viewer: ['expflow']") && !/verifier:\s*\[/.test(embed + core));
