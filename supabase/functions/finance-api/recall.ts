@@ -34,9 +34,10 @@ export async function recallDocument(body: Record<string, unknown>, u: User, rid
 export async function recallClearance(body: Record<string, unknown>, u: User, rid: string) {
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
-    const [c] = await tx`select c.id, c.status, c.submitted_by, d.created_by, d.branch_code, d.document_number from finance.expense_clearances c
+    const [c] = await tx`select c.id, c.status, c.submitted_by, d.created_by, d.branch_code, d.document_number, d.document_type from finance.expense_clearances c
       join finance.documents d on d.id = c.document_id where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
+    if (u.role === "viewer" && !EXPENSE_DOCS.includes(c.document_type)) fail(403, "HR Controller เรียกคืนได้เฉพาะรายการเคลียร์ค่าใช้จ่ายของตนเอง");
     if (c.status !== "pending_owner_review") fail(409, "เรียกคืนได้เฉพาะเคลียร์ที่ยังรอตรวจ (ตรวจผ่านแล้วเรียกคืนไม่ได้)");
     await needRecall(tx, u, c.created_by, c.submitted_by, c.branch_code);
     const [out] = await tx`update finance.expense_clearances set status = 'draft', updated_at = now() where id = ${id}::uuid returning id, status`;

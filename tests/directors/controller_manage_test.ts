@@ -27,6 +27,12 @@ ok("หน้าผังบัญชีใช้สิทธิ์ coa", (F("mo
 ok("HR Controller (viewer) ขอเบิก/ขออนุมัติเดินทางได้ · เขียนอย่างอื่นไม่ได้", has("request", "viewer") && !has("write", "viewer") && /^\s+viewer: \["document\.create", "document\.update", "document\.submit"/m.test(idx));
 const viewerRead = idx.split("\n").find(x => x.includes('viewer: [') && x.includes('HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในคำขอ/เคลียร์'));
 ok("HR Controller อ่านชุด API เบิก–เคลียร์แบบ Staff", !!viewerRead && viewerRead.includes('"expense-flow"') && viewerRead.includes('"expense-flow-item"') && !viewerRead.includes('"approvals"'));
+const recallSecurity = F("supabase/functions/finance-api/recall.ts");
+ok("HR Controller เรียกคืน clearance ที่ไม่ใช่รายจ่ายไม่ได้", /d\.document_type from finance\.expense_clearances/.test(recallSecurity) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(c\.document_type\)/.test(recallSecurity));
+ok("HR Controller เห็นรายการ clearance เฉพาะเอกสารรายจ่าย", /u\.role !== "viewer" or d\.document_type = any\(\$\{EXPENSE_DOCS\}\)/.test(cl));
+ok("HR Controller ดูชื่อไฟล์และ signed URL ของ clearance ที่ไม่ใช่รายจ่ายไม่ได้", (cl.match(/u\.role === "viewer" && !EXPENSE_DOCS\.includes\(c\.document_type\)/g) || []).length >= 2 && /coalesce\(d1\.document_type, d2\.document_type\)/.test(cl) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.document_type\)/.test(cl));
+const ef = F("supabase/functions/finance-api/expense-flow.ts");
+ok("HR Controller ลบไฟล์ของเอกสารที่ไม่ใช่รายจ่ายไม่ได้", /d1\.document_type as doc_type/.test(ef) && /d2\.document_type as c_doc_type/.test(ef) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.doc_type\)/.test(ef) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.c_doc_type\)/.test(ef));
 const uploadStart = idx.indexOf('if (contentType.includes("multipart/form-data"))');
 const uploadEnd = idx.indexOf('const raw = await req.text();', uploadStart);
 const uploadBlock = idx.slice(uploadStart, uploadEnd);

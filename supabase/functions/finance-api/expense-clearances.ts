@@ -65,6 +65,7 @@ export async function listClearances(url: URL, u: User) {
       (select count(*)::int from finance.document_files f where f.company_id = c.company_id and f.clearance_id = c.id and f.deleted_at is null) as file_count
     from finance.expense_clearances c join finance.documents d on d.id = c.document_id
     where c.company_id = ${u.companyId}::uuid and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, await docScope(sql, u))}
+      and (${u.role !== "viewer"} or d.document_type = any(${EXPENSE_DOCS}))
       and (${status} = '' or c.status = ${status})
     order by c.updated_at desc limit 200`;
   return { items: rows };
@@ -383,9 +384,10 @@ export async function listClearanceFiles(url: URL, u: User) {
   need(u, "read");
   const id = uuid(url.searchParams.get("clearance_id"), "รายการเคลียร์")!;
   const sql = db();
-  const [c] = await sql`select c.id, d.created_by, d.branch_code from finance.expense_clearances c join finance.documents d on d.id = c.document_id
+  const [c] = await sql`select c.id, d.created_by, d.branch_code, d.document_type from finance.expense_clearances c join finance.documents d on d.id = c.document_id
     where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบรายการเคลียร์");
+  if (u.role === "viewer" && !EXPENSE_DOCS.includes(c.document_type)) fail(404, "ไม่พบรายการเคลียร์");
   await canSee(sql, u, c.created_by, c.branch_code);
   const items = await sql`select id, file_category, original_name, mime_type, size_bytes, created_at, uploaded_by
     from finance.document_files where company_id = ${u.companyId}::uuid and clearance_id = ${id}::uuid and deleted_at is null order by created_at desc`;
@@ -397,7 +399,8 @@ export async function clearanceFileUrl(url: URL, u: User) {
   need(u, "read");
   const fileId = uuid(url.searchParams.get("file_id"), "ไฟล์")!;
   const sql = db();
-  const [f] = await sql`select f.storage_bucket, f.object_path, coalesce(d1.created_by, d2.created_by) as created_by, coalesce(d1.branch_code, d2.branch_code) as branch_code
+  const [f] = await sql`select f.storage_bucket, f.object_path, coalesce(d1.created_by, d2.created_by) as created_by, coalesce(d1.branch_code, d2.branch_code) as branch_code,
+      coalesce(d1.document_type, d2.document_type) as document_type
     from finance.document_files f
     left join finance.expense_clearances c on c.id = f.clearance_id and c.company_id = f.company_id
     left join finance.documents d1 on d1.id = c.document_id
@@ -405,6 +408,7 @@ export async function clearanceFileUrl(url: URL, u: User) {
     where f.id = ${fileId}::uuid and f.company_id = ${u.companyId}::uuid and f.deleted_at is null
       and (f.clearance_id is not null or f.document_id is not null)`;
   if (!f) fail(404, "ไม่พบไฟล์");
+  if (u.role === "viewer" && !EXPENSE_DOCS.includes(f.document_type)) fail(404, "ไม่พบไฟล์");
   await canSee(sql, u, f.created_by, f.branch_code);
   return { url: await signedUrl(f.storage_bucket, String(f.object_path)) };
 }
@@ -415,9 +419,10 @@ export async function uploadClearanceFile(form: FormData, u: User, rid: string) 
   const category = oneOf(form.get("category"), ["payment_evidence", "receipt_invoice", "tax_invoice", "wht_document", "supporting", "refund_evidence"] as const, "ประเภทเอกสาร");
   const file = form.get("file"); if (!(file instanceof File)) fail(400, "กรุณาเลือกไฟล์เอกสาร");
   const sql = db();
-  const [c] = await sql`select c.id, c.status, d.created_by, d.branch_code from finance.expense_clearances c join finance.documents d on d.id = c.document_id
+  const [c] = await sql`select c.id, c.status, d.created_by, d.branch_code, d.document_type from finance.expense_clearances c join finance.documents d on d.id = c.document_id
     where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid`;
   if (!c) fail(404, "ไม่พบรายการเคลียร์");
+  if (u.role === "viewer" && !EXPENSE_DOCS.includes(c.document_type)) fail(404, "ไม่พบรายการเคลียร์");
   await canManage(sql, u, c.created_by, c.branch_code);
   if (!EDITABLE.includes(c.status)) fail(409, "ส่งเคลียร์แล้ว เพิ่มหลักฐานไม่ได้ (ถ้าต้องเพิ่ม ให้ผู้ตรวจส่งกลับ)");
   return await storeFile(u, rid, file as File, category, { clearance_id: id }, "expense_clearance", id);
