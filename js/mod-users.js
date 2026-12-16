@@ -14,8 +14,11 @@ function permOptsFor() {
   const ownerOnly = new Set((S.permList || []).filter(p => p[2]).map(p => p[0]));
   return (S.permList || []).filter(p => !ownerOnly.has(p[0]) && (S.me.role === 'owner' || (S.me.perms || []).includes(p[0]))).map(p => [p[0], p[1]]);
 }
+// Controller (verifier · 16 ธ.ค. 2569 เจ้าของร้าน): Owner ตั้งชื่อผู้ใช้เองทั้งชื่อ ไม่เติมคำนำหน้า (เซิร์ฟเวอร์ไม่บังคับคำนำหน้าของ Role นี้)
+const FREE_UNAME = r => r === 'verifier';
+const unamePre = r => FREE_UNAME(r) ? '' : (UPREFIX[r] || '');
 const F_USER = (isNew, role) => [
-  { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: UPREFIX[role] || '', ph: 'เช่น somchaij', help: 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)' + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
+  { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: unamePre(role), ph: FREE_UNAME(role) ? 'เช่น fv_finxxx หรือ hr_xxxx' : 'เช่น somchaij', help: (FREE_UNAME(role) ? 'Controller: พิมพ์ชื่อผู้ใช้เองทั้งชื่อ ระบบไม่เติมคำนำหน้า (a-z 0-9 . _ - ยาว 3–20 ตัว)' : 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)') + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
   { k: 'name', label: 'ชื่อที่แสดง', half: 1, req: 1 },
   { k: 'role', label: 'Role', half: 1, type: 'select', options: USER_ROLES() },
   { k: 'status', label: 'สถานะ', half: 1, type: 'select', options: [['active', 'Active ใช้งานได้'], ['disabled', 'Disabled ปิดใช้งาน']] },
@@ -61,7 +64,7 @@ function openUser(id, empId) {
   if (u.master) return openOwnerProfile(u);
   const canEdit = S.me.role === 'owner' || u.role !== 'owner';
   const pre0 = UPREFIX[u.role] || '', un0 = String(u.username || '');
-  u.uname = un0; for (let ch = true; ch;) { ch = false; for (const p of Object.values(UPREFIX)) if (u.uname.toLowerCase().startsWith(p) && u.uname.length > p.length) { u.uname = u.uname.slice(p.length); ch = true; } }   // ตัดคำนำหน้าทุกแบบ (กัน staff_mgr_somchaij)
+  u.uname = un0; if (!FREE_UNAME(u.role)) for (let ch = true; ch;) { ch = false; for (const p of Object.values(UPREFIX)) if (u.uname.toLowerCase().startsWith(p) && u.uname.length > p.length) { u.uname = u.uname.slice(p.length); ch = true; } }   // ตัดคำนำหน้าทุกแบบ (กัน staff_mgr_somchaij)
   const pinState = u.pending ? (setupExpired(u) ? 'รหัสเปิดใช้งานหมดอายุ กด "รีเซ็ตรหัส" เพื่อออกรหัสใหม่' : 'รอเจ้าตัวตั้ง PIN' + (u.setupExpires ? ' (รหัสเปิดใช้งานหมดอายุ ' + esc(fmtDT(u.setupExpires)) + ')' : '')) : 'เจ้าตัวตั้ง PIN แล้ว' + (u.pinSetAt ? ' เมื่อ ' + esc(u.pinSetAt) : '');
   openForm({
     title: id ? u.name : 'สร้างบัญชีผู้ใช้', fields: F_USER(!id, u.role), data: u, readOnly: !canEdit, live: userLive,
@@ -78,8 +81,8 @@ function openUser(id, empId) {
       { label: 'ดู Audit log', fn: () => { closeSheet(); S.f.logUser = u.username; location.hash = 'admin/log'; } }] : [],
     onSave: async v => {
       ['pin', 'hasPin', 'lastLogin', 'pending', 'setupCode', 'setupExpires', 'pinSetAt'].forEach(k => delete v[k]);
-      const pre = UPREFIX[v.role] || '', nm = String(v.uname || '').trim().toLowerCase().replace(/\s+/g, '');
-      if (!nm) throw new Error('ใส่ชื่อต่อท้าย ' + pre);
+      const pre = unamePre(v.role), nm = String(v.uname || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!nm) throw new Error(pre ? 'ใส่ชื่อต่อท้าย ' + pre : 'ใส่ชื่อผู้ใช้');
       v.username = id && nm === String(u.uname).toLowerCase() && v.role === u.role ? un0.toLowerCase() : (nm.startsWith(pre) ? nm : pre + nm);
       delete v.uname;
       // ตรวจ org. เหมือนฝั่ง HR — Role/ตำแหน่งระดับบริษัท (Owner · HR · Admin · Final Verifier) ไม่สังกัดสาขา
@@ -100,7 +103,7 @@ function openUser(id, empId) {
 /** เติมคำนำหน้าชื่อผู้ใช้ตาม Role อัตโนมัติ และดึงชื่อ/สาขาจากพนักงานที่ผูก */
 function userLive(sh) {
   const q = k => sh.querySelector(`[data-k="${k}"]`), role = q('role'), pre = sh.querySelector('[data-pre="uname"]'), emp = q('empId');
-  if (role && pre) pre.textContent = UPREFIX[role.value] || '';
+  if (role && pre) pre.textContent = unamePre(role.value);
   if (emp && emp.value && emp.dataset.last !== emp.value) {
     const first = emp.dataset.last === undefined; emp.dataset.last = emp.value;
     const e = empById(emp.value); if (!e || first) return;
