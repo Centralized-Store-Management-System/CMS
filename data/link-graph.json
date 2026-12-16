@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T08:56:56.407Z",
+ "generated_at": "2026-12-16T09:37:38.051Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 9,
-  "scripts": 175,
+  "pages": 11,
+  "scripts": 177,
   "functions": 21,
   "tables": 96,
-  "edges": 522,
+  "edges": 527,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -289,6 +289,22 @@
    "issues": 0,
    "kind": "page",
    "label": "clock.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
+   "id": "finance-controller.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "finance-controller.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
+   "id": "hr-controller.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "hr-controller.html",
    "layer": "หน้าเว็บ / แอป"
   },
   {
@@ -513,6 +529,22 @@
    "issues": 0,
    "kind": "script",
    "label": "js/config.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/controller-app.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/controller-app.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/controller-portal.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/controller-portal.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2716,6 +2748,30 @@
    "note": "v=2.0.0"
   },
   {
+   "from": "finance-controller.html",
+   "to": "js/pwa.js",
+   "kind": "script",
+   "note": "v=4.5.4"
+  },
+  {
+   "from": "finance-controller.html",
+   "to": "js/controller-app.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/pwa.js",
+   "kind": "script",
+   "note": "v=4.5.4"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/controller-app.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "index.html",
    "to": "js/app-scope.js",
    "kind": "script",
@@ -2994,6 +3050,12 @@
   {
    "from": "index.html",
    "to": "js/portal-title.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/controller-portal.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
