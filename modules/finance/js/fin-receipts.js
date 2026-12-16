@@ -93,7 +93,7 @@
         if (!/^\d{5}$/.test(x.vendor_branch || '')) return at + 'เลขที่สาขาต้องเป็นตัวเลข (สำนักงานใหญ่ = 00000)';
         if (!x.tax_invoice_no) return at + 'กรอกเลขที่ใบกำกับ';
         if (!x.receipt_date) return at + 'ระบุวันที่ใบกำกับ';
-        if (!x.vendor_address) return at + 'กรอกที่อยู่ผู้ขาย (หรือเลือกร้านจากฐานข้อมูล Vendor ให้ดึงมาเอง)';
+        if (!x.vendor_address && F.$('#ffRc', el).dataset.mode !== 'review') return at + 'กรอกที่อยู่ผู้ขาย (หรือเลือกร้านจากฐานข้อมูล Vendor ให้ดึงมาเอง)';
       }
     }
     return '';

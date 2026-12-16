@@ -22,8 +22,8 @@
       "sha256": "9a4c2f909ae7a909bee2189b8b000cafa54f7c63671184b473b79e52cc2447df"
     },
     "js/fin-receipts.js": {
-      "v": "1.0.2",
-      "sha256": "bfb56171c704a0556578cca83e2d7274c809e4c8abd2eac9442591c0f0f0611e"
+      "v": "1.0.3",
+      "sha256": "80f50746c921b9635d91982ab1dd611eeb8da39e195fb1ddab4be5d454e8f9b1"
     },
     "js/fin-travel.js": {
       "v": "1.0.0",

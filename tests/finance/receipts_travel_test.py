@@ -42,6 +42,7 @@ r.edge = T(() => parseReceipts([{ ...L[0], receipt_date: '2026-06-01' }], O));
 r.novat = T(() => parseReceipts([L[0]], { ...O, vatRegistered: false }));
 r.noTax = T(() => parseReceipts([{ ...L[0], vendor_tax_id: '' }], O));
 r.noAddr = T(() => parseReceipts([{ ...L[0], vendor_address: '' }], O));
+r.noAddrReview = T(() => parseReceipts([{ ...L[0], vendor_address: '' }], { ...O, needAddress: false }));
 r.noTaxDraft = T(() => parseReceipts([{ receipt_type: 'full', vendor_name: '', amount: 100, account_code: '5003' }], { ...O, submit: false }));
 r.noCode = T(() => parseReceipts([{ receipt_type: 'none', vendor_name: 'x', amount: 10 }], O));
 r.zero = T(() => parseReceipts([{ receipt_type: 'none', vendor_name: 'x', amount: 0, account_code: '5003' }], O));
@@ -68,7 +69,7 @@ ok('ใบกำกับเกิน 6 เดือน (พ.ค. → ธ.ค.) 
    isinstance(lt, list) and not lt[0]['claimable'] and lt[0]['base'] == 1070 and isinstance(eg, list) and eg[0]['claimable'], (lt, eg))
 ok('บริษัทไม่จด VAT → ใบเต็มรูปก็ไม่แยกภาษี', isinstance(T.get('novat'), list) and T['novat'][0]['base'] == 1070 and not T['novat'][0]['claimable'])
 ok('เต็มรูปตอนส่งต้องมีเลขภาษีผู้ขาย 13 หลัก (บอกใบที่) · ร่างไม่บังคับ', str(T.get('noTax', '')).startswith('ERR 400 ใบเสร็จใบที่ 1') and isinstance(T.get('noTaxDraft'), list), (T.get('noTax'), T.get('noTaxDraft')))
-ok('เต็มรูปตอนส่งต้องมีที่อยู่ผู้ขาย (16 ธ.ค. 2569)', str(T.get('noAddr', '')).startswith('ERR 400 ใบเสร็จใบที่ 1') and 'ที่อยู่' in str(T.get('noAddr', '')), T.get('noAddr'))
+ok('เต็มรูปตอนส่งต้องมีที่อยู่ผู้ขาย · Owner/บัญชีแก้ระหว่างตรวจไม่บังคับ (16 ธ.ค. 2569)', str(T.get('noAddr', '')).startswith('ERR 400 ใบเสร็จใบที่ 1') and 'ที่อยู่' in str(T.get('noAddr', '')) and isinstance(T.get('noAddrReview'), list), (T.get('noAddr'), T.get('noAddrReview')))
 ok('ทุกใบต้องมีหมวด · ยอด > 0 · ไม่เกิน 50 ใบ', all(str(T.get(k, '')).startswith('ERR 400') for k in ['noCode', 'zero', 'tooMany']) and T.get('notArr') is None)
 ok('นับเดือนขอคืน: 30 มิ.ย. → 1 ธ.ค. = 6 · 31 ธ.ค. 68 → 1 ม.ค. 69 = 1', T.get('months') == [6, 1], T.get('months'))
 tvo = T.get('tv') or {}

@@ -22,7 +22,7 @@ export function monthsBetween(from: string, to: string) {
 }
 
 /** อ่าน + ตรวจรายการใบเสร็จ · submit = ส่งจริง (เต็มรูปต้องกรอกครบ) · คืนรายการพร้อม base / vat ที่คำนวณแล้ว */
-export function parseReceipts(raw: unknown, opt: { submit: boolean; vatRegistered: boolean; vatRate: number; claimMonths: number; period: string; today?: string }) {
+export function parseReceipts(raw: unknown, opt: { submit: boolean; vatRegistered: boolean; vatRate: number; claimMonths: number; period: string; today?: string; needAddress?: boolean }) {
   if (!Array.isArray(raw)) return null;
   if (raw.length > MAX_RECEIPTS) fail(400, `ใบเสร็จได้ไม่เกิน ${MAX_RECEIPTS} ใบต่อการเคลียร์`);
   const today = opt.today || todayBangkok();
@@ -45,7 +45,8 @@ export function parseReceipts(raw: unknown, opt: { submit: boolean; vatRegistere
       if (v) { taxId = v.taxId; branch = v.branch; }
       // ที่อยู่ผู้ขาย (16 ธ.ค. 2569 · เจ้าของร้าน): เต็มรูปต้องมี · ดึงจากฐานข้อมูล Vendor อัตโนมัติ หรือกรอกเอง
       addr = text(r.vendor_address, 300) || null;
-      if (opt.submit && !addr) fail(400, at + "ใบกำกับเต็มรูป ต้องมีที่อยู่ผู้ขาย (เลือกร้านจากฐานข้อมูล Vendor หรือกรอกเอง)");
+      // บังคับตอนผู้เบิกส่งเคลียร์ · Owner/บัญชีแก้ระหว่างตรวจ (needAddress = false) ไม่บังคับ — ใบเก่าก่อนมีช่องนี้แก้ต่อได้
+      if (opt.submit && opt.needAddress !== false && !addr) fail(400, at + "ใบกำกับเต็มรูป ต้องมีที่อยู่ผู้ขาย (เลือกร้านจากฐานข้อมูล Vendor หรือกรอกเอง)");
     }
     // ขอคืนภาษีซื้อได้: บริษัทจด VAT + ใบเต็มรูป + ยังไม่เกินกำหนด (นับจากเดือนใบกำกับถึงงวดที่ลงบัญชี)
     const inTime = !rd || monthsBetween(rd, opt.period) <= opt.claimMonths;
@@ -166,7 +167,7 @@ export async function reviewReceipts(body: Record<string, unknown>, u: User, rid
     if (d.status !== "approved" || !["pending_owner_review", "owner_approved"].includes(d.clr_status)) fail(409, "แก้รายการใบเสร็จได้ระหว่างตรวจเคลียร์ (ก่อนปิดงาน) เท่านั้น");
     if (num(d.wht_total) > 0) fail(409, "เอกสารที่มีหัก ณ ที่จ่าย ใช้ใบกำกับใบเดียว (ส่วน \"ใบกำกับภาษี\")");
     const pd = d.payment_date instanceof Date ? d.payment_date.toISOString().slice(0, 10) : String(d.payment_date).slice(0, 10);
-    const list = parseReceipts(body.receipts, { submit: true, vatRegistered: u.vatRegistered, ...(await receiptRules(tx, u)), period: pd }) || [];
+    const list = parseReceipts(body.receipts, { submit: true, needAddress: false, vatRegistered: u.vatRegistered, ...(await receiptRules(tx, u)), period: pd }) || [];
     if (!list.length) fail(400, "ต้องมีใบเสร็จอย่างน้อย 1 ใบ");
     const sum = round2(list.reduce((a, r) => a + r.amount, 0)), exp = round2(num(d.actual_expense_amount));
     if (Math.abs(sum - exp) > 0.005) fail(400, `ยอดรวมใบเสร็จ (${sum.toLocaleString("th-TH", { minimumFractionDigits: 2 })}) ต้องเท่าค่าใช้จ่ายจริง ${exp.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท — ถ้ายอดเปลี่ยน ให้ส่งกลับผู้เบิก`);
