@@ -3,6 +3,7 @@
 // - ผู้ใช้ CMS ที่เป็น Owner = Finance Owner อัตโนมัติ · ผู้ใช้อื่นต้องให้ Owner กำหนดสิทธิ์ Finance ก่อน (ตาราง finance.user_roles)
 // - รหัสผู้ใช้ (actor_ref) ใช้รูปแบบเดียวกับ staff.cms_ref ของระบบออเดอร์: owner | u:<CMS user id>
 import { db, fail, HttpError, Tx } from "./util.ts";
+import { syncDisplayName } from "./name-sync.ts";
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const CMS_URL = Deno.env.get("FINANCE_CMS_URL") || (SUPABASE_URL + "/functions/v1/backoffice");
@@ -93,6 +94,7 @@ export async function authenticate(token: string): Promise<User> {
   if (!row) fail(403, "บัญชีนี้ยังไม่ได้รับสิทธิ์ Finance — ให้ Owner เพิ่มสิทธิ์ที่เมนู ตั้งค่า › ผู้ใช้งาน Finance");
   let role = row.role_code as Role;
   if (role === "owner" && !cmsOwner) role = "approver";   // Finance Owner ต้องเป็น Owner ของ CMS เท่านั้น
+  row.display_name = await syncDisplayName(sql as never, actorRef, row.display_name, me);   // ชื่อตาม CMS ล่าสุด (name-sync.ts)
   return {
     actorRef, token, role, cmsRole: String(me.role),
     displayName: String(row.display_name || me.name || me.code || "CMS User"),
