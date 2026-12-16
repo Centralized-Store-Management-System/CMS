@@ -6,7 +6,7 @@ Updated: 16 December 2026
 
 - Repository: `Centralized-Store-Management-System/CMS`
 - Branch: `feature/finance-vendor-master-lookup`
-- Pull request: pending creation from this branch
+- Pull request: #242 — https://github.com/Centralized-Store-Management-System/CMS/pull/242
 - Supabase project: `ytxbnqosenolojifeikf`
 - Applied migration: `20261216065415_finance_vendor_lookup_indexes`
 - Migration file: `supabase/migrations/20261216065415_finance_vendor_lookup_indexes.sql`
