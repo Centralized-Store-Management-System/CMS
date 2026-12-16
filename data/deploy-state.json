@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-07T17:11:50.790820Z",
+  "generated_at": "2026-12-16T00:00:00.000Z",
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "2554f55a90c5081a14792ca84bf75bb8225462c854aef255c1420be2d5020a0c",
-      "version": 53,
+      "sha256": "1c8ab1a9cbb884988a41a1e16aeb9f68b2f63aa77d8264a59987bfa9d8c759e1",
+      "version": 54,
       "deployed_at": "2026-12-16",
       "verified": true,
-      "pinned_sha": "c32c403900618151fe67fc4adf0145ca6e29b827",
-      "note": "v53: Vendor ดึงข้อมูล/ที่อยู่ตอนเคลียร์ + Dashboard Vendor · Finance Controller เห็นทุกสาขา · มี Controller แล้ว Owner ตรวจเคลียร์แทนไม่ได้"
+      "pinned_sha": "10f99e3be64fb21995397d79210e033862a1be1c",
+      "note": "v54: Controller expense request and clearance security fixes · deployed from PR #246 commit 10f99e3"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
