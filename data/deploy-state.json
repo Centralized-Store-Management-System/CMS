@@ -88,12 +88,12 @@
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "907bd32c324a04a326ae8c878601e2dee563f6660133c450f1e4089f7530e249",
-      "version": 14,
-      "deployed_at": "2026-12-15",
+      "sha256": "be3beda057a9745dc8a11cb3c0134b1c5b7b6a3fb76cff6a54f9cc12de0f4993",
+      "version": 19,
+      "deployed_at": "2026-12-16",
       "verified": true,
-      "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e",
-      "note": "v14: HR Controller → Owner → HR Controller ดำเนินการ (scope done) · hrDoer"
+      "pinned_sha": "b98431c1a044dab8e2914494ab4bd2290e241ab0",
+      "note": "v19: แจ้งเตือนหน้าจอล็อก (push-dispatch · VAPID สร้างเอง · cms_notify ทุกรหัส) + owner-name"
     },
     "iam-authorize": {
       "in_repo": true,
