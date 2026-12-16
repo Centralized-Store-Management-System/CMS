@@ -21,7 +21,7 @@ ok("Controller เป็นผู้ส่งเอง (คนเดียว) �
 ok("ไม่มี Controller → Owner ทำแทนได้", otherFinDir([], ["u:staff"]) === false);
 const cl = F("supabase/functions/finance-api/expense-clearances.ts"), rj = F("supabase/functions/finance-api/reject.ts");
 ok("ทุกจุดตรวจเคลียร์ส่งผู้ส่งเข้าไปเช็ก", /needClearanceChecker\(tx, u, \[c\.submitted_by\]\)/.test(cl) && /needClearanceChecker\(db\(\), u, \[c\?\.submitted_by\]\)/.test(cl) && /needClearanceChecker\(tx, u, \[c\.submitted_by\]\)/.test(rj));
-const mig = F("supabase/migrations/20261216_controller_cms_perms.sql");
+const mig = F("supabase/migrations/20261216104454_controller_cms_permissions.sql");
 ok("หลังร้าน: Finance Controller ไม่มี admin / reqadmin / approve_time / schedule_edit", /'admin', 'reqadmin', 'approve_time', 'schedule_edit'/.test(mig) && /position_code = 'DIR_FIN'/.test(mig));
 ok("หน้าผังบัญชีใช้สิทธิ์ coa", (F("modules/finance/js/fin-pages-acct.js").match(/F\.can\('coa'\)/g) || []).length === 2);
 ok("HR Controller (viewer) ขอเบิก/ขออนุมัติเดินทางได้ · เขียนอย่างอื่นไม่ได้", has("request", "viewer") && !has("write", "viewer") && /^\s+viewer: \["document\.create", "document\.update", "document\.submit"/m.test(idx));
