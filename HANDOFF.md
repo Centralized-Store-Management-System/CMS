@@ -1,5 +1,15 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## อัปเดตล่าสุด 16 ธ.ค. 2569 · Controller Requests / Permissions (ChatGPT/Codex)
+
+- **PR #246** `feature/controller-expense-request-access` — Draft / ยังไม่ Merge: Finance Controller ใช้ Finance Expense Flow ได้ตามสิทธิ์ฝ่าย Finance; HR Controller ใช้คำขอเบิก/เดินทางและเคลียร์ของตนเองเท่านั้น. เพิ่ม API guards กัน HR Controller เข้าถึงเอกสารรายรับ/เอกสารทั่วไป, payment queue/รายการรับจ่ายทั่วไป, หลักฐานจ่ายของผู้อื่น และ WHT ของเอกสารที่ไม่ใช่รายจ่าย. Staff / Manager เดิมไม่เปลี่ยน.
+- **Workflow ที่ตรวจจากฐานข้อมูลจริง**: Staff Request ทุกประเภทที่เปิดใช้อยู่เรียง `HR Controller (dir_hr) → Owner → HR Controller (done)`; ขั้นสุดท้ายเป็นงานดำเนินการหลัง Owner อนุมัติ ไม่ใช่ขั้นอนุมัติแทน Owner. Finance Expense Flow ยังคงให้ Owner อนุมัติคำขอ และ Owner ปิดงาน/ลงบัญชีหลัง Finance Controller ตรวจเคลียร์.
+- **PR #247** `fix/controller-cms-permissions-migration` — Draft / ยังไม่ Merge: เปลี่ยน migration ชื่อผิดรูปแบบเป็น versioned migration `20261216104454_controller_cms_permissions.sql`; ถอนเฉพาะ `admin`, `reqadmin`, `approve_time`, `schedule_edit` จาก CMS permissions ของ `DIR_FIN`. แก้ underlying `public.it_position_permissions` ซึ่งเป็น source ของ view `private.iam_templates`; ห้าม UPDATE view โดยตรง. เพิ่ม regression test และผูกใน `tools/run-tests.sh`.
+- Read-only check: production `finance-api` ยังเป็น v53 ที่ pin ไป `c32c403900618151fe67fc4adf0145ca6e29b827`; `main` มี Finance API changes หลัง commit นี้ จึงยังเจอ `fn-drift` ใน Link Check. ห้าม baseline หรือแก้ deploy signature ให้ผ่านโดยไม่ตรงกับของจริง.
+- **CI ล่าสุดที่ตรวจ**: PR #246 Regression run #264 กำลังทำงาน; Link Check run #423 กำลังทำงาน. PR #247 Regression run #263 กำลังทำงาน; Link Check run #422 ล้มเหลวจาก `fn-drift` เดียวกัน. ยังไม่ยืนยัน Regression ว่าผ่าน.
+- **Production safety**: ทั้งสอง PR ยังคง Draft; ยังไม่ได้ Merge, Deploy Edge Function, apply migration หรือเปลี่ยนข้อมูล Production. ต้องได้รับอนุญาตแยกก่อนทำขั้นตอนเหล่านั้น. ปัจจุบันยังไม่พบ user ที่ผูกกับตำแหน่ง `DIR_HR` ใน Users sheet; Finance `viewer` จะ sync จาก IAM template เมื่อมีการผูก user กับตำแหน่งและรอบ IAM propagate ทำงาน.
+
+
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
 ## Controller (เปลี่ยนชื่อจาก Director) + HR ขั้นดำเนินการ + เงินเดือนช่วงจ่ายเงิน (15 ธ.ค. 2569 22:14 · Claude Opus · PR #230 ต่อ)
