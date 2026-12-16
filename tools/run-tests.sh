@@ -96,10 +96,10 @@ NODE_TESTS=(
 )
 fail=0; summary=()
 for t in "${PY_TESTS[@]}"; do
-  out=$(timeout 300 python3 "$t" 2>&1); code=$?
+  out=$(timeout 300 python3 -u "$t" 2>&1); code=$?
   bad=$(printf '%s\n' "$out" | grep -c '^✗')
   last=$(printf '%s\n' "$out" | grep -E 'ผ่าน [0-9]+ / [0-9]+' | tail -1)
-  if [ $code -ne 0 ] || [ "$bad" -gt 0 ] || [ -z "$last" ]; then fail=1; summary+=("✗ $t  ($last)"); printf '%s\n' "$out" | grep -E '^✗|Error|Traceback' | head -10
+  if [ $code -ne 0 ] || [ "$bad" -gt 0 ] || [ -z "$last" ]; then fail=1; summary+=("✗ $t  ($last)"); printf '%s\n' "$out" | tail -30
   else summary+=("✓ $t  ($last)"); fi
 done
 # ลำดับอนุมัติ Staff Request (ฟังก์ชันจริงของ Edge Function) — รันเมื่อมี deno
