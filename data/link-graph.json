@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T03:00:27.308Z",
+ "generated_at": "2026-12-16T03:50:39.775Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 172,
+  "scripts": 173,
   "functions": 21,
-  "tables": 94,
-  "edges": 502,
+  "tables": 96,
+  "edges": 516,
   "errors": 0,
   "warns": 1,
   "debt": 14,
@@ -921,6 +921,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/no-auto-ot.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/notifications.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/notifications.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2084,6 +2092,22 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:public.cms_notifications",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.cms_notifications",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.cms_push_subscriptions",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.cms_push_subscriptions",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:public.hr_employee_document_audit",
    "status": "ok",
    "issues": 0,
@@ -2662,6 +2686,12 @@
    "to": "js/order-link.js",
    "kind": "script",
    "note": "v=4.9.6"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3288,6 +3318,12 @@
    "note": "v=1.0.0"
   },
   {
+   "from": "index.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "modules/finance/finance-uat.html",
    "to": "modules/finance/js/finance-uat.js",
    "kind": "script",
@@ -3526,6 +3562,12 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "tests/finance/visual/look.html",
@@ -4870,6 +4912,51 @@
   },
   {
    "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
    "to": "tbl:public.staff_requests",
    "kind": "sql"
   },
@@ -5051,6 +5138,16 @@
   {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/notifications.js",
+   "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/notifications.js",
+   "to": "fn:staff-request-api",
    "kind": "call"
   },
   {
