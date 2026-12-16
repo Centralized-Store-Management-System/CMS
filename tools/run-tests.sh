@@ -87,6 +87,7 @@ NODE_TESTS=(
   tests/directors/controller_view_test.mjs  # Controller ดู Dashboard / P&L / Cost Insights อย่างเดียว (16 ธ.ค. 2569)
   tests/finance/recall_test.mjs  # ผู้เบิกเรียกคืนคำขอ/เคลียร์มาแก้เอง (16 ธ.ค. 2569)
   tests/directors/director_migration_test.mjs  # Director 2 ฝ่าย: ตำแหน่ง · สิทธิ์ไม่มี IT · ลำดับอนุมัติจบที่ Owner (15 ธ.ค. 2569)
+  tests/directors/controller_department_cms_permissions_migration_test.mjs  # Controller CMS allowlists by department (16 ธ.ค. 2569)
   tests/directors/controller_cms_permissions_migration_test.mjs  # DIR_FIN ถอน admin / reqadmin / HR approval จาก CMS permissions (16 ธ.ค. 2569)
   tests/hr/transfer_schedule_test.mjs  # ย้ายสาขา (Staff Request) แล้วตารางงานย้ายตาม (บั๊ก 12 ธ.ค. 2569)
   tests/finance/doc_branch_test.mjs  # เอกสารการเงิน: สาขาประทับตอนสร้าง ไม่ย้ายตามคน · ภาพรวมสาขานับเฉพาะ posted (บั๊ก 11 ธ.ค. 2569)
