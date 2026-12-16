@@ -16,9 +16,10 @@ export function needDirOrApprove(u: User) {
 }
 /** ขั้นตรวจเคลียร์ (ขั้น 4): มี Finance Controller ใช้งานอยู่ = Controller เท่านั้น (Owner กดแทนไม่ได้ · 16 ธ.ค. 2569 เจ้าของร้าน)
  * ไม่มี Controller ในระบบ = Owner / ผู้อนุมัติทำแทนได้เหมือนเดิม (งานไม่ค้าง) */
-export async function needClearanceChecker(tx: Tx, u: User) {
+export async function needClearanceChecker(tx: Tx, u: User, makers: Array<string | null | undefined> = []) {
   needDirOrApprove(u);
-  if (!isFinDir(u) && await hasFinDir(tx, u.companyId)) fail(403, "ขั้นตรวจเคลียร์เป็นของ Finance Controller — รอ Controller ตรวจก่อน แล้ว Owner ปิดงาน");
+  // Controller เป็นผู้ส่งเคลียร์เอง (ตรวจเรื่องตัวเองไม่ได้) → ข้ามไป Owner ตรวจแทน (16 ธ.ค. 2569 · เจ้าของร้าน)
+  if (!isFinDir(u) && otherFinDir(await finDirRefs(tx, u.companyId), makers)) fail(403, "ขั้นตรวจเคลียร์เป็นของ Finance Controller — รอ Controller ตรวจก่อน แล้ว Owner ปิดงาน");
 }
 /** ขั้นที่ 2 (อนุมัติคำขอ / ปิดงานเคลียร์): Owner (ผู้อนุมัติ) เท่านั้น */
 export function needOwner(u: User) {
@@ -41,6 +42,15 @@ export const ENDORSED_SQL = `exists (select 1 from finance.approval_events x whe
 export async function isEndorsed(tx: Tx, companyId: string, docId: string) {
   const [r] = await tx.unsafe(`select ${ENDORSED_SQL} as ok from finance.documents d where d.id = $1::uuid and d.company_id = $2::uuid`, [docId, companyId] as never[]);
   return !!(r && r.ok);
+}
+/** รหัสผู้ใช้ Finance Controller ที่ใช้งานอยู่ทั้งหมด */
+export async function finDirRefs(tx: Tx, companyId: string): Promise<string[]> {
+  const rows = await tx`select cms_actor_ref from finance.user_roles where company_id = ${companyId}::uuid and role_code = 'verifier' and is_active`;
+  return rows.map((r: { cms_actor_ref: string }) => r.cms_actor_ref);
+}
+/** มี Controller คนอื่น (ไม่ใช่ผู้สร้าง/ผู้ส่งเรื่องนี้) ที่ตรวจได้ไหม — ไม่มี = Owner ทำแทน */
+export function otherFinDir(dirs: string[], makers: Array<string | null | undefined> = []) {
+  return dirs.some(d => !makers.includes(d));
 }
 /** มี Finance Controller ที่ใช้งานอยู่ไหม (ไม่มี = Owner ทำทุกขั้น) */
 export async function hasFinDir(tx: Tx, companyId: string) {

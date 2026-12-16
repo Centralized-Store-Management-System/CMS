@@ -148,8 +148,8 @@ Deno.serve(async (req: Request) => {
     const limitedWrites: Record<string, string[]> = {
       manager: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
-      // Finance Controller (15 ธ.ค. 2569): เห็นชอบ/ส่งกลับ/ไม่อนุมัติคำขอเบิก + ตรวจเคลียร์ขั้น 1 · ปิดงาน = Owner (director-flow.ts)
-      verifier: ["payment.verify-documents", "payroll.check", "payroll.pay", "document.endorse", "document.return", "document.reject", "expense-clearance.approve", "expense-clearance.return", "expense-clearance.reject", "expense-clearance.tax-invoice", "expense-clearance.receipts", "asset.dispose.check"],
+      viewer: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],   // HR Controller: เฉพาะคำขอของตัวเอง
+      // Finance Controller (verifier): จัดการได้ทุกอย่างของ Finance แล้ว (16 ธ.ค. 2569) — ไม่จำกัดรายการเขียน · อนุมัติ/ตั้งค่า ตรวจในแต่ละฟังก์ชัน
     };
     const allowedWrites = limitedWrites[user.role];
     if (allowedWrites && !allowedWrites.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ทำรายการนี้");

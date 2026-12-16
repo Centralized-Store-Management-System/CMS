@@ -158,9 +158,9 @@ export async function approveClearance(body: Record<string, unknown>, u: User, r
   needDirOrApprove(u);   // ขั้น 4 ตรวจเคลียร์ = Finance Controller (ไม่มี Controller = Owner แทน) · ปิดงาน = Owner (verifyClearance)
   const id = uuid(body.clearance_id, "รายการเคลียร์")!;
   return await db().begin(async (tx: Tx) => {
-    await needClearanceChecker(tx, u);
     const [c] = await tx`select c.* from finance.expense_clearances c where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update`;
     if (!c) fail(404, "ไม่พบรายการเคลียร์");
+    await needClearanceChecker(tx, u, [c.submitted_by]);
     if (c.status !== "pending_owner_review") fail(409, "รายการนี้ไม่ได้รอ Owner ตรวจเคลียร์");
     const self = makerChecker(u, c.submitted_by);
     const [out] = await tx`update finance.expense_clearances set status = 'owner_approved', owner_approved_by = ${u.actorRef},
@@ -192,7 +192,7 @@ async function sendBack(body: Record<string, unknown>, u: User, rid: string, sta
     return { ...out, next_step: "manager_correct" };
   });
 }
-export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { needDirOrApprove(u); await needClearanceChecker(db(), u); return sendBack(body, u, rid, "owner"); }
+export async function returnClearance(body: Record<string, unknown>, u: User, rid: string) { needDirOrApprove(u); const [c] = await db()`select submitted_by from finance.expense_clearances where id = ${uuid(body.clearance_id, "รายการเคลียร์")}::uuid and company_id = ${u.companyId}::uuid`; await needClearanceChecker(db(), u, [c?.submitted_by]); return sendBack(body, u, rid, "owner"); }
 export async function verifierReturnClearance(body: Record<string, unknown>, u: User, rid: string) { needOwner(u); return sendBack(body, u, rid, "verifier"); }
 
 // แบ่งยอดตามสัดส่วน (เศษสตางค์ไปบรรทัดสุดท้าย)

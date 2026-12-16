@@ -8,6 +8,6 @@ ok(/u\.cmsRole !== "verifier"/.test(pnl) && /u\.cmsRole !== "verifier"/.test(ins
 ok(body(pnl, 'pnlMonth').includes('ownerOrCtrl(u)'), 'Monthly P&L / YTD: Controller ดูได้');
 ok(body(ins, 'costInsights').includes('ownerOrCtrl(u)') && body(ins, 'costInsightItem').includes('ownerOrCtrl(u)'), 'Cost Insights: Controller ดูได้');
 for (const fn of ['pnlSave', 'pnlClose', 'pnlReopen']) ok(body(pnl, fn).includes('  owner(u);'), fn + ': Owner เท่านั้น');
-ok(body(ins, 'costInsightsAI').includes('  owner(u);'), 'สั่ง AI: Owner เท่านั้น');
+ok(body(ins, 'costInsightsAI').includes('  ownerOrFinCtrl(u);'), 'สั่ง AI: Owner + Finance Controller (16 ธ.ค. 2569)');
 ok(ci.includes("if (S.me && S.me.role !== 'owner') return;"), 'หน้า Cost Insights: Controller ไม่สั่งวิเคราะห์อัตโนมัติ');
 console.log('controller_view_test: ' + n + ' passed');

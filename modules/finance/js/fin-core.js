@@ -146,7 +146,7 @@
   const MODULES = {
     'js/fin-pages-main.js?v=1.3.0': ['dashboard', 'approvals'],
     'js/fin-pages-docs.js?v=1.4.0': ['income', 'expense', 'document', 'payments'],
-    'js/fin-pages-acct.js?v=1.2.0': ['journals', 'journal', 'accounts', 'periods'],
+    'js/fin-pages-acct.js?v=1.2.1': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.3.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-receipts.js?v=1.0.3': ['receipts'],
@@ -156,7 +156,7 @@
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.3': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
-    'js/fin-pages-flow.js?v=1.5.4': ['expflow'],
+    'js/fin-pages-flow.js?v=1.5.5': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.2': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],

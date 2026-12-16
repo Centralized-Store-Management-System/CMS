@@ -106,8 +106,11 @@ export async function authenticate(token: string): Promise<User> {
 // สิทธิ์ตามบทบาท
 export const CAN = {
   read: ["owner", "approver", "manager", "staff", "verifier", "accountant", "viewer"],
-  request: ["owner", "approver", "manager", "staff", "accountant"],
-  write: ["owner", "approver", "accountant"],
+  // Finance Controller (verifier · 16 ธ.ค. 2569 · เจ้าของร้าน): จัดการ Finance ได้ทั้งหมดเทียบ Owner — บันทึก/จัดทำ/ตรวจ/จ่าย
+  // อนุมัติ (approve) + ตั้งค่าบริษัท/สิทธิ์ (admin) ยังเป็นของ Owner
+  // viewer = HR Controller (DIR_HR): ขอเบิก/ขออนุมัติเดินทางของตัวเองได้ (16 ธ.ค. 2569) · เขียนอย่างอื่นไม่ได้ (limitedWrites ใน index.ts)
+  request: ["owner", "approver", "manager", "staff", "accountant", "verifier", "viewer"],
+  write: ["owner", "approver", "accountant", "verifier"],
   approve: ["owner", "approver"],
   verify: ["owner", "verifier"],
   admin: ["owner"],
@@ -127,7 +130,8 @@ export function makerChecker(u: User, createdBy: string | null) {
 }
 export function capabilities(u: User) {
   const has = (c: keyof typeof CAN) => (CAN[c] as readonly string[]).includes(u.role);
-  return { read: has("read"), request: has("request"), write: has("write"), approve: has("approve"), verify: has("verify"), admin: has("admin") };
+  return { read: has("read"), request: has("request"), write: has("write"), approve: has("approve"), verify: has("verify"), admin: has("admin"),
+    coa: has("admin") || u.role === "verifier" };   // ผังบัญชี: Owner + Finance Controller (16 ธ.ค. 2569)
 }
 export async function companyRow(tx: Tx, u: User) {
   const [c] = await tx`select * from finance.companies where id = ${u.companyId}::uuid`;

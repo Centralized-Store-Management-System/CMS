@@ -70,7 +70,7 @@ function pnlGroup(v: unknown): string | null {
 }
 
 export async function saveAccount(body: Record<string, unknown>, u: User, rid: string) {
-  need(u, "admin");
+  if (u.role !== "verifier") need(u, "admin");   // ผังบัญชี: Owner + Finance Controller (16 ธ.ค. 2569)
   const id = uuid(body.id, "บัญชี", false);
   const name = text(body.account_name, 200);
   if (!name) fail(400, "กรุณาระบุชื่อบัญชี");

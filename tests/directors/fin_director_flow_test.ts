@@ -28,12 +28,12 @@ const rj = await Deno.readTextFile(new URL("../../supabase/functions/finance-api
 ok("document.endorse เลิกใช้ (ตอบ 409)", /ENDORSE_RETIRED = true/.test(df) && /if \(ENDORSE_RETIRED\) fail\(409/.test(df));
 ok("ส่งกลับ / ไม่อนุมัติ คำขอ = Owner เท่านั้น", /needOwner\(u\);   \/\/ ขั้นคำขอ = Owner/.test(dc) && /needOwner\(u\);   \/\/ ขั้นคำขอ = Owner/.test(rj)
   && /return_request: st === "request_review" && apv,/.test(ef) && /reject_request: st === "request_review" && apv,/.test(ef) && /endorse_request: false/.test(ef));
-ok("เคลียร์ยังผ่าน Finance Controller → Owner ปิดงาน", /c\.status === "pending_owner_review"\) await needClearanceChecker\(tx, u\)/.test(rj));
+ok("เคลียร์ยังผ่าน Finance Controller → Owner ปิดงาน", /c\.status === "pending_owner_review"\) await needClearanceChecker\(tx, u, \[c\.submitted_by\]\)/.test(rj));
 const idx = await Deno.readTextFile(new URL("../../supabase/functions/finance-api/index.ts", import.meta.url));
-ok("API document.endorse + Finance Controller เรียกขั้นของตัวเองได้ · ดูได้ทุกหน้า", /"document\.endorse": endorseDocument/.test(idx) && /verifier: \["payment\.verify-documents", "payroll\.check", "payroll\.pay", "document\.endorse", "document\.return", "document\.reject", "expense-clearance\.approve"/.test(idx) && !/^\s*verifier: \["verification-queue"/m.test(idx));
+ok("API document.endorse + Finance Controller เรียกขั้นของตัวเองได้ · ดูได้ทุกหน้า", /"document\.endorse": endorseDocument/.test(idx) && !/^\s+verifier: \[/m.test(idx) && !/^\s*verifier: \["verification-queue"/m.test(idx));
 const sc = await Deno.readTextFile(new URL("../../supabase/functions/finance-api/scope.ts", import.meta.url));
 const cl = await Deno.readTextFile(new URL("../../supabase/functions/finance-api/expense-clearances.ts", import.meta.url));
 ok("Finance Controller เห็นทุกสาขา (งานตรวจเคลียร์ขึ้นในต้องทำ · 16 ธ.ค. 2569)", /if \(u\.role === "verifier"\) v = \{ kind: "all" \};/.test(sc));
-ok("มี Controller = Owner กดตรวจเคลียร์แทนไม่ได้ (ปุ่ม + เซิร์ฟเวอร์)", /approve_clearance: st === "clear_review" && \(dir \|\| \(apv && !it\.has_director\)\)/.test(ef) && /await needClearanceChecker\(tx, u\);/.test(cl) && /await needClearanceChecker\(db\(\), u\)/.test(cl) && /c\.status === "pending_owner_review"\) await needClearanceChecker\(tx, u\)/.test(rj) && /hasFinDir\(tx, u\.companyId\)\) fail\(403/.test(df));
+ok("มี Controller = Owner กดตรวจเคลียร์แทนไม่ได้ (ปุ่ม + เซิร์ฟเวอร์)", /approve_clearance: st === "clear_review" && \(dir \|\| \(apv && !it\.has_director\)\)/.test(ef) && /await needClearanceChecker\(tx, u, \[c\.submitted_by\]\);/.test(cl) && /await needClearanceChecker\(db\(\), u, \[c\?\.submitted_by\]\)/.test(cl) && /c\.status === "pending_owner_review"\) await needClearanceChecker\(tx, u, \[c\.submitted_by\]\)/.test(rj) && /otherFinDir\(await finDirRefs\(tx, u\.companyId\), makers\)\) fail\(403/.test(df));
 console.log(`ผ่าน ${total - fail} / ${total}`);
 if (fail) Deno.exit(1);
