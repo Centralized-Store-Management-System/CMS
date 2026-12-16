@@ -11,6 +11,8 @@ ok('รายการเคลียร์ค่าใช้จ่าย ใช
 ok('ไม่ใช้ public.staff (ข้อมูลระบบออเดอร์) ตัดสินสิทธิ์เอกสารการเงินแล้ว', !/public\.staff/.test(clr) && !/public\.staff/.test(flow));
 ok('เอกสารไม่มีสาขาของ Owner: Manager ไม่เห็น / จัดการแทนไม่ได้', /d\.created_by <> 'owner'/.test(clr) && /creator === "owner" \? null/.test(clr));
 ok('เอกสารไม่มีสาขา: เทียบสาขาใน CMS ของผู้เบิกกับของ Manager', /const mine = await actorBranch\(sql, u\), theirs =/.test(clr) && /if \(mine && theirs && mine === theirs\) return;/.test(clr));
+ok('HR Controller (viewer) เห็นเอกสารเบิกเฉพาะรายการของตนเอง และ cache แยกตาม role', /const cacheKey = u\.actorRef \+ ":" \+ u\.role;/.test(scope) && /cache\.get\(cacheKey\)/.test(scope) && /if \(u\.role === "viewer"\) \{\s*cache\.set\(cacheKey/.test(scope));
+ok('HR Controller (viewer) เห็น/เปิดไฟล์รายการเคลียร์ของตนเองเท่านั้น', /if \(u\.role === "viewer"\) \{\s*if \(creator !== u\.actorRef\) fail\(403/.test(clr) && /\$\{u\.role\} not in \\('staff','manager','viewer'\\)/.test(clr));
 const scope = F('supabase/functions/finance-api/scope.ts');
 ok('กติกาขอบเขตเดิม: Owner เห็นทุกที่ · พนักงานสาขาเห็นเฉพาะสาขาตัวเอง + ของที่ตัวเองสร้าง', /if \(u\.actorRef === "owner"\) return \{ kind: "all" \}/.test(scope) && /return sql`\(d\.created_by = \$\{u\.actorRef\} or d\.branch_code = \$\{s\.code\}\)`/.test(scope));
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`);
