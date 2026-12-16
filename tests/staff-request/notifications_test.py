@@ -19,7 +19,7 @@ class NotificationContractTests(unittest.TestCase):
 
     def test_push_private_key_never_returns_to_client(self):
         self.assertIn("CMS_PUSH_VAPID_PRIVATE_KEY", API)
-        self.assertIn("publicKey: cfg.enabled ? cfg.publicKey : \\"\\"", API)
+        self.assertIn('publicKey: cfg.enabled ? cfg.publicKey : ""', API)
         self.assertNotIn("privateKey: cfg.privateKey", API)
 
     def test_sensitive_salary_notifications_are_generic(self):

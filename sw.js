@@ -35,11 +35,12 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || './index.html#notifications', self.registration.scope);
-  if (target.origin !== self.location.origin) return;
+  const scope = new URL(self.registration.scope);
+  if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clients) {
-      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+      if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
         if ('navigate' in client) await client.navigate(target.href);
         await client.focus();
         return;
