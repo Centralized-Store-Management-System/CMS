@@ -69,6 +69,7 @@
   HR (Staff Request ทุกเรื่อง) = ยื่น → **HR Director → Owner** · Finance เบิก–เคลียร์ = ขอเบิก → **Finance Director เห็นชอบ** (`document.endorse`) → **Owner อนุมัติ** → จ่าย+เคลียร์ → **Finance Director ตรวจเคลียร์** → **Owner ปิดงาน** (ลงบัญชี)
   กติกาอยู่ที่ `finance-api/director-flow.ts` จุดเดียว · ไม่มี Finance Director ในระบบ = Owner ทุกขั้น · Owner อนุมัติแทนได้ทุกขั้น · เงินเดือน = HR Director ส่ง → Finance Director ตรวจ → Owner อนุมัติ
   HR Director = งานของ HR (`hrDoer` ใน staff-request-api: ยื่นแทน · คำขอเงินเดือน · หนังสือรับรอง) + นับเป็น `private.hr_mgr` · Finance Director (verifier) อ่าน Finance ได้ทุกหน้า
+- **ขั้นของ Controller ที่มีคนถือตำแหน่ง = Controller เท่านั้น** (16 ธ.ค. 2569): Staff Request ขั้น `dir_hr` / `dir_fin` (ตรวจ + ดำเนินการ) Owner กดแทนไม่ได้เมื่อมี Controller ฝ่ายนั้นใช้งานอยู่ (`dirHolders` → `Actor.dirHeld` ใน `canAct`) · ยังว่าง = Owner แทนได้
 - **Director ใช้แอปเดียวกับ Owner** (`owner.html`): เข้าระบบแล้วไป "จัดการร้าน" · ระบบ IT ไม่ได้ (`owner-back.js` · `owner.js`)
 - **ชื่อตำแหน่ง = Finance Controller · HR Controller** (เจ้าของร้าน 15 ธ.ค. 2569 22:14 · รหัส DIR_FIN / DIR_HR · ในโค้ดยังใช้คำว่า director / `dir_*` / `verifier`) — หน้าจอใช้คำ Controller ทั้งหมด
 - **Workflow ที่เจ้าของร้านยืนยัน** (15 ธ.ค. 2569):

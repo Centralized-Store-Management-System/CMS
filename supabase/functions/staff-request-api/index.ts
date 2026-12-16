@@ -29,14 +29,26 @@ const PV = "payroll_view", PV_DAYS = 7;
 const plusDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const clip = (v: unknown, n = 500) => String(v ?? "").trim().slice(0, n);
 
-type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean; dir?: string };
+type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean; dir?: string; dirHeld?: string[] };
 // คำขอเรื่องเงินเดือน (10 ธ.ค. 2569): ยื่นได้เฉพาะ HR · อนุมัติ HR Manager → Owner · ข้อมูลเงินเดือนเห็นเฉพาะผู้ขอ/ผู้อนุมัติ/Owner (ไม่เปิดให้ IT / reqadmin)
 const SAL_TYPES = ["salary_adjust", "salary_view", "salary_export"], isSal = (t: string) => SAL_TYPES.includes(t);
 const PAY_TYPES = ["monthly", "daily", "hourly"];
 // HR Manager = Role Manager ของแผนก HR (private.hr_mgr) — กลุ่มระบบ hr เหมือนกับ HR Staff จึงต้องดูจากตำแหน่ง
 async function withHrMgr(a: Actor): Promise<Actor> { if (a.role === "hr" && a.empId) { const [r] = await sql!`select private.hr_mgr(${a.empId}) as m`; a.hrMgr = !!(r && r.m); } return withDir(a); }
 // Controller (15 ธ.ค. 2569): กลุ่มระบบ verifier + ตำแหน่งในแผนก Finance / HR (private.director_of) → ขั้น dir_fin / dir_hr
-async function withDir(a: Actor): Promise<Actor> { if (a.role === "verifier" && a.empId) { const [r] = await sql!`select private.director_of(${a.empId}) as d`; a.dir = String((r && r.d) || ""); } return a; }
+async function withDir(a: Actor): Promise<Actor> { if (a.role === "verifier" && a.empId) { const [r] = await sql!`select private.director_of(${a.empId}) as d`; a.dir = String((r && r.d) || ""); } if (a.role === "owner") a.dirHeld = await dirHolders(); return a; }
+// ฝ่ายที่มี Controller ใช้งานอยู่ (16 ธ.ค. 2569 · เจ้าของร้าน): มีคนถือตำแหน่ง = ขั้นของ Controller ฝ่ายนั้น Owner กดแทนไม่ได้
+// ยังไม่มีคนถือ = Owner อนุมัติแทนได้เหมือนเดิม (งานไม่ค้าง)
+async function dirHolders(): Promise<string[]> {
+  const out = new Set<string>();
+  for (const u of await sheetRows("ผู้ใช้ระบบ (Users)")) {
+    const st = String(u.status || "").trim().toLowerCase(), emp = String(u.empId || "");
+    if (String(u.role || "").trim().toLowerCase() !== "verifier" || !emp || ["disabled", "inactive", "ลาออก", "ปิด"].includes(st)) continue;
+    const [r] = await sql!`select private.director_of(${emp}) as d`;
+    if (r && r.d) out.add(String(r.d));
+  }
+  return [...out];
+}
 const DIR_STEP: Record<string, string> = { dir_hr: "hr", dir_fin: "fin" };
 // งานของ HR (ยื่นแทน · คำขอเงินเดือน · พิมพ์หนังสือรับรอง): HR หรือ HR Controller (15 ธ.ค. 2569: ยังไม่มีพนักงาน HR — HR Controller ทำเอง)
 const hrDoer = (a: Actor) => a.role === "hr" || (a.role === "verifier" && a.dir === "hr");
@@ -95,7 +107,7 @@ type Step = { role: string; scope: string };
 type Req = { id: string; no: string; type: string; emp_id: string; emp_name: string; user_id: string; requester_ref: string; branch: string; payload: Record<string, unknown>; attachments: Array<Record<string, unknown>>; chain: Step[]; step: number; status: string; history: unknown[]; apply_result: unknown; on_behalf_ref?: string; on_behalf_name?: string; apply_at: string | null; created_at: string; updated_at: string };
 function inScope(a: Actor, b: string) { return a.access === "*" || (!!b && a.access.includes(b)); }
 function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
-  if (a.role === "owner") return true;
+  if (a.role === "owner") return !(DIR_STEP[s.role] && (a.dirHeld || []).includes(DIR_STEP[s.role]));   // ขั้น Controller ที่มีคนถือ = ของ Controller เท่านั้น
   if (s.role === "owner") return false;
   if (s.role === "hr_mgr") return a.role === "hr" && !!a.hrMgr;
   if (DIR_STEP[s.role]) return a.role === "verifier" && a.dir === DIR_STEP[s.role];
