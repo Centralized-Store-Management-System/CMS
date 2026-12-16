@@ -76,6 +76,12 @@
   HR = ยื่นคำขอ → HR Controller ตรวจ → Owner อนุมัติ → **HR Controller ดำเนินการ + ตรวจเอกสาร** (ขั้น scope `done`) → เสร็จ
   Payroll = HR Controller จัดทำ+ตรวจ → ส่ง → Finance Controller ตรวจยอด/ภาษี → Owner อนุมัติ (เข้า P&L) → Finance Controller จ่าย + เลขอ้างอิง (`payroll.pay` · Dr 2201 / Cr เงินสด-ธนาคาร) → HR Controller ยืนยัน (`payroll.confirm`) → เสร็จ · `finance.payroll_payments` · `finance-api/payroll-pay.ts` · หน้าจอ `fin-payroll-pay.js` + `js/payroll-pay-hr.js`
 
+## แจ้งเตือนบนหน้าจอล็อก (Web Push · 16 ธ.ค. 2569 · เจ้าของร้าน)
+- **ไม่มีปุ่มกระดิ่งลอย** (บังเมนู) — หลังร้าน: My Account › "แจ้งเตือนบนอุปกรณ์นี้" + ตัวเลขที่ปุ่มบัญชี · แอปลงเวลา: ปุ่ม "การแจ้งเตือน" ใต้ Staff Request · แอป Owner (IT) ไม่โหลด (`js/notifications.js`)
+- ใครได้อะไร: ผู้บริหาร = คำขอรออนุมัติ (Staff Request · ขอเบิก/เดินทาง → Owner · เคลียร์ → Finance Controller · ตรวจผ่าน → Owner ปิดงาน) · พนักงาน = อนุมัติ/ไม่อนุมัติ/ส่งกลับ/ปิดงาน + **ค่าใช้จ่ายเกินกำหนดเคลียร์** (อนุมัติแล้ว 7 วันยังไม่ส่งเคลียร์ · เตือนวันละครั้ง 09:07 · `cms_notify_settings.clear_overdue_days`)
+- ทุกแหล่งเขียน `public.cms_notifications` ผ่าน `private.cms_notify()` (ส่งให้ทุกรหัสของคนเดียวกัน u: / e: / c:) · Finance = trigger `cms_notify_finance` บน `finance.approval_events` (พลาดต้องไม่ทำให้งานบัญชีล้ม) · Push ส่งโดย `staff-request-api?action=push-dispatch` (pg_cron `cms-push-dispatch` เรียกเฉพาะตอนมีของค้าง) · กุญแจ VAPID ระบบสร้างเองเก็บ `private.cms_push_vapid` (หรือ secret `CMS_PUSH_VAPID_*`)
+- **หน้าจอล็อกแสดงแค่เลขที่เอกสาร** ห้ามชื่อพนักงาน ยอดเงิน เหตุผล · เหตุการณ์ใหม่ = เพิ่มที่ trigger/ฟังก์ชันฐานข้อมูล ไม่ใช่หน้าเว็บ · iPhone ต้องเพิ่มแอปลงหน้าจอโฮมก่อน
+
 ## ซิงก์อัตโนมัติ + ตัวกวาด + ชุดทดสอบ (เจ้าของร้านกำหนด 9 ธ.ค. 2569: แก้ที่เดียวต้องไปถึงทุกที่ ไม่ต้องให้คนไล่ตรวจ)
 - **ซิงก์สิทธิ์ทำที่เซิร์ฟเวอร์ทุกนาที** — pg_cron `iam-auto-sync` → `private.iam_auto_cycle()` (migration `supabase/migrations/20261209_iam_auto_propagate.sql`)
   ตำแหน่ง → Role พนักงาน / Role + สิทธิ์เมนู + ขอบเขตทุกสาขาของบัญชี · พนักงาน → บัญชี (Role ถ้าตำแหน่งไม่ตั้ง, สาขาหลัก, ลาออก = ปิดบัญชี) · ตำแหน่ง/Role → สิทธิ์ Finance

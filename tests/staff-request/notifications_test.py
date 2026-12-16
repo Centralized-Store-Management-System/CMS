@@ -43,12 +43,14 @@ class NotificationContractTests(unittest.TestCase):
         self.assertIn("revoke all on public.cms_notifications from anon, authenticated", MIGRATION.lower())
         self.assertIn("revoke all on public.cms_push_subscriptions from anon, authenticated", MIGRATION.lower())
 
-    def test_all_portals_load_the_same_notification_center(self):
-        for page in PAGES:
-            html = (ROOT / page).read_text()
-            self.assertIn('src="js/notifications.js?v=1.0.0"', html)
+    def test_portals_load_notification_center(self):
+        # 16 ธ.ค. 2569: ย้ายไปไว้ที่การตั้งค่า (My Account / ปุ่มในแอปลงเวลา) · แอป Owner (IT) ไม่โหลด
+        for page in ["index.html", "clock.html"]:
+            self.assertIn('src="js/notifications.js?v=2.0.0"', (ROOT / page).read_text())
+        self.assertNotIn("js/notifications.js", (ROOT / "owner.html").read_text())
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(NotificationContractTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
+    print(('ผ่าน' if result.wasSuccessful() else '✗ ไม่ผ่าน') + f' {result.testsRun - len(result.failures) - len(result.errors)} / {result.testsRun}')   # รูปแบบที่ tools/run-tests.sh อ่าน
     raise SystemExit(not result.wasSuccessful())
