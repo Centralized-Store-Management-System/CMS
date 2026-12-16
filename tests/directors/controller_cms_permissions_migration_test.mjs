@@ -27,6 +27,14 @@ ok('มีเงื่อนไขเปลี่ยนเฉพาะเมื�
 ok('เปลี่ยน version และ updated_at เมื่อมีการแก้สิทธิ์',
   /version = coalesce\(c\.version, 0\) \+ 1/.test(sql) && /updated_at = now\(\)/.test(sql));
 ok('ไม่เปลี่ยนสิทธิ์ DIR_HR หรือบทบาทอื่น',
+ok('ถอนสิทธิ์จาก IAM Template ด้วย เพื่อไม่ให้ Auto-propagate นำสิทธิ์เดิมกลับมา',
+  /update private\\.iam_templates t/.test(sql) &&
+  /t\\.position_code = 'DIR_FIN'/.test(sql) &&
+  /t\\.status = 'active'/.test(sql) &&
+  /btrim\\(x\\) not in \\('admin', 'reqadmin', 'approve_time', 'schedule_edit'\\)/.test(sql));
+ok('IAM Template อัปเดตเฉพาะเมื่อยังมีสิทธิ์ที่ต้องถอน',
+  /from unnest\\(string_to_array\\(coalesce\\(t\\.perms, ''\\), ','\\)\\) as p\\(x\\)/.test(sql) &&
+  /btrim\\(x\\) in \\('admin', 'reqadmin', 'approve_time', 'schedule_edit'\\)/.test(sql));
   !/p\.position_code\s+in\s*\(/i.test(sql));
 
 console.log(`ผ่าน ${checks.filter(Boolean).length} / ${checks.length}`);
