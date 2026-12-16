@@ -34,7 +34,7 @@ self.addEventListener('push', event => {
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || './index.html#notifications', self.location.origin);
+  const target = new URL((event.notification.data && event.notification.data.url) || './index.html#notifications', self.registration.scope);
   if (target.origin !== self.location.origin) return;
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

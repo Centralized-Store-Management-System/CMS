@@ -390,7 +390,7 @@ async function notifyRequester(r: Req, eventKey: string, event: "approved" | "re
   await addCmsNotification(r.requester_ref, eventKey, notificationCopy(r, event));
 }
 
-async function handle(act: string, a: Actor, b: Record<string, unknown>) {
+async function handle(act: string, a: Actor, b: Record<string, unknown>, userAgent = "") {
   if (act === "notifications-list") {
     const limit = Math.max(1, Math.min(50, Number(b.limit) || 30));
     const rows = await sql!.unsafe(
@@ -425,7 +425,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     const appScope = ["staff", "owner", "backoffice"].includes(String(b.appScope)) ? String(b.appScope) : "backoffice";
     await sql!.unsafe(
       "insert into public.cms_push_subscriptions (recipient_ref, endpoint, p256dh, auth, user_agent, app_scope, is_active, updated_at) values ($1,$2,$3,$4,$5,$6,true,now()) on conflict (endpoint) do update set recipient_ref = excluded.recipient_ref, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, app_scope = excluded.app_scope, is_active = true, updated_at = now()",
-      [a.ref, endpoint, p256dh, authKey, clip(req.headers.get("user-agent"), 500), appScope]
+      [a.ref, endpoint, p256dh, authKey, clip(userAgent, 500), appScope]
     );
     return { subscribed: true };
   }
@@ -649,7 +649,7 @@ if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
     const url = new URL(req.url), act = url.searchParams.get("action") || "meta";
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
     const a = await actor(req);
-    return reply({ ok: true, ...(await handle(act, a, body)) }, 200, o);
+    return reply({ ok: true, ...(await handle(act, a, body, req.headers.get("user-agent") || "")) }, 200, o);
   } catch (e) {
     const s = e instanceof HttpError ? e.status : 500;
     if (s === 500) console.error(e);

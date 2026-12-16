@@ -31,6 +31,7 @@
     return data;
   }
   const root = node('div', 'cms-notify');
+  root.hidden = !token();
   const toggle = node('button', 'cms-notify-toggle', '🔔');
   toggle.type = 'button';
   toggle.setAttribute('aria-label', 'เปิดศูนย์แจ้งเตือน');
@@ -82,7 +83,9 @@
     });
   }
   async function refresh() {
-    if (!token() || state.busy) return;
+    if (!token()) { root.hidden = true; return; }
+    root.hidden = false;
+    if (state.busy) return;
     state.busy = true;
     try {
       const data = await call('notifications-list', { limit: 30 });
