@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T03:40:46.296Z",
+ "generated_at": "2026-12-16T04:03:40.589Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,11 +79,11 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 172,
+  "scripts": 173,
   "functions": 21,
-  "tables": 94,
-  "edges": 502,
-  "errors": 1,
+  "tables": 96,
+  "edges": 516,
+  "errors": 3,
   "warns": 1,
   "debt": 14,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -126,8 +126,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -260,8 +260,8 @@
   },
   {
    "id": "fn:staff-request-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -921,6 +921,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/no-auto-ot.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/notifications.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/notifications.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1597,8 +1605,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1717,8 +1725,8 @@
   },
   {
    "id": "supabase/functions/staff-request-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 3,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2081,6 +2089,22 @@
    "issues": 0,
    "kind": "table",
    "label": "public.branches",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.cms_notifications",
+   "status": "bad",
+   "issues": 1,
+   "kind": "table",
+   "label": "public.cms_notifications",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.cms_push_subscriptions",
+   "status": "bad",
+   "issues": 1,
+   "kind": "table",
+   "label": "public.cms_push_subscriptions",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -2662,6 +2686,12 @@
    "to": "js/order-link.js",
    "kind": "script",
    "note": "v=4.9.6"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3288,6 +3318,12 @@
    "note": "v=1.0.0"
   },
   {
+   "from": "index.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "modules/finance/finance-uat.html",
    "to": "modules/finance/js/finance-uat.js",
    "kind": "script",
@@ -3526,6 +3562,12 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/notifications.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "tests/finance/visual/look.html",
@@ -4870,6 +4912,51 @@
   },
   {
    "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_notifications",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
+   "to": "tbl:public.cms_push_subscriptions",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
    "to": "tbl:public.staff_requests",
    "kind": "sql"
   },
@@ -5054,6 +5141,16 @@
    "kind": "call"
   },
   {
+   "from": "js/notifications.js",
+   "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/notifications.js",
+   "to": "fn:staff-request-api",
+   "kind": "call"
+  },
+  {
    "from": "js/onboard-docs.js",
    "to": "fn:hr-documents",
    "kind": "call"
@@ -5171,17 +5268,45 @@
  ],
  "issues": [
   {
-   "key": "fn-drift|finance-api",
+   "key": "fn-drift|staff-request-api",
    "code": "fn-drift",
    "level": "error",
    "at": [
-    "fn:finance-api",
-    "supabase/functions/finance-api/index.ts"
+    "fn:staff-request-api",
+    "supabase/functions/staff-request-api/index.ts"
    ],
    "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 50 เมื่อ 2026-12-16) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "detail": "supabase/functions/staff-request-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 14 เมื่อ 2026-12-15) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
    "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/finance-api/index.ts",
+   "where": "supabase/functions/staff-request-api/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "sql-unknown-table|public.cms_push_subscriptions",
+   "code": "sql-unknown-table",
+   "level": "error",
+   "at": [
+    "tbl:public.cms_push_subscriptions",
+    "supabase/functions/staff-request-api/index.ts"
+   ],
+   "title": "SQL อ้างตารางที่ไม่มีอยู่จริง",
+   "detail": "supabase/functions/staff-request-api/index.ts อ้างถึง public.cms_push_subscriptions แต่ไม่พบตารางนี้ใน schema (data/schema-tables.json)",
+   "fix": "แก้ชื่อตาราง หรือถ้าเพิ่งสร้างตารางใหม่ ให้อัปเดต data/schema-tables.json",
+   "where": "supabase/functions/staff-request-api/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "sql-unknown-table|public.cms_notifications",
+   "code": "sql-unknown-table",
+   "level": "error",
+   "at": [
+    "tbl:public.cms_notifications",
+    "supabase/functions/staff-request-api/index.ts"
+   ],
+   "title": "SQL อ้างตารางที่ไม่มีอยู่จริง",
+   "detail": "supabase/functions/staff-request-api/index.ts อ้างถึง public.cms_notifications แต่ไม่พบตารางนี้ใน schema (data/schema-tables.json)",
+   "fix": "แก้ชื่อตาราง หรือถ้าเพิ่งสร้างตารางใหม่ ให้อัปเดต data/schema-tables.json",
+   "where": "supabase/functions/staff-request-api/index.ts",
    "baselined": false
   },
   {
