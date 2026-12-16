@@ -29,10 +29,10 @@
   });
 
   F.page('partners', {
-    title: 'คู่ค้า',
+    title: 'ฐานข้อมูล Vendor',
     async render(el) {
-      el.innerHTML = F.head('PARTNERS', 'คู่ค้า', 'ลูกค้า ผู้ขาย และหน่วยงานที่ทำธุรกรรมด้วย', F.can('write') ? '<button class="fm-btn fm-btn-primary" id="fmNewP">＋ เพิ่มคู่ค้า</button>' : '') +
-        `<div class="fm-toolbar"><input type="search" id="fmPQ" placeholder="ค้นหาชื่อ / เลขผู้เสียภาษี" style="flex:1;min-width:200px"><select id="fmPT"><option value="">ทุกประเภท</option>${Object.entries(L.partnerType).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><label class="fm-check"><input type="checkbox" id="fmPAll"> แสดงที่ปิดใช้งาน</label></div><div id="fmPL">${F.loading()}</div>`;
+      el.innerHTML = F.head('VENDOR DIRECTORY', 'ฐานข้อมูล Vendor', 'ค้นหาและจัดการข้อมูลผู้ขาย เพื่อใช้ซ้ำในเอกสารเบิก จ่าย และรับเงิน', F.can('write') ? '<button class="fm-btn fm-btn-primary" id="fmNewP">＋ เพิ่ม Vendor</button>' : '') +
+        `<div class="fm-toolbar"><input type="search" id="fmPQ" placeholder="ค้นหาชื่อ / เลขผู้เสียภาษี / เบอร์โทร" style="flex:1;min-width:200px"><select id="fmPT"><option value="vendor" selected>ผู้ขาย / Vendor</option><option value="">ทุกประเภท</option>${Object.entries(L.partnerType).filter(([k]) => k !== 'vendor').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><label class="fm-check"><input type="checkbox" id="fmPAll"> แสดงที่ปิดใช้งาน</label></div><div id="fmPL">${F.loading()}</div>`;
       let rows = [];
       const load = async () => {
         rows = (await api.get('partners', { q: el.querySelector('#fmPQ').value, type: el.querySelector('#fmPT').value, all: el.querySelector('#fmPAll').checked ? 1 : '' })).items;
@@ -42,10 +42,10 @@
       };
       const edit = p => {
         const a = (p && p.address && p.address.text) || '';
-        const m = F.modal(p ? 'แก้ไขคู่ค้า' : 'เพิ่มคู่ค้า', `<form id="fmP" class="fm-form-grid">
+        const m = F.modal(p ? 'แก้ไข Vendor' : 'เพิ่ม Vendor', `<form id="fmP" class="fm-form-grid">
           <label class="fm-field fm-field-full"><span>ชื่อที่ใช้เรียก *</span><input name="display_name" required maxlength="200" value="${esc(p ? p.display_name : '')}"></label>
           <label class="fm-field fm-field-full"><span>ชื่อตามกฎหมาย (ใช้ในใบกำกับ/หนังสือรับรอง)</span><input name="legal_name" maxlength="200" value="${esc(p ? p.legal_name || '' : '')}"></label>
-          <label class="fm-field"><span>ประเภท</span><select name="partner_type">${Object.entries(L.partnerType).map(([k, v]) => `<option value="${k}" ${p && p.partner_type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+          <label class="fm-field"><span>ประเภท</span><select name="partner_type">${Object.entries(L.partnerType).map(([k, v]) => `<option value="${k}" ${((p && p.partner_type) || 'vendor') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           <label class="fm-field"><span>เลขผู้เสียภาษี (13 หลัก)</span><input name="tax_id" inputmode="numeric" maxlength="13" value="${esc(p ? p.tax_id || '' : '')}"></label>
           <label class="fm-field"><span>เลขสาขา</span><input name="branch_number" maxlength="5" placeholder="00000 = สำนักงานใหญ่" value="${esc(p ? p.branch_number || '' : '')}"></label>
           <label class="fm-field"><span>โทร</span><input name="phone" maxlength="40" value="${esc(p ? p.phone || '' : '')}"></label>
