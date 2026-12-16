@@ -19,7 +19,7 @@ ok('เอกสารใหม่ประทับรหัสแผนกข�
 sc = rd('supabase/functions/finance-api/scope.ts')
 ok('Back Office เห็นเอกสารแผนกตัวเองด้วยรหัส (เปลี่ยนชื่อแล้วยังเห็น)', 'd.department_no = ${s.no}' in sc)
 ad = rd('supabase/functions/finance-api/admin.ts')
-ok('รหัสค่าใช้จ่าย: รันต่อจากล่าสุดในหมวด ≤ 99 · หมวดใหม่ XX00 ต่อจากหมวดล่าสุด · Owner เท่านั้น', 'base + 99' in ad and 'lastH + 100' in ad and re.search(r'export async function saveAccount[^{]*\{\s*need\(u, "admin"\)', ad))
+ok('รหัสค่าใช้จ่าย: รันต่อจากล่าสุดในหมวด ≤ 99 · หมวดใหม่ XX00 ต่อจากหมวดล่าสุด · Owner/Finance Controller', 'base + 99' in ad and 'lastH + 100' in ad and 'if (u.role !== "verifier") need(u, "admin")' in ad)
 hp = rd('supabase/functions/hr-position-api/index.ts')
 ok('HR: สร้างแผนกไม่ต้องกรอกรหัส · เปลี่ยนชื่อด้วย id', "if (!code)" in hp and 'update public.org_departments set name=${name}' in hp)
 # ---------- หน้าจอ Finance › ผังบัญชี ----------
@@ -36,7 +36,7 @@ def fin(r):
     if q.method == 'POST':
         b = json.loads(q.post_data or '{}'); POSTS.append(b)
         return J({'id': 'new', 'account_code': '5603' if b.get('auto') == 'sub' else '6000', 'account_name': b.get('account_name')})
-    if 'action=session' in q.url: return J({'company': {'name': 'PJD', 'environment': 'production'}, 'actor': {'displayName': 'Owner', 'role': 'owner', 'ref': 'owner'}, 'capabilities': {'admin': True, 'approve': True, 'read': True, 'write': True}})
+    if 'action=session' in q.url: return J({'company': {'name': 'PJD', 'environment': 'production'}, 'actor': {'displayName': 'Owner', 'role': 'owner', 'ref': 'owner'}, 'capabilities': {'admin': True, 'approve': True, 'read': True, 'write': True, 'coa': True}})
     if 'action=accounts' in q.url: return J({'items': ACC})
     return J({})
 with sync_playwright() as p:

@@ -19,7 +19,10 @@ function safeName(name: string) {
   return String(name || "document").normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 100) || "document";
 }
 function canSeePayment(u: User, createdBy: string | null) {
-  if (u.role === "staff" && createdBy !== u.actorRef) fail(403, "ดูรายการนี้ได้เฉพาะผู้สร้างรายการ");
+  // Staff และ HR Controller (viewer) ต้องเปิดดูหลักฐานการจ่ายได้เฉพาะรายการที่ตนเองสร้าง
+  if (["staff", "viewer"].includes(u.role) && createdBy !== u.actorRef) {
+    fail(403, u.role === "viewer" ? "HR Controller ดูหลักฐานได้เฉพาะรายการของตนเอง" : "ดูรายการนี้ได้เฉพาะผู้สร้างรายการ");
+  }
 }
 function canManagePayment(u: User, createdBy: string | null) {
   if (createdBy === u.actorRef || ["owner", "manager", "approver"].includes(u.role)) return;

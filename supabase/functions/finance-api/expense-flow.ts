@@ -223,16 +223,23 @@ export async function deleteFile(body: Record<string, unknown>, u: User, rid: st
   need(u, "request");
   const fileId = uuid(body.file_id, "ไฟล์")!;
   return await db().begin(async (tx: Tx) => {
-    const [f] = await tx`select f.id, f.document_id, f.clearance_id, f.original_name, d1.status as doc_status, d1.created_by as doc_creator, d1.branch_code as doc_branch,
-        c.status as c_status, d2.created_by as c_creator, d2.branch_code as c_branch
+    const [f] = await tx`select f.id, f.document_id, f.clearance_id, f.original_name, d1.status as doc_status, d1.document_type as doc_type, d1.created_by as doc_creator, d1.branch_code as doc_branch,
+        c.status as c_status, d2.document_type as c_doc_type, d2.created_by as c_creator, d2.branch_code as c_branch
       from finance.document_files f
       left join finance.documents d1 on d1.id = f.document_id
       left join finance.expense_clearances c on c.id = f.clearance_id
       left join finance.documents d2 on d2.id = c.document_id
       where f.id = ${fileId}::uuid and f.company_id = ${u.companyId}::uuid and f.deleted_at is null for update of f`;
     if (!f || (!f.document_id && !f.clearance_id)) fail(404, "ไม่พบไฟล์");
-    if (f.document_id) { if (f.doc_status !== "draft") fail(409, "ลบได้เฉพาะไฟล์ของคำขอที่ยังเป็นร่าง"); await canManage(tx, u, f.doc_creator, f.doc_branch); }
-    else { if (!["draft", "returned"].includes(f.c_status)) fail(409, "ส่งเคลียร์แล้ว ลบไฟล์ไม่ได้"); await canManage(tx, u, f.c_creator, f.c_branch); }
+    if (f.document_id) {
+      if (u.role === "viewer" && !EXPENSE_DOCS.includes(f.doc_type)) fail(404, "ไม่พบไฟล์");
+      if (f.doc_status !== "draft") fail(409, "ลบได้เฉพาะไฟล์ของคำขอที่ยังเป็นร่าง");
+      await canManage(tx, u, f.doc_creator, f.doc_branch);
+    } else {
+      if (u.role === "viewer" && !EXPENSE_DOCS.includes(f.c_doc_type)) fail(404, "ไม่พบไฟล์");
+      if (!["draft", "returned"].includes(f.c_status)) fail(409, "ส่งเคลียร์แล้ว ลบไฟล์ไม่ได้");
+      await canManage(tx, u, f.c_creator, f.c_branch);
+    }
     await tx`update finance.document_files set deleted_at = now() where id = ${fileId}::uuid`;
     await audit(tx, u, "delete_file", f.document_id ? "document" : "expense_clearance", f.document_id || f.clearance_id, { file: f.original_name }, rid);
     return { id: fileId, deleted: true };

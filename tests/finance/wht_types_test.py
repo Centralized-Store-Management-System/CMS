@@ -35,7 +35,7 @@ def fin(r):
         b = json.loads(q.post_data or '{}'); POSTS.append(b)
         return J({'id': 'c1', 'cert_number': 'WTI-202612-0001', 'document_id': 'doc1', 'document_number': 'EXP-202612-0001', 'revision': 3, 'warning': None})
     if 'action=session' in q.url:
-        caps = {'admin': True, 'approve': True, 'write': True, 'request': True, 'read': True}
+        caps = {'admin': True, 'approve': True, 'write': True, 'request': True, 'read': True, 'coa': True}
         return J({'company': {'name': 'PJD', 'environment': 'uat', 'vatRegistered': False}, 'actor': {'displayName': 'x', 'role': 'owner', 'ref': 'owner'}, 'capabilities': caps})
     if 'action=wht-certificate-draft' in q.url: return J(DRAFT)
     if 'action=wht-certificate&' in q.url or q.url.endswith('action=wht-certificate'): return J({'certificate': CERT, 'filed': ST['filed'], 'can_fix': True})

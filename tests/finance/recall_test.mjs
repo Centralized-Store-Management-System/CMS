@@ -9,7 +9,7 @@ ok(/status !== "pending_owner_review"\) fail\(409/.test(rc), 'เคลียร
 ok((rc.match(/await needRecall\(tx, u,/g) || []).length === 2 && /await canManage\(tx, u, creator, branch\)/.test(rc), 'เฉพาะผู้ส่ง / ผู้สร้าง / Manager สาขาเดียวกัน (canManage)');
 ok((rc.match(/"recalled"/g) || []).length === 2 && /audit\(tx, u, "recall"/.test(rc), 'บันทึกประวัติ + audit');
 ok(/"document\.recall": recallDocument, "expense-clearance\.recall": recallClearance/.test(idx), 'route');
-ok((idx.match(/"document\.void", "document\.recall", "expense-clearance\.recall",/g) || []).length === 2, 'Manager + Staff เรียกได้');
+ok((idx.match(/"document\.void", "document\.recall", "expense-clearance\.recall",/g) || []).length === 3, 'Manager + Staff + HR Controller เรียกคืนได้ โดย API จำกัด HR Controller ไว้เฉพาะเอกสารรายจ่ายของตนเอง');
 ok(!/verifier: \[[^\]]*recall/.test(idx), 'Finance Controller ไม่มีปุ่มเรียกคืน (ไม่ใช่ผู้เบิก)');
 ok(/recall_request: st === "request_review" && \(manage \|\| doc\.submitted_by === u\.actorRef\)/.test(ef) && /recall_clearance: st === "clear_review"/.test(ef), 'flag ปุ่มตามขั้น');
 ok(/data-do="\$\{a\.recall_request \? 'recall-request' : 'recall-clearance'\}"/.test(ui) && /api\.post\('document\.recall'/.test(ui) && /api\.post\('expense-clearance\.recall'/.test(ui), 'ปุ่มหน้าจอ');

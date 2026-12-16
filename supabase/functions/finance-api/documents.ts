@@ -62,9 +62,17 @@ async function writeLines(tx: Tx, docId: string, c: Calc) {
 }
 const COLS = "id, document_type, document_number, document_date, due_date, partner_id, status, subtotal, vat_total, wht_total, grand_total, reference, notes, branch_code, created_by, submitted_by, approved_by, posted_at, created_at";
 
+// HR Controller (viewer) จัดการได้เฉพาะเอกสารคำขอรายจ่าย/เดินทางเท่านั้น
+function viewerExpenseOnly(u: User, documentType: string) {
+  if (u.role === "viewer" && !EXPENSE_DOCS.includes(documentType)) {
+    fail(403, "HR Controller จัดการได้เฉพาะคำขอเบิก/เดินทางของตนเอง");
+  }
+}
+
 export async function createDocument(body: Record<string, unknown>, u: User, rid: string, idem: string) {
   need(u, "request");
   const type = oneOf(body.document_type, TYPES, "ประเภทเอกสาร");
+  viewerExpenseOnly(u, type);
   const d = date(body.document_date, "วันที่เอกสาร");
   const due = body.due_date ? date(body.due_date, "วันครบกำหนด") : null;
   if (due && due < d) fail(400, "วันครบกำหนดต้องไม่ก่อนวันที่เอกสาร");
@@ -108,6 +116,7 @@ export async function updateDocument(body: Record<string, unknown>, u: User, rid
   return await db().begin(async (tx: Tx) => {
     const [old] = await tx`select * from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!old) fail(404, "ไม่พบเอกสาร");
+    viewerExpenseOnly(u, old.document_type);
     if (old.status !== "draft") fail(409, "แก้ไขได้เฉพาะเอกสารฉบับร่าง (ถ้าส่งตรวจแล้ว ให้ผู้อนุมัติตีกลับก่อน)");
     if (old.created_by !== u.actorRef && u.role !== "manager") fail(403, "แก้ไขได้เฉพาะผู้สร้างเอกสาร หรือ Manager");
     const d = date(body.document_date, "วันที่เอกสาร");
@@ -133,8 +142,9 @@ export async function submitDocument(body: Record<string, unknown>, u: User, rid
   need(u, "request");
   const id = uuid(body.document_id, "รหัสเอกสาร")!;
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status, created_by from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
+    const [r] = await tx`select id, status, created_by, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
+    viewerExpenseOnly(u, r.document_type);
     if (r.status !== "draft") fail(409, "ส่งตรวจได้เฉพาะเอกสารฉบับร่าง");
     if (r.created_by !== u.actorRef && u.role !== "manager") fail(403, "ส่งตรวจได้เฉพาะรายการของคุณ หรือให้ Manager ดำเนินการ");
     const [doc] = await tx`update finance.documents set status = 'pending_review', submitted_by = ${u.actorRef} where id = ${id}::uuid returning id, document_number, status`;
@@ -167,8 +177,9 @@ export async function voidDocument(body: Record<string, unknown>, u: User, rid: 
   const reason = text(body.reason, 500);
   if (!reason) fail(400, "กรุณาระบุเหตุผลที่ยกเลิก");
   return await db().begin(async (tx: Tx) => {
-    const [r] = await tx`select id, status, created_by from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
+    const [r] = await tx`select id, status, created_by, document_type from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid for update`;
     if (!r) fail(404, "ไม่พบเอกสาร");
+    viewerExpenseOnly(u, r.document_type);
     if (!["draft", "pending_review"].includes(r.status)) fail(409, "ยกเลิกได้เฉพาะเอกสารที่ยังไม่ลงบัญชี — เอกสารที่ลงบัญชีแล้วให้ใช้ \"กลับรายการ\"");
     if (r.created_by !== u.actorRef && !["owner", "approver", "manager"].includes(u.role)) fail(403, "ยกเลิกได้เฉพาะผู้สร้างเอกสาร หรือ Manager");
     const [doc] = await tx`update finance.documents set status = 'voided', voided_by = ${u.actorRef}, void_reason = ${reason} where id = ${id}::uuid returning id, document_number, status`;
@@ -285,7 +296,7 @@ export async function listDocuments(url: URL, u: User) {
   const q = text(url.searchParams.get("q"), 80);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 50));
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
-  const types = kind === "income" ? REVENUE_DOCS : kind === "expense" ? EXPENSE_DOCS : [...TYPES];
+  const types = u.role === "viewer" ? EXPENSE_DOCS : kind === "income" ? REVENUE_DOCS : kind === "expense" ? EXPENSE_DOCS : [...TYPES];
   const sql = db();
   const scope = await docScope(sql, u);   // ใครเห็นของใคร — กติกาอยู่ใน scope.ts จุดเดียว
   // strict=1 (หน้า Export): พนักงานสาขาได้เฉพาะเอกสารของสาขาตัวเอง ไม่รวมใบที่ตัวเองทำไว้ตอนอยู่สาขาอื่น (11 ธ.ค. 2569)
@@ -321,6 +332,7 @@ export async function getDocument(url: URL, u: User) {
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     where d.id = ${id}::uuid and d.company_id = ${u.companyId}::uuid
       and (${u.role !== "staff"} or d.created_by = ${u.actorRef})
+      and (${u.role !== "viewer"} or d.document_type = any(${EXPENSE_DOCS}))
       and ${scopeWhere(sql, u, scope)}`;
   if (!doc) fail(404, "ไม่พบเอกสาร");
   const [lines, events, journal, payments] = await Promise.all([
