@@ -25,7 +25,7 @@ const mig = F("supabase/migrations/20261216_controller_cms_perms.sql");
 ok("หลังร้าน: Finance Controller ไม่มี admin / reqadmin / approve_time / schedule_edit", /'admin', 'reqadmin', 'approve_time', 'schedule_edit'/.test(mig) && /position_code = 'DIR_FIN'/.test(mig));
 ok("หน้าผังบัญชีใช้สิทธิ์ coa", (F("modules/finance/js/fin-pages-acct.js").match(/F\.can\('coa'\)/g) || []).length === 2);
 ok("HR Controller (viewer) ขอเบิก/ขออนุมัติเดินทางได้ · เขียนอย่างอื่นไม่ได้", has("request", "viewer") && !has("write", "viewer") && /^\s+viewer: \["document\.create", "document\.update", "document\.submit"/m.test(idx));
-const viewerRead = idx.split("\n").find(x => x.includes('viewer: [') && x.includes('HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในเบิก'));
+const viewerRead = idx.split("\n").find(x => x.includes('viewer: [') && x.includes('HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในคำขอ/เคลียร์'));
 ok("HR Controller อ่านชุด API เบิก–เคลียร์แบบ Staff", !!viewerRead && viewerRead.includes('"expense-flow"') && viewerRead.includes('"expense-flow-item"') && !viewerRead.includes('"approvals"'));
 const uploadStart = idx.indexOf('if (contentType.includes("multipart/form-data"))');
 const uploadEnd = idx.indexOf('const raw = await req.text();', uploadStart);
