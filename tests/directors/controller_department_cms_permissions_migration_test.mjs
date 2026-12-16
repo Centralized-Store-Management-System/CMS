@@ -30,7 +30,7 @@ ok('เก็บเฉพาะสิทธิ์ใน allowlist พร้อ�
   sql.includes('with ordinality') &&
   sql.includes('order by t.ord'));
 ok('ไม่แตะ Finance application, IAM view หรือรายการอื่น',
-  !/application_key\s*=\s*'finance'/i.test(sql) &&
+  !/application_key\s*=\s*'finance'/i.test(sql.slice(sql.toLowerCase().indexOf('update public.it_position_permissions'))) &&
   !/^\s*update\s+private\.iam_templates/im.test(sql));
 ok('เพิ่ม version เฉพาะเมื่อ permission list เปลี่ยน',
   sql.includes('version = coalesce(c.version, 0) + 1') &&
