@@ -84,10 +84,10 @@ export async function listWht(url: URL, u: User) {
 export async function getWht(url: URL, u: User) {
   need(u, "read");
   const sql = db();
-  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.created_by as doc_creator, d.branch_code as doc_branch, d.department as doc_dept, d.status as document_status
+  const [c] = await sql`select ${CERT_COLS(sql)}, d.document_number, d.document_type, d.created_by as doc_creator, d.branch_code as doc_branch, d.department as doc_dept, d.status as document_status
     from finance.wht_certificates c join finance.documents d on d.id = c.document_id
     where c.id = ${uuid(url.searchParams.get("id"), "หนังสือรับรอง")!}::uuid and c.company_id = ${u.companyId}::uuid`;
-  if (!c) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
+  if (!c || !EXPENSE_DOCS.includes(c.document_type)) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
   await canSee(sql, u, c.doc_creator, c.doc_branch);
   return { certificate: c, filed: await filedOf(sql, c.document_id), can_fix: fixer(u) };
 }
@@ -182,10 +182,10 @@ export async function voidWht(body: Record<string, unknown>, u: User, rid: strin
   const reason = text(body.reason, 300);
   if (!reason) fail(400, "กรุณาระบุเหตุผลที่ยกเลิก");
   return await db().begin(async (tx: Tx) => {
-    const [c] = await tx`select c.id, c.status, c.cert_number, c.document_id, d.status as doc_status, d.created_by, d.branch_code
+    const [c] = await tx`select c.id, c.status, c.cert_number, c.document_id, d.document_type, d.status as doc_status, d.created_by, d.branch_code
       from finance.wht_certificates c join finance.documents d on d.id = c.document_id
       where c.id = ${id}::uuid and c.company_id = ${u.companyId}::uuid for update of c`;
-    if (!c) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
+    if (!c || !EXPENSE_DOCS.includes(c.document_type)) fail(404, "ไม่พบหนังสือรับรองหัก ณ ที่จ่าย");
     if (c.status !== "active") fail(409, "หนังสือฉบับนี้ถูกยกเลิกแล้ว");
     const boss = ["owner", "approver"].includes(u.role);   // Owner/ผู้อนุมัติ ยกเลิกหนังสือที่ออกผิดได้ทุกขั้น
     if (!boss) await canManage(tx, u, c.created_by, c.branch_code);
