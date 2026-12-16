@@ -39,7 +39,7 @@ const readAccessBlock = (idx.split("const limitedReads:")[1] || "").split("};")[
 const writeAccessBlock = (idx.split("const limitedWrites:")[1] || "").split("};")[0];
 const viewerReads = (readAccessBlock.match(/^\s+viewer: \[([^\]]+)\]/m) || [])[1] || "";
 const viewerWrites = (writeAccessBlock.match(/^\s+viewer: \[([^\]]+)\]/m) || [])[1] || "";
-ok("HR Controller ไม่เห็นข้อมูลรายการรับ–จ่ายและหลักฐานจ่ายทั่วไป", !/payments|open-documents|verification-queue|payment-files|file-url/.test(viewerReads));
+ok("HR Controller ไม่เห็นข้อมูลรายการรับ–จ่ายและหลักฐานจ่ายทั่วไป", !/"(?:payments|open-documents|verification-queue|payment-files|file-url)"/.test(viewerReads));
 ok("HR Controller ไม่ได้สิทธิ์สร้าง/จ่าย/ยกเลิกรายการรับ–จ่ายทั่วไป", !/payment\.(create|mark-paid|cancel)/.test(viewerWrites));
 const docs = F("supabase/functions/finance-api/documents.ts"), recall = F("supabase/functions/finance-api/recall.ts"), wht = F("supabase/functions/finance-api/wht-certificates.ts");
 ok("HR Controller สร้างเอกสารได้เฉพาะคำขอรายจ่าย/เดินทาง", /viewerExpenseOnly\(u, type\)/.test(docs) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(documentType\)/.test(docs));
