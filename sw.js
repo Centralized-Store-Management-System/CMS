@@ -1,6 +1,6 @@
 /* แอปติดตั้งจากเว็บ (PWA): เปิดเร็วจากไฟล์ที่จำไว้ในเครื่อง และได้เวอร์ชันใหม่ทันทีหลัง deploy
  * - ข้อมูลจากเซิร์ฟเวอร์ (Supabase), LINE, ฟอนต์: ไม่แตะ ไม่เก็บ (ข้อมูลสดเสมอ) */
-const CACHE = 'amz-app-v5';   // v5: html ใช้ที่จำไว้ก่อน (เดิมรอเน็ตทุกครั้ง ทำให้แอปติดตั้งช้ากว่าเว็บ)
+const CACHE = 'amz-app-v6';   // v5: html ใช้ที่จำไว้ก่อน (เดิมรอเน็ตทุกครั้ง ทำให้แอปติดตั้งช้ากว่าเว็บ)
 /* v4 (21 พ.ย. 2569 · Claude): แอปได้เวอร์ชันใหม่ทันทีหลัง deploy
  * - GitHub Pages ให้เบราว์เซอร์จำไฟล์ 10 นาที (max-age=600) → เดิมแอปเห็นหน้าเก่าได้นานสุด ~10 นาที
  * - หน้า html: ถามเซิร์ฟเวอร์ทุกครั้ง (cache:'no-cache' = เช็ค ETag ถ้าไม่เปลี่ยนได้ 304 เบามาก)
@@ -15,6 +15,40 @@ function putLatest(ca, req, res) {   // เก็บไฟล์ ?v= ใหม�
   return ca.keys().then(ks => Promise.all(ks.filter(k => { const x = new URL(k.url); return x.pathname === u.pathname && x.search !== u.search; }).map(k => ca.delete(k))))
     .then(() => ca.put(req, res));
 }
+
+// Web Push: handlers are deliberately separate from the existing offline/cache fetch strategy.
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch (_) { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'มีการแจ้งเตือนใหม่';
+  const options = {
+    body: data.body || 'เปิดระบบเพื่อดูรายละเอียด',
+    icon: data.icon || './icons/app-192.png',
+    badge: data.badge || './icons/app-192.png',
+    tag: data.tag || ('cms-notify-' + (data.id || Date.now())),
+    renotify: false,
+    data: { url: data.url || './index.html#notifications' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './index.html#notifications', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        if ('navigate' in client) await client.navigate(target.href);
+        await client.focus();
+        return;
+      }
+    }
+    await self.clients.openWindow(target.href);
+  })());
+});
+
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;

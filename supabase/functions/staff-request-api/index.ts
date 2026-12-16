@@ -5,6 +5,7 @@
 // - ขั้นที่ผู้ขอเป็นผู้อนุมัติเอง = ข้ามอัตโนมัติ · อนุมัติครบแล้วฐานข้อมูลทำผลให้ (private.sr_apply_due ในรอบทุกนาที)
 // - ตั้งค่า (Approval Flow / All Requests): Owner · Admin (IT) · หรือผู้ที่มีสิทธิ์ 'reqadmin'
 import postgres from "npm:postgres@3.4.5";
+import webpush from "npm:web-push@3.6.7";
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
 const SUPA = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -255,7 +256,196 @@ async function save(r: Req) {
     history = ${sql!.json(r.history as never)}, apply_at = ${r.apply_at}, apply_result = ${r.apply_result === null ? null : sql!.json(r.apply_result as never)}, updated_at = now() where id = ${r.id}`;
 }
 
+
+// ---------------- CMS Notifications + Web Push ----------------
+// ใช้ session ของ CMS เท่านั้น: ผู้เรียกอ่าน/แก้ได้เฉพาะ recipient_ref ของตัวเอง
+type CmsPushSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
+type CmsWebPushApi = {
+  setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
+  sendNotification(subscription: CmsPushSubscription, payload?: string, options?: Record<string, unknown>): Promise<unknown>;
+};
+const cmsWebPush = ((webpush as unknown) as { default?: CmsWebPushApi } & CmsWebPushApi);
+const pushLib: CmsWebPushApi = cmsWebPush.default || cmsWebPush;
+function cmsPushConfig() {
+  const publicKey = String(Deno.env.get("CMS_PUSH_VAPID_PUBLIC_KEY") || "").trim();
+  const privateKey = String(Deno.env.get("CMS_PUSH_VAPID_PRIVATE_KEY") || "").trim();
+  const subject = String(Deno.env.get("CMS_PUSH_VAPID_SUBJECT") || "").trim();
+  return { enabled: !!(publicKey && privateKey && subject), publicKey, privateKey, subject };
+}
+function notificationHref(ref: string) {
+  if (ref === "owner") return "./owner.html#notifications";
+  if (ref.startsWith("e:")) return "./clock.html#notifications";
+  return "./index.html#notifications";
+}
+function notificationCopy(r: Req, event: "new" | "approved" | "rejected" | "returned" | "pending") {
+  // ห้ามส่งชื่อพนักงาน เหตุผล หรือรายละเอียดค่าจ้างไปยังหน้าจอล็อก
+  const privateRequest = isSal(r.type);
+  if (event === "new" || event === "pending") {
+    return {
+      event_type: "approval_request",
+      title: "มีคำขอใหม่รอพิจารณา",
+      body: privateRequest ? "มีรายการที่ต้องพิจารณาในระบบ โปรดเข้าสู่ระบบเพื่อตรวจสอบ" : "เลขที่ " + r.no + " · มีคำขอใหม่รอพิจารณา"
+    };
+  }
+  const title = event === "approved" ? "คำขอได้รับการอนุมัติครบแล้ว"
+    : event === "rejected" ? "คำขอไม่ได้รับการอนุมัติ"
+    : event === "returned" ? "คำขอถูกส่งกลับให้แก้ไข"
+    : "คำขอของคุณมีการอัปเดต";
+  return {
+    event_type: "request_status",
+    title,
+    body: privateRequest ? "สถานะคำขอมีการเปลี่ยนแปลง โปรดเข้าสู่ระบบเพื่อตรวจสอบ" : "เลขที่ " + r.no + " · " + title
+  };
+}
+async function sendCmsPush(recipientRef: string, payload: { title: string; body: string; href: string }) {
+  const cfg = cmsPushConfig();
+  if (!cfg.enabled) return { configured: false, subscriptions: 0, sent: 0, failed: 0 };
+  const rows = await sql!.unsafe(
+    "select id, endpoint, p256dh, auth from public.cms_push_subscriptions where recipient_ref = $1 and is_active = true",
+    [recipientRef]
+  ) as unknown as Array<{ id: string; endpoint: string; p256dh: string; auth: string }>;
+  if (!rows.length) return { configured: true, subscriptions: 0, sent: 0, failed: 0 };
+  pushLib.setVapidDetails(cfg.subject, cfg.publicKey, cfg.privateKey);
+  let sent = 0, failed = 0;
+  for (const sub of rows) {
+    try {
+      await pushLib.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify({ title: payload.title, body: payload.body, url: payload.href }),
+        { TTL: 3600, urgency: "high" }
+      );
+      sent++;
+    } catch (err) {
+      failed++;
+      const status = Number((err as { statusCode?: number })?.statusCode || 0);
+      if (status === 404 || status === 410) {
+        await sql!.unsafe("update public.cms_push_subscriptions set is_active = false, updated_at = now() where id = $1", [sub.id]).catch(() => []);
+      }
+      console.warn("CMS Web Push delivery failed; status=" + status);
+    }
+  }
+  return { configured: true, subscriptions: rows.length, sent, failed };
+}
+function queueCmsPush(recipientRef: string, payload: { title: string; body: string; href: string }) {
+  const task = sendCmsPush(recipientRef, payload).catch(err => {
+    console.warn("CMS Web Push queue failed:", err instanceof Error ? err.message : String(err));
+  });
+  const edge = (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (edge && typeof edge.waitUntil === "function") edge.waitUntil(task);
+}
+async function addCmsNotification(recipientRef: string, eventKey: string, copy: { event_type: string; title: string; body: string }, sendPush = true) {
+  if (!recipientRef) return false;
+  const href = notificationHref(recipientRef);
+  const inserted = await sql!.unsafe(
+    "insert into public.cms_notifications (recipient_ref, event_key, event_type, title, body, href) values ($1,$2,$3,$4,$5,$6) on conflict (recipient_ref,event_key) do nothing returning id",
+    [recipientRef, eventKey, copy.event_type, copy.title, copy.body, href]
+  );
+  if (inserted.length && sendPush) queueCmsPush(recipientRef, { title: copy.title, body: copy.body, href });
+  return inserted.length > 0;
+}
+function requestEventKey(r: Req, action: string) {
+  const last = (r.history || []).length ? (r.history[r.history.length - 1] as { at?: string }) : {};
+  return action + ":" + r.id + ":" + String(last.at || Date.now());
+}
+async function approverRecipients(r: Req): Promise<string[]> {
+  if (r.status !== "pending" || !r.chain[r.step]) return [];
+  const step = r.chain[r.step], refs = new Set<string>();
+  const users = await sheetRows("ผู้ใช้ระบบ (Users)");
+  for (const u of users) {
+    const uid = String(u.id || ""), role = String(u.role || "").trim().toLowerCase();
+    const status = String(u.status || "").trim().toLowerCase();
+    if (!uid || ["disabled", "inactive", "ลาออก", "ปิด"].includes(status)) continue;
+    const branch = String(u.branch || ""), scopes = [...new Set([branch, ...splitList(u.branchAccess)].filter(Boolean))];
+    const access: string[] | "*" = scopes.includes("*") ? "*" : scopes;
+    const candidate = await withHrMgr({
+      kind: "user", ref: role === "owner" ? "owner" : "u:" + uid,
+      name: String(u.name || role), role, uid, empId: String(u.empId || ""),
+      branch, access, perms: splitList(u.perms),
+      admin: role === "owner" || role === "admin" || splitList(u.perms).includes("reqadmin")
+    });
+    if (candidate.ref !== r.requester_ref && canAct(candidate, r, step)) refs.add(candidate.ref);
+  }
+  const employees = await sheetRows("พนักงาน");
+  for (const e of employees) {
+    const empId = String(e.id || ""), role = String(e.role || "staff").trim().toLowerCase();
+    const status = String(e.status || "").trim().toLowerCase();
+    if (!empId || status === "ลาออก" || status === "inactive") continue;
+    const branch = String(e.branch || ""), scopes = [...new Set([branch, ...splitList(e.branchAccess)].filter(Boolean))];
+    const access: string[] | "*" = scopes.includes("*") ? "*" : scopes;
+    const candidate = await withHrMgr({
+      kind: "staff", ref: "e:" + empId,
+      name: String(e.nickname || e.firstName || e.code || empId),
+      role, uid: "", empId, branch, access, perms: [], admin: false
+    });
+    if (candidate.ref !== r.requester_ref && canAct(candidate, r, step)) refs.add(candidate.ref);
+  }
+  return [...refs];
+}
+async function notifyCurrentApprovers(r: Req, eventKey: string) {
+  if (r.status !== "pending") return;
+  const targets = await approverRecipients(r), copy = notificationCopy(r, "new");
+  await Promise.all(targets.map(ref => addCmsNotification(ref, eventKey, copy)));
+}
+async function notifyRequester(r: Req, eventKey: string, event: "approved" | "rejected" | "returned" | "pending") {
+  await addCmsNotification(r.requester_ref, eventKey, notificationCopy(r, event));
+}
+
 async function handle(act: string, a: Actor, b: Record<string, unknown>) {
+  if (act === "notifications-list") {
+    const limit = Math.max(1, Math.min(50, Number(b.limit) || 30));
+    const rows = await sql!.unsafe(
+      "select id::text, event_type, title, body, href, created_at, read_at from public.cms_notifications where recipient_ref = $1 order by created_at desc limit $2",
+      [a.ref, limit]
+    );
+    const counts = await sql!.unsafe(
+      "select count(*)::int as unread from public.cms_notifications where recipient_ref = $1 and read_at is null",
+      [a.ref]
+    ) as unknown as Array<{ unread: number }>;
+    return { notifications: rows, unread: Number(counts[0]?.unread || 0) };
+  }
+  if (act === "notifications-read") {
+    const id = clip(b.id, 40);
+    const changed = id
+      ? await sql!.unsafe("update public.cms_notifications set read_at = now() where recipient_ref = $1 and id::text = $2 and read_at is null returning id", [a.ref, id])
+      : await sql!.unsafe("update public.cms_notifications set read_at = now() where recipient_ref = $1 and read_at is null returning id", [a.ref]);
+    return { updated: changed.length };
+  }
+  if (act === "push-config") {
+    const cfg = cmsPushConfig();
+    return { enabled: cfg.enabled, publicKey: cfg.enabled ? cfg.publicKey : "" };
+  }
+  if (act === "push-subscribe") {
+    const sub = (b.subscription && typeof b.subscription === "object" ? b.subscription : {}) as Record<string, unknown>;
+    const keys = (sub.keys && typeof sub.keys === "object" ? sub.keys : {}) as Record<string, unknown>;
+    const endpoint = clip(sub.endpoint, 2048), p256dh = clip(keys.p256dh, 256), authKey = clip(keys.auth, 256);
+    let endpointUrl: URL;
+    try { endpointUrl = new URL(endpoint); } catch (_) { throw new HttpError(400, "Push endpoint ไม่ถูกต้อง"); }
+    if (endpointUrl.protocol !== "https:" || !p256dh || !authKey) throw new HttpError(400, "Push subscription ไม่ครบหรือไม่ปลอดภัย");
+    if (!cmsPushConfig().enabled) throw new HttpError(503, "ระบบ Push ยังไม่ได้ตั้งค่า VAPID");
+    const appScope = ["staff", "owner", "backoffice"].includes(String(b.appScope)) ? String(b.appScope) : "backoffice";
+    await sql!.unsafe(
+      "insert into public.cms_push_subscriptions (recipient_ref, endpoint, p256dh, auth, user_agent, app_scope, is_active, updated_at) values ($1,$2,$3,$4,$5,$6,true,now()) on conflict (endpoint) do update set recipient_ref = excluded.recipient_ref, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, app_scope = excluded.app_scope, is_active = true, updated_at = now()",
+      [a.ref, endpoint, p256dh, authKey, clip(req.headers.get("user-agent"), 500), appScope]
+    );
+    return { subscribed: true };
+  }
+  if (act === "push-unsubscribe") {
+    const endpoint = clip(b.endpoint, 2048);
+    if (!endpoint) throw new HttpError(400, "ไม่พบ Push endpoint");
+    const rows = await sql!.unsafe(
+      "update public.cms_push_subscriptions set is_active = false, updated_at = now() where recipient_ref = $1 and endpoint = $2 returning id",
+      [a.ref, endpoint]
+    );
+    return { unsubscribed: rows.length > 0 };
+  }
+  if (act === "notifications-test") {
+    const eventKey = "test:" + crypto.randomUUID();
+    const copy = { event_type: "test", title: "ทดสอบการแจ้งเตือน CMS", body: "หากเห็นข้อความนี้ ระบบส่งแจ้งเตือนถึงอุปกรณ์นี้แล้ว" };
+    await addCmsNotification(a.ref, eventKey, copy, false);
+    const push = await sendCmsPush(a.ref, { title: copy.title, body: copy.body, href: notificationHref(a.ref) });
+    return { created: true, push };
+  }
+
   if (act === "meta") {
     const all = await sql!`select * from public.staff_requests where status = 'pending' order by updated_at`;
     const inbox = (all as unknown as Req[]).filter(r => r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));
@@ -359,6 +549,8 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
     if (r.step >= r.chain.length) { r.status = "approved"; r.history.push(hist(null, "approved", "ครบทุกขั้น")); }
     await sql!`insert into public.staff_requests (id,no,type,emp_id,emp_name,user_id,requester_ref,branch,payload,attachments,chain,step,status,history,apply_at,on_behalf_ref,on_behalf_name)
       values (${r.id},${r.no},${type},${r.emp_id},${r.emp_name},${r.user_id},${r.requester_ref},${r.branch},${sql!.json(payload as never)},${sql!.json(attachments as never)},${sql!.json(r.chain as never)},${r.step},${r.status},${sql!.json(r.history as never)},${r.apply_at},${r.on_behalf_ref || ""},${r.on_behalf_name || ""})`;
+    if (r.status === "pending") await notifyCurrentApprovers(r, requestEventKey(r, "submitted"));
+    else await notifyRequester(r, requestEventKey(r, "auto-approved"), "approved");
     return { row: view(r, a) };
   }
   if (act === "decide") {
@@ -375,7 +567,11 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
       r.step++; skipOwn(r, a, "approver");
       if (r.step >= r.chain.length) { r.status = "approved"; r.history.push(hist(null, "approved", "ครบทุกขั้น")); }
     }
-    await save(r); return { row: view(r, a) };
+    await save(r);
+    const eventKey = requestEventKey(r, "decision");
+    if (r.status === "pending") await notifyCurrentApprovers(r, eventKey);
+    else await notifyRequester(r, eventKey, r.status === "approved" ? "approved" : r.status === "rejected" ? "rejected" : "returned");
+    return { row: view(r, a) };
   }
   if (act === "cancel" || act === "resubmit") {
     const r = await load(String(b.id));
@@ -390,7 +586,9 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>) {
       r.apply_at = String(r.payload.effectiveDate || r.payload.lastDay || "") || null;
       r.status = "pending"; r.history.push(hist(a, "resubmitted", clip(b.note, 300)));
     }
-    await save(r); return { row: view(r, a) };
+    await save(r);
+    if (act === "resubmit") await notifyCurrentApprovers(r, requestEventKey(r, "resubmitted"));
+    return { row: view(r, a) };
   }
   if (act === "reapply") {
     if (!a.admin) throw new HttpError(403, "เฉพาะ Owner / IT");
