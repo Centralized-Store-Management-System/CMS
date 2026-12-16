@@ -19,7 +19,7 @@ ok('เอกสารใหม่ประทับรหัสแผนกข�
 sc = rd('supabase/functions/finance-api/scope.ts')
 ok('Back Office เห็นเอกสารแผนกตัวเองด้วยรหัส (เปลี่ยนชื่อแล้วยังเห็น)', 'd.department_no = ${s.no}' in sc)
 ad = rd('supabase/functions/finance-api/admin.ts')
-ok('รหัสค่าใช้จ่าย: รันต่อจากล่าสุดในหมวด ≤ 99 · หมวดใหม่ XX00 ต่อจากหมวดล่าสุด · Owner เท่านั้น', 'base + 99' in ad and 'lastH + 100' in ad and re.search(r'export async function saveAccount[^{]*\{\s*need\(u, "admin"\)', ad))
+ok('รหัสค่าใช้จ่าย: รันต่อจากล่าสุดในหมวด ≤ 99 · หมวดใหม่ XX00 ต่อจากหมวดล่าสุด · Owner/Finance Controller', 'base + 99' in ad and 'lastH + 100' in ad and 'if (u.role !== "verifier") need(u, "admin")' in ad)
 hp = rd('supabase/functions/hr-position-api/index.ts')
 ok('HR: สร้างแผนกไม่ต้องกรอกรหัส · เปลี่ยนชื่อด้วย id', "if (!code)" in hp and 'update public.org_departments set name=${name}' in hp)
 # ---------- หน้าจอ Finance › ผังบัญชี ----------
