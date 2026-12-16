@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T17:11:50.790820Z",
+  "generated_at": "2026-12-16T03:50:32.160Z",
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
@@ -88,12 +88,12 @@
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "907bd32c324a04a326ae8c878601e2dee563f6660133c450f1e4089f7530e249",
-      "version": 14,
-      "deployed_at": "2026-12-15",
+      "sha256": "dc81d43beecf092a60a7979931ed46f6d90b51ce0f7441e9424012f2853c14c5",
+      "version": 15,
+      "deployed_at": "2026-12-16",
       "verified": true,
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e",
-      "note": "v14: HR Controller → Owner → HR Controller ดำเนินการ (scope done) · hrDoer"
+      "note": "v15: CMS central notifications + Web Push endpoints; production migration cms_notifications applied 2026-12-16"
     },
     "iam-authorize": {
       "in_repo": true,
