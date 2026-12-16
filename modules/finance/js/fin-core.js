@@ -153,7 +153,7 @@
     'js/fin-travel.js?v=1.0.0': ['travel'],
     'js/fin-pages-expcat.js?v=1.0.0': ['expcat'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
-    'js/fin-pages-admin.js?v=1.0.2': ['company', 'partners', 'users', 'audit', 'settings'],
+    'js/fin-pages-admin.js?v=1.0.3': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
     'js/fin-pages-flow.js?v=1.5.4': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
