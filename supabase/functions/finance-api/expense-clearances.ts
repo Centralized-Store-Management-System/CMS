@@ -30,13 +30,18 @@ export async function canManage(sql: Tx, u: User, creator: string, branch?: stri
   fail(403, "ไม่มีสิทธิ์จัดการรายการนี้ หรือรายการอยู่นอกสาขาที่รับผิดชอบ");
 }
 export async function canSee(sql: Tx, u: User, creator: string, branch?: string | null) {
-  if (!["staff", "manager"].includes(u.role) || creator === u.actorRef) return;   // owner/approver/accountant/viewer/verifier เห็นทั้งบริษัท
+  if (u.role === "viewer") {
+    if (creator !== u.actorRef) fail(403, "HR Controller เห็นได้เฉพาะรายการเบิกของตนเอง");
+    return;
+  }
+  if (!["staff", "manager"].includes(u.role) || creator === u.actorRef) return;   // owner/approver/accountant/verifier เห็นตาม docScope
   await canManage(sql, u, creator, branch);
 }
 // สิทธิ์ตามสาขาสำหรับใช้ใน where (Manager / Staff) — ตารางเอกสารต้องใช้ชื่อ d
 export function scopeSql(sql: Tx, u: User) {
-  return sql`(${u.role} not in ('staff','manager')
+  return sql`(${u.role} not in ('staff','manager','viewer')
     or (${u.role} = 'staff' and d.created_by = ${u.actorRef})
+    or (${u.role} = 'viewer' and d.created_by = ${u.actorRef})
     or (${u.role} = 'manager' and (d.created_by = ${u.actorRef}
       or (nullif(d.branch_code, '') is not null and d.branch_code = (
         select coalesce(nullif(trim(usr.vals->>5), ''), nullif(trim(emp.vals->>3), '')) from backoffice.rows usr
