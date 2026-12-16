@@ -71,7 +71,7 @@
 - **Director ใช้แอปเดียวกับ Owner** (`owner.html`): เข้าระบบแล้วไป "จัดการร้าน" · ระบบ IT ไม่ได้ (`owner-back.js` · `owner.js`)
 - **ชื่อตำแหน่ง = Finance Controller · HR Controller** (เจ้าของร้าน 15 ธ.ค. 2569 22:14 · รหัส DIR_FIN / DIR_HR · ในโค้ดยังใช้คำว่า director / `dir_*` / `verifier`) — หน้าจอใช้คำ Controller ทั้งหมด
 - **Workflow ที่เจ้าของร้านยืนยัน** (15 ธ.ค. 2569):
-  Finance = Staff/Store Manager ขอเบิก+เอกสาร → Finance Controller ตรวจ → Owner อนุมัติ → ผู้เบิกจ่าย+หลักฐาน → Finance Controller ตรวจหลักฐาน → Owner ปิดรายการ (ลงบัญชี → P&L)
+  Finance (แก้ 16 ธ.ค. 2569 · ขอเบิกทั่วไป + เดินทาง) = Staff/Store Manager ขอเบิก+เอกสาร → **Owner อนุมัติ** (ไม่ผ่าน Finance Controller · `document.endorse` เลิกใช้ ตอบ 409) → ผู้เบิกจ่าย+หลักฐาน → Finance Controller ตรวจหลักฐาน → Owner ปิดรายการ (ลงบัญชี → P&L)
   HR = ยื่นคำขอ → HR Controller ตรวจ → Owner อนุมัติ → **HR Controller ดำเนินการ + ตรวจเอกสาร** (ขั้น scope `done`) → เสร็จ
   Payroll = HR Controller จัดทำ+ตรวจ → ส่ง → Finance Controller ตรวจยอด/ภาษี → Owner อนุมัติ (เข้า P&L) → Finance Controller จ่าย + เลขอ้างอิง (`payroll.pay` · Dr 2201 / Cr เงินสด-ธนาคาร) → HR Controller ยืนยัน (`payroll.confirm`) → เสร็จ · `finance.payroll_payments` · `finance-api/payroll-pay.ts` · หน้าจอ `fin-payroll-pay.js` + `js/payroll-pay-hr.js`
 

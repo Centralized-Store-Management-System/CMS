@@ -8,7 +8,7 @@
 
   const STEPS = [
     ['draft', 'ขอเบิก', 'กรอก + แนบเอกสาร'],
-    ['request_review', 'Finance Controller → Owner', 'เห็นชอบ · อนุมัติวงเงิน'],
+    ['request_review', 'Owner อนุมัติ', 'อนุมัติวงเงิน'],
     ['to_clear', 'จ่ายเงิน + เคลียร์', 'สลิป ใบเสร็จ เงินคืน'],
     ['clear_review', 'Finance Controller ตรวจเคลียร์', 'ตรวจยอดจริง · เอกสาร'],
     ['verify', 'Owner ปิดงาน', 'อนุมัติ · ลงบัญชี'],
@@ -36,8 +36,8 @@
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
   const role = () => (F.session && F.session.actor && F.session.actor.role) || '';
   const stepIdx = st => st === 'closed' ? 5 : STEPS.findIndex(s => s[0] === st);
-  // ลำดับ Controller → Owner (15 ธ.ค. 2569): คำขอที่ Finance Controller ยังไม่เห็นชอบ = รอ Finance Controller · ไม่มี Controller ในระบบ = Owner ทุกขั้น
-  const dirWait = (st, it) => it && it.has_director !== false && st === 'request_review' && !it.endorsed;
+  // ลำดับ (16 ธ.ค. 2569): คำขอ → Owner · เคลียร์ → Finance Controller ตรวจ → Owner ปิดงาน · ไม่มี Controller ในระบบ = Owner ทุกขั้น
+  const dirWait = () => false;   // 16 ธ.ค. 2569: คำขอไป Owner โดยตรง (ไม่มีขั้น Finance Controller เห็นชอบ)
   const noDir = it => it && it.has_director === false;
   const stageBadge = (st, it) => { const x = it && it.rejected ? ['ไม่อนุมัติ', 'bad'] : dirWait(st, it) ? ['รอ Finance Controller เห็นชอบ', 'warn'] : noDir(it) && st === 'clear_review' ? ['รอ Owner ตรวจเคลียร์', 'warn'] : STAGE[st] || [st, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
   const kb = n => Math.max(1, Math.round(Number(n || 0) / 1024)) + ' KB';
@@ -73,7 +73,7 @@
   // ---------- รายการ ----------
   async function list(el) {
     const canNew = F.can('request');
-    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Finance Controller เห็นชอบ → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Controller ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชีให้อัตโนมัติ)',
+    el.innerHTML = F.head('EXPENSE', 'ค่าใช้จ่าย', 'ขอเบิก → Owner อนุมัติ → จ่ายเงิน + เคลียร์ → Finance Controller ตรวจเคลียร์ → Owner ปิดงาน (ลงบัญชีให้อัตโนมัติ → P&L)',
       (F.can('write') ? '<button class="fm-btn fm-btn-light" data-go="#expense/new">＋ บิลผู้ขาย</button> ' : '') + (canNew ? '<button class="fm-btn fm-btn-light" data-go="#expflow/travel">✈ ขออนุมัติเดินทาง</button> <button class="fm-btn fm-btn-primary" data-go="#expflow/new">＋ ขอเบิกใหม่</button>' : '')) +
       `<div class="fm-tabs" id="ffTabs"></div><div class="fm-toolbar"><input type="search" id="ffQ" placeholder="ค้นหา รายการ / เลขที่ / ผู้เบิก / ร้าน" style="flex:1;min-width:200px"></div><div id="ffList">${F.loading()}</div>`;
     let data = null;

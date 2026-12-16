@@ -46,8 +46,8 @@
       "sha256": "5491a602601514466a986254b9358e453db6d4db36f372325152f8b905d1e07b"
     },
     "js/fin-pages-flow.js": {
-      "v": "1.5.3",
-      "sha256": "600bda0fdef2418865c0033a9636a4d3f0ec827aafbf45bfc56f87024ea5af90"
+      "v": "1.5.4",
+      "sha256": "692cd4c44c25f4032f6e50b41a94efafd0248140fac961e489569e34d382ded2"
     },
     "js/fin-pages-wht.js": {
       "v": "1.1.0",
