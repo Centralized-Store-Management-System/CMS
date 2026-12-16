@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T00:00:00.000Z",
+  "generated_at": "2026-12-16T14:45:43Z",
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
