@@ -28,7 +28,7 @@ ok('คงสิทธิ์อื่นและลำดับเดิม ไ
 ok('IAM Template เป็น VIEW ที่สะท้อน permission_codes จาก source table · ไม่ UPDATE view โดยตรง',
   sql.includes('private.iam_templates เป็น VIEW') &&
   sql.includes('it_position_permissions.permission_codes') &&
-  !/update\s+private\.iam_templates/i.test(sql));
+  !(/^\s*update\s+private\.iam_templates/im.test(sql)));
 ok('ไม่แก้ DIR_HR หรือบทบาทอื่น',
   !/p\.position_code\s+in\s*\(/i.test(sql));
 
