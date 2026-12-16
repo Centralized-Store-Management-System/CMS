@@ -30,7 +30,7 @@ class NotificationContractTests(unittest.TestCase):
     def test_push_worker_shows_and_routes_notifications(self):
         self.assertIn("addEventListener('push'", SW)
         self.assertIn("addEventListener('notificationclick'", SW)
-        self.assertIn("target.origin !== self.location.origin", SW)
+        self.assertIn("target.origin !== scope.origin", SW)
 
     def test_browser_subscription_requires_explicit_permission_and_vapid(self):
         self.assertIn("Notification.requestPermission()", FRONT)
