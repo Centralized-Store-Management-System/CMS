@@ -266,14 +266,27 @@ type CmsWebPushApi = {
 };
 const cmsWebPush = ((webpush as unknown) as { default?: CmsWebPushApi } & CmsWebPushApi);
 const pushLib: CmsWebPushApi = cmsWebPush.default || cmsWebPush;
-function cmsPushConfig() {
+// กุญแจ VAPID: ใช้ Edge Function secret ถ้าตั้ง · ไม่ตั้ง = ระบบสร้างเองครั้งแรกแล้วเก็บใน private.cms_push_vapid (ไม่ออกนอกเซิร์ฟเวอร์ · 16 ธ.ค. 2569)
+const VAPID_SUBJECT = "https://centralized-store-management-system.github.io/CMS/";
+let vapidCache: { enabled: boolean; publicKey: string; privateKey: string; subject: string } | null = null;
+async function cmsPushConfig() {
   const publicKey = String(Deno.env.get("CMS_PUSH_VAPID_PUBLIC_KEY") || "").trim();
   const privateKey = String(Deno.env.get("CMS_PUSH_VAPID_PRIVATE_KEY") || "").trim();
-  const subject = String(Deno.env.get("CMS_PUSH_VAPID_SUBJECT") || "").trim();
-  return { enabled: !!(publicKey && privateKey && subject), publicKey, privateKey, subject };
+  const subject = String(Deno.env.get("CMS_PUSH_VAPID_SUBJECT") || "").trim() || VAPID_SUBJECT;
+  if (publicKey && privateKey) return { enabled: true, publicKey, privateKey, subject };
+  if (vapidCache) return vapidCache;
+  let rows = await sql!.unsafe("select public_key, private_key, subject from private.cms_push_vapid where id = 1") as unknown as Array<{ public_key: string; private_key: string; subject: string }>;
+  if (!rows.length) {
+    const k = (pushLib as unknown as { generateVAPIDKeys(): { publicKey: string; privateKey: string } }).generateVAPIDKeys();
+    await sql!.unsafe("insert into private.cms_push_vapid (id, public_key, private_key, subject) values (1,$1,$2,$3) on conflict (id) do nothing", [k.publicKey, k.privateKey, VAPID_SUBJECT]);
+    rows = await sql!.unsafe("select public_key, private_key, subject from private.cms_push_vapid where id = 1") as unknown as typeof rows;
+  }
+  const r = rows[0];
+  vapidCache = { enabled: !!r, publicKey: r ? r.public_key : "", privateKey: r ? r.private_key : "", subject: (r && r.subject) || VAPID_SUBJECT };
+  return vapidCache;
 }
 function notificationHref(ref: string) {
-  if (ref === "owner") return "./owner.html#notifications";
+  if (ref === "owner") return "./index.html#notifications";   // Owner อนุมัติที่หลังร้าน (จัดการร้าน)
   if (ref.startsWith("e:")) return "./clock.html#notifications";
   return "./index.html#notifications";
 }
@@ -298,7 +311,7 @@ function notificationCopy(r: Req, event: "new" | "approved" | "rejected" | "retu
   };
 }
 async function sendCmsPush(recipientRef: string, payload: { title: string; body: string; href: string }) {
-  const cfg = cmsPushConfig();
+  const cfg = await cmsPushConfig();
   if (!cfg.enabled) return { configured: false, subscriptions: 0, sent: 0, failed: 0 };
   const rows = await sql!.unsafe(
     "select id, endpoint, p256dh, auth from public.cms_push_subscriptions where recipient_ref = $1 and is_active = true",
@@ -326,22 +339,31 @@ async function sendCmsPush(recipientRef: string, payload: { title: string; body:
   }
   return { configured: true, subscriptions: rows.length, sent, failed };
 }
-function queueCmsPush(recipientRef: string, payload: { title: string; body: string; href: string }) {
-  const task = sendCmsPush(recipientRef, payload).catch(err => {
-    console.warn("CMS Web Push queue failed:", err instanceof Error ? err.message : String(err));
-  });
-  const edge = (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
-  if (edge && typeof edge.waitUntil === "function") edge.waitUntil(task);
-}
 async function addCmsNotification(recipientRef: string, eventKey: string, copy: { event_type: string; title: string; body: string }, sendPush = true) {
   if (!recipientRef) return false;
-  const href = notificationHref(recipientRef);
-  const inserted = await sql!.unsafe(
-    "insert into public.cms_notifications (recipient_ref, event_key, event_type, title, body, href) values ($1,$2,$3,$4,$5,$6) on conflict (recipient_ref,event_key) do nothing returning id",
-    [recipientRef, eventKey, copy.event_type, copy.title, copy.body, href]
-  );
-  if (inserted.length && sendPush) queueCmsPush(recipientRef, { title: copy.title, body: copy.body, href });
-  return inserted.length > 0;
+  // เขียนให้ทุกรหัสของคนเดียวกัน (บัญชีผู้ใช้ u: · แอปลงเวลา e:) — private.cms_notify (migration 20261216_cms_push_dispatch.sql)
+  const r = await sql!.unsafe("select private.cms_notify($1,$2,$3,$4,$5,$6) as n",
+    [recipientRef, eventKey, copy.event_type, copy.title, copy.body, notificationHref(recipientRef)]) as unknown as Array<{ n: number }>;
+  const n = Number(r[0]?.n || 0);
+  if (n && sendPush) queueDispatch(); else if (n) await sql!.unsafe("update public.cms_notifications set pushed_at = now() where event_key = $1 and pushed_at is null", [eventKey]);
+  return n > 0;
+}
+/** ส่ง Push ที่ค้าง (pushed_at ว่าง · ไม่เกิน 1 ชม.) — จองแถวก่อนส่ง กันส่งซ้ำเมื่อ cron กับคำขอทำงานพร้อมกัน */
+async function dispatchPending() {
+  const rows = await sql!.unsafe(`update public.cms_notifications set pushed_at = now() where id in (
+      select id from public.cms_notifications where pushed_at is null and created_at > now() - interval '1 hour' order by created_at limit 200 for update skip locked)
+    returning recipient_ref, title, body, href`) as unknown as Array<{ recipient_ref: string; title: string; body: string; href: string }>;
+  let sent = 0, failed = 0;
+  for (const r of rows) {
+    const out = await sendCmsPush(r.recipient_ref, { title: r.title, body: r.body, href: r.href }).catch(() => ({ sent: 0, failed: 1 }));
+    sent += out.sent; failed += out.failed;
+  }
+  return { notifications: rows.length, sent, failed };
+}
+function queueDispatch() {
+  const task = dispatchPending().catch(err => console.warn("CMS push dispatch failed:", err instanceof Error ? err.message : String(err)));
+  const edge = (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (edge && typeof edge.waitUntil === "function") edge.waitUntil(task);
 }
 function requestEventKey(r: Req, action: string) {
   const last = (r.history || []).length ? (r.history[r.history.length - 1] as { at?: string }) : {};
@@ -411,7 +433,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
     return { updated: changed.length };
   }
   if (act === "push-config") {
-    const cfg = cmsPushConfig();
+    const cfg = await cmsPushConfig();
     return { enabled: cfg.enabled, publicKey: cfg.enabled ? cfg.publicKey : "" };
   }
   if (act === "push-subscribe") {
@@ -421,7 +443,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
     let endpointUrl: URL;
     try { endpointUrl = new URL(endpoint); } catch (_) { throw new HttpError(400, "Push endpoint ไม่ถูกต้อง"); }
     if (endpointUrl.protocol !== "https:" || !p256dh || !authKey) throw new HttpError(400, "Push subscription ไม่ครบหรือไม่ปลอดภัย");
-    if (!cmsPushConfig().enabled) throw new HttpError(503, "ระบบ Push ยังไม่ได้ตั้งค่า VAPID");
+    if (!(await cmsPushConfig()).enabled) throw new HttpError(503, "ระบบ Push ยังไม่ได้ตั้งค่า VAPID");
     const appScope = ["staff", "owner", "backoffice"].includes(String(b.appScope)) ? String(b.appScope) : "backoffice";
     await sql!.unsafe(
       "insert into public.cms_push_subscriptions (recipient_ref, endpoint, p256dh, auth, user_agent, app_scope, is_active, updated_at) values ($1,$2,$3,$4,$5,$6,true,now()) on conflict (endpoint) do update set recipient_ref = excluded.recipient_ref, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, app_scope = excluded.app_scope, is_active = true, updated_at = now()",
@@ -646,6 +668,7 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
 export { canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal, roleMatch, hrDoer, canOnBehalf };
 export type { Actor, Req, Step };
 // ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
+function timingSafeEq(a: string, b: string) { let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "", o = ORIGINS.has(origin) ? origin : "";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(o) });
@@ -654,6 +677,13 @@ if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
     if (!sql) throw new HttpError(500, "ยังไม่ได้ตั้งค่าฐานข้อมูล");
     const url = new URL(req.url), act = url.searchParams.get("action") || "meta";
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
+    if (act === "push-dispatch") {   // pg_cron (private.cms_push_tick) · กุญแจ cron เดิมของระบบ
+      const k = String((body as Record<string, unknown>).k || "");
+      const row = await sql!`select v from backoffice.kv where ns = 'props' and k = 'CRON_KEY' limit 1`;
+      const want = String(row[0]?.v || "");
+      if (!want || k.length !== want.length || !timingSafeEq(k, want)) throw new HttpError(403, "forbidden");
+      return reply({ ok: true, ...(await dispatchPending()) }, 200, o);
+    }
     const a = await actor(req);
     return reply({ ok: true, ...(await handle(act, a, body, req.headers.get("user-agent") || "")) }, 200, o);
   } catch (e) {
