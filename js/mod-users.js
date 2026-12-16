@@ -14,11 +14,12 @@ function permOptsFor() {
   const ownerOnly = new Set((S.permList || []).filter(p => p[2]).map(p => p[0]));
   return (S.permList || []).filter(p => !ownerOnly.has(p[0]) && (S.me.role === 'owner' || (S.me.perms || []).includes(p[0]))).map(p => [p[0], p[1]]);
 }
-// Controller (verifier · 16 ธ.ค. 2569 เจ้าของร้าน): Owner ตั้งชื่อผู้ใช้เองทั้งชื่อ ไม่เติมคำนำหน้า (เซิร์ฟเวอร์ไม่บังคับคำนำหน้าของ Role นี้)
+// Controller (verifier): เซิร์ฟเวอร์หลักบังคับคำนำหน้า fv_ (63_RoleVerifier.gs · แก้ 16 ธ.ค. 2569 — รอบแรกเข้าใจผิดว่าไม่บังคับ)
+// → เติม fv_ ให้เอง ส่วนต่อท้าย Owner ตั้งเองได้ (เช่น fv_fin_pae · fv_hr_xxxx) · ไม่ตัดคำนำหน้าอื่น (hr_ ฯลฯ) ออกจากชื่อเดิม
 const FREE_UNAME = r => r === 'verifier';
-const unamePre = r => FREE_UNAME(r) ? '' : (UPREFIX[r] || '');
+const unamePre = r => UPREFIX[r] || (FREE_UNAME(r) ? 'fv_' : '');
 const F_USER = (isNew, role) => [
-  { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: unamePre(role), ph: FREE_UNAME(role) ? 'เช่น fv_finxxx หรือ hr_xxxx' : 'เช่น somchaij', help: (FREE_UNAME(role) ? 'Controller: พิมพ์ชื่อผู้ใช้เองทั้งชื่อ ระบบไม่เติมคำนำหน้า (a-z 0-9 . _ - ยาว 3–20 ตัว)' : 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)') + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
+  { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: unamePre(role), ph: FREE_UNAME(role) ? 'เช่น fin_pae หรือ hr_xxxx' : 'เช่น somchaij', help: (FREE_UNAME(role) ? 'Controller: ระบบเติม fv_ ข้างหน้าให้ (เซิร์ฟเวอร์บังคับ) พิมพ์ส่วนต่อท้ายเองได้ เช่น fin_pae → fv_fin_pae (a-z 0-9 . _ - รวมยาวไม่เกิน 20 ตัว)' : 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)') + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
   { k: 'name', label: 'ชื่อที่แสดง', half: 1, req: 1 },
   { k: 'role', label: 'Role', half: 1, type: 'select', options: USER_ROLES() },
   { k: 'status', label: 'สถานะ', half: 1, type: 'select', options: [['active', 'Active ใช้งานได้'], ['disabled', 'Disabled ปิดใช้งาน']] },
