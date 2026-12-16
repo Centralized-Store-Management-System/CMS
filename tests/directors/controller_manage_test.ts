@@ -27,7 +27,9 @@ ok("หน้าผังบัญชีใช้สิทธิ์ coa", (F("mo
 ok("HR Controller (viewer) ขอเบิก/ขออนุมัติเดินทางได้ · เขียนอย่างอื่นไม่ได้", has("request", "viewer") && !has("write", "viewer") && /^\s+viewer: \["document\.create", "document\.update", "document\.submit"/m.test(idx));
 const viewerRead = idx.split("\n").find(x => x.includes('viewer: [') && x.includes('HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในเบิก'));
 ok("HR Controller อ่านชุด API เบิก–เคลียร์แบบ Staff", !!viewerRead && viewerRead.includes('"expense-flow"') && viewerRead.includes('"expense-flow-item"') && !viewerRead.includes('"approvals"'));
-const uploadBlock = idx.slice(idx.indexOf('if (contentType.includes("multipart/form-data"))'), idx.indexOf('const raw = await req.text();'));
+const uploadStart = idx.indexOf('if (contentType.includes("multipart/form-data"))');
+const uploadEnd = idx.indexOf('const raw = await req.text();', uploadStart);
+const uploadBlock = idx.slice(uploadStart, uploadEnd);
 ok("Controller แนบไฟล์คำขอและหลักฐานเคลียร์ได้", uploadBlock.includes('"verifier", "viewer"'));
 ok("อัปโหลดไฟล์จ่ายเงินทั่วไปยังใช้ allowlist เดิม", uploadBlock.includes('uploadAction === "file.upload"') && uploadBlock.includes('["owner", "manager", "staff", "approver", "accountant"]'));
 const embed = F("js/finance-embed.js"), core = F("modules/finance/js/fin-core.js");
