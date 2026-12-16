@@ -1,7 +1,7 @@
 // Controller เทียบ Owner เฉพาะฝ่าย (16 ธ.ค. 2569 · เจ้าของร้าน) — deno run --allow-read --allow-env tests/directors/controller_manage_test.ts
 import { CAN, capabilities, type User } from "../../supabase/functions/finance-api/auth.ts";
 import { otherFinDir } from "../../supabase/functions/finance-api/director-flow.ts";
-let fail = 0, total = 0; const ok = (n: string, c: boolean) => { total++; console.log((c ? "✓ " : "✗ ") + n); if (!c) fail++; };
+let fail = 0, total = 0; const failures: string[] = []; const ok = (n: string, c: boolean) => { total++; console.log((c ? "✓ " : "✗ ") + n); if (!c) { fail++; failures.push(n); } };
 const F = (p: string) => Deno.readTextFileSync(new URL("../../" + p, import.meta.url));
 const has = (cap: keyof typeof CAN, r: string) => (CAN[cap] as readonly string[]).includes(r);
 
@@ -29,7 +29,7 @@ const viewerRead = idx.split("\n").find(x => x.includes('viewer: [') && x.includ
 ok("HR Controller อ่านชุด API เบิก–เคลียร์แบบ Staff", !!viewerRead && viewerRead.includes('"expense-flow"') && viewerRead.includes('"expense-flow-item"') && !viewerRead.includes('"approvals"'));
 const recallSecurity = F("supabase/functions/finance-api/recall.ts");
 ok("HR Controller เรียกคืน clearance ที่ไม่ใช่รายจ่ายไม่ได้", /d\.document_type from finance\.expense_clearances/.test(recallSecurity) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(c\.document_type\)/.test(recallSecurity));
-ok("HR Controller เห็นรายการ clearance เฉพาะเอกสารรายจ่าย", /u\.role !== "viewer" or d\.document_type = any\(\$\{EXPENSE_DOCS\}\)/.test(cl));
+ok("HR Controller เห็นรายการ clearance เฉพาะเอกสารรายจ่าย", /u\.role !== "viewer"\} or d\.document_type = any\(\$\{EXPENSE_DOCS\}\)/.test(cl));
 ok("HR Controller ดูชื่อไฟล์และ signed URL ของ clearance ที่ไม่ใช่รายจ่ายไม่ได้", (cl.match(/u\.role === "viewer" && !EXPENSE_DOCS\.includes\(c\.document_type\)/g) || []).length >= 2 && /coalesce\(d1\.document_type, d2\.document_type\)/.test(cl) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.document_type\)/.test(cl));
 const ef = F("supabase/functions/finance-api/expense-flow.ts");
 ok("HR Controller ลบไฟล์ของเอกสารที่ไม่ใช่รายจ่ายไม่ได้", /d1\.document_type as doc_type/.test(ef) && /d2\.document_type as c_doc_type/.test(ef) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.doc_type\)/.test(ef) && /u\.role === "viewer" && !EXPENSE_DOCS\.includes\(f\.c_doc_type\)/.test(ef));
@@ -58,4 +58,5 @@ ok("HR Controller เห็นเฉพาะเมนูเบิก–เค�
 const sc = F("supabase/functions/finance-api/scope.ts"), cl2 = F("supabase/functions/finance-api/expense-clearances.ts");
 ok("ขอบเขต API HR Controller จำกัดเฉพาะรายการของตนเอง", sc.includes('if (u.role === "viewer")') && cl2.includes('if (u.role === "viewer")') && cl2.includes("or (${u.role} = 'viewer' and d.created_by = ${u.actorRef})"));
 console.log(`ผ่าน ${total - fail} / ${total}`);
+if (fail) console.error("ไม่ผ่าน: " + failures.join(" · "));
 if (fail) Deno.exit(1);
