@@ -4,16 +4,19 @@ import vm from 'node:vm';
 const src = fs.readFileSync('js/mod-users.js', 'utf8');
 let n = 0; const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } n++; };
 // โหลดเฉพาะ helper ที่ทดสอบ
-const ctx = { UPREFIX: { owner: 'owner_', admin: 'admin_', hr: 'hr_', manager: 'mgr_', staff: 'staff_', verifier: 'fv_' } };
+const ctx = { UPREFIX: { owner: 'owner_', admin: 'admin_', hr: 'hr_', manager: 'mgr_', staff: 'staff_', verifier: 'fv_' }, S: { settings: {} },
+  empById: id => ({ e1: { position: 'Finance Controller' }, e2: { position: 'HR Controller' } })[id] };
 vm.createContext(ctx);
-const m = src.match(/const FREE_UNAME = [^\n]+\nconst unamePre = [^\n]+/);
-ok(m, 'มี FREE_UNAME / unamePre');
-vm.runInContext(m[0] + '\nthis.unamePre = unamePre; this.FREE_UNAME = FREE_UNAME;', ctx);
-ok(ctx.unamePre('verifier') === 'fv_', 'Controller: เติม fv_ (เซิร์ฟเวอร์บังคับ 63_RoleVerifier.gs)');
-ctx.UPREFIX.verifier = undefined; ok(ctx.unamePre('verifier') === 'fv_', 'Controller: fv_ แม้ role-verifier.js ยังไม่โหลด');
+const m = src.match(/const FREE_UNAME = [^\n]+\nconst ctrlPre = [^\n]+\nconst unamePre = [^\n]+/);
+ok(m, 'มี FREE_UNAME / ctrlPre / unamePre');
+vm.runInContext(m[0] + '\nthis.unamePre = unamePre;', ctx);
+ok(ctx.unamePre('verifier', 'e2') === 'fv_', 'เซิร์ฟเวอร์รุ่นเก่า (ไม่มี ctrlPrefix) = fv_ แบบเดิม');
+ctx.S.settings.ctrlPrefix = 'f_,h_';
+ok(ctx.unamePre('verifier', 'e1') === 'f_' && ctx.unamePre('verifier', 'e2') === 'h_', 'เซิร์ฟเวอร์รองรับ: Finance Controller = f_ · HR Controller = h_');
+ok(ctx.unamePre('verifier', '') === 'f_', 'ยังไม่ผูกพนักงาน = f_');
 ok(ctx.unamePre('staff') === 'staff_' && ctx.unamePre('manager') === 'mgr_' && ctx.unamePre('hr') === 'hr_', 'Role อื่นคำนำหน้าเดิม');
 ok(/if \(!FREE_UNAME\(u\.role\)\) for \(let ch = true; ch;\)/.test(src), 'ไม่ตัด hr_ / fv_ ออกจากชื่อ Controller ตอนแก้');
-ok(src.includes('const pre = unamePre(v.role)'), 'ตอนบันทึกใช้ unamePre');
-ok(src.includes('pre.textContent = unamePre(role.value)'), 'เปลี่ยน Role ในฟอร์ม → คำนำหน้าตาม');
-ok(/mod-users\.js\?v=4\.6\.3/.test(fs.readFileSync('index.html', 'utf8')), 'bump ?v=');
+ok(src.includes('const pre = unamePre(v.role, v.empId)'), 'ตอนบันทึกใช้ unamePre');
+ok(src.includes('pre.textContent = unamePre(role.value, emp && emp.value)'), 'เปลี่ยน Role ในฟอร์ม → คำนำหน้าตาม');
+ok(/mod-users\.js\?v=4\.6\.4/.test(fs.readFileSync('index.html', 'utf8')), 'bump ?v=');
 console.log('controller_username_test: ' + n + ' passed');

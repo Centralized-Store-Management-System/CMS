@@ -21,6 +21,8 @@ const MODEL = PROVIDER === "cloudflare" ? CF_MODEL : OPENAI_MODEL;
 const POSTED = ["posted", "reversed"];
 
 function owner(u: User) { if (u.role !== "owner") fail(403, "วิเคราะห์ค่าใช้จ่ายดูได้เฉพาะ Owner"); }
+/** ดูอย่างเดียว: Owner + Controller (Finance / HR · กลุ่มระบบ verifier) — เจ้าของร้าน 16 ธ.ค. 2569 · บันทึก/ปิดเดือน/สั่ง AI ยังเป็นของ Owner */
+function ownerOrCtrl(u: User) { if (u.role !== "owner" && u.cmsRole !== "verifier") fail(403, "วิเคราะห์ค่าใช้จ่ายดูได้เฉพาะ Owner และ Controller"); }
 const curMonth = () => todayBangkok().slice(0, 7);
 function addMonth(m: string, n: number) { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); }
 const monthsBack = (n: number) => { const c = curMonth(), out: string[] = []; for (let i = n - 1; i >= 0; i--) out.push(addMonth(c, -i)); return out; };
@@ -108,7 +110,7 @@ export function analyze(months: string[], rows: CostRow[], sales: Record<string,
 }
 
 export async function costInsights(url: URL, u: User) {
-  owner(u);
+  ownerOrCtrl(u);
   const n = Math.min(24, Math.max(3, Number(url.searchParams.get("months")) || 12));
   const sql = db(), months = monthsBack(n);
   const cur = curMonth();
@@ -148,7 +150,7 @@ function asCard<T extends Record<string, any>>(r: T): T {
   const c = parseInsight(ans); return c ? { ...r, answer: JSON.stringify(c) } : r;
 }
 export async function costInsightItem(url: URL, u: User) {
-  owner(u);
+  ownerOrCtrl(u);
   const id = text(url.searchParams.get("id"), 40);
   const [r] = await db()`select id, created_at, months, question, answer, model from finance.ai_insights where company_id = ${u.companyId}::uuid and id::text = ${id}`;
   if (!r) fail(404, "ไม่พบผลวิเคราะห์");
