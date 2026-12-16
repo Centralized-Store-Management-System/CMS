@@ -468,6 +468,14 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
     return { created: true, push };
   }
 
+  // ชื่อที่แสดงของ Owner (บัญชีหลัก) — ใช้แทนคำว่า "Owner" ในขั้นตอนอนุมัติบนหน้าจอ (16 ธ.ค. 2569 · js/owner-name-label.js)
+  // อ่านเฉพาะช่อง name ของ OWNER_PROFILE (ไม่ใช่กุญแจลับ)
+  if (act === "owner-name") {
+    const row = await sql!`select v from backoffice.kv where ns = 'props' and k = 'OWNER_PROFILE' limit 1`;
+    let name = "";
+    try { name = String(JSON.parse(String(row[0]?.v || "{}")).name || "").trim().slice(0, 40); } catch (_) { name = ""; }
+    return { name: name && name !== "Owner" ? name : "" };
+  }
   if (act === "meta") {
     const all = await sql!`select * from public.staff_requests where status = 'pending' order by updated_at`;
     const inbox = (all as unknown as Req[]).filter(r => r.requester_ref !== a.ref && !(a.empId && r.emp_id === a.empId) && canAct(a, r, r.chain[r.step]));

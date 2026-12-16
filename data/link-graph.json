@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T04:16:40.455Z",
+ "generated_at": "2026-12-16T05:15:23.225Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 173,
+  "scripts": 174,
   "functions": 21,
   "tables": 96,
-  "edges": 518,
+  "edges": 522,
   "errors": 1,
   "warns": 1,
   "debt": 14,
@@ -1041,6 +1041,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-landing.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-name-label.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-name-label.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2665,6 +2673,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/owner-name-label.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/clock-daily-sales.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3202,6 +3216,12 @@
    "to": "js/staff-request.js",
    "kind": "script",
    "note": "v=1.2.4"
+  },
+  {
+   "from": "index.html",
+   "to": "js/owner-name-label.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -4961,6 +4981,11 @@
   },
   {
    "from": "fn:staff-request-api",
+   "to": "tbl:backoffice.kv",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:staff-request-api",
    "to": "tbl:public.staff_requests",
    "kind": "sql"
   },
@@ -5177,6 +5202,11 @@
   {
    "from": "js/owner-device-center.js",
    "to": "fn:it-control-center",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-name-label.js",
+   "to": "fn:staff-request-api",
    "kind": "call"
   },
   {
