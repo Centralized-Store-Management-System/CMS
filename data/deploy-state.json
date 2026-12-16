@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "8cf8c0b60b9c13b7532f63a2207d599fa3c2a7996e12cca50a6da4ee74e3913e",
-      "version": 50,
+      "sha256": "838d6f9dee192c330a9a1bbc3b873fba48e39021c4e58dbaea22d292cac843f7",
+      "version": 51,
       "deployed_at": "2026-12-16",
       "verified": true,
-      "pinned_sha": "a07c91a7763d385c1ca1962ae72bdaf86ed782b3",
-      "note": "v50: ขอเบิก/เดินทาง → Owner อนุมัติโดยตรง (เลิก document.endorse) · เรียกคืนคำขอ/เคลียร์ (recall.ts)"
+      "pinned_sha": "f5db72fe2c30dc0a4c5ae45735daab5d261fdb5d",
+      "note": "v51: ชื่อผู้ใช้ใน Finance ตามชื่อล่าสุดของ CMS (name-sync.ts)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
