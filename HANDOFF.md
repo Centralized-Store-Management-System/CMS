@@ -1710,3 +1710,14 @@ Owner 10 · **Pae 7 (เดิม 10)** · **Pok 1 (เดิม 10)** · Chacha
 - (ต่อ) **ฝั่งเซิร์ฟเวอร์แก้แล้ว**: `71_BoAttendance.gs` (CMS-server-src PR #1 · branch `fix/bo-attendance-branch`) เข้ารหัสลง `server/gas.enc` แล้ว
   ถอด gas.enc เดิมเทียบ main ของ CMS-server-src ตรงทุกไบต์ก่อนเข้ารหัส · ของใหม่ต่างแค่เพิ่มไฟล์ 71 · test 8 ข้อผ่าน (ไม่มี 71 ไม่ผ่าน 3)
   **merge CMS-server-src PR #1 ด้วย** ไม่งั้นซอร์สล้าหลัง gas.enc · ใช้ CODE_KEY ในรอบนี้ (เจ้าของอนุญาต) → **ต้องเปลี่ยน CODE_KEY** (ค้างอยู่แล้ว)
+
+
+### CMS Central Notifications — production activation (16 ธ.ค. 2569)
+- Merge PR #234 เข้า main แล้ว · commit `88d41b7fd8685af21747bdbd00db0a046cc08c93`
+- Apply migration `cms_notifications` ใน Supabase production · migration version `20261216034430` · สร้าง `public.cms_notifications` และ `public.cms_push_subscriptions` · เปิด RLS และ revoke สิทธิ์ `anon/authenticated` · ตรวจสอบตารางและสิทธิ์แล้ว
+- Deploy `staff-request-api` เป็น ACTIVE v15 จาก source ใน main · smoke test endpoint แบบไม่มี session ได้ HTTP 401 ตามที่ควร (ยังไม่ได้ทดสอบ action ด้วย session ของผู้ใช้จริง)
+- ตรวจ GitHub Pages production path `/CMS/`: backoffice, Staff Portal, Owner Portal, `js/notifications.js`, `sw.js` ตอบ HTTP 200 และหน้าเว็บเรียก notification module แล้ว
+- Database smoke test INSERT/DELETE ของทั้งสองตารางผ่าน และยืนยันไม่มี test row ค้าง
+- Link-check metadata: ปรับ `data/deploy-state.json`, `data/schema-tables.json`, `data/link-graph.json` ให้ตรงกับ deployment/schema ที่ตรวจยืนยันแล้ว · ผล local checker: errors 0, warnings 1 (group-server เดิม), baseline debt 14
+- **ยังไม่เปิด Web Push:** ยังไม่ได้ตั้ง secrets `CMS_PUSH_VAPID_PUBLIC_KEY`, `CMS_PUSH_VAPID_PRIVATE_KEY`, `CMS_PUSH_VAPID_SUBJECT` ใน Supabase · ต้องสร้าง key pair และตั้งผ่าน Supabase Dashboard/CLI โดยห้ามใส่ private key ใน repo หรือ chat
+- **ยังต้องทำ UAT ด้วยบัญชีจริง:** ทดสอบ notification list/read, เหตุการณ์ submit/approve/return/reject/cancel ใน workflow และทดสอบ Push หลังตั้ง VAPID/อนุญาต notification ใน browser · ทดสอบ session แบบไม่มี token ผ่านแล้วเท่านั้น
