@@ -47,7 +47,7 @@ function xaoPage() {
   }).join('');
   return `<div class="oc-card"><h2>Executive Access</h2>
     <p class="muted">กำหนดว่า Controller แต่ละฝ่ายเข้าเมนูไหนได้ · ใช้ร่วมกับสิทธิ์เดิมของตำแหน่ง (ต้องผ่านทั้งสองชั้น) — เปิดเมนูไม่ได้เพิ่มสิทธิ์อนุมัติ/แก้ไข/จ่ายเงินให้ · สิทธิ์พนักงานทั่วไปตั้งที่เดิม (Settings › Permissions)</p>
-    <p class="muted" style="margin-top:-4px">แอปของ Controller (ติดตั้งแยก · QR + ลิงก์): <a href="apps.html" target="_blank" rel="noopener">หน้าติดตั้งแอป</a> · <a href="finance-controller.html" target="_blank" rel="noopener">Finance Controller App</a> · <a href="hr-controller.html" target="_blank" rel="noopener">HR Controller App</a></p>
+    <p class="muted" style="margin-top:-4px">ลิงก์ + QR ติดตั้งแอป (คัดลอกส่งต่อได้): <a href="#apps">Setup › App Downloads</a></p>
     <div class="tabs" role="tablist">${Object.entries(XAO_GRP).map(([g, l]) => `<a href="#exec" data-xao-grp="${g}"${g === grp ? ' aria-current="page"' : ''}>${esc(l)} <small class="muted">(${(d.holders || {})[g] || 0} คน)</small></a>`).join('')}</div>
     ${(d.holders || {})[grp] ? '' : `<p class="note">ยังไม่มีผู้ถือตำแหน่ง ${esc(XAO_GRP[grp])} — ตั้งค่าไว้ก่อนได้ มีผลเมื่อมีผู้ถือตำแหน่ง</p>`}
     ${pn ? `<p class="note warn">มีงานรอ ${esc(XAO_GRP[grp])} อยู่ ${pn} รายการ — เมนูที่จำเป็นต่อการอนุมัติล็อกเปิดไว้ งานจึงไม่ค้าง</p>` : ''}
