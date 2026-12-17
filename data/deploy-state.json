@@ -3,26 +3,28 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "1c8ab1a9cbb884988a41a1e16aeb9f68b2f63aa77d8264a59987bfa9d8c759e1",
-      "version": 55,
+      "sha256": "f97671a31826e8aeca257be74d18341a216f4fd70e694ab41bb3a13f37a7b067",
+      "version": 56,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "692e4896adff718974083d068804779cf703ef8f",
-      "note": "v55: Controller = Back Office ไม่ประทับสาขา · ผู้เบิกเป็น Finance Controller → Owner ตรวจเคลียร์ (PR #250)"
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v56: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
     },
     "hr-documents": {
-      "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",
-      "version": 10,
-      "deployed_at": "2026-11-22",
-      "verified": false
+      "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
+      "version": 13,
+      "deployed_at": "2026-12-17",
+      "verified": true,
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v13: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
     },
     "hr-position-api": {
-      "sha256": "7f2ca18d57b4623390e09774ac07eab1cd720c6b29c991b73a3da44837df523b",
-      "version": 9,
-      "deployed_at": "2026-12-14",
+      "sha256": "a70eb132899821ae3e8ef057bfeaa09e0a634bc37f6066998bbc6e8c07395b4e",
+      "version": 12,
+      "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "9a8f171206c5d2072b366bc5b6d029c3b7a473e4",
-      "note": "v9: สร้างแผนกไม่ต้องกรอกรหัส (D01…) · เปลี่ยนชื่อด้วย id"
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v12: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
     },
     "it-ai-ops": {
       "sha256": "8d441b8630fe58e4fc765772e90610b6e873fdac0c07c6543e62363578b5811f",
@@ -88,12 +90,12 @@
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "e18a86d99f71e39fae4d4bab2d7becfaa14185376c5a3be7ff7707c989a49f6e",
-      "version": 20,
-      "deployed_at": "2026-12-16",
+      "sha256": "289c1ceee87fa227f9fd6a229324ef65e56f33dbf8efc52d764ed7ae366ae7bc",
+      "version": 21,
+      "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "c32c403900618151fe67fc4adf0145ca6e29b827",
-      "note": "v20: มี HR/Finance Controller แล้ว Owner กดแทนขั้น Controller ไม่ได้"
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v21: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
     },
     "iam-authorize": {
       "in_repo": true,
@@ -133,12 +135,12 @@
     },
     "hr-forms": {
       "in_repo": true,
-      "sha256": "d5586d16987d32ac32ab23b445c6147c5915457699648a48054e3ff38b35f17b",
-      "version": 2,
-      "deployed_at": "2026-12-11",
+      "sha256": "c9bcb5b1615573b097aa85126f294707a006b9e9f79a69120825adc3127f8a56",
+      "version": 5,
+      "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "01a71496cf05e994f5ab5a2274572be9600675fa",
-      "note": "ตรวจผู้ใช้ด้วย action=me"
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v5: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
     },
     "backoffice-cron": {
       "version": 3,
@@ -147,6 +149,15 @@
       "pinned_sha": "5384228b358bcd04133704c00a16bf139ad49aef",
       "note": "โค้ดเดียวกับ backoffice ให้ pg_cron backoffice-tick เรียก — deploy คู่กันทุกครั้ง · อุ่นข้อมูล + ไม่เขียน session ทุกคำขอ + บันทึกคำขอช้า",
       "sha256": "96a129b0d330549c128404d8e17ac03f8de783bd8b306b51462975caa5d6afbd"
+    },
+    "exec-access-api": {
+      "in_repo": true,
+      "sha256": "dfa286b9902c7689b885e96137eb835016c941d9755866fc548b4d429a412e76",
+      "version": 1,
+      "deployed_at": "2026-12-17",
+      "verified": true,
+      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
+      "note": "v1: Executive Access API — my / admin / save · ซิงก์ทะเบียนเมนู (PR #252)"
     }
   }
 }
