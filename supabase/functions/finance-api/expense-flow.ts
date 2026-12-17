@@ -209,7 +209,7 @@ export async function getFlowItem(url: URL, u: User) {
 export async function uploadRequestFile(form: FormData, u: User, rid: string) {
   need(u, "request");
   const id = uuid(form.get("document_id"), "คำขอเบิก")!;
-  const category = oneOf(form.get("category"), ["quotation", "supporting", "receipt_invoice", "tax_invoice"] as const, "ประเภทเอกสาร");
+  const category = oneOf(form.get("category"), ["quotation", "supporting", "meeting", "receipt_invoice", "tax_invoice"] as const, "ประเภทเอกสาร");
   const file = form.get("file"); if (!(file instanceof File)) fail(400, "กรุณาเลือกไฟล์เอกสาร");
   const sql = db();
   const [d] = await sql`select id, status, document_type, created_by, branch_code from finance.documents where id = ${id}::uuid and company_id = ${u.companyId}::uuid`;
