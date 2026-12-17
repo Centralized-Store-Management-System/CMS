@@ -1,4 +1,5 @@
 import postgres from "npm:postgres@3.4.5";
+import { execGate } from "../_shared/exec-gate.ts";
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -55,6 +56,11 @@ function parseJsonp(text: string) {
   try { return JSON.parse(t.slice(start + 1, end)); }
   catch (_) { throw new HttpError(401, "ยืนยันสิทธิ์ไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่"); }
 }
+// Executive Access ชั้นที่ 2 (17 ธ.ค. 2569): Controller ต้องได้เปิดเมนูนี้ด้วย · ไม่เพิ่มสิทธิ์
+async function execCheck(ref: string, role: string, keys: string[]) {
+  if (role !== "verifier" || !sql) return;
+  try { await execGate(sql, ref, keys); } catch (x) { throw new HttpError(403, (x as Error).message); }
+}
 async function authorize(token: string, employeeId: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   const u = new URL(BACKOFFICE_URL);
@@ -71,6 +77,7 @@ async function authorize(token: string, employeeId: string) {
   if (!me || !me.role) throw new HttpError(401, "ไม่พบข้อมูลผู้ใช้งาน");
   const allowed = me.role === "owner" || (Array.isArray(me.perms) && me.perms.includes("hr"));
   if (!allowed) throw new HttpError(403, "บัญชีนี้ไม่มีสิทธิ์ HR");
+  await execCheck("u:" + String(me.uid || ""), String(me.role), ["cms.hr.docs", "cms.hr.emp"]);
   const employees = boot.tables && Array.isArray(boot.tables.employees) ? boot.tables.employees : [];
   const employee = employees.find((e: Record<string, unknown>) => String(e.id) === String(employeeId));
   if (!employee) throw new HttpError(404, "ไม่พบพนักงาน หรือไม่มีสิทธิ์เข้าถึงข้อมูลพนักงานรายนี้");

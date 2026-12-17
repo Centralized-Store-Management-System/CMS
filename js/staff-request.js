@@ -294,6 +294,9 @@
     function sub(cls) {
       const c = cur() || defPage();
       return PAGES().map(([g, items]) => {
+        // Executive Access (17 ธ.ค. 2569): เมนูที่ Owner ปิดให้ Controller ไม่แสดง
+        items = items.filter(([k]) => !window.EXEC_ACCESS || window.EXEC_ACCESS.route('#req/' + String(k).split('/')[0]));
+        if (!items.length) return '';
         const links = items.map(([k, l, n]) => `<a href="#req/${k}" data-sr-page="${k}"${k === c ? ' aria-current="page"' : ''}>${e_(l)}${n ? `<b class="sr-n">${n > 99 ? '99+' : n}</b>` : ''}</a>`).join('');
         return (g ? `<span class="${cls}-h">${e_(g)}</span>` : '') + links;
       }).join('');
@@ -302,6 +305,7 @@
       if (!SR.meta) { if (!SR.err) loadMeta().then(() => { if (SR.meta || SR.err) App.render(); }); return SR.err ? `<p class="note bad">${e_(SR.err)}</p>` : '<p class="muted">กำลังโหลด…</p>'; }
       const page = cur() || defPage(), m = SR.meta;
       const [p0, p1] = page.split('/');
+      if (window.EXEC_ACCESS && !window.EXEC_ACCESS.route('#req/' + p0)) return window.EXEC_ACCESS.denied('Staff Request › ' + p0);
       let h = `<details class="sr-mnav"><summary>Staff Request menu</summary><nav>${sub('sr-mnav')}</nav></details>`;
       const head = (t, d) => `<div class="sr-head"><div><h2 class="h2">${e_(t)}</h2>${d ? `<p class="muted">${e_(d)}</p>` : ''}</div><button class="btn sm" data-a="srRefresh">Refresh</button></div>`;
       if (p0 === 'inbox') h += head('Pending My Approval', 'คำขอที่ถึงขั้นของคุณ') + listHTML('inbox', { scope: 'inbox' }, 'ไม่มีคำขอรอคุณอนุมัติ');

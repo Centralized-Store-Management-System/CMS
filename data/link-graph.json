@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T03:50:03.277Z",
+ "generated_at": "2026-12-17T07:41:37.733Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,13 +79,13 @@
  ],
  "summary": {
   "pages": 9,
-  "scripts": 175,
-  "functions": 21,
+  "scripts": 178,
+  "functions": 22,
   "tables": 96,
-  "edges": 522,
+  "edges": 528,
   "errors": 0,
   "warns": 1,
-  "debt": 14,
+  "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -116,6 +116,15 @@
    "file": "supabase/functions/backoffice-cron/index.ts"
   },
   {
+   "id": "fn:exec-access-api",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "exec-access-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/exec-access-api/index.ts"
+  },
+  {
    "id": "fn:finance",
    "status": "warn",
    "issues": 1,
@@ -135,8 +144,8 @@
   },
   {
    "id": "fn:hr-documents",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-documents",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -569,6 +578,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/duealerts.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/exec-access.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/exec-access.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1017,6 +1034,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-devices.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-exec-access.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-exec-access.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1617,6 +1642,14 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/backoffice/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/exec-access-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/exec-access-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2677,7 +2710,7 @@
    "from": "clock.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.4"
+   "note": "v=1.2.5"
   },
   {
    "from": "clock.html",
@@ -3217,13 +3250,19 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.31"
+   "note": "v=1.9.32"
   },
   {
    "from": "index.html",
    "to": "js/staff-request.js",
    "kind": "script",
-   "note": "v=1.2.4"
+   "note": "v=1.2.5"
+  },
+  {
+   "from": "index.html",
+   "to": "js/exec-access.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3367,7 +3406,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.7.2"
+   "note": "v=1.7.3"
   },
   {
    "from": "owner.html",
@@ -3499,7 +3538,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.5"
+   "note": "v=5.3.6"
   },
   {
    "from": "owner.html",
@@ -3518,6 +3557,12 @@
    "to": "js/it-control-center.js",
    "kind": "script",
    "note": "v=1.1.4"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-exec-access.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3786,6 +3831,16 @@
    "from": "fn:backoffice-cron",
    "to": "supabase/functions/backoffice-cron/index.ts",
    "kind": "source"
+  },
+  {
+   "from": "fn:exec-access-api",
+   "to": "supabase/functions/exec-access-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:exec-access-api",
+   "to": "tbl:backoffice.rows",
+   "kind": "sql"
   },
   {
    "from": "fn:finance",
@@ -5113,6 +5168,11 @@
    "kind": "call"
   },
   {
+   "from": "js/exec-access.js",
+   "to": "fn:exec-access-api",
+   "kind": "call"
+  },
+  {
    "from": "js/exec-exclude.js",
    "to": "fn:backoffice",
    "kind": "call"
@@ -5210,6 +5270,11 @@
   {
    "from": "js/owner-device-center.js",
    "to": "fn:it-control-center",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-exec-access.js",
+   "to": "fn:exec-access-api",
    "kind": "call"
   },
   {
@@ -5481,19 +5546,6 @@
    "detail": "ฟังก์ชัน finance ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
    "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp finance",
    "where": "supabase/functions/finance/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|hr-documents",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:hr-documents"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ hr-documents ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/hr-documents/index.ts",
    "baselined": true
   },
   {

@@ -4,6 +4,7 @@
 // - บทบาท Finance ปรับที่นี่ (finance.user_roles) เฉพาะแถวที่ตำแหน่งเป็นผู้ให้ (granted_by = 'position:<code>') — สิทธิ์ที่ Owner ตั้งเองใน Finance ไม่ถูกแตะ
 // ผู้ใช้: Owner / Admin / HR (Role hr หรือมีสิทธิ์ 'hr') · HR ให้สิทธิ์ได้ไม่เกินสิทธิ์ที่ตัวเองมี
 import postgres from "npm:postgres@3.4.5";
+import { execGate } from "../_shared/exec-gate.ts";
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
 const API = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "") + "/functions/v1/backoffice";
 const sql = DB_URL ? postgres(DB_URL, { max: 4, idle_timeout: 10, connect_timeout: 10 }) : null;
@@ -19,6 +20,11 @@ function parse(t: string) { try { return JSON.parse(t); } catch { const a = t.in
 const UUID = /^[0-9a-f-]{36}$/i;
 
 type Who = { name: string; role: string; perms: string[]; ref: string; allBranch: boolean };
+// Executive Access ชั้นที่ 2 (17 ธ.ค. 2569): Controller ต้องได้เปิดเมนูนี้ด้วย · ไม่เพิ่มสิทธิ์
+async function execCheck(ref: string, role: string, keys: string[]) {
+  if (role !== "verifier" || !sql) return;
+  try { await execGate(sql, ref, keys); } catch (x) { throw new HttpError(403, (x as Error).message); }
+}
 async function actor(token: string): Promise<Who> {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   const u = new URL(API); u.searchParams.set("action", "bootstrap"); u.searchParams.set("t", token); u.searchParams.set("callback", "_hr_position_auth");
@@ -84,6 +90,7 @@ Deno.serve(async (req) => {
     if (!sql) throw new HttpError(503, "Position API ยังไม่พร้อม");
     if (!["GET", "POST"].includes(req.method)) throw new HttpError(405, "Method not allowed");
     const who = await actor(req.headers.get("x-cms-session") || "");
+    await execCheck(who.ref, who.role, req.method === "GET" ? ["cms.hr.positions", "cms.hr.emp"] : ["cms.hr.positions"]);
     if (req.method === "GET") {
       const positions = await sql`select * from public.hr_positions order by status desc,name_th`;
       const departments = await sql`select id,dept_no,department_code,name,status,organization_id,parent_id from public.org_departments where status='active' order by dept_no`;

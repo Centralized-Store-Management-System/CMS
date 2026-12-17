@@ -84,6 +84,7 @@ NODE_TESTS=(
   tests/directors/director_app_test.mjs  # Director ใช้แอป Owner (จัดการร้าน · ไม่มี IT) + Finance เห็นทุกหน้า (15 ธ.ค. 2569)
   tests/directors/director_labels_test.mjs  # ไม่เหลือคำ Final Verifier บนหน้าจอ + บทบาท Finance ของบัญชีที่ถูกลบปิดเอง (15 ธ.ค. 2569)
   tests/directors/controller_username_test.mjs  # Controller ตั้งชื่อผู้ใช้เองทั้งชื่อ ไม่เติม/ตัดคำนำหน้า (16 ธ.ค. 2569)
+  tests/directors/exec_access_test.mjs  # Executive Access: ทะเบียนเมนูตรงซอร์ส · ทุก action ผูกเมนู · protected/critical · หน้าเว็บ + Owner UI (17 ธ.ค. 2569)
   tests/directors/controller_expense_flow_test.mjs  # เบิกของ Controller: Back Office ไม่ประทับสาขา · ผู้เบิกเป็น Controller → Owner ตรวจเคลียร์ (17 ธ.ค. 2569)
   tests/directors/controller_view_test.mjs  # Controller ดู Dashboard / P&L / Cost Insights อย่างเดียว (16 ธ.ค. 2569)
   tests/finance/recall_test.mjs  # ผู้เบิกเรียกคืนคำขอ/เคลียร์มาแก้เอง (16 ธ.ค. 2569)
@@ -113,6 +114,7 @@ if command -v deno >/dev/null; then
   if out=$(HF_TEST=1 timeout 120 deno run --allow-env --quiet tests/onboard/forms_test.ts 2>&1); then summary+=("✓ tests/onboard/forms_test.ts"); else fail=1; summary+=("✗ tests/onboard/forms_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(SR_TEST=1 timeout 120 deno run --allow-env --allow-read --quiet tests/directors/director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --allow-read --quiet tests/directors/fin_director_flow_test.ts 2>&1); then summary+=("✓ tests/directors/fin_director_flow_test.ts"); else fail=1; summary+=("✗ tests/directors/fin_director_flow_test.ts"); printf '%s\n' "$out" | tail -10; fi
+  if out=$(XA_TEST=1 SR_TEST=1 timeout 120 deno run --allow-env --allow-read --allow-net --quiet tests/directors/exec_access_unit_test.ts 2>&1); then summary+=("✓ tests/directors/exec_access_unit_test.ts"); else fail=1; summary+=("✗ tests/directors/exec_access_unit_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --allow-read --quiet tests/directors/controller_manage_test.ts 2>&1); then summary+=("✓ tests/directors/controller_manage_test.ts"); else fail=1; summary+=("✗ tests/directors/controller_manage_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --allow-read --quiet tests/directors/payroll_pay_test.ts 2>&1); then summary+=("✓ tests/directors/payroll_pay_test.ts"); else fail=1; summary+=("✗ tests/directors/payroll_pay_test.ts"); printf '%s\n' "$out" | tail -10; fi
   if out=$(timeout 120 deno run --allow-env --allow-read --quiet tests/finance/name_sync_test.ts 2>&1); then summary+=("✓ tests/finance/name_sync_test.ts"); else fail=1; summary+=("✗ tests/finance/name_sync_test.ts"); printf '%s\n' "$out" | tail -10; fi   # ชื่อใน Finance ตามชื่อล่าสุดของ CMS (16 ธ.ค. 2569)

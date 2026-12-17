@@ -6,6 +6,7 @@
 // - ตั้งค่า (Approval Flow / All Requests): Owner · Admin (IT) · หรือผู้ที่มีสิทธิ์ 'reqadmin'
 import postgres from "npm:postgres@3.4.5";
 import webpush from "npm:web-push@3.6.7";
+import { ExecDenied, execGate } from "../_shared/exec-gate.ts";
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
 const SUPA = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -685,10 +686,28 @@ async function handle(act: string, a: Actor, b: Record<string, unknown>, userAge
   throw new HttpError(400, "ไม่รู้จักคำสั่ง");
 }
 
-export { canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal, roleMatch, hrDoer, canOnBehalf };
+export { execKeys, canAct, catalogOf, exact, skipOwn, stepLabel, visible, salReady, isSal, roleMatch, hrDoer, canOnBehalf };
 export type { Actor, Req, Step };
 // ชุดทดสอบ (tests/staff-request/flow_test.ts) ตั้ง SR_TEST=1 เพื่อ import ฟังก์ชันโดยไม่เปิดเซิร์ฟเวอร์
 function timingSafeEq(a: string, b: string) { let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+/** Executive Access: คำสั่ง → เมนู Staff Request ที่ต้องเปิด (null = คำสั่งพื้นฐานของทุกหน้า · ไม่ผูกเมนู) — ชุดทดสอบ exec_access_test */
+const REQ = (...k: string[]) => k.map(x => "cms.req." + x);
+function execKeys(act: string, b: Record<string, unknown>): string[] | null {
+  switch (act) {
+    case "meta": case "my-grants": case "owner-name": case "notifications-list": case "notifications-read": case "notifications-test":
+    case "push-config": case "push-subscribe": case "push-unsubscribe": return null;
+    case "list": { const sc = String(b.scope || "inbox"); return sc === "type" ? REQ("type") : sc === "mine" ? REQ("mine") : sc === "all" ? REQ("all") : REQ("inbox"); }
+    case "get": case "file": return REQ("inbox", "type", "mine");
+    case "decide": return REQ("inbox", "type");
+    case "submit": case "upload": return REQ("new");
+    case "cancel": case "resubmit": case "reapply": case "cert": case "salary-data": return REQ("mine");
+    case "flows-save": return REQ("flow");
+    case "revoke-grant": return REQ("all");
+    case "payroll-view": return ["cms.pay"];
+    default: return [];   // คำสั่งใหม่ที่ยังไม่ผูกเมนู = Controller ถูกปฏิเสธ (fail-closed) → เพิ่มที่นี่
+  }
+}
+
 if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "", o = ORIGINS.has(origin) ? origin : "";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(o) });
@@ -705,9 +724,11 @@ if (!Deno.env.get("SR_TEST")) Deno.serve(async (req) => {
       return reply({ ok: true, ...(await dispatchPending()) }, 200, o);
     }
     const a = await actor(req);
+    // Executive Access ชั้นที่ 2 (17 ธ.ค. 2569): Controller ต้องได้เปิดเมนูของคำสั่งนี้ด้วย · ไม่เพิ่มสิทธิ์ (handle ตรวจสิทธิ์เดิมต่อ)
+    if (a.kind === "user" && a.role === "verifier") { const k = execKeys(act, body as Record<string, unknown>); if (k !== null) await execGate(sql, a.ref, k); }
     return reply({ ok: true, ...(await handle(act, a, body, req.headers.get("user-agent") || "")) }, 200, o);
   } catch (e) {
-    const s = e instanceof HttpError ? e.status : 500;
+    const s = e instanceof HttpError ? e.status : e instanceof ExecDenied ? 403 : 500;
     if (s === 500) console.error(e);
     return reply({ ok: false, error: e instanceof Error ? e.message : String(e) }, s, o);
   }

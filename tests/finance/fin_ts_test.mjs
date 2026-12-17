@@ -8,8 +8,10 @@ import { spawnSync } from 'node:child_process';
 let ok = 0, bad = 0;
 const t = (name, cond, x) => { if (cond) ok++; else { bad++; console.log('✗', name, x ?? ''); } };
 const root = new URL('../../supabase/functions/finance-api/', import.meta.url).pathname;
-const dir = mkdtempSync(join(tmpdir(), 'finapi-'));
+// คัดลอกคู่กับ _shared (โค้ดใช้ร่วมระหว่างฟังก์ชัน · finance-api import ../_shared/exec-gate.ts · 17 ธ.ค. 2569)
+const base = mkdtempSync(join(tmpdir(), 'finapi-')), dir = join(base, 'finance-api');
 cpSync(root, dir, { recursive: true });
+cpSync(new URL('../../supabase/functions/_shared/', import.meta.url).pathname, join(base, '_shared'), { recursive: true });
 for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
   let s = readFileSync(join(dir, f), 'utf8');
   s = s.replace(/^import postgres from "npm:postgres@[^"]+";/m, 'const postgres = (() => null) as any;');

@@ -1,8 +1,10 @@
 // Finance API (Supabase Edge Function) — ระบบการเงินและบัญชีของ CMS
 // เบราว์เซอร์ส่ง CMS Session ใน header x-cms-session · ข้อมูลอยู่ใน schema finance (เข้าถึงได้เฉพาะฝั่งเซิร์ฟเวอร์)
 // GET  ?action=<อ่าน>&...      POST {action:"<เขียน>", ...}   (+ header idempotency-key สำหรับสร้างเอกสาร/รายการรับจ่าย)
-import { dbError, HttpError, text } from "./util.ts";
+import { db, dbError, HttpError, text } from "./util.ts";
 import { authenticate, capabilities, User } from "./auth.ts";
+import { EXEC_MAP } from "./exec-map.ts";
+import { ExecDenied, execGate } from "../_shared/exec-gate.ts";
 import * as D from "./documents.ts";
 import * as P from "./payments.ts";
 import * as J from "./journals.ts";
@@ -32,7 +34,7 @@ const ORIGINS = new Set([
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.14.0";
+const VERSION = "1.15.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -107,8 +109,11 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, data: await PR.payrollSend(b, req.headers.get("x-cms-session") || "", rid) }, 200, origin);
     }
     const user = await authenticate(req.headers.get("x-cms-session") || "");
+    // Executive Access ชั้นที่ 2 (17 ธ.ค. 2569): Controller ต้องได้เปิดเมนูของ action นี้ด้วย · ไม่เพิ่มสิทธิ์ (สิทธิ์เดิมยังตรวจต่อด้านล่าง)
+    const gate = async (act: string) => { if (user.cmsRole === "verifier" && act !== "session") await execGate(db(), user.actorRef, EXEC_MAP[act]); };
     if (req.method === "GET") {
       const action = url.searchParams.get("action") || "session";
+      await gate(action);
       if (action === "session") return json({ ok: true, data: {
         version: VERSION,
         actor: { displayName: user.displayName, role: user.role, ref: user.actorRef, cmsRole: user.cmsRole },
@@ -134,6 +139,7 @@ Deno.serve(async (req: Request) => {
       if (declaredLength > 20 * 1024 * 1024 + 256 * 1024) throw new HttpError(413, "ไฟล์ต้องมีขนาดไม่เกิน 20 MB");
       const form = await req.formData();
       const uploadAction = text(form.get("action"), 40);
+      await gate(uploadAction);
       if (!["file.upload", "expense-clearance.file.upload", "expense-request.file.upload"].includes(uploadAction)) throw new HttpError(404, "ไม่พบ Finance API action");
       // Controller แนบได้เฉพาะไฟล์ของคำขอ/เคลียร์ของตนเอง (ตัว handler ตรวจ canManage ซ้ำ)
       // การอัปโหลดไฟล์จ่ายเงินทั่วไปยังคงสิทธิ์เดิม ไม่เปิดให้ Controller ผ่านทางนี้
@@ -151,6 +157,7 @@ Deno.serve(async (req: Request) => {
     try { body = JSON.parse(raw); } catch (_) { throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง"); }
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "รูปแบบข้อมูลไม่ถูกต้อง");
     const action = text(body.action, 40);
+    await gate(action);
     const limitedWrites: Record<string, string[]> = {
       manager: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void", "asset.dispose"],
       staff: ["document.create", "document.update", "document.submit", "document.void", "document.recall", "expense-clearance.recall", "payment.create", "payment.mark-paid", "payment.cancel", "expense-clearance.submit", "expense-file.delete", "wht-certificate.save", "wht-certificate.void"],
@@ -165,6 +172,7 @@ Deno.serve(async (req: Request) => {
     const data = await fn(body, user, rid, idem);
     return json({ ok: true, data }, action.endsWith(".create") ? 201 : 200, origin);
   } catch (e) {
+    if (e instanceof ExecDenied) return json({ ok: false, error: e.message, code: "EXEC_ACCESS" }, 403, origin);
     const he = e instanceof HttpError ? e : dbError(e);
     if (!he) console.error("finance-api", rid, e);
     return json({ ok: false, error: he ? he.message : "Finance API ขัดข้องชั่วคราว (รหัส " + rid.slice(0, 8) + ")" }, he ? he.status : 500, origin);

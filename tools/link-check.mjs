@@ -51,7 +51,7 @@ const allFiles = walk('.');
 const htmlFiles = allFiles.filter(f => f.endsWith('.html') && !f.startsWith('supabase/') && !f.includes('/test'));
 const jsFiles = allFiles.filter(f => f.endsWith('.js') && (f.startsWith('js/') || f.includes('/js/')) && !f.startsWith('supabase/'));
 const fnDirs = existsSync(join(ROOT, 'supabase/functions'))
-  ? readdirSync(join(ROOT, 'supabase/functions')).filter(d => statSync(join(ROOT, 'supabase/functions', d)).isDirectory()) : [];
+  ? readdirSync(join(ROOT, 'supabase/functions')).filter(d => !d.startsWith('_') && statSync(join(ROOT, 'supabase/functions', d)).isDirectory())   /* _shared = โค้ดใช้ร่วม ไม่ใช่ฟังก์ชัน */ : [];
 
 /* ---------- ขั้นที่ 1: หน้าเว็บ → ไฟล์ js ---------- */
 const SCRIPT_RE = /<script[^>]*\ssrc=["']([^"']+)["']/gi;
