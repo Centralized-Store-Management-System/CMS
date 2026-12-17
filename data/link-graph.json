@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T11:46:28.958Z",
+ "generated_at": "2026-12-17T12:00:26.312Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3022,13 +3022,13 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.4.2"
+   "note": "v=1.4.3"
   },
   {
    "from": "index.html",
    "to": "js/pnl-ytd.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",

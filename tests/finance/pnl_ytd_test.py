@@ -28,15 +28,15 @@ with sync_playwright() as p:
     ok('โหลดทุกเดือนของปี ม.ค.–ธ.ค. 2569 (12 เดือน)', len(set(CALLS)) == 12 and min(CALLS) == '2026-01' and max(CALLS) == CUR, sorted(set(CALLS)))
     c0 = pg.evaluate("PNLYTD.calc()")
     t = c0['tot']
-    ok('กำไรสะสมทั้งบริษัท = ต.ค. (ล็อก 10,000) + พ.ย. (36,346 − 23,400 − BO 2,100) + ธ.ค. (−1,000 อนุมัติแล้ว) = 19,846', t['profit'] == 19846 and t['revenue'] == 66346 and t['cost'] == 46500, t)
+    ok('กำไรสะสมทั้งบริษัท = ต.ค. (ล็อก 10,000) + พ.ย. (36,346 − 23,400 − BO 2,100) + ธ.ค. (อนุมัติแล้วยังไม่ปิดงาน ไม่หัก · 17 ธ.ค. 2569) = 20,846', t['profit'] == 20846 and t['revenue'] == 66346 and t['cost'] == 45500, t)
     nov = [r for r in c0['rows'] if r['month'] == '2026-11'][0]
     ok('พ.ย. (เดือนก่อน): รายการรออนุมัติ 700 ไม่นับ · Back Office 2,100 อยู่หมวด bo', nov['cost'] == 25500 and nov['groups']['bo'] == 2100 and nov['groups']['occupancy'] == 23000, nov)
     oct_ = [r for r in c0['rows'] if r['month'] == '2026-10'][0]
     ok('ต.ค. ปิดงบแล้ว: ใช้ตัวเลขที่ล็อก', oct_['profit'] == 10000)
-    ok('กำไรสะสมรายเดือนต่อเนื่อง (ธ.ค. = 19,846)', c0['rows'][-1]['cum'] == 19846)
+    ok('กำไรสะสมรายเดือนต่อเนื่อง (ธ.ค. = 20,846)', c0['rows'][-1]['cum'] == 20846)
     ok('ตรงกับ Monthly P&L ของเดือนเดียวกัน (สูตรเดียว)', pg.evaluate("(()=>{const d=PNLYTD.Y.data['2026-11'],B=PNLM.build('2026-11',d);const s=PNLM.shown(d,B,'B0001');return s.totals.profit})()") == 36346 - 23400)
     v = pg.inner_text('#view')
-    ok('หน้าจอ: กำไรสะสม + รายรับ/ค่าใช้จ่าย + ปิดงบแล้ว 1/12 เดือน', '19,846' in v and '66,346' in v and 'ปิดงบแล้ว 1/12 เดือน' in v, v[:400])
+    ok('หน้าจอ: กำไรสะสม + รายรับ/ค่าใช้จ่าย + ปิดงบแล้ว 1/12 เดือน', '20,846' in v and '66,346' in v and 'ปิดงบแล้ว 1/12 เดือน' in v, v[:400])
     ok('ตาราง: หมวด × เดือน + รวม YTD + % รายรับ + แถวกำไรสะสม', 'กำไรขาดทุนตามหมวด' in v and 'รวม YTD' in v and 'กำไรสะสม' in v and pg.locator('.yt-tbl').count() == 2)
     ok('ตารางหน่วย: สาขา + Back Office + ทั้งบริษัท', 'Back Office · ต้นทุนบริษัท' in v and 'ทั้งบริษัท' in v)
     pg.click('[data-a="ytU:_"]'); pg.wait_for_timeout(400)

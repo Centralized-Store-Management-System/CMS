@@ -1,5 +1,5 @@
 // ค่าใช้จ่ายตามหมวด (15 ธ.ค. 2569 · เจ้าของร้าน): สรุปยอดตามหมวด/รหัส ไม่มีรายละเอียด · กดหมวดเพื่อดูรายการในหน้าต่าง
-// ฐานเดียวกับกำไรขาดทุน: ลงบัญชีแล้ว (สมุดรายวัน ตามวันที่ลงบัญชี) + เอกสารอนุมัติแล้วเฉพาะเดือนปัจจุบัน · ไม่ได้จด VAT = VAT เป็นต้นทุน
+// ฐานเดียวกับกำไรขาดทุน: ปิดงาน ลงบัญชีแล้วเท่านั้น (สมุดรายวัน ตามวันที่ลงบัญชี · 17 ธ.ค. 2569) · ไม่ได้จด VAT = VAT เป็นต้นทุน
 // แยกประเภท: ทั้งหมด / ค่าใช้จ่ายทั่วไป / การเดินทาง (documents.expense_kind) · สาขา / Back Office · Owner · ผู้อนุมัติ · ฝ่ายบัญชี
 import { db, fail, num, round2, text, todayBangkok, Tx } from "./util.ts";
 import { User } from "./auth.ts";
@@ -32,16 +32,8 @@ async function lines(sql: Tx, u: User, f: ReturnType<typeof filters>, code: stri
       (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) and je.journal_date >= ${f.from}::date and je.journal_date < ${f.to}::date
       and (${code}::text is null or a.account_code = ${code}) and jl.debit - jl.credit <> 0`;
-  const open = f.current ? await sql`select 'approved' as state, d.document_date as date, d.document_number as ref_no, d.document_number, d.id as document_id,
-      coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department,
-      coalesce(a.account_code, '') as account_code, coalesce(a.account_name, 'ยังไม่ระบุหมวด') as account_name, coalesce(a.pnl_group, '') as pnl_group, l.description,
-      d.expense_kind as kind, d.travel->>'destination' as travel_dest,
-      round(l.line_total + case when ${u.vatRegistered} then 0 else coalesce(l.vat_amount, 0) end, 2) as amount
-    from finance.documents d join finance.document_lines l on l.document_id = d.id
-    left join finance.chart_of_accounts a on a.company_id = d.company_id and a.account_code = l.account_code
-    where d.company_id = ${u.companyId}::uuid and d.document_type in ('expense', 'bill', 'payment_voucher') and d.status = 'approved'
-      and d.document_date >= ${f.from}::date and d.document_date < ${f.to}::date and coalesce(a.account_type, 'expense') = 'expense'
-      and (${code}::text is null or l.account_code = ${code})` : [];
+  // นับเฉพาะปิดงาน ลงบัญชีแล้ว (เจ้าของร้าน 17 ธ.ค. 2569) — เอกสารที่อนุมัติแต่ยังไม่ปิดงานไม่นับ (ฐานเดียวกับ Monthly P&L)
+  const open: Record<string, unknown>[] = [];
   return [...posted, ...open].map((r: Record<string, unknown>) => ({ ...r, amount: num(r.amount) }))
     .filter(r => (f.kind === "all" || r.kind === f.kind) && (f.unit === "" || (f.unit === "@bo" ? !r.branch_code : r.branch_code === f.unit)));
 }
