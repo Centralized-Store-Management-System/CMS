@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "1c8ab1a9cbb884988a41a1e16aeb9f68b2f63aa77d8264a59987bfa9d8c759e1",
-      "version": 54,
-      "deployed_at": "2026-12-16",
+      "version": 55,
+      "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "10f99e3be64fb21995397d79210e033862a1be1c",
-      "note": "v54: Controller expense request and clearance security fixes · deployed from PR #246 commit 10f99e3"
+      "pinned_sha": "692e4896adff718974083d068804779cf703ef8f",
+      "note": "v55: Controller = Back Office ไม่ประทับสาขา · ผู้เบิกเป็น Finance Controller → Owner ตรวจเคลียร์ (PR #250)"
     },
     "hr-documents": {
       "sha256": "25f9a468333c32e36c3f38ea96ad5c6b30fb51ada6a256dbe544f17a323c5383",

@@ -43,9 +43,11 @@
   const kb = n => Math.max(1, Math.round(Number(n || 0) / 1024)) + ' KB';
   let tab = 'todo';
 
-  function stepper(stage, returned) {
+  function stepper(stage, returned, it) {
     const idx = stepIdx(stage);
-    return `<ol class="ff-stepper" aria-label="ขั้นตอน">${STEPS.map((s, i) => {
+    // ไม่มี Controller คนอื่นตรวจได้ (ไม่มีในระบบ / ผู้เบิกเป็น Finance Controller เอง) → ขั้น 4 = Owner ตรวจแทน (17 ธ.ค. 2569)
+    const steps = noDir(it) ? STEPS.map(s => s[0] === 'clear_review' ? [s[0], 'Owner ตรวจเคลียร์', 'แทน Finance Controller · ตรวจยอด · เอกสาร'] : s) : STEPS;
+    return `<ol class="ff-stepper" aria-label="ขั้นตอน">${steps.map((s, i) => {
       const cls = stage === 'closed' || i < idx ? 'done' : i === idx ? (returned ? 'now back' : 'now') : '';
       return `<li class="ff-step ${cls}"${i === idx ? ' aria-current="step"' : ''}><i>${stage === 'closed' || i < idx ? '✓' : i + 1}</i><b>${esc(s[1])}</b><small>${esc(s[2])}</small></li>`;
     }).join('')}</ol>`;
@@ -225,7 +227,7 @@
 
     el.innerHTML = F.head(d.document_number, it.title || 'คำขอเบิก', `${esc(F.branch(d.branch_code, d.department))} · ผู้เบิก ${esc(d.created_by_name)} · ${esc(thDate(d.document_date))}${it.payee ? ' · จ่ายให้ ' + esc(it.payee) : ''}`,
       '<button class="fm-btn fm-btn-light" data-go="#expflow">← รายการเบิก</button>') +
-      (it.stage === 'cancelled' ? '' : stepper(it.stage, it.returned)) +
+      (it.stage === 'cancelled' ? '' : stepper(it.stage, it.returned, it)) +
       (it.returned ? `<div class="fm-notice bad"><span>↩</span><div><b>${esc(RETURNED[it.returned])}</b><small>${esc(it.return_note || '')} — แก้ไขแล้วส่งใหม่</small></div></div>` : '') +
       (block ? `<div class="fm-notice"><span>ⓘ</span><div><b>${esc(block)}</b></div></div>` : '') + act +
       `<div class="fm-grid2">

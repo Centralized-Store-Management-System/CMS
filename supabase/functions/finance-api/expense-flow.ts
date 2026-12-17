@@ -70,7 +70,7 @@ const ROW_SQL = (sql: Tx, u: User, scope: DocScope) => sql`
   where d.company_id = ${u.companyId}::uuid and d.document_type = any(${EXPENSE_DOCS}) and ${scopeSql(sql, u)} and ${scopeWhere(sql, u, scope)}`;
 
 function shape(u: User, r: Row, dirs: string[] = []) {
-  const hasDir = otherFinDir(dirs, [r.c_submitted_by]);   // Controller ส่งเคลียร์เอง → Owner ตรวจแทน (16 ธ.ค. 2569)
+  const hasDir = otherFinDir(dirs, [r.c_submitted_by, r.created_by]);   // ผู้เบิก/ผู้ส่งเคลียร์เป็น Controller เอง → Owner ตรวจแทน (17 ธ.ค. 2569)   // Controller ส่งเคลียร์เอง → Owner ตรวจแทน (16 ธ.ค. 2569)
   const stage = stageOf(r);
   const returned = (stage === "draft" && r.last_doc_action === "returned") ? "owner_request"
     : (stage === "to_clear" && r.c_status === "returned") ? (r.c_returned_stage === "verifier" ? "verifier" : "owner_clear") : null;
