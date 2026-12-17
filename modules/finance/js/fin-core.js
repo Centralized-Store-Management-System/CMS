@@ -158,8 +158,8 @@
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
     'js/fin-pages-flow.js?v=1.5.9': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
-    'js/fin-pages-export.js?v=1.2.3': ['export'],
-    'js/fin-pages-statement.js?v=1.0.3': ['statement'],
+    'js/fin-pages-export.js?v=1.2.4': ['export'],
+    'js/fin-pages-statement.js?v=1.0.4': ['statement'],
     'js/fin-pages-paydocs.js?v=1.2.2': ['paydocs'],
     'js/fin-pages-assets.js?v=1.1.0': ['assets', 'asset'],
   };

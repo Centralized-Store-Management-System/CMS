@@ -73,14 +73,18 @@
   }
 
   const COLUMNS = ['เลขที่เอกสาร', 'วันที่', 'ประเภท', 'สถานะ', 'สาขา', 'รหัสสาขา', 'ที่มาของสาขา',
-    'ผู้สร้างเอกสาร', 'คู่ค้า', 'เลขที่อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ (ตามคำขอ)',
+    'ผู้สร้างเอกสาร', 'คู่ค้า', 'เลขที่อ้างอิง', 'รายการ', 'รหัสค่าใช้จ่าย', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ (ตามคำขอ)',
     'สถานะเคลียร์', 'จ่ายจริง', 'เงินคืน (โอนคืน)', 'ค่าใช้จ่ายจริง', 'วันที่เคลียร์', 'เลขอ้างอิงการจ่าย'];
-  const MONEY_COLS = [10, 11, 12, 13, 15, 16, 17];   // คอลัมน์ที่เป็นตัวเงิน (จัดชิดขวา + ใส่ทศนิยม)
+  const MONEY_COLS = [12, 13, 14, 15, 17, 18, 19];   // คอลัมน์ที่เป็นตัวเงิน (จัดชิดขวา + ใส่ทศนิยม)
   // ยอดจริง (17 ธ.ค. 2569): เคลียร์ตรวจแล้ว = ค่าใช้จ่ายจริง = จ่ายจริง − เงินคืน (ตรงกับที่ลงบัญชี / P&L) · ยังไม่เคลียร์ = ยอดตามคำขอ
   const cleared = d => d.clearance_status === 'verified' && d.clearance_expense != null;
   const actualOf = d => cleared(d) ? Number(d.clearance_expense) || 0 : Number(d.grand_total) || 0;
   const dead = d => d.status === 'voided' || d.status === 'reversed';   // ยกเลิก / กลับรายการ ไม่รวมยอด
   const d10 = v => String(v || '').slice(0, 10);
+  // รหัสค่าใช้จ่าย (17 ธ.ค. 2569): ลงบัญชีแล้ว = ตามสมุดรายวัน (แยกตามใบเสร็จ · ตรงกับ P&L) · ยังไม่ลง = ตามเอกสาร
+  const codesOf = d => Array.isArray(d.expense_codes) ? d.expense_codes.filter(c => c && c.code) : [];
+  const fmt2 = v => (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const codesText = d => codesOf(d).map(c => `${c.code} ${c.name || ''}`.trim() + (codesOf(d).length > 1 ? ' ' + fmt2(c.amount) : '')).join(' · ');
   const CLR_TH = { draft: 'ร่าง', submitted: 'รอตรวจ', owner_approved: 'เจ้าของอนุมัติ', verified: 'ตรวจแล้ว', returned: 'ตีกลับ' };
 
   function aoa(list) {
@@ -89,7 +93,7 @@
       return [d.document_number || '', d10(d.document_date), th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
         code ? branchNameOf(code) : 'Back Office' + (d.department ? ' · ' + d.department : ''), code || '', src,
         d.created_by_name || (d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')),
-        d.partner_name || '', d.reference || '',
+        d.partner_name || '', d.reference || '', d.item_desc || '', codesText(d),
         Number(d.subtotal) || 0, Number(d.vat_total) || 0, Number(d.wht_total) || 0, Number(d.grand_total) || 0,
         d.clearance_status ? (CLR_TH[d.clearance_status] || d.clearance_status) : 'ยังไม่เคลียร์',
         d.clearance_paid != null ? Number(d.clearance_paid) : d.clearance_amount == null ? '' : Number(d.clearance_amount),
@@ -125,6 +129,17 @@
     }<tr><td><b>รวมทุกสาขา</b></td><td style="text-align:right"><b>${list.length}</b></td><td style="text-align:right"><b>${baht(list.reduce((s, d) => s + (dead(d) ? 0 : actualOf(d)), 0))}</b></td></tr></tbody></table>`;
   }
 
+  function byCode(list) {
+    const g = {};
+    list.filter(d => !dead(d)).forEach(d => codesOf(d).forEach(c => { const k = c.code; (g[k] = g[k] || { name: c.name || '', n: 0, sum: 0 }); g[k].n++; g[k].sum += Number(c.amount) || 0; }));
+    const keys = Object.keys(g).sort();
+    if (!keys.length) return '';
+    const tot = keys.reduce((s, k) => s + g[k].sum, 0);
+    return `<table class="fm-table"><thead><tr><th>รหัส</th><th>ค่าใช้จ่าย</th><th style="text-align:right">จำนวนเอกสาร</th><th style="text-align:right">ยอด</th></tr></thead><tbody>${
+      keys.map(k => `<tr><td>${esc(k)}</td><td>${esc(g[k].name)}</td><td style="text-align:right">${g[k].n}</td><td style="text-align:right">${baht(g[k].sum)}</td></tr>`).join('')
+    }<tr><td colspan="3"><b>รวม</b></td><td style="text-align:right"><b>${baht(tot)}</b></td></tr></tbody></table><p class="fm-muted" style="margin:6px 0 0">ลงบัญชีแล้วใช้ยอดตามสมุดรายวัน (ก่อน VAT ที่ขอคืนได้ · ตรงกับ P&L) · ยังไม่ลงบัญชีใช้ยอดตามเอกสาร · ไม่รวมใบยกเลิก</p>`;
+  }
+
   function view() {
     const list = filtered();
     const guessed = list.filter(d => branchOf(d)[1] === 'อนุมานจากผู้ขอ').length;
@@ -149,6 +164,7 @@
       ${ST.scope && ST.scope !== 'all' ? `<div class="fm-notice"><span>ⓘ</span><div><b>คุณกำลังดู ${esc(ST.scopeLabel)}</b><small>ไฟล์ที่ดาวน์โหลดจะมีเท่าที่เห็นในหน้านี้ · ผู้ที่เห็นทุกแผนกทุกสาขาคือเจ้าของร้านและแผนก Finance (ยกเว้น Finance Controller)</small></div></div>` : ''}
       ${guessed ? `<div class="fm-notice"><span>ⓘ</span><div><b>${guessed} รายการยังไม่ได้บันทึกสาขาไว้</b><small>เป็นเอกสารที่สร้างก่อนระบบเก็บสาขา ระบบอนุมานให้จากสาขาของผู้สร้างเอกสาร และกำกับไว้ในคอลัมน์ "ที่มาของสาขา" ว่า “อนุมานจากผู้ขอ” — เอกสารที่ลงบัญชีแล้วแก้ย้อนหลังไม่ได้ตามหลักบัญชี เอกสารที่สร้างใหม่จะบันทึกสาขาไว้จริง</small></div></div>` : ''}
       <div class="fm-card"><h3>สรุปตามสาขา</h3>${summary(list) || '<p class="fm-muted">ไม่มีรายการในช่วงที่เลือก</p>'}</div>
+      ${ST.kind !== 'income' && byCode(list) ? `<div class="fm-card"><h3>สรุปตามรหัสค่าใช้จ่าย</h3>${byCode(list)}</div>` : ''}
       <div class="fm-card"><h3>รายการ ${list.length} รายการ</h3>
         <div style="overflow:auto"><table class="fm-table"><thead><tr>${COLUMNS.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
           aoa(list).slice(1, 201).map(r => `<tr>${r.map((v, i) => {
