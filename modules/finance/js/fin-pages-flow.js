@@ -22,10 +22,10 @@
   const WAIT = { draft: 'ผู้เบิกส่งขออนุมัติ', request_review: 'Owner อนุมัติคำขอ', to_clear: 'ผู้เบิกบันทึกจ่ายเงินและเคลียร์', clear_review: 'Finance Controller ตรวจเคลียร์', verify: 'Owner ปิดงาน' };
   const RETURNED = { owner_request: 'ส่งคำขอกลับ', owner_clear: 'ส่งเคลียร์กลับ (ขั้นตรวจเคลียร์)', verifier: 'Owner ส่งกลับ (ขั้นปิดงาน)' };
   const FILE = {
-    quotation: 'ใบเสนอราคา', supporting: 'เอกสารประกอบ', receipt_invoice: 'ใบเสร็จ / ใบแจ้งหนี้', tax_invoice: 'ใบกำกับภาษี',
+    quotation: 'ใบเสนอราคา', supporting: 'เอกสารประกอบ', meeting: 'เอกสารประกอบประชุม', receipt_invoice: 'ใบเสร็จ / ใบแจ้งหนี้', tax_invoice: 'ใบกำกับภาษี',
     payment_evidence: 'หลักฐานการจ่าย (สลิป)', refund_evidence: 'หลักฐานคืนเงิน', wht_document: 'หนังสือรับรองหัก ณ ที่จ่าย',
   };
-  const REQ_FILES = ['quotation', 'supporting', 'receipt_invoice', 'tax_invoice'];
+  const REQ_FILES = ['quotation', 'supporting', 'meeting', 'receipt_invoice', 'tax_invoice'];   // meeting = เอกสารประกอบประชุม (คำขอเดินทาง · 17 ธ.ค. 2569)
   const CLR_FILES = ['payment_evidence', 'receipt_invoice', 'tax_invoice', 'wht_document', 'refund_evidence', 'supporting'];
   const EVENT = {
     'document:submitted': 'ส่งขออนุมัติ', 'document:director_endorsed': 'Finance Controller เห็นชอบ', 'document:recalled': 'ผู้เบิกเรียกคืนมาแก้', 'expense_clearance:recalled': 'ผู้เบิกเรียกคืนเคลียร์มาแก้', 'document:approved': 'Owner อนุมัติคำขอ', 'document:returned': 'Owner ส่งคำขอกลับ', 'document:cancelled': 'ยกเลิกคำขอ', 'document:rejected': 'ไม่อนุมัติ', 'expense_clearance:rejected': 'ไม่อนุมัติการเคลียร์',

@@ -11,7 +11,7 @@ export const EXEC_MAP: Record<string, string[]> = {
   documents: DOCS, document: DOCS,
   payments: F("pay.payments", "pay.statement", "expflow"), "open-documents": F("pay.payments", "pay.statement", "expflow"),
   "verification-queue": F("pay.payments", "expflow"), "payment-files": F("pay.payments", "expflow"),
-  "expense-flow": F("expflow"), "expense-flow-item": F("expflow"), "expense-receipt.vendors": F("expflow"), "expense-receipt.dup": F("expflow"),
+  "expense-flow": F("expflow"), "expense-flow-item": F("expflow"), "expense-receipt.vendors": F("expflow"), "expense-receipt.dup": F("expflow"), "travel.people": F("expflow"),
   "expense-categories": F("report.expcat"), "expense-category-items": F("report.expcat"), "vendor-insights": F("pay.vendor-dash"),
   "wht-certificates": F("tax.wht", "expflow"), "wht-certificate": F("tax.wht", "expflow"), "wht-certificate-draft": F("tax.wht", "expflow"),
   "expense-clearances": F("expflow", "pay.statement"), "expense-clearance-files": F("expflow", "pay.statement"), "expense-clearance-file-url": F("expflow", "pay.statement"),

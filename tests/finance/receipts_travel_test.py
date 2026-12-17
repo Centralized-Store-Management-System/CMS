@@ -87,7 +87,7 @@ ok('ร้านเดิม: ค้นจากชื่อ/เลขภาษ�
 ok('กำหนดเดือนขอคืนภาษีตั้งได้ (company_tax_profiles.input_vat_claim_months ค่าเริ่ม 6)', 'input_vat_claim_months' in rc and 'input_vat_claim_months int not null default 6' in mig)
 ok('Owner / บัญชี แก้รายการใบเสร็จระหว่างตรวจ (ยอดรวมต้องเท่าเดิม)', '"expense-clearance.receipts": RC.reviewReceipts' in idx and 'ต้องเท่าค่าใช้จ่ายจริง' in rc)
 ok('ตารางใบเสร็จใช้ผ่าน finance-api เท่านั้น (ปิด anon/authenticated)', 'revoke all on finance.expense_receipts from anon, authenticated' in mig)
-ok('ค่าใช้จ่ายตามหมวด: ฐานเดียวกับ P&L (ลงบัญชีแล้ว + อนุมัติแล้วเฉพาะเดือนปัจจุบัน · ไม่จด VAT = VAT เป็นต้นทุน)', 'const open = f.current ?' in ec and "je.status = any(${POSTED})" in ec and 'case when ${u.vatRegistered} then 0 else coalesce(l.vat_amount, 0) end' in ec)
+ok('ค่าใช้จ่ายตามหมวด: ฐานเดียวกับ P&L (ลงบัญชีแล้วเท่านั้น ทุกเดือน · 17 ธ.ค. 2569)', 'const open: Record<string, unknown>[] = [];' in ec and "je.status = any(${POSTED})" in ec)
 ok('ค่าใช้จ่ายตามหมวด: Owner · ผู้อนุมัติ · ฝ่ายบัญชีเท่านั้น', 'const VIEW = ["owner", "approver", "accountant"]' in ec)
 
 # ---------- UI ----------
@@ -130,6 +130,7 @@ def fin(r):
     if 'action=expense-flow-item' in q.url: return J(item())
     if 'action=expense-receipt.vendors' in q.url: return J({'items': [{'id': 'p1', 'name': 'บริษัท สยามแม็คโคร จำกัด (มหาชน)', 'tax_id': '0107537000521', 'branch': '00012', 'phone': '02-123-4567', 'address': '3498 ถนนลาดพร้าว แขวงคลองจั่น เขตบางกะปิ กรุงเทพฯ 10240'}]})
     if 'action=expense-receipt.dup' in q.url: return J({'items': ['EXP-202611-0009'] if 'no=MK-OLD' in q.url else []})
+    if 'action=travel.people' in q.url: return J({'me': {'id': 'E1', 'name': 'Pae'}, 'self_name': 'Pae', 'can_pick': False, 'people': []})
     if 'action=expense-categories' in q.url: return J(CAT)
     if 'action=expense-category-items' in q.url: return J(ITEMS)
     if 'action=accounts' in q.url: return J({'items': [{'id': 'a1', 'account_code': '5003', 'account_name': 'ซื้อวัตถุดิบด่วน', 'account_type': 'expense', 'allow_post': True, 'is_active': True}]})
@@ -238,10 +239,10 @@ with sync_playwright() as p:
     ok('หน้ารายการ: ปุ่ม "✈ ขออนุมัติเดินทาง" + ป้ายเดินทางในรายการ', pg.locator('[data-go="#expflow/travel"]').count() == 1 and '✈ เดินทาง · เชียงใหม่' in pg.inner_text('#ffList'))
     pg.click('[data-go="#expflow/travel"]'); pg.wait_for_timeout(1500)
     ok('ฟอร์มเดินทาง: เลือก "ขออนุมัติการเดินทาง" ไว้ให้ + ช่อง จุดหมาย วันไป–กลับ ผู้เดินทาง วัตถุประสงค์', pg.is_checked('[name=expense_kind][value=travel]') and pg.locator('.tv-fields').is_visible() and pg.locator('[name=tv_destination]').count() == 1)
-    pg.fill('[name=description]', 'ประชุมแฟรนไชส์เชียงใหม่'); pg.fill('[name=amount]', '5000'); pg.select_option('[name=account_code]', '5003')
+    pg.fill('[name=amount]', '5000'); pg.select_option('[name=account_code]', '5003')
     pg.click('[data-save=submit]'); pg.wait_for_timeout(500)
-    ok('ไม่กรอกจุดหมาย → เตือน ไม่ส่ง', last('document.create') is None and 'จุดหมาย' in pg.inner_text('body'))
-    pg.fill('[name=tv_destination]', 'เชียงใหม่'); pg.fill('[name=tv_start]', '2026-12-20'); pg.fill('[name=tv_end]', '2026-12-22'); pg.fill('[name=tv_travelers]', 'Pae'); pg.fill('[name=tv_purpose]', 'ประชุมแฟรนไชส์')
+    ok('ไม่กรอกต้นทาง/ปลายทาง → เตือน ไม่ส่ง', last('document.create') is None and ('ต้นทาง (จาก)' in pg.inner_text('body') or 'ปลายทาง' in pg.inner_text('body')))
+    pg.fill('[name=tv_destination]', 'เชียงใหม่'); pg.fill('[name=tv_start]', '2026-12-20'); pg.fill('[name=tv_end]', '2026-12-22'); pg.select_option('[name=tv_mode]', 'plane'); pg.fill('[name=tv_origin]', 'ภูเก็ต'); pg.fill('[name=tv_purpose]', 'ประชุมแฟรนไชส์')
     pg.click('[data-save=submit]'); pg.wait_for_timeout(1500)
     cr = last('document.create') or {}
     ok('ส่งคำขอเดินทาง: expense_kind = travel + ข้อมูลการเดินทาง', cr.get('expense_kind') == 'travel' and (cr.get('travel') or {}).get('destination') == 'เชียงใหม่' and cr['travel']['end_date'] == '2026-12-22', cr)

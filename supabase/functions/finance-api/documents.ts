@@ -99,7 +99,7 @@ export async function createDocument(body: Record<string, unknown>, u: User, rid
               ${opt(body.reference, 120)}, ${opt(body.notes, 2000)}, ${branch}, ${dept}, ${deptNo}, ${u.actorRef}, ${idem || null})
       returning id, document_type, document_number, document_date, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, doc.id, c);
-    await applyTravel(tx, doc.id, type, body);   // คำขออนุมัติการเดินทาง (15 ธ.ค. 2569)
+    await applyTravel(tx, doc.id, type, body, u);   // คำขออนุมัติการเดินทาง (15 ธ.ค. 2569)
     await audit(tx, u, "create", "document", doc.id, { ...doc, lines: c.lines.length }, rid);
     if (body.submit === true) {
       await tx`update finance.documents set status = 'pending_review', submitted_by = ${u.actorRef} where id = ${doc.id}`;
@@ -132,7 +132,7 @@ export async function updateDocument(body: Record<string, unknown>, u: User, rid
         branch_code = ${body.branch_code === undefined || body.branch_code === null ? old.branch_code : (opt(body.branch_code, 20) || (u.actorRef === "owner" ? null : (old.branch_code || await actorBranch(tx, u))))}
         where id = ${id}::uuid returning id, document_number, status, subtotal, vat_total, wht_total, grand_total`;
     await writeLines(tx, id, c);
-    await applyTravel(tx, id, doc.document_type || old.document_type, body);
+    await applyTravel(tx, id, doc.document_type || old.document_type, body, u, old.travel);
     await audit(tx, u, "update", "document", id, doc, rid, { grand_total: old.grand_total, document_date: old.document_date });
     return doc;
   });

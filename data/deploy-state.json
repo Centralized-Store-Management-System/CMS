@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "53734136a0e9f48dfc03892a5a538d005b1a74a3f55902e23cd61cdb35d18147",
-      "version": 59,
+      "sha256": "dbca178623c55d1cd53f066941f61e4131bae818cd3083a93d3e9c572d3d0434",
+      "version": 60,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "6a561b22d52c6a7e5cbbdf1dfc0a4202d02e47e9",
-      "note": "v59 (1.15.3): ขั้นตอนอนุมัติแสดง ตำแหน่ง_ชื่อ (PR #263)"
+      "pinned_sha": "a6a7d8f86560ed5fa792865ed98a627cfeca39b1",
+      "note": "v60 (1.15.4): คำขอเดินทางแบบใหม่ ต้นทาง→ปลายทาง · เดินทางโดย · ผู้เดินทาง travel.people · ไฟล์ meeting (PR #264)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
