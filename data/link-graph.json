@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T07:10:53.962Z",
+ "generated_at": "2026-12-17T07:41:37.733Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,9 +83,9 @@
   "functions": 22,
   "tables": 96,
   "edges": 528,
-  "errors": 4,
-  "warns": 2,
-  "debt": 14,
+  "errors": 0,
+  "warns": 1,
+  "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
@@ -117,8 +117,8 @@
   },
   {
    "id": "fn:exec-access-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "exec-access-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -135,8 +135,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -144,8 +144,8 @@
   },
   {
    "id": "fn:hr-documents",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-documents",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -153,8 +153,8 @@
   },
   {
    "id": "fn:hr-forms",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-forms",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -162,8 +162,8 @@
   },
   {
    "id": "fn:hr-position-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "hr-position-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -269,8 +269,8 @@
   },
   {
    "id": "fn:staff-request-api",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1654,8 +1654,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1678,16 +1678,16 @@
   },
   {
    "id": "supabase/functions/hr-forms/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/hr-forms/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
    "id": "supabase/functions/hr-position-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/hr-position-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1774,8 +1774,8 @@
   },
   {
    "id": "supabase/functions/staff-request-api/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -5380,75 +5380,6 @@
  ],
  "issues": [
   {
-   "key": "fn-drift|finance-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:finance-api",
-    "supabase/functions/finance-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 55 เมื่อ 2026-12-17) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/finance-api/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-drift|hr-forms",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:hr-forms",
-    "supabase/functions/hr-forms/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/hr-forms/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 2 เมื่อ 2026-12-11) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/hr-forms/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-drift|hr-position-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:hr-position-api",
-    "supabase/functions/hr-position-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/hr-position-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 9 เมื่อ 2026-12-14) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/hr-position-api/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-drift|staff-request-api",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:staff-request-api",
-    "supabase/functions/staff-request-api/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/staff-request-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 20 เมื่อ 2026-12-16) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/staff-request-api/index.ts",
-   "baselined": false
-  },
-  {
-   "key": "fn-unregistered|exec-access-api",
-   "code": "fn-unregistered",
-   "level": "warn",
-   "at": [
-    "fn:exec-access-api"
-   ],
-   "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน exec-access-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp exec-access-api",
-   "where": "supabase/functions/exec-access-api/index.ts",
-   "baselined": false
-  },
-  {
    "key": "group|server-pending",
    "code": "group-server",
    "level": "warn",
@@ -5615,19 +5546,6 @@
    "detail": "ฟังก์ชัน finance ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
    "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp finance",
    "where": "supabase/functions/finance/index.ts",
-   "baselined": true
-  },
-  {
-   "key": "fn-unverified|hr-documents",
-   "code": "fn-unverified",
-   "level": "warn",
-   "at": [
-    "fn:hr-documents"
-   ],
-   "title": "ยังไม่เคยเทียบกับของที่ deploy จริง",
-   "detail": "ลายเซ็นของ hr-documents ใน data/deploy-state.json บันทึกจากไฟล์ใน repo แต่ยังไม่เคยอ่านซอร์สที่รันอยู่จริงมาเทียบ",
-   "fix": "อ่านซอร์สที่ deploy อยู่จาก Supabase มาเทียบกับไฟล์ใน repo แล้วตั้ง verified: true",
-   "where": "supabase/functions/hr-documents/index.ts",
    "baselined": true
   },
   {
