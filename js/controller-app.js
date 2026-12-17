@@ -7,9 +7,10 @@
  * ป้ายชื่อ + กันคนอื่นเข้า อยู่ที่ js/controller-portal.js (โหลดใน index.html) · สิทธิ์จริงตัดสินที่เซิร์ฟเวอร์ */
 (function () {
   const app = document.body && document.body.dataset.ctrlApp;
-  if (app !== 'fin' && app !== 'hr') return;
-  const NAME = app === 'fin' ? 'Finance Controller' : 'HR Controller';
+  if (app !== 'fin' && app !== 'hr' && app !== 'staff') return;
+  const NAME = app === 'fin' ? 'Finance Controller' : app === 'hr' ? 'HR Controller' : 'Staff Portal';   // staff = แอปพนักงานทุกตำแหน่ง (17 ธ.ค. 2569) → ลิงก์หลัก
   const go = () => {
+    if (app === 'staff') return location.replace('index.html' + (location.hash || ''));   // ระบบพาไป Portal ของตำแหน่งเอง (controller-portal.js)
     try { sessionStorage.setItem('amz.ctrlApp', app); } catch (e) { /* โหมดส่วนตัว: ใช้พารามิเตอร์ใน URL แทน */ }
     location.replace('index.html?app=' + app + (location.hash || ''));
   };
@@ -41,7 +42,7 @@
   document.body.innerHTML = `<div class="ca" style="--c:${esc(color)}">
     <img class="ic" src="${esc(icon)}" alt="">
     <h1>${esc(NAME)} App</h1>
-    <p class="sub">แอปของ ${esc(NAME)} · หน้าจอชุดเดียวกับ Owner (ไม่มีระบบ IT)</p>
+    <p class="sub">${app === 'staff' ? 'แอปของพนักงานทุกตำแหน่ง · เข้าระบบแล้วไปหน้าของตำแหน่งตัวเอง' : 'แอปของ ' + esc(NAME) + ' · หน้าจอชุดเดียวกับ Owner (ไม่มีระบบ IT)'}</p>
     ${inLine ? '<div class="card"><b>เปิดใน LINE ติดตั้งไม่ได้</b><br>กด ⋯ มุมขวาบน → <b>เปิดในเบราว์เซอร์</b> แล้วติดตั้งจากที่นั่น</div>' : ''}
     <button class="b p" id="ca-install" hidden>📲 ติดตั้งแอปบนเครื่องนี้</button>
     <a class="b s" href="?open=1">เปิดใช้งานบนเว็บ</a>
@@ -49,7 +50,7 @@
     <div class="card"><h3>${ios ? 'Android / คอมพิวเตอร์' : 'iPhone / iPad'}</h3>${ios ? andSteps : iosSteps}</div>
     <div class="card qr"><h3 style="text-align:left">สแกนเพื่อติดตั้งบนมือถือ</h3><div id="ca-qr"></div>
       <div class="url">${esc(here)}</div><button class="b s" id="ca-copy" style="margin:0">คัดลอกลิงก์</button>
-      <p class="hint" style="margin:10px 0 0">ลิงก์รวมทุกแอป: <a href="apps.html">apps.html</a></p></div>
+</div>
   </div>`;
   const ib = document.getElementById('ca-install');
   const showInstall = () => { ib.hidden = !(typeof PWA !== 'undefined' && PWA.prompt); };

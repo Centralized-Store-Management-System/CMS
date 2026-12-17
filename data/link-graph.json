@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T11:43:19.546Z",
+ "generated_at": "2026-12-17T11:46:28.958Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 12,
+  "pages": 13,
   "scripts": 183,
   "functions": 22,
   "tables": 96,
-  "edges": 536,
+  "edges": 538,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -373,6 +373,14 @@
    "layer": "หน้าเว็บ / แอป"
   },
   {
+   "id": "staff-portal.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "staff-portal.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
    "id": "tests/finance/visual/look.html",
    "status": "ok",
    "issues": 0,
@@ -458,14 +466,6 @@
    "issues": 0,
    "kind": "script",
    "label": "js/approve-history.js",
-   "layer": "ไฟล์โปรแกรม"
-  },
-  {
-   "id": "js/apps-hub.js",
-   "status": "ok",
-   "issues": 0,
-   "kind": "script",
-   "label": "js/apps-hub.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1042,6 +1042,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/ot-report.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-apps.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-apps.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2627,12 +2635,6 @@
    "note": "v=1.0.0"
   },
   {
-   "from": "apps.html",
-   "to": "js/apps-hub.js",
-   "kind": "script",
-   "note": "v=1.0.1"
-  },
-  {
    "from": "clock.html",
    "to": "js/app-scope.js",
    "kind": "script",
@@ -2828,7 +2830,7 @@
    "from": "finance-controller.html",
    "to": "js/controller-app.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "hr-controller.html",
@@ -2840,7 +2842,7 @@
    "from": "hr-controller.html",
    "to": "js/controller-app.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -3134,7 +3136,7 @@
    "from": "index.html",
    "to": "js/owner-home.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -3644,7 +3646,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.6"
+   "note": "v=5.3.7"
   },
   {
    "from": "owner.html",
@@ -3668,7 +3670,13 @@
    "from": "owner.html",
    "to": "js/owner-exec-access.js",
    "kind": "script",
-   "note": "v=1.0.1"
+   "note": "v=1.0.2"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-apps.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3704,7 +3712,7 @@
    "from": "owner.html",
    "to": "js/owner-moved.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3747,6 +3755,18 @@
    "to": "js/web-host-owner.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/pwa.js",
+   "kind": "script",
+   "note": "v=4.5.4"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/controller-app.js",
+   "kind": "script",
+   "note": "v=1.2.0"
   },
   {
    "from": "tests/finance/visual/look.html",

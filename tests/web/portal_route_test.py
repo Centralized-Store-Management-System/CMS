@@ -6,9 +6,10 @@ from playwright.sync_api import sync_playwright
 R = []; ERR = []
 def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' if c else x)
 SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
-def page(b, tok, path, oh=False):
+def page(b, tok, path, oh=False, seen=False):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
     if oh: c.add_init_script('window.__OH_TEST = true; window.__OM_TEST = true')
+    if seen: c.add_init_script("localStorage.setItem('amz.ownerSeen','1')")
     c.route(SUPA + 'backoffice**', lambda r: r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA + 'backoffice', 'http://127.0.0.1:8798/functions/v1/backoffice'))))
     c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort()); c.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
     c.route(SUPA + '**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"data":{}}') if 'backoffice' not in r.request.url else r.fallback())
@@ -47,6 +48,17 @@ with sync_playwright() as p:
     ok('ลิงก์ Owner เดิม (owner.html) ซ่อน: ขึ้น "ย้ายไปลิงก์ใหม่" + ปุ่มไปลิงก์หลัก ไม่มี 2 ปุ่มเดิม', 'ย้ายไปลิงก์ใหม่' in pg.inner_text('body') and pg.locator('[data-land=it]').count() == 0 and pg.locator('a[href="index.html"]').count() >= 1)
     pg.wait_for_timeout(5600)
     ok('พาไปลิงก์หลักเองใน 5 วินาที', pg.url.split('?')[0].endswith('/index.html'), pg.url)
+    c.close()
+    c, pg = page(b, None, 'owner.html', oh=True, seen=True)
+    ok('เครื่องที่ Owner เคยเข้า: owner.html (ออกจากระบบ IT) → หน้าเมนู 2 ปุ่มเดิม ไม่เด้งไปลิงก์ใหม่', pg.locator('[data-land=it]').count() == 1 and 'ย้ายไปลิงก์ใหม่' not in pg.inner_text('body'))
+    pg.wait_for_timeout(5600)
+    ok('หน้าเมนูไม่ถูกพาออกเอง', pg.url.split('?')[0].endswith('/owner.html'), pg.url)
+    c.close()
+    c, pg = page(b, 'tok_owner', 'index.html', oh=True)
+    pg.click('[data-oh=shop]'); pg.wait_for_timeout(200)
+    ok('เข้าเป็น Owner แล้วเครื่องจำ (amz.ownerSeen)', pg.evaluate("localStorage.getItem('amz.ownerSeen')") == '1')
+    pg.evaluate("logout()"); pg.wait_for_timeout(1500)
+    ok('ออกจากระบบ → ล้างค่าที่เลือก (เข้าใหม่ถามเลือกระบบอีกครั้ง)', pg.evaluate("sessionStorage.getItem('amz.ownerHome')") is None)
     c.close()
     c, pg = page(b, 'tok_owner', 'owner.html#it', oh=True)
     ok('ปุ่มระบบ IT (owner.html#it + session หลังร้าน) ยังเข้าระบบ IT ได้', 'ย้ายไปลิงก์ใหม่' not in pg.inner_text('body') and pg.locator('.oc-land').count() == 0, pg.inner_text('body')[:200])
