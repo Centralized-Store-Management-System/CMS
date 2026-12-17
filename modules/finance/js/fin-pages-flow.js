@@ -240,7 +240,7 @@
         <section class="fm-panel"><div class="fm-panel-head"><h2>การจ่ายเงิน / เคลียร์</h2></div>
           ${c ? `${sumBox(c)}<dl class="fm-dl"><dt>เลขที่เอกสาร</dt><dd><b>${esc(d.document_number || '–')}</b> · ${esc(F.branch(d.branch_code, d.department))}</dd>${c.journal_number ? `<dt>เลขที่ลงบัญชี</dt><dd>${esc(c.journal_number)}</dd>` : ''}<dt>วันที่จ่าย</dt><dd>${esc(thDate(c.payment_date))}</dd><dt>ช่องทาง</dt><dd>${esc(F.L.method[c.payment_method] || c.payment_method)}${c.payment_account_name ? ' · ' + esc(c.payment_account_code + ' ' + c.payment_account_name) : ''}</dd>
             ${c.reference_number ? `<dt>เลขอ้างอิง</dt><dd>${esc(c.reference_number)}</dd>` : ''}${c.notes ? `<dt>หมายเหตุ</dt><dd>${esc(c.notes)}</dd>` : ''}
-            ${c.owner_approved_by_name ? `<dt>ตรวจเคลียร์ผ่านโดย</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>Finance Controller</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
+            ${c.owner_approved_by_name ? `<dt>ตรวจเคลียร์ผ่านโดย</dt><dd>${esc(c.owner_approved_by_name)}</dd>` : ''}${c.verified_by_name ? `<dt>ปิดงาน ลงบัญชีโดย</dt><dd>${esc(c.verified_by_name)} · ${esc(thDateTime(c.verified_at))}</dd>` : ''}</dl>
             <h3 class="ff-h3">หลักฐานการจ่าย / ใบเสร็จ</h3>${fileList(clrFiles, canDelClr)}` : `<p class="fm-muted" style="margin:0">เลขที่เอกสาร <b>${esc(d.document_number || '–')}</b> · ยังไม่ได้บันทึกการจ่ายเงิน</p>`}</section>
       </div>
       ${whtPanel(d, wht, a)}

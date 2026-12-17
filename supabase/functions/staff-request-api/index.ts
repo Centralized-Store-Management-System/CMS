@@ -30,12 +30,13 @@ const PV = "payroll_view", PV_DAYS = 7;
 const plusDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const clip = (v: unknown, n = 500) => String(v ?? "").trim().slice(0, n);
 
-type Actor = { kind: string; ref: string; name: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean; dir?: string; dirHeld?: string[] };
+type Actor = { kind: string; ref: string; name: string; pos?: string; role: string; uid: string; empId: string; branch: string; access: string[] | "*"; perms: string[]; admin: boolean; hrMgr?: boolean; dir?: string; dirHeld?: string[] };
 // คำขอเรื่องเงินเดือน (10 ธ.ค. 2569): ยื่นได้เฉพาะ HR · อนุมัติ HR Manager → Owner · ข้อมูลเงินเดือนเห็นเฉพาะผู้ขอ/ผู้อนุมัติ/Owner (ไม่เปิดให้ IT / reqadmin)
 const SAL_TYPES = ["salary_adjust", "salary_view", "salary_export"], isSal = (t: string) => SAL_TYPES.includes(t);
 const PAY_TYPES = ["monthly", "daily", "hourly"];
 // HR Manager = Role Manager ของแผนก HR (private.hr_mgr) — กลุ่มระบบ hr เหมือนกับ HR Staff จึงต้องดูจากตำแหน่ง
-async function withHrMgr(a: Actor): Promise<Actor> { if (a.role === "hr" && a.empId) { const [r] = await sql!`select private.hr_mgr(${a.empId}) as m`; a.hrMgr = !!(r && r.m); } return withDir(a); }
+async function withHrMgr(a: Actor): Promise<Actor> {
+  if (a.role !== "owner") { try { const [p] = await sql!`select private.actor_position(${a.ref}) as p`; a.pos = String((p && p.p) || ""); } catch (_) { /* ป้ายตำแหน่งไม่มี = ชื่ออย่างเดียว */ } } if (a.role === "hr" && a.empId) { const [r] = await sql!`select private.hr_mgr(${a.empId}) as m`; a.hrMgr = !!(r && r.m); } return withDir(a); }
 // Controller (15 ธ.ค. 2569): กลุ่มระบบ verifier + ตำแหน่งในแผนก Finance / HR (private.director_of) → ขั้น dir_fin / dir_hr
 async function withDir(a: Actor): Promise<Actor> { if (a.role === "verifier" && a.empId) { const [r] = await sql!`select private.director_of(${a.empId}) as d`; a.dir = String((r && r.d) || ""); } if (a.role === "owner") a.dirHeld = await dirHolders(); return a; }
 // ฝ่ายที่มี Controller ใช้งานอยู่ (16 ธ.ค. 2569 · เจ้าของร้าน): มีคนถือตำแหน่ง = ขั้นของ Controller ฝ่ายนั้น Owner กดแทนไม่ได้
@@ -120,7 +121,8 @@ function canAct(a: Actor, r: Pick<Req, "branch" | "payload">, s: Step) {
 const roleLabel: Record<string, string> = { manager: "Manager", hr: "HR", hr_mgr: "HR Manager", verifier: "Controller", dir_hr: "HR Controller", dir_fin: "Finance Controller", owner: "Owner", admin: "Admin (IT)" };
 // scope "done" (15 ธ.ค. 2569) = ขั้นหลัง Owner อนุมัติ: ผู้ควบคุมดำเนินการตามที่อนุมัติ + ตรวจเอกสาร แล้วปิดเรื่อง (ทุกสาขา)
 const stepLabel = (s: Step) => roleLabel[s.role] + (s.scope === "branch" ? " (สาขาผู้ขอ)" : s.scope === "to_branch" ? " (สาขาปลายทาง)" : s.scope === "done" ? " (ดำเนินการ + ตรวจเอกสาร)" : "");
-const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
+// ป้าย "ตำแหน่ง_ชื่อ" ในประวัติ (เจ้าของร้าน 17 ธ.ค. 2569 · เช่น HR Controller_xxx) · a.pos จาก private.actor_position ตอนยืนยันตัวตน
+const hist = (a: Actor | null, act: string, note = "", step = -1) => ({ at: new Date().toISOString(), by: a ? (a.pos ? a.pos + "_" : "") + a.name : "system", ref: a ? a.ref : "system", role: a ? a.role : "", act, note, step });
 // ตรงขั้นแบบไม่นับสิทธิ์อนุมัติแทนของ Owner (ใช้ตัดสินการข้ามขั้น)
 const exact = (a: Actor, r: Req, s: Step) => s.role === "owner" ? a.role === "owner" : (a.role !== "owner" && canAct(a, r, s));
 // ข้ามขั้นที่ "ผู้กระทำ" เป็นผู้อนุมัติขั้นนั้นอยู่แล้ว (ผู้ขอ = ผู้อนุมัติขั้นนั้น / ผู้อนุมัติคนเดิมในขั้นถัดไป)
