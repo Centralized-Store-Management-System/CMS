@@ -73,22 +73,29 @@
   }
 
   const COLUMNS = ['เลขที่เอกสาร', 'วันที่', 'ประเภท', 'สถานะ', 'สาขา', 'รหัสสาขา', 'ที่มาของสาขา',
-    'ผู้สร้างเอกสาร', 'คู่ค้า', 'เลขที่อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ',
-    'สถานะเคลียร์', 'ยอดที่เคลียร์จริง', 'วันที่เคลียร์', 'เลขอ้างอิงการจ่าย'];
-  const MONEY_COLS = [10, 11, 12, 13, 15];   // คอลัมน์ที่เป็นตัวเงิน (จัดชิดขวา + ใส่ทศนิยม)
+    'ผู้สร้างเอกสาร', 'คู่ค้า', 'เลขที่อ้างอิง', 'ก่อน VAT', 'VAT', 'หัก ณ ที่จ่าย', 'รวมสุทธิ (ตามคำขอ)',
+    'สถานะเคลียร์', 'จ่ายจริง', 'เงินคืน (โอนคืน)', 'ค่าใช้จ่ายจริง', 'วันที่เคลียร์', 'เลขอ้างอิงการจ่าย'];
+  const MONEY_COLS = [10, 11, 12, 13, 15, 16, 17];   // คอลัมน์ที่เป็นตัวเงิน (จัดชิดขวา + ใส่ทศนิยม)
+  // ยอดจริง (17 ธ.ค. 2569): เคลียร์ตรวจแล้ว = ค่าใช้จ่ายจริง = จ่ายจริง − เงินคืน (ตรงกับที่ลงบัญชี / P&L) · ยังไม่เคลียร์ = ยอดตามคำขอ
+  const cleared = d => d.clearance_status === 'verified' && d.clearance_expense != null;
+  const actualOf = d => cleared(d) ? Number(d.clearance_expense) || 0 : Number(d.grand_total) || 0;
+  const dead = d => d.status === 'voided' || d.status === 'reversed';   // ยกเลิก / กลับรายการ ไม่รวมยอด
+  const d10 = v => String(v || '').slice(0, 10);
   const CLR_TH = { draft: 'ร่าง', submitted: 'รอตรวจ', owner_approved: 'เจ้าของอนุมัติ', verified: 'ตรวจแล้ว', returned: 'ตีกลับ' };
 
   function aoa(list) {
     return [COLUMNS].concat(list.map(d => {
       const [code, src] = branchOf(d);
-      return [d.document_number || '', d.document_date || '', th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
+      return [d.document_number || '', d10(d.document_date), th(TYPE_TH, d.document_type), th(STATUS_TH, d.status),
         code ? branchNameOf(code) : 'Back Office' + (d.department ? ' · ' + d.department : ''), code || '', src,
         d.created_by_name || (d.created_by === 'owner' ? 'เจ้าของร้าน' : (d.created_by || '')),
         d.partner_name || '', d.reference || '',
         Number(d.subtotal) || 0, Number(d.vat_total) || 0, Number(d.wht_total) || 0, Number(d.grand_total) || 0,
         d.clearance_status ? (CLR_TH[d.clearance_status] || d.clearance_status) : 'ยังไม่เคลียร์',
-        d.clearance_amount == null ? '' : Number(d.clearance_amount),
-        d.clearance_date || '', d.clearance_ref || ''];
+        d.clearance_paid != null ? Number(d.clearance_paid) : d.clearance_amount == null ? '' : Number(d.clearance_amount),
+        d.clearance_refund == null ? '' : Number(d.clearance_refund),
+        dead(d) ? 0 : actualOf(d),
+        d10(d.clearance_date), d.clearance_ref || ''];
     }));
   }
 
@@ -109,13 +116,13 @@
       const [code] = branchOf(d);
       const k = code || '__central' + (d.department ? ':' + d.department : '');   // ไม่สังกัดสาขา แยกตามแผนก
       (by[k] = by[k] || { n: 0, sum: 0 }).n++;
-      by[k].sum += Number(d.grand_total) || 0;
+      if (!dead(d)) by[k].sum += actualOf(d);
     });
     const keys = Object.keys(by).sort();
     if (!keys.length) return '';
-    return `<table class="fm-table"><thead><tr><th>สาขา</th><th style="text-align:right">จำนวนรายการ</th><th style="text-align:right">รวมสุทธิ</th></tr></thead><tbody>${
+    return `<table class="fm-table"><thead><tr><th>สาขา</th><th style="text-align:right">จำนวนรายการ</th><th style="text-align:right">ค่าใช้จ่ายจริง (ไม่รวมยกเลิก)</th></tr></thead><tbody>${
       keys.map(k => `<tr><td>${esc(k.startsWith('__central') ? 'Back Office' + (k.includes(':') ? ' · ' + k.split(':')[1] : '') : branchNameOf(k))}</td><td style="text-align:right">${by[k].n}</td><td style="text-align:right">${baht(by[k].sum)}</td></tr>`).join('')
-    }<tr><td><b>รวมทุกสาขา</b></td><td style="text-align:right"><b>${list.length}</b></td><td style="text-align:right"><b>${baht(list.reduce((s, d) => s + (Number(d.grand_total) || 0), 0))}</b></td></tr></tbody></table>`;
+    }<tr><td><b>รวมทุกสาขา</b></td><td style="text-align:right"><b>${list.length}</b></td><td style="text-align:right"><b>${baht(list.reduce((s, d) => s + (dead(d) ? 0 : actualOf(d)), 0))}</b></td></tr></tbody></table>`;
   }
 
   function view() {

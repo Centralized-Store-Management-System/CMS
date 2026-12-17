@@ -32,6 +32,13 @@
   const thD = s => thD0(day(s));
   const thLong = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const n = v => Number(v) || 0;
+  // ยอดจริงจากการเคลียร์ (17 ธ.ค. 2569): เคลียร์ตรวจแล้ว = จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= ที่ลงบัญชี / P&L)
+  //   ยังไม่เคลียร์ = ยอดตามคำขอ · จ่ายแล้วจากรับ-จ่ายเงิน (paid_total)
+  const cleared = d => d.clearance_status === 'verified' && d.clearance_expense != null;
+  const actualOf = d => cleared(d) ? n(d.clearance_expense) : n(d.grand_total);
+  const paidOf = d => cleared(d) ? n(d.clearance_paid) : n(d.paid_total);
+  const refundOf = d => cleared(d) ? n(d.clearance_refund) : 0;
+  const owedOf = d => Math.max(0, Math.round((actualOf(d) - (paidOf(d) - refundOf(d))) * 100) / 100);
 
   async function fetchAll() {
     const out = [];
@@ -59,14 +66,14 @@
   /** ข้อมูลรายงานรูปแบบเดียวกับ ReportExport (kpis + sheets) */
   function buildRep(list) {
     const sum = (l, f) => l.reduce((s, d) => s + n(typeof f === 'function' ? f(d) : d[f]), 0);
-    const tot = sum(list, 'grand_total'), paid = sum(list, 'paid_total');
+    const tot = sum(list, actualOf), paid = sum(list, paidOf), refund = sum(list, refundOf), owed = sum(list, owedOf), req = sum(list, 'grand_total');
     const group = (key, label) => {
       const g = {};
-      list.forEach(d => { const k = key(d); (g[k] = g[k] || { n: 0, sub: 0, vat: 0, wht: 0, net: 0 }); g[k].n++; g[k].sub += n(d.subtotal); g[k].vat += n(d.vat_total); g[k].wht += n(d.wht_total); g[k].net += n(d.grand_total); });
+      list.forEach(d => { const k = key(d); (g[k] = g[k] || { n: 0, sub: 0, vat: 0, wht: 0, net: 0 }); g[k].n++; g[k].sub += n(d.subtotal); g[k].vat += n(d.vat_total); g[k].wht += n(d.wht_total); g[k].net += actualOf(d); });
       return Object.entries(g).sort((a, b) => b[1].net - a[1].net).map(([k, v]) => [label(k), v.n, r2(v.sub), r2(v.vat), r2(v.wht), r2(v.net)]);
     };
     const r2 = v => Math.round(v * 100) / 100;
-    const sumCols = [{ h: 'จำนวน', w: 9, t: 'int' }, { h: 'ก่อน VAT', w: 14, t: 'money' }, { h: 'VAT', w: 12, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 13, t: 'money' }, { h: 'สุทธิ (บาท)', w: 15, t: 'money' }];
+    const sumCols = [{ h: 'จำนวน', w: 9, t: 'int' }, { h: 'ก่อน VAT', w: 14, t: 'money' }, { h: 'VAT', w: 12, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 13, t: 'money' }, { h: 'ค่าใช้จ่ายจริง (บาท)', w: 15, t: 'money' }];
     const totRow = label => [label, list.length, r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(tot)];
     const byBranch = group(brOf, brName), byType = group(d => d.document_type, k => th(TYPE_TH, k)), byStatus = group(d => d.status, k => th(STATUS_TH, k));
     const brLbl = ST.branch === '__central' ? 'Back Office' : ST.branch ? `${brName(ST.branch)} (${ST.branch})` : 'ทุกสาขาในขอบเขต';
@@ -76,9 +83,9 @@
     sheets.push({ name: 'สรุปตามสถานะ', heading: 'สรุปตามสถานะ', cols: [{ h: 'สถานะ', w: 16 }, ...sumCols], rows: byStatus, total: totRow('รวม') });
     sheets.push({
       name: 'รายการค่าใช้จ่าย', heading: 'รายการค่าใช้จ่าย',
-      cols: [{ h: 'วันที่', w: 11 }, { h: 'เลขที่เอกสาร', w: 16 }, { h: 'ประเภท', w: 14 }, { h: 'คู่ค้า / ผู้รับเงิน', w: 22 }, { h: 'อ้างอิง', w: 12 }, { h: 'สาขา', w: 14 }, { h: 'ผู้ขอ', w: 14 }, { h: 'สถานะ', w: 11 }, { h: 'ก่อน VAT', w: 12, t: 'money' }, { h: 'VAT', w: 10, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 11, t: 'money' }, { h: 'สุทธิ', w: 13, t: 'money' }, { h: 'จ่ายแล้ว', w: 13, t: 'money' }],
-      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', brOf(d) ? brName(brOf(d)) : 'Back Office' + (d.department ? ' · ' + d.department : ''), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(n(d.paid_total))]),
-      total: ['รวม ' + list.length + ' รายการ', '', '', '', '', '', '', '', r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(tot), r2(paid)]
+      cols: [{ h: 'วันที่', w: 11 }, { h: 'เลขที่เอกสาร', w: 16 }, { h: 'ประเภท', w: 14 }, { h: 'คู่ค้า / ผู้รับเงิน', w: 22 }, { h: 'อ้างอิง', w: 12 }, { h: 'สาขา', w: 14 }, { h: 'ผู้ขอ', w: 14 }, { h: 'สถานะ', w: 11 }, { h: 'ก่อน VAT', w: 12, t: 'money' }, { h: 'VAT', w: 10, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 11, t: 'money' }, { h: 'สุทธิ (ตามคำขอ)', w: 12, t: 'money' }, { h: 'จ่ายจริง', w: 11, t: 'money' }, { h: 'เงินคืน', w: 10, t: 'money' }, { h: 'ค่าใช้จ่ายจริง', w: 12, t: 'money' }, { h: 'ค้างจ่าย', w: 11, t: 'money' }],
+      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', brOf(d) ? brName(brOf(d)) : 'Back Office' + (d.department ? ' · ' + d.department : ''), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(paidOf(d)), r2(refundOf(d)), r2(actualOf(d)), r2(owedOf(d))]),
+      total: ['รวม ' + list.length + ' รายการ', '', '', '', '', '', '', '', r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(req), r2(paid), r2(refund), r2(tot), r2(owed)]
     });
     const tag = `${ST.from.replace(/-/g, '')}-${ST.to.replace(/-/g, '')}`;
     return {
@@ -88,10 +95,10 @@
       lock: ST.scope && ST.scope !== 'all' ? 'ขอบเขตข้อมูล: ' + ST.scopeLabel : 'ขอบเขตข้อมูล: ทุกแผนก ทุกสาขา',
       filter: STATUS_SETS[ST.status].label,
       fileName: `Statement ค่าใช้จ่าย ${ST.from} ถึง ${ST.to}`,
-      kpis: [['ยอดสุทธิรวม', baht(tot)], ['จำนวนเอกสาร', list.length + ' รายการ'], ['จ่ายแล้ว', baht(paid)], ['ค้างจ่าย', baht(Math.max(0, tot - paid))], ['ภาษีซื้อ (VAT)', baht(sum(list, 'vat_total'))]],
+      kpis: [['ค่าใช้จ่ายจริง', baht(tot)], ['จำนวนเอกสาร', list.length + ' รายการ'], ['จ่ายแล้ว (หักเงินคืน)', baht(paid - refund)], ['เงินคืน', baht(refund)], ['ค้างจ่าย', baht(owed)], ['ภาษีซื้อ (VAT)', baht(sum(list, 'vat_total'))]],
       sheets,
       signers: ['ผู้จัดทำ', 'ผู้ตรวจสอบ (บัญชี)', 'ผู้อนุมัติ'],
-      note: 'ยอดจากเอกสารรายจ่าย / ขอเบิกค่าใช้จ่าย / ใบแจ้งหนี้ซื้อในระบบ Finance ตามวันที่เอกสาร · สาขาของเอกสารเก่าที่ไม่ได้บันทึกสาขา อนุมานจากสาขาของผู้สร้างเอกสาร'
+      note: 'ค่าใช้จ่ายจริง = ยอดหลังเคลียร์ (จ่ายจริง − เงินคืน · ตรงกับที่ลงบัญชี) ถ้ายังไม่เคลียร์ใช้ยอดตามคำขอ · ยอดจากเอกสารรายจ่าย / ขอเบิกค่าใช้จ่าย / ใบแจ้งหนี้ซื้อในระบบ Finance ตามวันที่เอกสาร · สาขาของเอกสารเก่าที่ไม่ได้บันทึกสาขา อนุมานจากสาขาของผู้สร้างเอกสาร'
     };
   }
 

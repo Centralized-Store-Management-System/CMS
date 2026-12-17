@@ -58,12 +58,12 @@
       "sha256": "7bfbf2aea8eac6f8a2c46cf42237e057e419e05388664f2b0f5145f4f0c8b4f1"
     },
     "js/fin-pages-export.js": {
-      "v": "1.2.2",
-      "sha256": "af686acc67846314706dbb0e8b2aa474377beb46c12b1013b82866f77c410c17"
+      "v": "1.2.3",
+      "sha256": "43bcabce922ac5b371c2d8d8e45aba5c337441879b10fb6d728d7ae4ba695dfe"
     },
     "js/fin-pages-statement.js": {
-      "v": "1.0.2",
-      "sha256": "c0e6e7204794dabbffaebd923e168d6f3633f1b0114eb8e5daabc1e3bffe5d32"
+      "v": "1.0.3",
+      "sha256": "a13a78a6c0c387d6967b13691fe855e3b84036bd428df9b680d40df3d7e24a65"
     },
     "js/fin-pages-paydocs.js": {
       "v": "1.2.2",
