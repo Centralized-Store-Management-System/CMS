@@ -75,6 +75,9 @@ export async function actorDeptNo(sql: Tx, u: User): Promise<string | null> {
 /** สาขาของผู้ใช้ตอนนี้ (ใช้ประทับลงเอกสารตอนสร้าง) · Owner / Back Office = null (ไม่สังกัดสาขา) */
 export async function actorBranch(sql: Tx, u: User): Promise<string | null> {
   if (u.actorRef === "owner") return null;
+  // Controller (กลุ่มระบบ verifier · 17 ธ.ค. 2569): ผู้บริหาร = Back Office ไม่สังกัดสาขา (ค่าใช้จ่ายเข้าแผนก ไม่เข้า P&L สาขา)
+  // แม้บัญชีจะมีสาขาหลักติดอยู่ (เดิม EXP-202612-0025 ของ Finance Controller ถูกประทับ B0001)
+  if (u.cmsRole === "verifier") return null;
   try { const p = await cmsProfile(sql, u.actorRef); return (p?.user_branch || p?.emp_branch || null) as string | null; }
   catch (_) { return null; }
 }
