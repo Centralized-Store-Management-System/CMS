@@ -201,8 +201,12 @@ with sync_playwright() as p:
     c.close()
     # ---------- 1b. ใบเสร็จอายุเกิน 30 วัน → เตือน (ไม่บล็อก) · เจ้าของร้านกำหนด 15 ธ.ค. 2569 ----------
     import datetime as _dt
-    _d = lambda n: (_dt.date.today() - _dt.timedelta(days=n)).isoformat()
-    c, pg = ctx(p, b); go(pg, '#fin/expflow/doc1')
+    # Freeze Python and browser to the same Bangkok date; CI UTC may cross midnight earlier.
+    _today = _dt.date(2026, 12, 15)
+    _d = lambda n: (_today - _dt.timedelta(days=n)).isoformat()
+    c, pg = ctx(p, b)
+    pg.add_init_script("Date.now = () => Date.parse('2026-12-15T12:00:00Z')")
+    go(pg, '#fin/expflow/doc1')
     fill(pg, 0, receipt_type='none', vendor_name='ตลาดสด', amount='300', receipt_date=_d(45))
     ok('ใบเสร็จอายุ 45 วัน → เตือนในแถว + สรุป "ต้องมีอายุไม่เกิน 30 วัน"', 'อายุ 45 วัน เกินกำหนด 30 วัน' in row(pg, 0).locator('.rc-msg').inner_text() and 'ไม่เกิน 30 วัน' in pg.inner_text('#rcSum'), pg.inner_text('#rcSum'))
     fill(pg, 0, receipt_date=_d(5))

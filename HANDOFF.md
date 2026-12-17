@@ -1,13 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
-## อัปเดตล่าสุด 16 ธ.ค. 2569 · Controller Requests / Permissions (ChatGPT/Codex)
+## อัปเดตล่าสุด 16 ธ.ค. 2569 · Controller CMS permissions (Codex)
 
-- **PR #246** `feature/controller-expense-request-access` — merged 16 ธ.ค. 2569 15:54 UTC เป็น `2bc3ed2a7a96827b346d07d1371dc162a62e414c`. Regression และ Link Check ผ่านก่อน merge; Link Check บน main หลัง merge ผ่าน. Production `finance-api` เป็น v54 ตาม `data/deploy-state.json`; GitHub Pages `/CMS/` ตอบ 200 และแก้ไขหลัง merge เวลา 15:54:43 UTC.
-- **Workflow ที่ตรวจจากฐานข้อมูลจริง**: Staff Request ทุกประเภทที่เปิดใช้อยู่เรียง `HR Controller (dir_hr) → Owner → HR Controller (done)`; ขั้นสุดท้ายเป็นงานดำเนินการหลัง Owner อนุมัติ ไม่ใช่ขั้นอนุมัติแทน Owner. Finance Expense Flow ยังคงให้ Owner อนุมัติคำขอ และ Owner ปิดงาน/ลงบัญชีหลัง Finance Controller ตรวจเคลียร์.
-- **PR #247** `fix/controller-cms-permissions-migration` — ยังเปิดอยู่. Branch ปัจจุบันรวม main หลัง PR #246 แล้วที่ commit `26f8bd007614a3247ccf8bca27fdcc0392c30a15`; resolve conflict โดยเก็บ regression checks ของทั้งสอง PR. ใช้ migration `20261216104454_controller_cms_permissions.sql` ถอนเฉพาะ `admin`, `reqadmin`, `approve_time`, `schedule_edit` จาก CMS permissions ที่ active ของ `DIR_FIN`; แก้ source table `public.it_position_permissions` ไม่แก้ view `private.iam_templates`.
-- **สถานะ Production ของสิทธิ์**: migration ของ PR #247 ยังไม่ได้ apply; ค่า permission เดิมของ `DIR_FIN` จึงยังอยู่. ไฟล์ migration เก่าที่ไม่มีเลข version 14 หลักไม่ได้ถูก apply. ไม่มีการเปลี่ยนข้อมูล Production ในการ rebase นี้.
-- **CI ของ PR #247**: checks เดิมเป็นของ head ก่อน merge #246 และไม่ใช้ยืนยัน branch ล่าสุด. ต้องรอ Regression และ Link Check บน head ใหม่ให้ผ่านก่อน merge. Local migration test ผ่าน 8/8 และ recall test ผ่าน 9/9; Python tests ในเครื่องนี้ยังรันไม่ได้เพราะไม่มี Playwright และ Deno tests ใช้ GitHub Actions ยืนยัน.
-- **Production safety**: ห้าม apply migration ก่อน merge และ CI ผ่าน; หลัง merge ใช้ migration ที่ version ถูกต้อง แล้วตรวจ permission/version/audit log และ IAM propagation.
+- **PR #246** merged เป็น `2bc3ed2a7a96827b346d07d1371dc162a62e414c`; PR #247 merged เป็น `e92bc2ec90d6ed0fe39d06e3fce7a92b57f4a9f2`.
+- PR #247 แก้ migration เป็นชื่อ version ถูกต้อง และตัด `admin`, `reqadmin`, `approve_time`, `schedule_edit` จาก CMS ของ DIR_FIN เท่านั้น. Regression #285 และ Link Check #444 ผ่านบน branch ที่รวม PR #246 ก่อน merge.
+- **Production ยังไม่ได้ apply migration ของ #247**: migration history ที่อ่านได้ล่าสุดจบที่ `20261216065415 finance_vendor_lookup_indexes`; ไม่พบ `20261216104454`. Read-only DB inspection พบ DIR_FIN/DIR_HR CMS rows ยังมี permission codes นอกฝ่ายอยู่; แถว `application_key='finance'` แยกต่างหาก.
+- เพราะ #247 ไม่ได้จำกัด CMS permissions ของทั้งสอง Controller ตามฝ่าย จึงเปิด PR ติดตาม #248: allowlist DIR_FIN = `role:verifier, payroll`; DIR_HR = `role:verifier, hr, payroll, approve_time, time, schedule_view, schedule_edit`. เปลี่ยนเฉพาะ active CMS rows; IAM view คำนวณจาก source table และ Finance application rows ไม่เปลี่ยน.
+- **ขณะนี้ยังไม่มีการเปลี่ยน Production**. รอ Regression + Link Check บน PR ติดตามให้ผ่านและ merge ก่อน แล้วจึง apply migration ตามลำดับ #247 → #248 และตรวจ migration history, permissions, version และ IAM propagation.
+- Checkout ในเครื่องนี้ยังเป็น `main` ที่ `ebf071a`; GitHub `main` เป็น `e92bc2e`. ใช้ GitHub main เป็น source of truth จนกว่า checkout จะอัปเดต.
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
