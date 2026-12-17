@@ -6,7 +6,8 @@
 (function () {
   const KEY = 'amz.ownerHome';
   const seen = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return true; } };
-  const mark = () => { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* */ } };
+  const mark = () => { try { sessionStorage.setItem(KEY, '1'); localStorage.setItem('amz.ownerSeen', '1'); } catch (e) { /* */ } };
+  // amz.ownerSeen (เครื่องนี้เคยเข้าเป็น Owner) → owner-moved.js ให้หน้าแรกแอป Owner (2 ปุ่ม) แสดงได้หลังออกจากระบบ IT
   const st = document.createElement('style');
   st.textContent = `.oh-wrap{position:fixed;inset:0;z-index:9999;overflow:auto;display:grid;place-items:center;padding:24px 16px;
     background:radial-gradient(ellipse at 15% 10%,rgba(199,154,50,.22),transparent 35%),radial-gradient(ellipse at 90% 90%,rgba(58,153,111,.3),transparent 42%),linear-gradient(145deg,#073f30,#0b6045 60%,#124b39)}
@@ -49,6 +50,11 @@
     show();
   }
   window.OWNER_HOME = { show, check };
+  // ออกจากระบบ → เข้าใหม่ถามเลือกระบบอีกครั้ง (17 ธ.ค. 2569 · เจ้าของร้าน: Owner ออกแล้วต้องกลับหน้าเมนู)
+  if (typeof logout === 'function') {
+    const lo = logout;
+    logout = function () { try { if (typeof S !== 'undefined' && S.me && S.me.role === 'owner') sessionStorage.removeItem(KEY); } catch (e) { /* */ } return lo.apply(this, arguments); };
+  }
   if (typeof renderNav === 'function') {
     const orig = renderNav;
     renderNav = function () { const r = orig.apply(this, arguments); try { check(); } catch (e) { /* */ } return r; };
