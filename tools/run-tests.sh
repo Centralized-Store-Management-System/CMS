@@ -70,7 +70,6 @@ PY_TESTS=(
   tests/finance/finance_reject_test.py  # ไม่อนุมัติ (Reject) ทุกลำดับอนุมัติ Finance: คำขอเบิก · เคลียร์ · เอกสาร · รับจ่าย · สมุดรายวัน · เงินเดือน · แบบภาษี · ตัดจำหน่าย (14 ธ.ค. 2569)
   tests/finance/receipts_travel_test.py  # ใบเสร็จหลายใบตอนเคลียร์ (ลง P&L ตามหมวด · ภาษีซื้อรายใบ · กันซ้ำ · ร้านเดิม · เกิน 6 เดือน) + คำขอเดินทาง + ค่าใช้จ่ายตามหมวด (15 ธ.ค. 2569)
   tests/finance/travel_form_test.py  # คำขอเดินทางแบบใหม่: ค้นหาอำเภอ/จังหวัด · เดินทางโดย · ผู้เดินทาง (Owner/Controller เลือกพนักงาน) · ประมาณการ · เอกสารประกอบประชุม (17 ธ.ค. 2569)
-  tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
   tests/web/controller_app_test.py  # Finance Controller App / HR Controller App: ติดตั้งแยก · ไปหลังร้าน · เฉพาะ Controller (16 ธ.ค. 2569)
   tests/web/portal_title_test.py  # ชื่อแท็บ Owner Portal / Staff Portal + ไม่มีคำว่า Café Amazon บนหน้าเว็บ (15 ธ.ค. 2569)
   tests/web/portal_route_test.py  # ลิงก์เดียว: เข้าระบบแล้วพาไป Portal ของตำแหน่ง (Controller ?app=fin|hr · Staff Portal · Owner) ไม่มีปุ่มระบบ IT · Owner หน้าเลือก จัดการร้าน/ระบบ IT (17 ธ.ค. 2569)
@@ -78,6 +77,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
   tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)
   tests/net/db_busy_retry_test.mjs # ฐานข้อมูลเต็มชั่วคราว → ลองใหม่อัตโนมัติ (บั๊ก 12 ธ.ค. 2569)
   tests/finance/pnl_month_test.mjs  # กำไรขาดทุนรายเดือน + รหัสรายจ่ายกลาง: กติกาหัก/ไม่หัก · ปัน Back Office · ปิดเดือน (12 ธ.ค. 2569)
