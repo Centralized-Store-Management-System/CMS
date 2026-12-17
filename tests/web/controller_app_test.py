@@ -30,7 +30,7 @@ ok('ไม่ใช้ชื่อร้านบนหน้าเว็บ', a
 ok('หน้าเปิดแอป: standalone / ?src=app → เข้าหลังร้าน · เบราว์เซอร์ → หน้าติดตั้ง + QR', "display-mode: standalone" in ca and "q.get('src') === 'app'" in ca and 'ca-install' in ca and 'qrcode' in ca)
 hub = F('apps.html'); hj = F('js/apps-hub.js')
 ok('apps.html: CSP เดียวกับหน้าอื่น', csp in hub)
-ok('apps.html: ลิงก์ + QR ครบ 4 แอป', all(p in hj for p in ['owner.html', 'finance-controller.html', 'hr-controller.html', 'clock.html']) and 'qrcode' in hj)
+ok('apps.html: ลิงก์ + QR 3 แอป (ไม่แจก Owner App)', all(p in hj for p in ['finance-controller.html', 'hr-controller.html', 'clock.html']) and "page: 'owner.html'" not in hj and 'qrcode' in hj)
 ok('Owner App › Executive Access มีลิงก์หน้าติดตั้งแอป', 'apps.html' in F('js/owner-exec-access.js'))
 ok('apps.html ไม่ใช้ชื่อร้าน', 'Café Amazon' not in hub and 'Café Amazon' not in hj)
 print(f'ผ่าน {n - bad} / {n}')
