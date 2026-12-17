@@ -1,7 +1,7 @@
 // Controller CMS allowlists must match each Controller's own department and shared payroll workflow.
 import fs from 'node:fs';
 
-const migrationPath = 'supabase/migrations/20261216165000_controller_department_cms_permissions.sql';
+const migrationPath = 'supabase/migrations/20261217015718_controller_department_cms_permissions.sql';
 const sql = fs.readFileSync(migrationPath, 'utf8');
 const checks = [];
 const ok = (name, condition) => {
@@ -13,7 +13,7 @@ const entries = [...sql.matchAll(/\('([^']+)',\s*array\[([^\]]*)\]::text\[\]\)/g
 const policies = Object.fromEntries(entries);
 
 ok('ใช้ migration version 14 หลัก',
-  /^20261216165000_controller_department_cms_permissions\.sql$/.test(migrationPath.split('/').pop()));
+  /^20261217015718_controller_department_cms_permissions\.sql$/.test(migrationPath.split('/').pop()));
 ok('กำหนด allowlist เฉพาะ DIR_FIN และ DIR_HR',
   JSON.stringify(Object.keys(policies).sort()) === JSON.stringify(['DIR_FIN', 'DIR_HR']));
 ok('DIR_FIN ได้เฉพาะ verifier identity และ payroll workflow',
