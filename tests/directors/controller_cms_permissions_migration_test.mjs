@@ -1,7 +1,7 @@
 // Finance Controller มีเฉพาะสิทธิ์ CMS ที่ตรงกับขอบเขต Finance · ห้ามมีสิทธิ์ admin / reqadmin / HR approval
 import fs from 'node:fs';
 
-const migrationPath = 'supabase/migrations/20261216104454_controller_cms_permissions.sql';
+const migrationPath = 'supabase/migrations/20261217015709_controller_cms_permissions.sql';
 const obsoletePath = 'supabase/migrations/20261216_controller_cms_perms.sql';
 const sql = fs.readFileSync(migrationPath, 'utf8');
 const checks = [];
@@ -11,7 +11,7 @@ const ok = (name, condition) => {
 };
 
 ok('ใช้ชื่อ migration ตามรูปแบบ timestamp 14 หลัก',
-  /^20261216104454_controller_cms_permissions\.sql$/.test(migrationPath.split('/').pop()));
+  /^20261217015709_controller_cms_permissions\.sql$/.test(migrationPath.split('/').pop()));
 ok('ลบไฟล์ migration เดิมที่ไม่มี version 14 หลักแล้ว', !fs.existsSync(obsoletePath));
 ok('migration จำกัดเฉพาะตำแหน่ง DIR_FIN ใน CMS ที่ active',
   sql.includes("p.position_code = 'DIR_FIN'") &&
