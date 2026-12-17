@@ -310,7 +310,9 @@ export async function listDocuments(url: URL, u: User) {
       nullif(d.branch_code, '') as branch_eff, d.department,
       case when nullif(d.branch_code, '') is not null then 'recorded' else 'none' end as branch_src,
       ec.status as clearance_status, ec.actual_amount as clearance_amount, ec.reference_number as clearance_ref,
-      ec.payment_date as clearance_date
+      ec.payment_date as clearance_date,
+      -- 17 ธ.ค. 2569: เคลียร์ที่มีเงินคืน — รายงานต้องแยก จ่ายจริง / ค่าใช้จ่ายจริง / เงินคืน (ไม่ใช่ยอดตามคำขอ)
+      ec.actual_paid_amount as clearance_paid, ec.actual_expense_amount as clearance_expense, ec.refund_amount as clearance_refund
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     left join finance.expense_clearances ec on ec.document_id = d.id
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})
