@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "dbca178623c55d1cd53f066941f61e4131bae818cd3083a93d3e9c572d3d0434",
-      "version": 60,
+      "sha256": "4985c1e89840c7a8ba70cc54e8256357c90b0302524d618dce6f00cee9c415a1",
+      "version": 61,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "a6a7d8f86560ed5fa792865ed98a627cfeca39b1",
-      "note": "v60 (1.15.4): คำขอเดินทางแบบใหม่ ต้นทาง→ปลายทาง · เดินทางโดย · ผู้เดินทาง travel.people · ไฟล์ meeting (PR #264)"
+      "pinned_sha": "f572fc6af54addcdc557bed977f336b4e856561b",
+      "note": "v61 (1.15.5): documents ส่งยอดจ่ายจริง/ค่าใช้จ่ายจริง/เงินคืนจากการเคลียร์ (PR #265)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
