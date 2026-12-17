@@ -5,7 +5,8 @@
 - CMS PR `feat/executive-access`: ทะเบียนเมนู + migration `20261217140000_executive_access.sql` + Edge Function ใหม่ `exec-access-api` + gate ใน finance-api / staff-request-api / hr-position-api / hr-documents / hr-forms + หน้าเว็บ `js/exec-access.js` + Owner App › Executive Access
 - CMS-server-src PR `feat/exec-access` (ต่อจาก PR #6): `75_ExecAccess.gs` — ต้อง build + เข้ารหัสโดยเจ้าของร้าน
 - ค่าเริ่มครั้งแรก = เมนูที่ Controller เห็นอยู่ตามสิทธิ์ตำแหน่ง (+ Dashboard/P&L ตาม 74) → ไม่มีใครเสียสิทธิ์ตอนเปิดใช้ · ทดสอบ migration กับฐานข้อมูลจริงแบบ rollback แล้ว
-- ลำดับ deploy: migration → exec-access-api → finance-api + staff-request-api + hr-* → merge หน้าเว็บ → (เจ้าของ) gas 74+75 · ยังไม่ซิงก์ทะเบียน = ยังไม่บังคับ
+- **deploy แล้ว 17 ธ.ค. 2569 (PR #252 merged `a01997f`)**: migration `executive_access` · exec-access-api v1 · finance-api v56 · staff-request-api v21 · hr-position-api v12 · hr-forms v5 · hr-documents v13 (ปัก `5e42891`) · ซิงก์ทะเบียน + seed แล้ว (บังคับใช้แล้ว) · pg_cron `exec-access-props` ทำงาน
+- **ค้าง (เจ้าของ):** build + เข้ารหัส gas จาก CMS-server-src PR #6 + #7 (74 + 75) → หลังร้านถึงตัดสิทธิ์ตามเมนูด้วย
 
 ## อัปเดตล่าสุด 17 ธ.ค. 2569 · Controller CMS permissions (Codex)
 
