@@ -7,7 +7,7 @@ const ocChip = s => `<span class="chip ${s === 'ok' ? 'ok' : s === 'warn' ? 'war
 const ocCall = (op, x = {}) => API.call('it', { t: S.token, op, ...x });
 const ocCan = me => !!me && (me.role === 'owner' || (me.role === 'admin' && OC.it === true));   // แอป Owner: Owner + Role Manager ของแผนก IT (10 ธ.ค. 2569)
 /* IT Manager: ถามเซิร์ฟเวอร์ (it-monitor ?access=1 → private.it_access) ไม่เดาจากหน้าเว็บ · หน้าเว็บใช้ซ่อนเมนู ทุก Edge Function ตรวจซ้ำเอง */
-const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
+const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec', 'apps'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
 const ocIsOwner = () => !!(OC.me && OC.me.role === 'owner');
 async function ocItCheck(me, token) {
   OC.it = false;
@@ -88,6 +88,7 @@ function ocShell(main) {
     [null, 'Setup'],
     ['control', 'IT Control Center', 'admin', 'Control'],
     ['exec', 'Executive Access', 'users', 'Executive'],   // สิทธิ์เมนูของ Finance / HR Controller (js/owner-exec-access.js · 17 ธ.ค. 2569)
+    ['apps', 'App Downloads', 'branch', 'Apps'],   // ลิงก์ + QR ติดตั้งแอป (js/owner-apps.js · 17 ธ.ค. 2569 · เดิม apps.html)
     ['auth', 'Sign-in Methods', 'users', 'Sign-in'],
     ['devices', 'Devices', 'admin', 'Devices'],
   ];
@@ -141,6 +142,8 @@ async function ocGo(view) {
     if (view === 'events') { OC.events = (await ocCall('events')).events; ocMain(ocEvents()); }
     if (view === 'auth') { OC.auth = await ocCall('authList'); ocMain(ocAuth()); }
     if (view === 'control') { await ocControlLoad(); }
+    if (view === 'apps') { for (let i = 0; i < 20 && typeof ocAppsLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));   // ไฟล์โหลดหลัง owner.js (เปิดตรง #apps)
+      if (typeof ocAppsLoad === 'function') await ocAppsLoad(); else ocMain('<p class="status bad">ไม่พบหน้า App Downloads (js/owner-apps.js)</p>'); }
     if (view === 'exec') { if (typeof ocExecLoad === 'function') await ocExecLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Executive Access (js/owner-exec-access.js)</p>'); }
     if (view === 'network') {
       if (typeof ocNetworkLoad === 'function') {
