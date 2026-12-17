@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T10:00:57.421Z",
+ "generated_at": "2026-12-17T10:01:10.236Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 22,
   "tables": 96,
   "edges": 535,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -294,8 +294,8 @@
   },
   {
    "id": "apps.html",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "page",
    "label": "apps.html",
    "layer": "หน้าเว็บ / แอป"
@@ -462,8 +462,8 @@
   },
   {
    "id": "js/apps-hub.js",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "js/apps-hub.js",
    "layer": "ไฟล์โปรแกรม"
@@ -2622,7 +2622,7 @@
    "from": "apps.html",
    "to": "js/apps-hub.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "clock.html",
@@ -5477,20 +5477,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "version-stale|apps.html|js/apps-hub.js",
-   "code": "version-stale",
-   "level": "error",
-   "at": [
-    "apps.html",
-    "js/apps-hub.js"
-   ],
-   "title": "แก้ไฟล์แล้วไม่ได้เปลี่ยนเลขเวอร์ชัน",
-   "detail": "js/apps-hub.js เปลี่ยนไปจาก origin/main แต่ apps.html ยังโหลด ?v=1.0.0 เท่าเดิม · เครื่องผู้ใช้จะยังใช้ไฟล์เก่า",
-   "fix": "เพิ่มเลข ?v= ของ js/apps-hub.js ใน apps.html",
-   "where": "apps.html",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
