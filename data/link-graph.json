@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T09:38:55.516Z",
+ "generated_at": "2026-12-17T09:41:33.171Z",
  "rules": [
   {
    "code": "script-missing",
@@ -78,11 +78,11 @@
   }
  ],
  "summary": {
-  "pages": 9,
-  "scripts": 178,
+  "pages": 12,
+  "scripts": 181,
   "functions": 22,
   "tables": 96,
-  "edges": 528,
+  "edges": 534,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -293,11 +293,35 @@
    "layer": "หน้าเว็บ / แอป"
   },
   {
+   "id": "apps.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "apps.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
    "id": "clock.html",
    "status": "ok",
    "issues": 0,
    "kind": "page",
    "label": "clock.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
+   "id": "finance-controller.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "finance-controller.html",
+   "layer": "หน้าเว็บ / แอป"
+  },
+  {
+   "id": "hr-controller.html",
+   "status": "ok",
+   "issues": 0,
+   "kind": "page",
+   "label": "hr-controller.html",
    "layer": "หน้าเว็บ / แอป"
   },
   {
@@ -437,6 +461,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/apps-hub.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/apps-hub.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/auth-web.js",
    "status": "ok",
    "issues": 0,
@@ -522,6 +554,22 @@
    "issues": 0,
    "kind": "script",
    "label": "js/config.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/controller-app.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/controller-app.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/controller-portal.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/controller-portal.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2563,6 +2611,12 @@
    "note": "v=1.0.0"
   },
   {
+   "from": "apps.html",
+   "to": "js/apps-hub.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "clock.html",
    "to": "js/app-scope.js",
    "kind": "script",
@@ -2747,6 +2801,30 @@
    "to": "js/notifications.js",
    "kind": "script",
    "note": "v=2.0.0"
+  },
+  {
+   "from": "finance-controller.html",
+   "to": "js/pwa.js",
+   "kind": "script",
+   "note": "v=4.5.4"
+  },
+  {
+   "from": "finance-controller.html",
+   "to": "js/controller-app.js",
+   "kind": "script",
+   "note": "v=1.1.0"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/pwa.js",
+   "kind": "script",
+   "note": "v=4.5.4"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/controller-app.js",
+   "kind": "script",
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -3029,6 +3107,12 @@
    "to": "js/portal-title.js",
    "kind": "script",
    "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/controller-portal.js",
+   "kind": "script",
+   "note": "v=1.2.0"
   },
   {
    "from": "index.html",
@@ -3562,7 +3646,7 @@
    "from": "owner.html",
    "to": "js/owner-exec-access.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "owner.html",

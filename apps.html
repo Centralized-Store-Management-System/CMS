@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<!-- ลิงก์ + QR ติดตั้งแอปทุกตัว (17 ธ.ค. 2569 · เจ้าของร้าน): Owner · Finance Controller · HR Controller · พนักงาน -->
+<!-- ความปลอดภัย: จำกัดที่มาของสคริปต์ (CSP) · เพิ่มโดเมนใหม่ที่นี่ทุกหน้า + tests/security/csp_test.py -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' blob: https://*.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://static.line-scdn.net https://*.line-scdn.net https://liff.line.me https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ติดตั้งแอป · Store Operations &amp; Workforce</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/app-192.png">
+<style>
+body{margin:0;background:#f3f7f4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2b24}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b63;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.app{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.07);text-align:center;border-top:4px solid var(--c)}
+.app img.ic{width:64px;height:64px;border-radius:15px}.app h2{font-size:17px;margin:10px 0 2px}
+.app p{font-size:13px;color:#5b6b63;margin:0 0 10px;min-height:34px}
+.qr svg{width:150px;height:150px}.url{font-size:11px;color:#8a978f;word-break:break-all;margin:6px 0 10px}
+.b{display:block;padding:10px;border-radius:10px;font-weight:600;text-decoration:none;margin-top:8px;font-size:14px;border:0;cursor:pointer;width:100%;box-sizing:border-box}
+.p{background:var(--c);color:#fff}.s{background:#fff;color:var(--c);border:1.5px solid var(--c)}
+.note{margin-top:22px;font-size:13px;color:#5b6b63;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ติดตั้งแอป</h1>
+  <p class="sub">สแกน QR ด้วยมือถือ หรือกดเปิดลิงก์ แล้วติดตั้งจากหน้านั้น · แต่ละแอปติดตั้งแยกกัน มีไอคอนของตัวเอง</p>
+  <div class="grid" id="apps"></div>
+  <p class="note">iPhone / iPad: เปิดใน <b>Safari</b> → ปุ่มแชร์ → <b>เพิ่มไปยังหน้าจอโฮม</b> · Android: เปิดใน <b>Chrome</b> → <b>ติดตั้งแอป</b><br>
+  ถ้าเปิดลิงก์ใน LINE ให้กด ⋯ → <b>เปิดในเบราว์เซอร์</b> ก่อน · สิทธิ์การใช้งานตามบัญชีที่เข้าระบบ (แอป Controller เข้าได้เฉพาะ Controller)</p>
+</div>
+<script src="js/apps-hub.js?v=1.0.0"></script>
+</body>
+</html>
