@@ -1,13 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
-## อัปเดตล่าสุด 16 ธ.ค. 2569 · Controller CMS permissions (Codex)
+## อัปเดตล่าสุด 17 ธ.ค. 2569 · Controller CMS permissions (Codex)
 
-- **PR #246** merged เป็น `2bc3ed2a7a96827b346d07d1371dc162a62e414c`; PR #247 merged เป็น `e92bc2ec90d6ed0fe39d06e3fce7a92b57f4a9f2`.
-- PR #247 แก้ migration เป็นชื่อ version ถูกต้อง และตัด `admin`, `reqadmin`, `approve_time`, `schedule_edit` จาก CMS ของ DIR_FIN เท่านั้น. Regression #285 และ Link Check #444 ผ่านบน branch ที่รวม PR #246 ก่อน merge.
-- **Production ยังไม่ได้ apply migration ของ #247**: migration history ที่อ่านได้ล่าสุดจบที่ `20261216065415 finance_vendor_lookup_indexes`; ไม่พบ `20261216104454`. Read-only DB inspection พบ DIR_FIN/DIR_HR CMS rows ยังมี permission codes นอกฝ่ายอยู่; แถว `application_key='finance'` แยกต่างหาก.
-- เพราะ #247 ไม่ได้จำกัด CMS permissions ของทั้งสอง Controller ตามฝ่าย จึงเปิด PR ติดตาม #248: allowlist DIR_FIN = `role:verifier, payroll`; DIR_HR = `role:verifier, hr, payroll, approve_time, time, schedule_view, schedule_edit`. เปลี่ยนเฉพาะ active CMS rows; IAM view คำนวณจาก source table และ Finance application rows ไม่เปลี่ยน.
-- **ขณะนี้ยังไม่มีการเปลี่ยน Production**. รอ Regression + Link Check บน PR ติดตามให้ผ่านและ merge ก่อน แล้วจึง apply migration ตามลำดับ #247 → #248 และตรวจ migration history, permissions, version และ IAM propagation.
-- Checkout ในเครื่องนี้ยังเป็น `main` ที่ `ebf071a`; GitHub `main` เป็น `e92bc2e`. ใช้ GitHub main เป็น source of truth จนกว่า checkout จะอัปเดต.
+- **PR #246** merged เป็น `2bc3ed2a7a96827b346d07d1371dc162a62e414c`; **PR #247** merged เป็น `e92bc2ec90d6ed0fe39d06e3fce7a92b57f4a9f2`; **PR #248** merged เป็น `773039600bac9ce124f506eaae76c50c2eb86cb7`.
+- Regression #289 และ Link Check #448 ผ่านบน head ของ PR #248 (`3e7471ba6a2e7e94f6ee74d8b048c6914402becf`). Test ใบเสร็จ 57/57; test migration ของ Controller ทั้งสองผ่าน.
+- **Production migrations applied** ผ่าน Supabase: `20261217015709 controller_cms_permissions` และ `20261217015718 controller_department_cms_permissions`.
+- **สิทธิ์ Production หลัง apply**: DIR_FIN CMS version 5 = `role:verifier, payroll`; DIR_HR CMS version 2 = `role:verifier, hr, payroll, approve_time, time, schedule_edit, schedule_view`. แถว Finance app ไม่เปลี่ยน (`verifier` / `viewer`). active account ที่ผูก DIR_FIN = 1; DIR_HR = 0.
+- IAM Template แสดง permissions ตรงกับสอง CMS rows. `iam-auto-sync` ทำงานหลัง apply เวลา 01:58 UTC โดยไม่มี error.
+- Source migration files ถูกเปลี่ยนชื่อให้ตรงกับ version ที่ Production บันทึกจริงใน PR #249; SQL ไม่เปลี่ยนและไม่ต้อง apply ซ้ำ. ไม่มีการ deploy Edge Function หรือแก้ข้อมูลระบบอื่นในงานนี้.
 
 อัปเดต: 9 ธ.ค. 2569 (Claude) · อ่าน `AGENTS.md` ก่อนเสมอ แล้วอ่านไฟล์นี้เพื่อรู้ว่าทำอะไรไปแล้ว / ค้างอะไร
 
