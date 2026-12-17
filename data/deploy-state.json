@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "f97671a31826e8aeca257be74d18341a216f4fd70e694ab41bb3a13f37a7b067",
-      "version": 56,
+      "sha256": "1c13eb4870066a8d1f058b90c9fbea35a964b825046eff76509fa2dce80da502",
+      "version": 57,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
-      "note": "v56: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
+      "pinned_sha": "1b975414e96ec2e441b5cf16633ddd786ceb60a6",
+      "note": "v57 (1.15.1): กลับรายการใช้สาขา/แผนกของรายการเดิม · ซ่อม JSON ผล AI วงเล็บเกิน (PR #258)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
