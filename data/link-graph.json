@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T09:41:33.171Z",
+ "generated_at": "2026-12-17T09:52:51.696Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3112,7 +3112,7 @@
    "from": "index.html",
    "to": "js/controller-portal.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.2.1"
   },
   {
    "from": "index.html",

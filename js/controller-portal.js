@@ -6,7 +6,7 @@
  *  - ปุ่ม "เข้าสู่ระบบ IT" ไม่แสดงให้ Controller (Controller เข้าระบบ IT ไม่ได้ · owner-back.js)
  *  - ปุ่ม "ติดตั้งแอป" ติดตั้งแอปของ Controller (manifest ของฝ่ายนั้น)
  *  - ลิงก์เดียวเข้าได้ทุกคน (17 ธ.ค. 2569 · เจ้าของร้าน): เข้าระบบแล้วพาไป Portal ของตำแหน่งเอง ไม่ต้องใช้ลิงก์แยก
- *    Finance Controller → ?app=fin · HR Controller → ?app=hr · Staff/Manager/อื่น ๆ → Staff Portal (ตัด ?app= ออก) · Owner อยู่ Owner Portal
+ *    Finance Controller → ?app=fin · HR Controller → ?app=hr · Staff/Manager/อื่น ๆ → Staff Portal (ตัด ?app= ออก) · Owner → Owner Portal เสมอ (ตัด ?app= ออก · บั๊ก 17 ธ.ค. ป้าย Finance Controller ค้างในแท็บ Owner)
  *    (เปิดแอปผิดตัวก็ย้ายไปตัวที่ถูก ไม่ออกจากระบบ) · เปลี่ยนแค่ URL/ป้าย ไม่โหลดหน้าใหม่
  * ต่อยอด portal-title.js (wrap renderNav) ไม่แก้ไฟล์เดิม · เป็นแค่ป้าย ไม่ใช่การกันสิทธิ์ (เซิร์ฟเวอร์ตรวจเอง) */
 (function () {
@@ -21,11 +21,10 @@
 
   const me = () => (typeof S !== 'undefined' && S.me) || null;
   const isCtrl = () => !!me() && me().role === 'verifier';
-  const allowed = () => !!me() && (me().role === 'verifier' || me().role === 'owner');
 
   // ฝ่ายของ Controller ที่เข้าระบบอยู่
   function groupOf() {
-    if (!isCtrl()) return fromApp && allowed() ? fromApp : '';   // Owner เปิดแอป Controller (ทดสอบ) = ป้ายแอปนั้น
+    if (!isCtrl()) return '';   // Owner / พนักงาน = ไม่ใช่ Controller (Owner อยู่ Owner Portal เสมอ แม้เปิดจากลิงก์แอป Controller)
     const xa = window.EXEC_ACCESS;
     if (xa && (xa.grp === 'fin' || xa.grp === 'hr')) return xa.grp;
     try {
@@ -43,7 +42,7 @@
   // พาไป Portal ของตำแหน่ง (URL ?app= ตรงกับคนที่เข้าระบบ) — ไม่โหลดหน้าใหม่
   function route() {
     if (!me()) return;
-    const want = isCtrl() ? groupOf() : (me().role === 'owner' ? fromApp : '');
+    const want = isCtrl() ? groupOf() : '';
     if (want === fromApp) return;
     fromApp = want;
     try { if (want) sessionStorage.setItem('amz.ctrlApp', want); else sessionStorage.removeItem('amz.ctrlApp'); } catch (e) { /* */ }
@@ -58,7 +57,7 @@
     route();
     const g = groupOf();
     document.body.classList.toggle('ctrl-portal', !!g && isCtrl());
-    if (!g || (!isCtrl() && !(fromApp && allowed()))) return;
+    if (!g || !isCtrl()) return;
     const PORTAL = NAMES[g] + ' Portal';
     document.title = document.title.replace(/^(\(\d+\) )?.*$/, (m, n) => (n || '') + PORTAL);
     if (typeof ALERT !== 'undefined') ALERT.base = PORTAL;
