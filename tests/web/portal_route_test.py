@@ -6,8 +6,9 @@ from playwright.sync_api import sync_playwright
 R = []; ERR = []
 def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' if c else x)
 SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
-def page(b, tok, path):
+def page(b, tok, path, oh=False):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
+    if oh: c.add_init_script('window.__OH_TEST = true')
     c.route(SUPA + 'backoffice**', lambda r: r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA + 'backoffice', 'http://127.0.0.1:8798/functions/v1/backoffice'))))
     c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort()); c.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
     c.route(SUPA + '**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"data":{}}') if 'backoffice' not in r.request.url else r.fallback())
@@ -28,6 +29,19 @@ with sync_playwright() as p:
     c.close()
     c, pg = page(b, 'tok_owner', 'index.html?app=fin')
     ok('Owner เปิดลิงก์แอป Finance Controller → Owner Portal (ตัด ?app= · ป้ายไม่ค้างเป็น Controller)', 'app=' not in pg.url and 'Owner Portal' in pg.title() and 'Controller' not in pg.inner_text('#sb-shop'), (pg.url, pg.title(), pg.inner_text('#sb-shop')))
+    c.close()
+    c, pg = page(b, 'tok_owner', 'index.html', oh=True)
+    ok('Owner เข้าจากลิงก์หลัก → หน้าเลือก 2 ปุ่ม (จัดการร้าน · ระบบ IT)', pg.is_visible('#oh-wrap') and pg.locator('[data-oh=it]').get_attribute('href') == 'owner.html#it')
+    pg.click('[data-oh=shop]'); pg.wait_for_timeout(200)
+    ok('กดจัดการร้าน → อยู่ Owner Portal (?from=owner)', not pg.is_visible('#oh-wrap') and 'from=owner' in pg.url, pg.url)
+    pg.reload(); pg.wait_for_timeout(3000)
+    ok('รีเฟรช → ไม่ถามซ้ำ', not pg.is_visible('#oh-wrap'))
+    c.close()
+    c, pg = page(b, 'tok_owner', 'index.html?from=owner', oh=True)
+    ok('มาจากแอป Owner (?from=owner) → ไม่ถาม', not pg.is_visible('#oh-wrap'))
+    c.close()
+    c, pg = page(b, 'tok_fin', 'index.html', oh=True)
+    ok('Controller ไม่เห็นหน้าเลือก', not pg.is_visible('#oh-wrap'))
     c.close()
     c, pg = page(b, 'tok_owner', 'index.html')
     ok('Owner = Owner Portal (URL ไม่เปลี่ยน)', 'app=' not in pg.url and 'Owner Portal' in pg.title(), (pg.url, pg.title()))

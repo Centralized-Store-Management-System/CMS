@@ -1,9 +1,9 @@
 /* หน้า apps.html — ลิงก์ + QR ติดตั้งแอปทุกตัว (17 ธ.ค. 2569 · เจ้าของร้าน)
  * แต่ละแอปมีหน้าเปิดของตัวเอง (manifest/ไอคอนแยก) → ติดตั้งจากหน้านั้นจึงได้แอปที่ถูกตัว
- * QR = ลิงก์เต็มของหน้าเปิดแอป (สร้างที่เครื่อง ไม่ส่งข้อมูลออก) */
+ * QR = ลิงก์เต็มของหน้าเปิดแอป (สร้างที่เครื่อง ไม่ส่งข้อมูลออก)
+ * ไม่มี Owner App ในหน้านี้ (เจ้าของร้าน 17 ธ.ค. 2569: ซ่อน ไม่แจก) — owner.html ยังใช้ได้ · Owner ใช้ลิงก์หลักแล้วเลือกจัดการร้าน/ระบบ IT */
 (function () {
   const APPS = [
-    { page: 'owner.html', name: 'Owner App', desc: 'เจ้าของร้าน · จัดการร้าน + ระบบ IT', icon: 'icons/owner-192.png', c: '#07583f' },
     { page: 'finance-controller.html', name: 'Finance Controller App', desc: 'งานการเงินและบัญชี · หน้าจอชุดเดียวกับ Owner', icon: 'icons/ctrl-fin-192.png', c: '#1F4E8C' },
     { page: 'hr-controller.html', name: 'HR Controller App', desc: 'งานบุคคล · หน้าจอชุดเดียวกับ Owner', icon: 'icons/ctrl-hr-192.png', c: '#7A2E5C' },
     { page: 'clock.html', name: 'แอปพนักงาน', desc: 'ลงเวลา · ลา · OT · Staff Request', icon: 'icons/clock-192.png', c: '#1E4D38' },
