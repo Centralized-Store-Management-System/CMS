@@ -7,6 +7,7 @@ U = {
  'tok_hr':    {'role':'hr','uid':'H1','code':'hr1','name':'HR One','perms':['hr','payroll','time'],'branch':'B0001','scope':'*'},
  'tok_mgrhr': {'role':'manager','uid':'M1','code':'mgr','name':'Mgr HR','perms':['hr','stock'],'branch':'B0001','scope':['B0001']},
  'tok_staff': {'role':'staff','uid':'S1','code':'stf','name':'Staff','perms':['stock']},
+ 'tok_fin':   {'role':'verifier','uid':'F1','code':'f_fin','name':'Fin Ctrl','perms':['payroll'],'empId':'E8','scope':'*'},
 }
 SEED = {
  'branches':[{'id':'b1','code':'B0001','name':'สาขาตลาด','active':True}],

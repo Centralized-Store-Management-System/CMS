@@ -19,7 +19,7 @@ for key, page, ic in [('fin', 'finance-controller', 'ctrl-fin'), ('hr', 'hr-cont
 ca = F('js/controller-app.js'); cp = F('js/controller-portal.js'); idx = F('index.html')
 ok('ตัวเปิดแอปส่งไป index.html?app=', "location.replace('index.html?app=' + app" in ca)
 ok('หลังร้านโหลด controller-portal.js ต่อจาก portal-title.js', re.search(r'portal-title\.js\?v=[\d.]+"></script>\s*<script src="js/controller-portal\.js\?v=', idx) is not None)
-ok('แอป Controller เข้าได้เฉพาะ Controller (verifier) / Owner', "me().role === 'verifier' || me().role === 'owner'" in cp and 'logout()' in cp)
+ok('ลิงก์เดียว: เข้าระบบแล้วพาไป Portal ของตำแหน่ง (Controller ?app=fin|hr · คนอื่น Staff Portal) ไม่ออกจากระบบ', 'function route()' in cp and 'history.replaceState' in cp and "searchParams.delete('app')" in cp and 'logout()' not in cp)
 ok('ชื่อแอปบนหน้า Sign in + ชื่อแท็บ', "NAMES[fromApp] + ' App'" in cp and "NAMES[g] + ' Portal'" in cp)
 # 17 ธ.ค. 2569: Controller เข้าทางไหนก็ได้ป้ายของ Controller (ไม่ใช่ Staff Portal) · ไม่มีปุ่มระบบ IT · ติดตั้ง = แอป Controller
 ok('Controller ทุกทางเข้า = ป้าย Controller Portal (ฝ่ายจาก Executive Access / ตำแหน่ง)', 'EXEC_ACCESS' in cp and "role === 'verifier'" in cp)

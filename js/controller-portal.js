@@ -5,7 +5,9 @@
  *  - ฝ่ายมาจาก ?app= ของแอป → Executive Access (exec-access-api · ฝ่ายจากเซิร์ฟเวอร์) → ชื่อตำแหน่ง (สำรอง)
  *  - ปุ่ม "เข้าสู่ระบบ IT" ไม่แสดงให้ Controller (Controller เข้าระบบ IT ไม่ได้ · owner-back.js)
  *  - ปุ่ม "ติดตั้งแอป" ติดตั้งแอปของ Controller (manifest ของฝ่ายนั้น)
- *  - เปิดจากแอป Controller แต่ไม่ใช่ Controller / Owner → ออกจากระบบพร้อมข้อความ
+ *  - ลิงก์เดียวเข้าได้ทุกคน (17 ธ.ค. 2569 · เจ้าของร้าน): เข้าระบบแล้วพาไป Portal ของตำแหน่งเอง ไม่ต้องใช้ลิงก์แยก
+ *    Finance Controller → ?app=fin · HR Controller → ?app=hr · Staff/Manager/อื่น ๆ → Staff Portal (ตัด ?app= ออก) · Owner อยู่ Owner Portal
+ *    (เปิดแอปผิดตัวก็ย้ายไปตัวที่ถูก ไม่ออกจากระบบ) · เปลี่ยนแค่ URL/ป้าย ไม่โหลดหน้าใหม่
  * ต่อยอด portal-title.js (wrap renderNav) ไม่แก้ไฟล์เดิม · เป็นแค่ป้าย ไม่ใช่การกันสิทธิ์ (เซิร์ฟเวอร์ตรวจเอง) */
 (function () {
   const NAMES = { fin: 'Finance Controller', hr: 'HR Controller' };
@@ -23,8 +25,7 @@
 
   // ฝ่ายของ Controller ที่เข้าระบบอยู่
   function groupOf() {
-    if (fromApp) return fromApp;
-    if (!isCtrl()) return '';
+    if (!isCtrl()) return fromApp && allowed() ? fromApp : '';   // Owner เปิดแอป Controller (ทดสอบ) = ป้ายแอปนั้น
     const xa = window.EXEC_ACCESS;
     if (xa && (xa.grp === 'fin' || xa.grp === 'hr')) return xa.grp;
     try {
@@ -39,8 +40,22 @@
   st.textContent = 'body.ctrl-portal .side [data-ob]{display:none}';   // Controller เข้าระบบ IT ไม่ได้
   document.head.appendChild(st);
 
+  // พาไป Portal ของตำแหน่ง (URL ?app= ตรงกับคนที่เข้าระบบ) — ไม่โหลดหน้าใหม่
+  function route() {
+    if (!me()) return;
+    const want = isCtrl() ? groupOf() : (me().role === 'owner' ? fromApp : '');
+    if (want === fromApp) return;
+    fromApp = want;
+    try { if (want) sessionStorage.setItem('amz.ctrlApp', want); else sessionStorage.removeItem('amz.ctrlApp'); } catch (e) { /* */ }
+    const u = new URL(location.href);
+    if (want) u.searchParams.set('app', want); else u.searchParams.delete('app');
+    if (want) u.searchParams.delete('from');
+    try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* */ }
+  }
+
   let manifestFor = '';
   function label() {
+    route();
     const g = groupOf();
     document.body.classList.toggle('ctrl-portal', !!g && isCtrl());
     if (!g || (!isCtrl() && !(fromApp && allowed()))) return;
@@ -70,11 +85,7 @@
   if (typeof renderNav === 'function') {
     const orig = renderNav;
     renderNav = function () {
-      if (fromApp && me() && !allowed()) {
-        const msg = 'แอปนี้ใช้ได้เฉพาะ ' + NAMES[fromApp] + ' — กรุณาใช้แอปของตำแหน่งคุณ';
-        setTimeout(() => { if (typeof logout === 'function') logout().then(() => { const e = document.getElementById('lg-err'); if (e) e.textContent = msg; }); }, 0);
-        return;
-      }
+      route();   // เปิดแอป Controller แต่เป็นตำแหน่งอื่น → ไป Portal ของตัวเอง (ไม่ออกจากระบบ)
       const sub = document.getElementById('sb-shop'); if (sub) delete sub.dataset.ctrl;
       const r = orig.apply(this, arguments);
       label();
