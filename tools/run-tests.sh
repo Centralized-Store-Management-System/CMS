@@ -85,6 +85,7 @@ NODE_TESTS=(
   tests/directors/director_labels_test.mjs  # ไม่เหลือคำ Final Verifier บนหน้าจอ + บทบาท Finance ของบัญชีที่ถูกลบปิดเอง (15 ธ.ค. 2569)
   tests/directors/controller_username_test.mjs  # Controller ตั้งชื่อผู้ใช้เองทั้งชื่อ ไม่เติม/ตัดคำนำหน้า (16 ธ.ค. 2569)
   tests/directors/exec_access_test.mjs  # Executive Access: ทะเบียนเมนูตรงซอร์ส · ทุก action ผูกเมนู · protected/critical · หน้าเว็บ + Owner UI (17 ธ.ค. 2569)
+  tests/directors/exec_view_grant_test.mjs  # Executive Access: เมนูดูอย่างเดียว (Accounting › P&L) ขึ้นตามที่ Owner เปิด (17 ธ.ค. 2569)
   tests/directors/controller_expense_flow_test.mjs  # เบิกของ Controller: Back Office ไม่ประทับสาขา · ผู้เบิกเป็น Controller → Owner ตรวจเคลียร์ (17 ธ.ค. 2569)
   tests/directors/controller_view_test.mjs  # Controller ดู Dashboard / P&L / Cost Insights อย่างเดียว (16 ธ.ค. 2569)
   tests/finance/recall_test.mjs  # ผู้เบิกเรียกคืนคำขอ/เคลียร์มาแก้เอง (16 ธ.ค. 2569)

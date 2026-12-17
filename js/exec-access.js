@@ -5,7 +5,10 @@
  * - เปิดตรงด้วย URL ไปหน้าที่ปิด → ขึ้น "ยังไม่เปิดให้ตำแหน่งของคุณ" (ไม่เด้งไปหน้าอื่นเงียบ ๆ)
  * - Finance (fin-core.js) และ Staff Request (staff-request.js) ถามผ่าน window.EXEC_ACCESS.route('#fin/…')
  * หน้าเว็บเป็นแค่การซ่อน — เซิร์ฟเวอร์ทุกตัวตรวจซ้ำเอง (finance-api · staff-request-api · hr-* · 75_ExecAccess.gs)
- * ไม่ใช่ Controller / เรียกไม่สำเร็จ = ไม่จำกัด (ไม่ล็อกคนออกเพราะเครือข่าย · เซิร์ฟเวอร์ยังกันอยู่) */
+ * ไม่ใช่ Controller / เรียกไม่สำเร็จ = ไม่จำกัด (ไม่ล็อกคนออกเพราะเครือข่าย · เซิร์ฟเวอร์ยังกันอยู่)
+ * หน้าดูอย่างเดียวที่เซิร์ฟเวอร์ให้ Controller อยู่แล้ว (17 ธ.ค. 2569 · เจ้าของร้าน: "เมนูต้องขึ้นตามที่ตั้ง"):
+ *   Accounting › Monthly P&L / YTD P&L / Cost Insights ดึงจาก finance-api (pnl.ts · insights.ts อนุญาต Controller + ตรวจเมนูซ้ำ)
+ *   → Owner เปิดเมนูไหน หน้าเว็บเติมสิทธิ์ดู "pnl" ให้เฉพาะหน้าเว็บ เพื่อให้เมนูขึ้น (VIEW_GRANT) · ไม่เพิ่มสิทธิ์ฝั่งเซิร์ฟเวอร์ */
 (function () {
   const URL_ = String(window.AMZ_API || '').replace(/\/backoffice[^/]*$/, '') + '/exec-access-api';
   const DENY = '__exec_off__';
@@ -21,9 +24,25 @@
   }
   function hide(o) { saved.push([o, o.perm]); o.perm = [DENY]; }
 
+  // [สิทธิ์ดูที่หน้าเว็บต้องมีเพื่อให้เมนูขึ้น, เมนูที่ใช้สิทธิ์นี้และเซิร์ฟเวอร์ให้ Controller ดูได้แล้ว]
+  const VIEW_GRANT = [['pnl', ['cms.acct.pnlm', 'cms.acct.pnlytd', 'cms.acct.insights']]];
+  let granted = [];
+  function grant() {
+    if (!XA.keys || !isCtrl()) return;
+    const p = Array.isArray(S.me.perms) ? S.me.perms : (S.me.perms = []);
+    VIEW_GRANT.forEach(([perm, keys]) => {
+      if (!p.includes(perm) && keys.some(k => XA.keys.has(k))) { p.push(perm); granted.push(perm); }
+    });
+  }
+  function ungrant() {
+    if (typeof S !== 'undefined' && S.me && Array.isArray(S.me.perms)) S.me.perms = S.me.perms.filter(k => !granted.includes(k));
+    granted = [];
+  }
+
   function apply() {
     restore();
     if (!XA.keys || typeof MODS === 'undefined') return;
+    grant();
     MODS.forEach(m => {
       const k = 'cms.' + m.key;
       if (XA.byRoute['#' + m.key] === k && !XA.keys.has(k)) hide(m);
@@ -32,7 +51,7 @@
   }
 
   async function load() {
-    if (!isCtrl()) { if (XA.keys) { XA.keys = null; XA.grp = null; restore(); } return; }
+    if (!isCtrl()) { if (XA.keys) { XA.keys = null; XA.grp = null; restore(); ungrant(); } return; }
     const who = String(S.me.uid || S.me.code || '');
     if (loadedFor === who) return;
     loadedFor = who;
@@ -59,9 +78,10 @@
   if (typeof App === 'object' && typeof App.render === 'function') {
     const orig = App.render.bind(App);
     App.render = function () {
+      grant();   // S.me ถูกโหลดใหม่ (Refresh) → เติมสิทธิ์ดูกลับก่อนวาดเมนู
       const r = orig.apply(this, arguments);
       if (isCtrl() && !XA.ready) load();
-      if (!isCtrl() && XA.keys) { XA.keys = null; XA.grp = null; loadedFor = ''; restore(); }
+      if (!isCtrl() && XA.keys) { XA.keys = null; XA.grp = null; loadedFor = ''; restore(); ungrant(); }
       if (XA.keys) {
         const [mk, sk] = location.hash.replace('#', '').split('/');
         const mod = 'cms.' + mk, sub = mod + '.' + (sk || '');
