@@ -156,7 +156,7 @@
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.4': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
-    'js/fin-pages-flow.js?v=1.5.6': ['expflow'],
+    'js/fin-pages-flow.js?v=1.5.7': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.2': ['export'],
     'js/fin-pages-statement.js?v=1.0.2': ['statement'],
