@@ -68,6 +68,7 @@ let AIOWN = ""; try { await I.costInsightsAI({ months: 6 }, { role: "approver", 
 const TR = I.trend([100, 200, 300, 400]);
 const PJ = I.parseInsight('ok {"overview":{"headline":"h","points":["a"],"confidence":"มาก"},"expenses":{"savings":[{"action":"x","save_min":"100","save_max":200},{"action":"y","save_min":1,"save_max":900}],"forecast":{"low":-5,"high":10}},"units":[{"key":"B0001","comment":"c"}]} ท้าย');
 const PFIX = I.parseInsight('{"overview":{"headline":"h","points":["a [x] {y}"]},"expenses":{"savings":[{"action":"s","code":"5102","save_max":800},]},"units":[{"key":"B0001","comment":"c"}},"data_needed":["d"]}');
+const PEXTRA = I.parseInsight('{"overview":{"headline":"h","points":["a"]},"expenses":{"points":["p"],"savings":[{"action":"s","save_max":1}]}}},"units":[{"key":"B0001","comment":"c"}],"data_needed":["d"]}');   // วงเล็บปิดเกิน (ผล AI 17 ธ.ค. 2569)
 const PCUT = I.parseInsight('{"overview":{"headline":"ตัดกลาง","points":["a"');
 const PBAD = I.parseInsight("## สรุป\\n- ไม่ใช่ JSON");
 const LATE = I.analyze(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], [{ month: "2026-10", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1000 }, { month: "2026-11", unit: "B0001", unit_label: "B0001", code: "5301", name: "ไฟ", group: "occupancy", amount: 1200 }], {}, "2026-12");
@@ -99,7 +100,7 @@ const QU = PP.quality([...UR, { month: "2026-11", unit: "B0001", code: "5900", n
 const EX1 = I.extractText({ output: [{ type: "reasoning", content: [{ type: "reasoning_text", text: "We need to produce markdown" }] }, { type: "message", content: [{ type: "output_text", text: "## สรุปผู้บริหาร\\n- ค่าไฟสูง" }] }] });
 const EX2 = I.extractText({ output: [{ type: "message", content: [{ type: "output_text", text: "We need to analyze data.\\n\\n## สรุปผู้บริหาร\\n- ok" }] }] });
 console.log(JSON.stringify({ load: out, entries: E, ev: EV, dept: DEPT, stage: STAGE, chk: CHK, an: { last: AN.last_month, done: AN.done.length, total: AN.total.last, ratio: AN.total.ratio["2026-11"],
-  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, far: FAR, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), smv: SMV, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
+  elec: AN.accounts.find((a: any) => a.label === "5301 ค่าไฟฟ้า"), sal: AN.accounts.find((a: any) => a.label === "5101 เงินเดือน"), units: AN.units.map((u: any) => u.key) }, aierr: AIERR, aiown: AIOWN, tr: TR, pj: PJ, pbad: PBAD, pfix: PFIX, pextra: PEXTRA, pcut: PCUT, late: { start: LATE.data_start, done: LATE.done, unusual: LATE.accounts[0].unusual }, ex1: EX1, ex2: EX2, far: FAR, wpl: WPL, win: WIN, wec: WEC, wform: [WT.formFor(true, "rent"), WT.formFor(false, "rent"), WT.formFor(false, "interest"), WT.isJuristic("0105555000001"), WT.isJuristic("1100100000001")], wtypes: WT.WHT_TYPES.map(t => [t.key, t.rate, t.code]), smv: SMV, ue: UE, proj: PROJ, fu: FU, st: ST, qu: QU }));
 `);
 // CI มี Deno (Node 20 ตัด type ไม่ได้) · เครื่องที่ไม่มี Deno ใช้ Node ≥ 22 ตัด type แทน
 const hasDeno = spawnSync('deno', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -136,6 +137,7 @@ else {
   t('ใส่ยอดฐานตอนบันทึก: ดึงรหัสจากข้อความ · ไม่มีรหัสข้าม', res.st.expenses.savings[0].code === '5301' && res.st.expenses.savings[0].base === 8500 && res.st.expenses.savings[0].base_month === '2026-11' && !res.st.expenses.savings[1].code, res.st);
   { const q = Object.fromEntries(res.qu.checks.map(c => [c.key, c.ok]));
     t('ความครบของข้อมูล: รหัสกว้าง > 20% เตือน · ปิดยอดครบ ok · เดือนนี้ยังไม่ปิดยอด เตือน · ประวัติ < 3 เดือน เตือน', q.generic === false && q.sales_days === true && q.sales_mtd === false && q.history === false && q.cups === true && res.qu.of === 6, res.qu); }
+  t('การ์ด AI: วงเล็บปิดเกินจนปิด object ก่อนจบ (...]}}},"units") ยังอ่านได้ครบ', res.pextra && res.pextra.units[0].key === 'B0001' && res.pextra.data_needed[0] === 'd' && res.pextra.expenses.savings[0].action === 's', res.pextra);
   t('การ์ด AI: ซ่อม JSON ที่โมเดลเขียนพลาด (ปิด units ด้วย } · ลูกน้ำเกิน) · วงเล็บในข้อความไม่แตะ', res.pfix && res.pfix.units[0].key === 'B0001' && res.pfix.data_needed[0] === 'd' && res.pfix.overview.points[0] === 'a [x] {y}' && res.pfix.expenses.savings[0].code === '5102', res.pfix);
   t('การ์ด AI: คำตอบถูกตัดกลาง → ปิดวงเล็บให้', res.pcut && res.pcut.overview.headline === 'ตัดกลาง', res.pcut);
   { const m = Object.fromEntries(res.wtypes.map(x => [x[0], x]));

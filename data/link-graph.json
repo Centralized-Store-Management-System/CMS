@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T10:06:21.304Z",
+ "generated_at": "2026-12-17T10:37:00.232Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3038,7 +3038,7 @@
    "from": "index.html",
    "to": "js/cost-insights.js",
    "kind": "script",
-   "note": "v=1.4.2"
+   "note": "v=1.4.3"
   },
   {
    "from": "index.html",

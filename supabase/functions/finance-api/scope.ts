@@ -157,7 +157,9 @@ export function scopeLabel(s: DocScope) {
  * ใช้คู่กัน: ตาราง journal_entries ต้องใช้ชื่อย่อ je */
 export function jeUnitJoin(sql: Tx) {
   return sql`left join finance.payments jsp on jsp.id = je.source_payment_id
-    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)`;
+    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
+      -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
+      (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))`;
 }
 export function jeUnitCols(sql: Tx) {
   // สมุดรายวันที่ระบบสร้าง (เงินเดือน / วัตถุดิบ / ตัดจำหน่าย / ยอดขาย) มีสาขา/แผนกในตัวเอง (12 ธ.ค. 2569)
