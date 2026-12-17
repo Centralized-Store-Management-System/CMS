@@ -133,7 +133,7 @@
     if (C.aiErr) h += `<p class="note warn">${esc(C.aiErr)}</p>`;
     const j = C.ai && C.aiBusy !== 'auto' ? card(C.ai) : null;
     if (j) h += aiCards(d, C.ai, j);
-    else if (C.ai && C.aiBusy !== 'auto') h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${C.ai.question ? 'คำตอบ: ' + esc(C.ai.question) : 'วิเคราะห์' + (C.ai.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${when(C.ai)} · ${C.ai.months} เดือน</p>${md(C.ai.answer)}</article>`;
+    else if (C.ai && C.aiBusy !== 'auto') h += `<article class="ci-ans"><p class="muted" style="margin:0 0 6px">${C.ai.question ? 'คำตอบ: ' + esc(C.ai.question) : 'วิเคราะห์' + (C.ai.created_by === 'system' ? 'อัตโนมัติ' : '')} · ${when(C.ai)} · ${C.ai.months} เดือน</p>${/^\s*[{[]/.test(String(C.ai.answer || '')) ? '<p class="note warn" style="margin:0">ผล AI รอบนี้อ่านไม่ได้ (รูปแบบข้อมูลผิด) — ระบบจะวิเคราะห์ใหม่ให้อัตโนมัติ</p>' : md(C.ai.answer)}</article>`;   // ไม่แสดง JSON ดิบ (17 ธ.ค. 2569)
     else if (!C.ai && !C.aiBusy && !C.aiErr) h += '<p class="muted">ยังไม่มีผลวิเคราะห์</p>';
     h += `<details class="ci-more"${C.q ? ' open' : ''}><summary>ถามเพิ่มเอง (ไม่บังคับ)</summary><div class="ci-ask"><input id="ciQ" maxlength="600" value="${esc(C.q || '')}" placeholder="เช่น ค่าไฟสาขาไหนควรลดก่อน · ถ้าลดวัตถุดิบเสีย 20% จะประหยัดเท่าไร"><button class="btn" data-a="ciAI"${C.aiBusy ? ' disabled' : ''}>${C.aiBusy === 'ask' ? 'กำลังถาม…' : 'ถาม AI'}</button></div></details>`;
     const hist = (d.history || []).filter(x => !C.ai || x.id !== C.ai.id);
@@ -184,7 +184,7 @@
     };
   }
   function aiText(a) {
-    const j = card(a); if (!j) return String(a.answer || '').replace(/[#*|]/g, '');
+    const j = card(a); if (!j) { const t = String(a.answer || ''); return /^\s*[{[]/.test(t) ? 'ผล AI รอบนี้อ่านไม่ได้ (รูปแบบข้อมูลผิด) — ระบบจะวิเคราะห์ใหม่ให้อัตโนมัติ หรือกดวิเคราะห์อีกครั้ง' : t.replace(/[#*|]/g, ''); }   // ไม่แสดง JSON ดิบ (17 ธ.ค. 2569)
     return ['ภาพรวม: ' + j.overview.headline, ...j.overview.points.map(x => '- ' + x), 'ค่าใช้จ่าย:', ...j.expenses.points.map(x => '- ' + x),
       ...j.expenses.savings.map((s, i) => `${i + 1}. ${s.action} (${s.save_min}–${s.save_max} บาท/เดือน · ${s.owner} · ${s.where})`)].join('\n');
   }

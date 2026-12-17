@@ -41,7 +41,9 @@ async function costRows(sql: Tx, u: User, months: string[]): Promise<CostRow[]> 
     join finance.journal_entries je on je.id = jl.journal_entry_id
     join finance.chart_of_accounts a on a.id = jl.account_id and a.account_type = 'expense'
     left join finance.payments jsp on jsp.id = je.source_payment_id
-    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)
+    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
+      -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
+      (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) and je.journal_date >= ${from}::date and je.journal_date < ${to}::date
     group by 1, 2, 3, 4, 5, 6, 7 having round(sum(jl.debit - jl.credit), 2) <> 0`;
   const d = await sql`select to_char(d.document_date, 'YYYY-MM') as month, coalesce(d.branch_code, '') as branch_code,
@@ -232,6 +234,8 @@ export function repairJson(t: string) {
   for (const ch of t) {
     if (inStr) { out += ch; if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
     if (ch === '"') { inStr = true; out += ch; continue; }
+    // วงเล็บปิดเกินจนปิด object นอกสุดก่อนจบ แล้วยังมี , ต่อ → ยกเลิกตัวปิดล่าสุด (เช่น ...]}}},"units":[…] · ผล AI 17 ธ.ค. 2569)
+    if (ch === "," && !st.length && /[}\]]\s*$/.test(out)) { const m = out.match(/([}\]])\s*$/)!; out = out.slice(0, out.length - m[0].length); st.push(m[1]); out += ch; continue; }
     if (ch === "{" || ch === "[") { st.push(ch === "{" ? "}" : "]"); out += ch; continue; }
     if (ch === "}" || ch === "]") { if (!st.length) continue; out = out.replace(/,\s*$/, ""); out += st.pop(); continue; }
     out += ch;

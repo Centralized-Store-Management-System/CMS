@@ -44,7 +44,9 @@ async function financeRows(sql: Tx, u: User, m: string) {
     join finance.journal_entries je on je.id = jl.journal_entry_id
     join finance.chart_of_accounts a on a.id = jl.account_id and (a.account_type = 'expense' or (a.account_type = 'revenue' and a.pnl_group = 'rev_other'))
     left join finance.payments jsp on jsp.id = je.source_payment_id
-    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)
+    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
+      -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
+      (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
     where je.company_id = ${u.companyId}::uuid and je.journal_date >= ${from}::date and je.journal_date < ${to}::date
       and (je.status = any(${POSTED}) or (je.status in ('draft', 'pending_review') and je.source_document_id is null and je.source_payment_id is null))
     group by 1, 2, 3, 4, 5, 6, 7, 8, 9 having round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) <> 0`;

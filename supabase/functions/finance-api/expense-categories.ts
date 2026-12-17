@@ -27,7 +27,9 @@ async function lines(sql: Tx, u: User, f: ReturnType<typeof filters>, code: stri
     from finance.journal_lines jl join finance.journal_entries je on je.id = jl.journal_entry_id
     join finance.chart_of_accounts a on a.id = jl.account_id and a.account_type = 'expense'
     left join finance.payments jsp on jsp.id = je.source_payment_id
-    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id)
+    left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
+      -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
+      (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) and je.journal_date >= ${f.from}::date and je.journal_date < ${f.to}::date
       and (${code}::text is null or a.account_code = ${code}) and jl.debit - jl.credit <> 0`;
   const open = f.current ? await sql`select 'approved' as state, d.document_date as date, d.document_number as ref_no, d.document_number, d.id as document_id,

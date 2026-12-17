@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T09:41:33.171Z",
+ "generated_at": "2026-12-17T10:13:39.039Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 22,
   "tables": 96,
   "edges": 534,
-  "errors": 0,
+  "errors": 1,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -135,8 +135,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1702,8 +1702,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -3022,7 +3022,7 @@
    "from": "index.html",
    "to": "js/cost-insights.js",
    "kind": "script",
-   "note": "v=1.4.2"
+   "note": "v=1.4.3"
   },
   {
    "from": "index.html",
@@ -5463,6 +5463,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 56 เมื่อ 2026-12-17) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",
