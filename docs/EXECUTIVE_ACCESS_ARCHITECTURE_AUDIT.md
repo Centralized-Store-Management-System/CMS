@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 11551)
-Total output lines: 252
-
 # CMS Executive Access Management — Architecture Audit
 
 **วันที่ตรวจ:** 17 ธันวาคม 2026  
@@ -53,21 +50,21 @@ Total output lines: 252
 
 | Main menu / route | Submenu และ nested routes ที่พบ | Permission key ใน source | Backend authorization ที่ยืนยันได้ |
 |---|---|---|---|
-| Overview — `today` | หน้า Today | `*` | route นี้เป็น frontend registry; รายละเอียด GAS ฝั่ง server ตรวจไม่ครบเพราะ source ถูกเข้ารหัส |
+| Overview — `today` | หน้า Today | `*` | route นี้เป็น frontend registry; GAS source อ่านได้จาก private `CMS-server-src` แล้ว แต่ยังไม่ยืนยันว่า runtime Production ใช้ source revision ใด และยังไม่มี action→route enforcement |
 | Overview — `dash` | Dashboard | `dash` | finance P&L endpoints มี `ownerOrCtrl`; legacy dashboard backend ครบถ้วน **PENDING** |
 | Overview — `approve` | หน้ารวมอนุมัติ | `approve_time` หรือ `approve_stock` | แต่ละ API/workflow ตรวจ actor/action; ไม่ถือว่าเมนูให้สิทธิ์อนุมัติ |
 | People — `hr` | `emp`, `positions`, `app`, `docs` | `hr` (สืบทอดจาก parent) | มี `hr-position-api`, HR forms/docs APIs; ไม่ได้ตรวจทุก handler/ทุก legacy GAS action |
 | People — `sched` | `month`, `off`, `pattern`, `backoffice`, `need`, `shifts`, `import`; `off` และ `backoffice` ถูกเพิ่ม runtime | `schedule_view`, `schedule_edit`, `time`; `backoffice` ใช้ `__bosched` และ `canSeeBO()` | `backoffice` เป็น route dynamic; authorization ของ legacy actions ทั้งหมด **PENDING** source GAS |
 | People — `time` | `att`, `leave` | `time` หรือ `approve_time` | workflow/action ต้องตรวจ server; legacy endpoint inventory ครบถ้วน **PENDING** |
 | People — `req` | `inbox`, `type/<flow_type>`, `new`, `mine`, `flow`, `all` | module ใช้ `*`; หน้าภายในแยกตาม actor/สิทธิ์ โดย `flow`/`all` จำกัดผู้ดูแล | `staff-request-api` ตรวจ session, step, owner/admin และ `canAct()` ฝั่ง server |
-| People — `pay` | `run`, `ot`, `otm` (บางส่วนเพิ่ม runtime) | `payroll` | `73_SalaryPrivacy.gs` และ payroll APIs เป็นส่วนสำคัญ; source GAS ต้นฉบับอยู่นอก repo จึงยืนยันครบทุก endpoint ไม่ได้ |
+| People — `pay` | `run`, `ot`, `otm` (บางส่วนเพิ่ม runtime) | `payroll` | `73_SalaryPrivacy.gs` และ payroll APIs เป็นส่วนสำคัญ; source อ่านได้จาก private repo แต่ต้องเทียบ runtime revision และ mapping ของทุก action ก่อนบังคับ route gate |
 | Store — `stock` | `onhand`, `moves`, `count`, `items` | `stock` (สืบทอด) | legacy GAS; ตรวจครบถ้วน **PENDING** |
 | Store — `orders` | Order System / ticket ไป Line-Order | `orders` | CMS ออก one-time SSO ticket; Line-Order `assets/sso.js` แลก magic-link token hash กับ Supabase Auth; ต้นฉบับ GAS อ่านได้จาก private repo แต่ `gas.enc` parity และ action→route mapping ของ CMS ยัง **PENDING** |
 | Store — `catalog` | Web Admin Portal ผ่าน Line-Order | `catalog` | CMS ใช้ SSO ticket; ตรวจ Line-Order 7 Edge Functions แล้ว; CMS ticket issuer ใน GAS ต้องตรวจ source/runtime parity ก่อนผูก executive route gate |
 | Finance — `fin` | `dashboard`, `expflow`, `approvals`; Payments: `payments`, `statement`, `partners`, `vendor-dash`; Tax: `vat`, `wht`, `filings`; Accounting: `journals`, `paydocs`, `assets`, `accounts`, `periods`; Reports: `expcat`, `profit-loss`, `balance-sheet`, `trial-balance`, `ledger`, `aging`, `export`; Settings: `company`, `users`, `audit`, `settings` | shell `__fin`; Finance ภายในมี `read`, `write`, `approve`, `verify`, `admin` และ page/role allowlists | `finance-api` ตรวจ session, `CAN.*`, scope และ handler; `admin` จำกัด Owner; action endpoints ยังต้องใช้ checks เดิม |
 | Finance — `fin` (deep routes) | `journal`, `income`, `expense`, `document`, `asset`, `wht50` และ detail routes ที่รับ id/argument | `F.page` registry + Finance API action/scope | ตรวจที่ Finance API ตาม handler; route allowlist ของ UI มีจุดไม่ตรงกันตามหัวข้อ B3 |
 | Finance — `acct` | `sales`, `pnlm`, `pnlytd`, `insights` (P&L routes เพิ่ม runtime) | `sales` หรือ `pnl` | P&L อ่านได้โดย `ownerOrCtrl`; endpoint อื่นต้องตรวจตาม API ที่เรียก |
-| Finance — `fz` | Data Lock / `freeze` | `pnl` | legacy backend details **PENDING** เนื่องจาก GAS source ไม่เปิดอ่านได้ |
+| Finance — `fz` | Data Lock / `freeze` | `pnl` | legacy backend source มีให้อ่านใน private repo; route/action mapping และ parity กับ runtime ยัง **PENDING** |
 | System — `users` | บัญชีผู้ใช้ | `users` | `hr-position-api` จำกัดการเปลี่ยนสิทธิ์บางส่วน; legacy endpoints อื่น **PENDING** |
 | System — `notify` | `setup`, `guide` | `settings` หรือ `admin` | configuration endpoints และสิทธิ์ทุก operation **PENDING** ตรวจครบ |
 | System — `admin` | `tools`, `log`; `health/info` ถูกเอาออกจาก nav; `freeze` ย้ายไป `fz` | `admin` (ตาม module source) | `backoffice/director-guard.ts` กัน verifier จาก `action=it`, `op=adminFix` และ remove บางประเภท; ไม่ได้พิสูจน์ guard ของทุก legacy action |
@@ -99,15 +96,66 @@ Total output lines: 252
 | `line-login` | LIFF origin allowlist + ตรวจ LINE ID token/audience ก่อนสร้างหรือปรับ customer | ไม่ใช่ CMS session |
 | `my-orders` | ตรวจ LINE ID token/channel แล้วเรียก `get_liff_orders` | จำกัดตาม LINE user id ใน RPC |
 | `share-customer-location` | ตรวจ origin + LINE ID token/channel แล้วเรียก RPC | บันทึกตำแหน่งของ customer/order ที่ตรวจแล้ว |
-| `payment-portal` | `verify_jwt=false` แต่ handler ตรวจ Bearer ผ่าน `auth.getUser()`, staff active, role และสาขา; customer actions ตรวจ LINE ID token | **Production version 24 ไม่ตรงกับ `Line-Order/main`: deployed source ขาด `OWNER_ONLY` guard ที่ repo main เพิ่มสำหรับ `admin-save-settings`, `admin-save-slip-verifier`, `admin-upload-qr`. Deployed `requireAdmin` ยอมรับ role `manager` และไม่ได้ตรวจ Owner ซ้ำในสาม action นี้; จึงมีช่องให้ Manager (รวม Controller ที่ sync เป็น manager) แก้การตั้งค่ารับชำระเงิน/credentials/QR ได้โดยตรง. เป็นช่องโหว่ใน Production ที่ยืนยันจาก deployed source** |
+| `payment-portal` | `verify_jwt=false` แต่ handler ตรวจ Bearer ผ่าน `auth.getUser()`, staff active, role และสาขา; customer actions ตรวจ LINE ID token | **Production version 24 ไม่ตรงกับ `Line-Order/main`: deployed source ขาด `OWNER_ONLY` guard ที่ repo main เพิ่มสำหรับ `admin-save-settings`, `admin-save-slip-verifier`, `admin-upload-qr`. Deployed `requireAdmin` ยอมรับ role `manager` และไม่ได้ตรวจ Owner ซ้ำในสาม action นี้; จึงมีช่องให้ Manager หรือ CMS role ที่ sync เป็น `manager` (หาก Controller อยู่ใน mapping นั้น) แก้ payment settings/credentials/QR ได้โดยตรง. เป็นช่องโหว่ใน Production ที่ยืนยันจาก deployed source** |
 | `line-webhook` | `verify_jwt=false`; ตรวจ LINE signature เมื่อมี secret ตั้งไว้; งานตรวจสลิป/แจ้งเตือนใช้ service role | Production source ต่างจาก repo main บางส่วน; ความต่างที่ตรวจเห็นเป็นข้อความแจ้งเตือน |
 | `update-order-status` | `verify_jwt=true`, ตรวจ Bearer ด้วย `auth.getUser()` แล้วเรียก RPC | Production source ตรงกับ `Line-Order/main`; RPC ตรวจ active staff, branch, transition และ history |
 
-…1551 tokens truncated…RLS ทั้ง 75), `finance` 39 ตาราง (เปิด RLS ทั้ง 39), และ `private` 4 ตาราง (ไม่มี RLS แต่ไม่พบ direct table grants ให้ `anon`/`authenticated`). ใน `public` มี 38 policies; `anon` ได้ `SELECT` เฉพาะ 8 ตาราง catalog/branch ที่มีเงื่อนไข active, ส่วน `authenticated` มี direct grants บางตารางแต่ RLS จำกัดตาม role/branch/self. `finance` ไม่มี direct grants ให้ `anon`/`authenticated`; service-role Edge Functions ยังคงเป็น trust boundary สำคัญ
+Production เปิด Edge Functions 24 รายการรวม CMS และ Line-Order; รายการ Line-Order ด้านบนมี 7 ฟังก์ชัน. มีเพียง `update-order-status` ตั้ง `verify_jwt=true`; ฟังก์ชันที่เหลือปิด gateway JWT แต่มีการตรวจ LINE token, LINE signature หรือ Supabase Bearer ภายใน handler ตามหน้าที่
+
+## C. Permission Impact Analysis
+
+| ส่วน | แนวทาง |
+|---|---|
+| ระบบพนักงานเดิม, Role, grants, IAM sync | **ใช้ของเดิม**; ไม่เปลี่ยน role policy, กลุ่ม, default permissions, scope หรือ workflow |
+| Existing action authorization | **ใช้ของเดิม** เช่น `CAN.write`, `CAN.approve`, `CAN.verify`, `CAN.admin`, `canAct()` และ checks ในแต่ละ API; ต้องผ่านควบคู่กับ executive route access |
+| Executive menu registry และ Owner UI | **ต้องพัฒนาใหม่** รองรับ hierarchy จริง, Owner-only editing, NEW/OFF และ audit trail |
+| Runtime menu discovery / manifest | **ต้องปรับปรุง** ให้สร้างทะเบียน route/parent/API mapping ที่ตรวจ diff ได้ และตั้งรายการใหม่ OFF โดยอัตโนมัติ |
+| Frontend direct routes | **ต้องปรับปรุง** ให้แสดง access denied ชัดเจน; ห้าม fallback ไปหน้าอื่นเป็นการแทนการอนุญาต |
+| Backend API routes | **ต้องพัฒนา/ปรับปรุง** เพิ่ม route-access check สำหรับทุก read/action ที่อยู่ใต้หน้าควบคุม โดยยังใช้ action guard เดิมต่อ |
+| Protected areas | **ต้องบังคับทาง server**: IT Management, system config, users, role/permission admin, security settings, delete และ Approval Flow เป็น Owner-only ตามกติกา |
+| Approval queue safety | **ต้องพัฒนาใหม่ก่อน enforcement**: ปฏิเสธการปิด route ที่มี pending assignment ของ Controller หรือแสดงจำนวนงานค้างและรอให้เสร็จก่อน |
+| Backoffice GAS | source `.gs` อ่านได้จาก private `CMS-server-src`; ยังต้องยืนยัน runtime parity และทำ mapping ระหว่าง `action`/`write op + table` กับ nested route ก่อนเพิ่ม backend gate; ห้ามแก้ `server/gas.enc` ด้วยมือ |
+| Line-Order | **ตรวจ source และ Production ของ 7 Edge Functions และ RLS/policies แล้ว**; `payment-portal` Production version 24 ขาด Owner-only guard ที่ repo main มี; fix source อยู่ใน `Line-Order/main` แต่ยังไม่ได้ deploy. Effective Controller→Line-Order role pairing ยังไม่ตรวจจาก Production users |
+
+## D. Proposed Architecture
+
+### D1. แยกสองระบบโดยรักษา action policy เดิม
+
+```text
+Employee Access Management (เดิม)
+ตำแหน่ง → Role/กลุ่ม → permission / scope / grants → IAM propagation
+
+Executive Access Management (ใหม่, เฉพาะ Finance Controller / HR Controller)
+CMS session + ตำแหน่ง/ฝ่ายจริง → menu route grant (read/access only)
+
+การเปิดหน้า/API ต้องผ่าน:
+  Executive route access (เมื่อเป็น Controller)
+  AND existing role/action/scope authorization
+```
+
+Menu Access เป็น **deny-only access gate**: ON หมายถึงอนุญาตให้เข้าถึง route ได้เมื่อผ่านสิทธิ์เดิมด้วย; ไม่เพิ่ม create/edit/approve/verify/pay/admin permissions และไม่เปลี่ยนข้อมูลใน Role settings
+
+### D2. Registry แบบลำดับชั้น
+
+ทะเบียนกลางควรมีอย่างน้อย `route_key`, `parent_key`, `level`, `label`, `frontend_route`, `api/action mapping`, `existing_permission_key`, `protected`, `source/module`, `registry_version` สร้าง/ตรวจจาก route declarations รวมถึง Finance, Staff Request, Owner/IT และ routes ที่เพิ่ม runtime
+
+- Controller group คำนวณจาก session และข้อมูลตำแหน่ง/แผนกจริงฝั่ง server (`private.director_of`); ห้ามเชื่อ group ที่ส่งจาก browser
+- ทุก route ใหม่ที่ยังไม่อยู่ใน access records = **OFF + NEW** สำหรับทั้ง Finance และ HR Controller จน Owner ตรวจและเปิด
+- Parent OFF ทำให้ทุก descendant ถูก deny แม้ child มีค่า ON; เปิด parent ไม่เปิด child ให้อัตโนมัติ
+- Protected routes ไม่สามารถเปิดให้ Controller ผ่านหน้าตั้งค่าปกติ และ policy ต้องบังคับฝั่ง server
+- Owner เป็นผู้กำหนดและแก้ grants; ทุกการเปลี่ยนบันทึก actor, เวลา, ค่าเดิม/ใหม่ และ registry version
+- เสนอวาง UI เป็น section/tab ภายใน Owner-only IT Control Center หรือ Setup เพื่อคงโครงเมนู Owner เดิม แต่ต้องแยก permission data และ endpoint ใหม่จาก Employee Permissions
+
+## E. Database & Security Impact
+
+### E1. สิ่งที่ตรวจใน Production
+
+- Supabase project ที่ตรวจคือ `ytxbnqosenolojifeikf`
+- Snapshot ปัจจุบันมี `public` 75 ตาราง (เปิด RLS ทั้ง 75), `finance` 39 ตาราง (เปิด RLS ทั้ง 39), และ `private` 4 ตาราง (ไม่มี RLS แต่ไม่พบ direct table grants ให้ `anon`/`authenticated`). ใน `public` มี 38 policies; `anon` ได้ `SELECT` เฉพาะ 8 ตาราง catalog/branch ที่มีเงื่อนไข active, ส่วน `authenticated` มี direct grants บางตารางแต่ RLS จำกัดตาม role/branch/self. `finance` ไม่มี direct grants ให้ `anon`/`authenticated`; service-role Edge Functions ยังคงเป็น trust boundary สำคัญ
 - ไม่พบตารางหรือ route ที่สื่อถึง Executive Menu Access ใน Production และไม่พบ feature ดังกล่าวใน source ที่ตรวจ
 - บริการ API หลายตัวใช้ privileged database access; RLS/direct grants จึงไม่ทดแทนการตรวจ session และ authorization ใน API
 - Supabase Security Advisor มี warning ที่ `public.update_order_status`; function definition จาก Production กำหนด `SECURITY DEFINER`, `search_path=''`, ตรวจ `auth.uid()` และ `private.is_active_staff()`, จำกัด branch/status transition, บันทึก history และหยุดแชร์ตำแหน่งเมื่อเสร็จ/ยกเลิก; Edge Function `update-order-status` ตรวจ Bearer ด้วย `auth.getUser()` ก่อนเรียก RPC. Warning ยังคงต้องให้ผู้ดูแลประเมิน เพราะ authenticated เรียก SECURITY DEFINER ได้ แม้ guard ที่อ่านพบจำกัดพนักงาน/สาขา
-- พบช่องโหว่ Production ใน `payment-portal` version 24: `requireAdmin` อนุญาต `super_admin` และ `manager`; deployed handler ไม่มี `OWNER_ONLY` guard สำหรับ `admin-save-settings`, `admin-save-slip-verifier`, `admin-upload-qr`. `Line-Order/main` มี guard นี้แล้ว แต่ Production source ยังไม่มี จึงเสี่ยงให้ Manager แก้ payment configuration/credential/QR ได้. ยังไม่ได้ deploy เพราะเป็นการเปลี่ยน external Production
+- พบช่องโหว่ Production ใน `payment-portal` version 24: `requireAdmin` อนุญาต `super_admin` และ `manager`; deployed handler ไม่มี `OWNER_ONLY` guard สำหรับ `admin-save-settings`, `admin-save-slip-verifier`, `admin-upload-qr`. `Line-Order/main` มี guard นี้แล้ว แต่ Production source ยังไม่มี จึงเสี่ยงให้ Manager หรือ CMS role ที่ sync เป็น `manager` แก้ payment configuration/credential/QR ได้; mapping จริงของ Controller ไม่ได้ query. ยังไม่ได้ deploy เพราะเป็นการเปลี่ยน external Production
 - Production `create-order` version 29 ต่างจาก repo main โดยงดส่งข้อความแจ้งลูกค้าทันทีหลังสั่งซื้อ; ต้องยืนยัน behavior นี้กับเจ้าของ Line-Order ก่อน deploy source ทับ
 
 ### E1.1 ตรวจซ้ำแบบอ่านอย่างเดียว (17 ธ.ค. 2569 เวลา 11:39 น. ไทย)
@@ -116,7 +164,7 @@ Total output lines: 252
 - `finance.expense_clearances`: 12 รายการ `verified`, 4 รายการ `rejected`; ไม่พบสถานะ `pending_owner_review` หรือ `owner_approved` ใน snapshot นี้
 - `finance.user_roles`: มี role ที่ active เป็น `manager` 1, `owner` 1, `staff` 2 และ `verifier` 1; ไม่พบ `viewer` ที่ active
 - Query คืนเฉพาะจำนวนรวม ไม่อ่านชื่อพนักงาน, actor reference, รายละเอียดคำขอ หรือข้อมูลลับ การตรวจนี้ยืนยันเพียงว่าไม่มีรายการค้างในเวลาที่อ่าน **ไม่ได้ทดแทน pending-approval guard** เพราะรายการใหม่อาจเข้าคิวหลังจากนั้น
-- จำนวน role เป็นข้อมูลเฉพาะ Finance เท่านั้น ยังจับคู่ `verifier`/`viewer` กับตำแหน่ง Finance Controller / HR Controller ในข้อมูลพนักงาน CMS ไม่ได้ เพราะ source GAS และตาราง `backoffice` สำหรับผู้ใช้/พนักงานไม่ได้อยู่ในขอบเขตที่อ่านได้ จึงยังห้ามสรุป effective CMS permissions ของบุคคล
+- จำนวน role เป็นข้อมูลเฉพาะ Finance เท่านั้น; ยังไม่ได้ query `backoffice.rows` เพื่อจับคู่ `verifier`/`viewer` กับตำแหน่ง Finance Controller / HR Controller จึงยังห้ามสรุป effective CMS permissions ของบุคคลจาก role counts นี้
 - Supabase Security Advisor ล่าสุดที่อ่าน: ไม่พบ critical; มี warning ได้แก่ Leaked Password Protection ปิดอยู่, `public.update_order_status` เป็น SECURITY DEFINER ที่ authenticated เรียกได้ และ extension `pg_net` อยู่ใน `public`. Production `payment-portal` guard gap เป็น finding จากการเทียบ deployed source กับ repo ไม่ใช่ Advisor finding
 
 ### E2. ข้อเสนอ schema และการบังคับสิทธิ์
