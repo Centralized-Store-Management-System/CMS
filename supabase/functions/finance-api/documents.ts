@@ -312,7 +312,17 @@ export async function listDocuments(url: URL, u: User) {
       ec.status as clearance_status, ec.actual_amount as clearance_amount, ec.reference_number as clearance_ref,
       ec.payment_date as clearance_date,
       -- 17 ธ.ค. 2569: เคลียร์ที่มีเงินคืน — รายงานต้องแยก จ่ายจริง / ค่าใช้จ่ายจริง / เงินคืน (ไม่ใช่ยอดตามคำขอ)
-      ec.actual_paid_amount as clearance_paid, ec.actual_expense_amount as clearance_expense, ec.refund_amount as clearance_refund
+      ec.actual_paid_amount as clearance_paid, ec.actual_expense_amount as clearance_expense, ec.refund_amount as clearance_refund,
+      -- รหัสค่าใช้จ่ายของเอกสาร (17 ธ.ค. 2569 · เจ้าของร้าน): ลงบัญชีแล้ว = ตามสมุดรายวัน (ตรงกับ P&L · แยกตามใบเสร็จ) · ยังไม่ลง = ตามบรรทัดเอกสาร
+      coalesce(
+        (select json_agg(json_build_object('code', a.account_code, 'name', a.account_name, 'amount', x.amt) order by a.account_code)
+           from (select jl.account_id, sum(jl.debit - jl.credit) as amt from finance.journal_entries je join finance.journal_lines jl on jl.journal_entry_id = je.id
+                  where je.source_document_id = d.id and je.status = 'posted' and je.reversal_of is null group by jl.account_id) x
+           join finance.chart_of_accounts a on a.id = x.account_id and a.account_type = 'expense' where x.amt <> 0),
+        (select json_agg(json_build_object('code', l.account_code, 'name', a.account_name, 'amount', l.line_total) order by l.account_code)
+           from finance.document_lines l left join finance.chart_of_accounts a on a.company_id = d.company_id and a.account_code = l.account_code
+          where l.document_id = d.id)) as expense_codes,
+      (select string_agg(l.description, ' · ') from finance.document_lines l where l.document_id = d.id) as item_desc
     from finance.documents d left join finance.partners p on p.id = d.partner_id
     left join finance.expense_clearances ec on ec.document_id = d.id
     where d.company_id = ${u.companyId}::uuid and d.document_type = any(${types})

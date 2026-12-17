@@ -38,6 +38,10 @@
   const actualOf = d => cleared(d) ? n(d.clearance_expense) : n(d.grand_total);
   const paidOf = d => cleared(d) ? n(d.clearance_paid) : n(d.paid_total);
   const refundOf = d => cleared(d) ? n(d.clearance_refund) : 0;
+  // รหัสค่าใช้จ่าย (17 ธ.ค. 2569): ลงบัญชีแล้ว = ตามสมุดรายวัน (แยกตามใบเสร็จ · ตรงกับ P&L) · ยังไม่ลง = ตามเอกสาร
+  const codesOf = d => Array.isArray(d.expense_codes) ? d.expense_codes.filter(c => c && c.code) : [];
+  const fmt2 = v => n(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const codesText = d => codesOf(d).map(c => `${c.code} ${c.name || ''}`.trim() + (codesOf(d).length > 1 ? ' ' + fmt2(c.amount) : '')).join(' · ');
   const owedOf = d => Math.max(0, Math.round((actualOf(d) - (paidOf(d) - refundOf(d))) * 100) / 100);
 
   async function fetchAll() {
@@ -81,11 +85,18 @@
     if (byBranch.length > 1) sheets.push({ name: 'สรุปตามสาขา', heading: 'สรุปตามสาขา', cols: [{ h: 'สาขา', w: 22 }, ...sumCols], rows: byBranch, total: totRow('รวม') });
     sheets.push({ name: 'สรุปตามประเภท', heading: 'สรุปตามประเภทเอกสาร', cols: [{ h: 'ประเภท', w: 20 }, ...sumCols], rows: byType, total: totRow('รวม') });
     sheets.push({ name: 'สรุปตามสถานะ', heading: 'สรุปตามสถานะ', cols: [{ h: 'สถานะ', w: 16 }, ...sumCols], rows: byStatus, total: totRow('รวม') });
+    // สรุปตามรหัสค่าใช้จ่าย (ยอดตามสมุดรายวัน = P&L เมื่อลงบัญชีแล้ว)
+    const gc = {};
+    list.forEach(d => codesOf(d).forEach(c => { (gc[c.code] = gc[c.code] || { name: c.name || '', n: 0, sum: 0 }); gc[c.code].n++; gc[c.code].sum += n(c.amount); }));
+    const codeRows = Object.keys(gc).sort().map(k => [k, gc[k].name, gc[k].n, r2(gc[k].sum)]);
+    if (codeRows.length) sheets.push({ name: 'สรุปตามรหัสค่าใช้จ่าย', heading: 'สรุปตามรหัสค่าใช้จ่าย (ลงบัญชีแล้ว = ยอดตาม P&L ก่อน VAT ที่ขอคืนได้)',
+      cols: [{ h: 'รหัส', w: 10 }, { h: 'ค่าใช้จ่าย', w: 30 }, { h: 'จำนวนเอกสาร', w: 12, t: 'int' }, { h: 'ยอด (บาท)', w: 15, t: 'money' }],
+      rows: codeRows, total: ['รวม', '', codeRows.reduce((a, r) => a + r[2], 0), r2(codeRows.reduce((a, r) => a + r[3], 0))] });
     sheets.push({
       name: 'รายการค่าใช้จ่าย', heading: 'รายการค่าใช้จ่าย',
-      cols: [{ h: 'วันที่', w: 11 }, { h: 'เลขที่เอกสาร', w: 16 }, { h: 'ประเภท', w: 14 }, { h: 'คู่ค้า / ผู้รับเงิน', w: 22 }, { h: 'อ้างอิง', w: 12 }, { h: 'สาขา', w: 14 }, { h: 'ผู้ขอ', w: 14 }, { h: 'สถานะ', w: 11 }, { h: 'ก่อน VAT', w: 12, t: 'money' }, { h: 'VAT', w: 10, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 11, t: 'money' }, { h: 'สุทธิ (ตามคำขอ)', w: 12, t: 'money' }, { h: 'จ่ายจริง', w: 11, t: 'money' }, { h: 'เงินคืน', w: 10, t: 'money' }, { h: 'ค่าใช้จ่ายจริง', w: 12, t: 'money' }, { h: 'ค้างจ่าย', w: 11, t: 'money' }],
-      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', brOf(d) ? brName(brOf(d)) : 'Back Office' + (d.department ? ' · ' + d.department : ''), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(paidOf(d)), r2(refundOf(d)), r2(actualOf(d)), r2(owedOf(d))]),
-      total: ['รวม ' + list.length + ' รายการ', '', '', '', '', '', '', '', r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(req), r2(paid), r2(refund), r2(tot), r2(owed)]
+      cols: [{ h: 'วันที่', w: 11 }, { h: 'เลขที่เอกสาร', w: 16 }, { h: 'ประเภท', w: 14 }, { h: 'คู่ค้า / ผู้รับเงิน', w: 22 }, { h: 'อ้างอิง', w: 12 }, { h: 'รายการ', w: 26 }, { h: 'รหัสค่าใช้จ่าย', w: 28 }, { h: 'สาขา', w: 14 }, { h: 'ผู้ขอ', w: 14 }, { h: 'สถานะ', w: 11 }, { h: 'ก่อน VAT', w: 12, t: 'money' }, { h: 'VAT', w: 10, t: 'money' }, { h: 'หัก ณ ที่จ่าย', w: 11, t: 'money' }, { h: 'สุทธิ (ตามคำขอ)', w: 12, t: 'money' }, { h: 'จ่ายจริง', w: 11, t: 'money' }, { h: 'เงินคืน', w: 10, t: 'money' }, { h: 'ค่าใช้จ่ายจริง', w: 12, t: 'money' }, { h: 'ค้างจ่าย', w: 11, t: 'money' }],
+      rows: list.map(d => [thD(d.document_date), d.document_number || '', th(TYPE_TH, d.document_type), d.partner_name || '', d.reference || '', d.item_desc || '', codesText(d), brOf(d) ? brName(brOf(d)) : 'Back Office' + (d.department ? ' · ' + d.department : ''), d.created_by_name || '', th(STATUS_TH, d.status), r2(n(d.subtotal)), r2(n(d.vat_total)), r2(n(d.wht_total)), r2(n(d.grand_total)), r2(paidOf(d)), r2(refundOf(d)), r2(actualOf(d)), r2(owedOf(d))]),
+      total: ['รวม ' + list.length + ' รายการ', '', '', '', '', '', '', '', '', '', r2(sum(list, 'subtotal')), r2(sum(list, 'vat_total')), r2(sum(list, 'wht_total')), r2(req), r2(paid), r2(refund), r2(tot), r2(owed)]
     });
     const tag = `${ST.from.replace(/-/g, '')}-${ST.to.replace(/-/g, '')}`;
     return {
