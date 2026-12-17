@@ -26,6 +26,13 @@
 - Staff Request มี route ย่อยภายใน module และ approval flows เก็บในฐานข้อมูล; แต่ละคำขอเก็บสายอนุมัติ ณ เวลายื่น
 - แอป Owner/IT เป็นอีก shell หนึ่งใน `owner.html` โดยมี route guards ที่หน้าเว็บและ authorization ของ Edge Functions บางส่วน
 
+### A1.1 Backoffice API ที่ตรวจจาก private source
+
+- ตรวจ `CMS-server-src/gas/02_Api.gs` ที่ `main` commit `a660314dd29e3338682b1e33ea3ca10395a7dc2b`; `route_()` เปิด API actions หลายกลุ่ม ได้แก่ auth/setup (`login`, `setupPin`, `logout`, `me`, `bootstrap`), workforce (`clock`, `my`, `myRequest`, `history`, `photo`, `payrollPreview`), sync (`sync`, `delta`, `resume`, `nonce`), IT (`it`, `adminHealth`, `lineStatus`, `lineLinkCode`, `myLine`) และ public/LINE actions (`staff`, `clockWho`, `otp*`, `lineReset*`, `lineLogin`, `liff*`, `ping`, `tick`, `freezeStatus`, `write`)
+- `write` เป็น dispatcher กลางที่แยกการทำงานด้วย `op` และ `table`; `bootstrap` รวมข้อมูลจากหลาย module ตาม permission; `delta` ส่งข้อมูลเปลี่ยนแปลงเป็นชุด จึงยังไม่มี route key เฉพาะใน protocol ที่บังคับ nested menu access ได้ตรง ๆ
+- `supabase/functions/backoffice/director-guard.ts` ปัจจุบันสกัดกั้นเฉพาะ `action=it`, `op=adminFix` และการลบบางตารางสำหรับ `verifier`; ยังไม่มี executive route authorization สำหรับ read/write หรือการกรองผล `bootstrap`/`delta`
+- source repo อ่านได้แล้ว แต่ Production มี `BO_CODE_URL` override ได้; ค่า URL จริงเป็น configuration ฝั่ง server และยังไม่ได้ยืนยัน จึงยังยืนยันไม่ได้ว่า source commit ข้างต้นตรงกับ runtime ที่กำลังให้บริการ
+
 ### A2. Controller ที่มีอยู่
 
 - กลุ่มบริหารระบุจากตำแหน่ง `verifier` และ `private.director_of(emp)` แยก `fin` / `hr`; ชื่อบัญชีไม่ใช่ตัวระบุตัวตนถาวร และเชื่อมข้อมูลด้วย `u:<id>`
@@ -164,8 +171,14 @@ Menu Access เป็น **deny-only access gate**: ON หมายถึงอ�
 - `finance.expense_clearances`: 12 รายการ `verified`, 4 รายการ `rejected`; ไม่พบสถานะ `pending_owner_review` หรือ `owner_approved` ใน snapshot นี้
 - `finance.user_roles`: มี role ที่ active เป็น `manager` 1, `owner` 1, `staff` 2 และ `verifier` 1; ไม่พบ `viewer` ที่ active
 - Query คืนเฉพาะจำนวนรวม ไม่อ่านชื่อพนักงาน, actor reference, รายละเอียดคำขอ หรือข้อมูลลับ การตรวจนี้ยืนยันเพียงว่าไม่มีรายการค้างในเวลาที่อ่าน **ไม่ได้ทดแทน pending-approval guard** เพราะรายการใหม่อาจเข้าคิวหลังจากนั้น
-- จำนวน role เป็นข้อมูลเฉพาะ Finance เท่านั้น; ยังไม่ได้ query `backoffice.rows` เพื่อจับคู่ `verifier`/`viewer` กับตำแหน่ง Finance Controller / HR Controller จึงยังห้ามสรุป effective CMS permissions ของบุคคลจาก role counts นี้
+- ผล role counts เวลา 11:39 น. เป็นข้อมูลเฉพาะ Finance และยังไม่ใช่การจับคู่บัญชีกับตำแหน่ง; ตรวจการจับคู่แบบ aggregate แยกต่างหากตามหัวข้อ E1.2 แล้ว
 - Supabase Security Advisor ล่าสุดที่อ่าน: ไม่พบ critical; มี warning ได้แก่ Leaked Password Protection ปิดอยู่, `public.update_order_status` เป็น SECURITY DEFINER ที่ authenticated เรียกได้ และ extension `pg_net` อยู่ใน `public`. Production `payment-portal` guard gap เป็น finding จากการเทียบ deployed source กับ repo ไม่ใช่ Advisor finding
+
+### E1.2 Controller mapping จากข้อมูล Production (17 ธ.ค. 2569 เวลา 12:30 น. ไทย)
+
+- อ่านเฉพาะข้อมูล `backoffice.rows` ของ Users/Employees แล้ว join ด้วย employee reference; ผลลัพธ์แสดงเพียงจำนวนตาม Role/ฝ่าย/สถานะ ไม่อ่านชื่อหรือ username
+- พบ 1 บัญชีสถานะ `active` ที่ Role `verifier` ผูกกับพนักงานสถานะ `ประจำ` และชื่อตำแหน่งในกลุ่ม Finance; ไม่พบ `verifier`/`viewer` สถานะ `active` ที่ผูกกับชื่อตำแหน่งในกลุ่ม HR
+- ข้อมูลนี้ยืนยัน mapping ที่เก็บใน Users/Employees ขณะ query เท่านั้น; ไม่ยืนยันว่า `BO_CODE_URL` ชี้ source revision ใด และไม่แทนการตรวจสิทธิ์ราย action
 
 ### E2. ข้อเสนอ schema และการบังคับสิทธิ์
 
