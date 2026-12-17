@@ -3,6 +3,7 @@
 // - POST ?action=save  (Owner / HR Manager) { k: 'employer' | 'work_rules', v } · ข้อบังคับ = เพิ่มเลขเวอร์ชันทุกครั้ง + เก็บประวัติ
 // ข้อมูลอยู่ใน public.hr_form_settings / hr_form_history (RLS ไม่มี policy — เข้าผ่านฟังก์ชันนี้เท่านั้น)
 import postgres from "npm:postgres@3.4.5";
+import { execGate } from "../_shared/exec-gate.ts";
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
 const SUPA = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const API = SUPA + "/functions/v1/backoffice";
@@ -33,6 +34,11 @@ export function cleanRules(b: Record<string, unknown>, prevVersion = 0) {
   if (effective && !DATE.test(effective)) throw new HttpError(400, "วันที่มีผลไม่ถูกต้อง");
   return { text, effective, title: clip(b.title, 120) || "ข้อบังคับเกี่ยวกับการทำงาน", version: prevVersion + 1 };
 }
+// Executive Access ชั้นที่ 2 (17 ธ.ค. 2569): Controller ต้องได้เปิดเมนูนี้ด้วย · ไม่เพิ่มสิทธิ์
+async function execCheck(ref: string, role: string, keys: string[]) {
+  if (role !== "verifier" || !sql) return;
+  try { await execGate(sql, ref, keys); } catch (x) { throw new HttpError(403, (x as Error).message); }
+}
 async function actor(token: string) {
   if (!token || token.length > 4096) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   // ใช้ action=me (ข้อมูลผู้ใช้อย่างเดียว) แทน bootstrap (สร้างข้อมูลทั้งระบบ) — เดิมเปิดแผงเอกสารพนักงานช้า 4–6 วิ (11 ธ.ค. 2569)
@@ -43,6 +49,7 @@ async function actor(token: string) {
   if (!me) throw new HttpError(401, "กรุณาเข้าสู่ระบบใหม่");
   const perms = Array.isArray(me.perms) ? me.perms : String(me.perms || "").split(",");
   if (me.role !== "owner" && !perms.includes("hr")) throw new HttpError(403, "เฉพาะ HR / Owner");
+  await execCheck("u:" + String(me.uid || ""), String(me.role), ["cms.hr.emp"]);
   let canEdit = me.role === "owner";
   if (!canEdit && me.empId) { const [r] = await sql!`select private.hr_mgr(${String(me.empId)}) ok`; canEdit = !!r?.ok; }
   return { me, canEdit };

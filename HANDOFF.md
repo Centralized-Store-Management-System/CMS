@@ -1,5 +1,12 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## Executive Access Management (17 ธ.ค. 2569 · Claude Opus · ต่อจาก Codex PR #251 audit)
+- Codex ใช้ token หมด ระหว่างเริ่มเขียนโค้ดบนเครื่อง Mac (ยังไม่ได้ push) — งานนี้เขียนใหม่ทั้งหมดจากเอกสาร audit · **อย่า push งานค้างของ Codex ทับ**
+- CMS PR `feat/executive-access`: ทะเบียนเมนู + migration `20261217140000_executive_access.sql` + Edge Function ใหม่ `exec-access-api` + gate ใน finance-api / staff-request-api / hr-position-api / hr-documents / hr-forms + หน้าเว็บ `js/exec-access.js` + Owner App › Executive Access
+- CMS-server-src PR `feat/exec-access` (ต่อจาก PR #6): `75_ExecAccess.gs` — ต้อง build + เข้ารหัสโดยเจ้าของร้าน
+- ค่าเริ่มครั้งแรก = เมนูที่ Controller เห็นอยู่ตามสิทธิ์ตำแหน่ง (+ Dashboard/P&L ตาม 74) → ไม่มีใครเสียสิทธิ์ตอนเปิดใช้ · ทดสอบ migration กับฐานข้อมูลจริงแบบ rollback แล้ว
+- ลำดับ deploy: migration → exec-access-api → finance-api + staff-request-api + hr-* → merge หน้าเว็บ → (เจ้าของ) gas 74+75 · ยังไม่ซิงก์ทะเบียน = ยังไม่บังคับ
+
 ## อัปเดตล่าสุด 17 ธ.ค. 2569 · Controller CMS permissions (Codex)
 
 - **PR #246** merged เป็น `2bc3ed2a7a96827b346d07d1371dc162a62e414c`; **PR #247** merged เป็น `e92bc2ec90d6ed0fe39d06e3fce7a92b57f4a9f2`; **PR #248** merged เป็น `773039600bac9ce124f506eaae76c50c2eb86cb7`.

@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.31', BASE = 'modules/finance/';
+  const V = '1.9.32', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -50,6 +50,8 @@
       viewer: ['expflow'],   // HR Controller: ใช้เฉพาะเมนูเบิก–เคลียร์
       // verifier = Finance Controller (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner — ไม่จำกัดหน้า
     };
+    // Executive Access (17 ธ.ค. 2569): เมนูที่ Owner ปิดให้ Controller ไม่แสดง (js/exec-access.js · เซิร์ฟเวอร์ตรวจซ้ำ)
+    if (window.EXEC_ACCESS && !window.EXEC_ACCESS.route('#fin/' + key)) return false;
     return !pages[role] || pages[role].includes(key);
   };
   const localHash = () => { const h = location.hash; return h.startsWith('#fin/') ? '#' + h.slice(5) : '#'; };

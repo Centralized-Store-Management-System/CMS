@@ -194,6 +194,8 @@
     try { await loadFor(key); } catch (e) { content.innerHTML = errorBox(e.message); return; }
     const p = PAGES[key] || PAGES.dashboard;
     if (!p) { content.innerHTML = errorBox('ไม่พบหน้า'); return; }
+    // Executive Access (17 ธ.ค. 2569): หน้าที่ Owner ปิดให้ Controller — เปิดตรงด้วย URL ก็ไม่ได้ (เซิร์ฟเวอร์ตรวจ action ซ้ำ)
+    if (W.EXEC_ACCESS && !W.EXEC_ACCESS.route('#fin/' + key)) { content.innerHTML = head('FINANCE', p.title) + errorBox('ยังไม่เปิดให้ตำแหน่งของคุณ — ให้ Owner เปิดที่ Owner App › Executive Access'); return; }
     if (p.need && !FIN.can(p.need)) { content.innerHTML = head('FINANCE', p.title) + `<div class="fm-notice"><span>ⓘ</span><div><b>สิทธิ์ไม่พอ</b><small>หน้านี้สำหรับ ${esc(p.need === 'admin' ? 'Owner' : p.need === 'approve' ? 'ผู้อนุมัติ' : 'ผู้บันทึกบัญชี')} เท่านั้น</small></div></div>`; markNav(p.nav || key, p.title); return; }
     markNav(p.nav || key, p.title);
     // แต่ละหน้าวาดลงกล่องใหม่ของตัวเอง (.fm-host):
