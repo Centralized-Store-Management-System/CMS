@@ -1,47 +1,85 @@
-/* ป้ายชื่อ Finance Controller App / HR Controller App ในหลังร้าน (16 ธ.ค. 2569 · เจ้าของร้าน)
- * เปิดจากแอป Controller (index.html?app=fin|hr หรือจำไว้ใน sessionStorage ของแท็บนี้):
- *  - หน้า Sign in / ชื่อแท็บ / ป้ายใต้ชื่อระบบ = ชื่อแอปนั้น
- *  - เข้าได้เฉพาะ Controller (กลุ่มระบบ verifier) และ Owner (ไว้ทดสอบ) — คนอื่นออกจากระบบพร้อมข้อความ
- * ต่อยอด portal-title.js (wrap renderNav / renderLogin) ไม่แก้ไฟล์เดิม · ไม่ใช่การกันสิทธิ์ (เซิร์ฟเวอร์ตรวจเอง) */
+/* ป้ายชื่อ Finance Controller / HR Controller ในหลังร้าน (16–17 ธ.ค. 2569 · เจ้าของร้าน)
+ * Controller ใช้หน้าจอชุดเดียวกับ Owner ("จัดการร้าน") แต่ป้ายเดิมขึ้น "Staff Portal" → เปลี่ยนเป็นของ Controller เสมอ
+ * ไม่ว่าจะเข้าทางไหน (แอป Controller ?app=fin|hr · แอป Owner › จัดการร้าน · เว็บตรง)
+ *  - ชื่อแท็บ / ป้ายใต้ชื่อระบบ = "Finance Controller Portal" / "HR Controller Portal"
+ *  - ฝ่ายมาจาก ?app= ของแอป → Executive Access (exec-access-api · ฝ่ายจากเซิร์ฟเวอร์) → ชื่อตำแหน่ง (สำรอง)
+ *  - ปุ่ม "เข้าสู่ระบบ IT" ไม่แสดงให้ Controller (Controller เข้าระบบ IT ไม่ได้ · owner-back.js)
+ *  - ปุ่ม "ติดตั้งแอป" ติดตั้งแอปของ Controller (manifest ของฝ่ายนั้น)
+ *  - เปิดจากแอป Controller แต่ไม่ใช่ Controller / Owner → ออกจากระบบพร้อมข้อความ
+ * ต่อยอด portal-title.js (wrap renderNav) ไม่แก้ไฟล์เดิม · เป็นแค่ป้าย ไม่ใช่การกันสิทธิ์ (เซิร์ฟเวอร์ตรวจเอง) */
 (function () {
   const NAMES = { fin: 'Finance Controller', hr: 'HR Controller' };
-  let app = (new URLSearchParams(location.search).get('app') || '').toLowerCase();
+  const MANIFEST = { fin: 'finance-controller.webmanifest', hr: 'hr-controller.webmanifest' };
+  let fromApp = (new URLSearchParams(location.search).get('app') || '').toLowerCase();
   try {
-    if (NAMES[app]) sessionStorage.setItem('amz.ctrlApp', app);
-    else app = sessionStorage.getItem('amz.ctrlApp') || '';
+    if (NAMES[fromApp]) sessionStorage.setItem('amz.ctrlApp', fromApp);
+    else fromApp = sessionStorage.getItem('amz.ctrlApp') || '';
   } catch (e) { /* */ }
-  if (!NAMES[app]) return;
-  const NAME = NAMES[app], APP = NAME + ' App', PORTAL = NAME + ' Portal';
-  window.CTRL_APP = app;
-  const allowed = () => typeof S !== 'undefined' && S.me && (S.me.role === 'verifier' || S.me.role === 'owner');
+  if (!NAMES[fromApp]) fromApp = '';
 
+  const me = () => (typeof S !== 'undefined' && S.me) || null;
+  const isCtrl = () => !!me() && me().role === 'verifier';
+  const allowed = () => !!me() && (me().role === 'verifier' || me().role === 'owner');
+
+  // ฝ่ายของ Controller ที่เข้าระบบอยู่
+  function groupOf() {
+    if (fromApp) return fromApp;
+    if (!isCtrl()) return '';
+    const xa = window.EXEC_ACCESS;
+    if (xa && (xa.grp === 'fin' || xa.grp === 'hr')) return xa.grp;
+    try {
+      const e = (S.t && S.t.employees || []).find(x => x.id === me().empId);
+      if (e && /(^|[^a-z])hr([^a-z]|$)|human|บุคคล/i.test(String(e.position || ''))) return 'hr';
+    } catch (e) { /* */ }
+    return 'fin';
+  }
+  window.ctrlAppOf = groupOf;
+
+  const st = document.createElement('style');
+  st.textContent = 'body.ctrl-portal .side [data-ob]{display:none}';   // Controller เข้าระบบ IT ไม่ได้
+  document.head.appendChild(st);
+
+  let manifestFor = '';
   function label() {
+    const g = groupOf();
+    document.body.classList.toggle('ctrl-portal', !!g && isCtrl());
+    if (!g || (!isCtrl() && !(fromApp && allowed()))) return;
+    const PORTAL = NAMES[g] + ' Portal';
     document.title = document.title.replace(/^(\(\d+\) )?.*$/, (m, n) => (n || '') + PORTAL);
     if (typeof ALERT !== 'undefined') ALERT.base = PORTAL;
     const sub = document.getElementById('sb-shop');
-    if (sub && sub.dataset.ctrl !== app) { sub.dataset.ctrl = app; sub.textContent = PORTAL; }
+    if (sub && sub.dataset.ctrl !== g) { sub.dataset.ctrl = g; sub.textContent = PORTAL; }
+    if (manifestFor !== g) {   // ติดตั้งจากหน้านี้ = แอปของ Controller ฝ่ายนั้น
+      manifestFor = g;
+      const l = document.querySelector('link[rel="manifest"]');
+      if (l) l.setAttribute('href', MANIFEST[g]);
+    }
   }
-  // หน้า Sign in อาจวาดก่อนไฟล์นี้โหลด → ตามแก้ทุกครั้งที่ #root เปลี่ยน
+
+  // หน้า Sign in ของแอป Controller (วาดก่อนไฟล์นี้โหลดได้ → ตามแก้ทุกครั้งที่ #root เปลี่ยน)
   function patchLogin() {
+    if (!fromApp) return;
     const small = document.querySelector('.login-card .brand small');
-    if (small && small.textContent !== APP) small.textContent = APP;
+    if (small && small.textContent !== NAMES[fromApp] + ' App') small.textContent = NAMES[fromApp] + ' App';
     const inp = document.getElementById('lg-code');
-    if (inp && !inp.dataset.ctrl) { inp.dataset.ctrl = app; inp.placeholder = app === 'fin' ? 'เช่น f_somchai' : 'เช่น h_somchai'; }
+    if (inp && !inp.dataset.ctrl) { inp.dataset.ctrl = fromApp; inp.placeholder = fromApp === 'fin' ? 'เช่น f_somchai' : 'เช่น h_somchai'; }
   }
   const watch = () => { const root = document.getElementById('root'); patchLogin(); if (root) new MutationObserver(patchLogin).observe(root, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+
   if (typeof renderNav === 'function') {
     const orig = renderNav;
     renderNav = function () {
-      if (typeof S !== 'undefined' && S.me && !allowed()) {
-        const msg = 'แอปนี้ใช้ได้เฉพาะ ' + NAME + ' — กรุณาใช้แอปของตำแหน่งคุณ';
+      if (fromApp && me() && !allowed()) {
+        const msg = 'แอปนี้ใช้ได้เฉพาะ ' + NAMES[fromApp] + ' — กรุณาใช้แอปของตำแหน่งคุณ';
         setTimeout(() => { if (typeof logout === 'function') logout().then(() => { const e = document.getElementById('lg-err'); if (e) e.textContent = msg; }); }, 0);
         return;
       }
+      const sub = document.getElementById('sb-shop'); if (sub) delete sub.dataset.ctrl;
       const r = orig.apply(this, arguments);
       label();
       return r;
     };
   }
-  setInterval(() => { if (typeof S !== 'undefined' && S.me && allowed()) label(); }, 3000);
+  setInterval(() => { if (me()) label(); else document.body.classList.remove('ctrl-portal'); }, 2000);   // ฝ่ายจาก Executive Access มาทีหลัง
 })();
