@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T10:01:10.236Z",
+ "generated_at": "2026-12-17T10:06:21.304Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 12,
-  "scripts": 182,
+  "scripts": 183,
   "functions": 22,
   "tables": 96,
-  "edges": 535,
+  "edges": 536,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1122,6 +1122,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-landing.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-moved.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-moved.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3691,6 +3699,12 @@
    "to": "js/owner-landing.js",
    "kind": "script",
    "note": "v=4.7.7"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-moved.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",

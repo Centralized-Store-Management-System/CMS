@@ -8,13 +8,13 @@ def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' i
 SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 def page(b, tok, path, oh=False):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
-    if oh: c.add_init_script('window.__OH_TEST = true')
+    if oh: c.add_init_script('window.__OH_TEST = true; window.__OM_TEST = true')
     c.route(SUPA + 'backoffice**', lambda r: r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA + 'backoffice', 'http://127.0.0.1:8798/functions/v1/backoffice'))))
     c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort()); c.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
     c.route(SUPA + '**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"data":{}}') if 'backoffice' not in r.request.url else r.fallback())
     pg = c.new_page(); pg.on('pageerror', lambda e: ERR.append(str(e)[:200]))
     pg.goto('http://localhost:8767/css/app.css')
-    pg.evaluate(f"sessionStorage.setItem('amz.tok','{tok}')")
+    if tok: pg.evaluate(f"sessionStorage.setItem('amz.tok','{tok}')")
     pg.goto('http://localhost:8767/' + path); pg.wait_for_timeout(3500)
     return c, pg
 with sync_playwright() as p:
@@ -42,6 +42,14 @@ with sync_playwright() as p:
     c.close()
     c, pg = page(b, 'tok_fin', 'index.html', oh=True)
     ok('Controller ไม่เห็นหน้าเลือก', not pg.is_visible('#oh-wrap'))
+    c.close()
+    c, pg = page(b, None, 'owner.html', oh=True)
+    ok('ลิงก์ Owner เดิม (owner.html) ซ่อน: ขึ้น "ย้ายไปลิงก์ใหม่" + ปุ่มไปลิงก์หลัก ไม่มี 2 ปุ่มเดิม', 'ย้ายไปลิงก์ใหม่' in pg.inner_text('body') and pg.locator('[data-land=it]').count() == 0 and pg.locator('a[href="index.html"]').count() >= 1)
+    pg.wait_for_timeout(5600)
+    ok('พาไปลิงก์หลักเองใน 5 วินาที', pg.url.split('?')[0].endswith('/index.html'), pg.url)
+    c.close()
+    c, pg = page(b, 'tok_owner', 'owner.html#it', oh=True)
+    ok('ปุ่มระบบ IT (owner.html#it + session หลังร้าน) ยังเข้าระบบ IT ได้', 'ย้ายไปลิงก์ใหม่' not in pg.inner_text('body') and pg.locator('.oc-land').count() == 0, pg.inner_text('body')[:200])
     c.close()
     c, pg = page(b, 'tok_owner', 'index.html')
     ok('Owner = Owner Portal (URL ไม่เปลี่ยน)', 'app=' not in pg.url and 'Owner Portal' in pg.title(), (pg.url, pg.title()))
