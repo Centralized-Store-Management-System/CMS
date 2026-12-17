@@ -3,7 +3,7 @@
  * → documents.expense_kind = 'travel' (รายงานค่าใช้จ่ายแยกได้ที่ "ค่าใช้จ่ายตามหมวด")
  * fin-pages-flow.js เรียก F.travel.mountForm() ในฟอร์มขอเบิก · F.travel.read() ตอนบันทึก · F.travel.card() ในหน้ารายละเอียด
  * 17 ธ.ค. 2569 (เจ้าของร้าน) ออกแบบใหม่:
- *  - จุดหมาย ค้นหาอำเภอ/จังหวัดทั้งประเทศ (data/th-districts.json · พิมพ์เองได้) + สถานที่ (ไม่บังคับ)
+ *  - ต้นทาง → ปลายทาง ค้นหาอำเภอ/จังหวัดทั้งประเทศ (data/th-districts.json · พิมพ์เองได้) + สถานที่ (ไม่บังคับ)
  *  - "เดินทางโดย" แทนหัวข้อ (เครื่องบิน · รถยนต์ น้ำมัน/ไฟฟ้า/แก๊ส · รถบัส · เรือ) → รายการในเอกสารตั้งชื่อให้เอง
  *  - ผู้เดินทาง ค่าเริ่มต้น = ผู้เบิก · Owner / Controller เลือกพนักงานคนอื่นเพิ่มได้ (travel.people · เซิร์ฟเวอร์ตรวจซ้ำ)
  *  - ประมาณการแยก ค่าเดินทาง / ที่พัก / เบี้ยเลี้ยง (ไม่บังคับ) → รวมเป็นยอดขอเบิก · นับวัน/คืนให้
@@ -55,14 +55,17 @@
       <div class="fa-radio"><div class="wt-chips"><label class="wt-chip"><input type="radio" name="expense_kind" value="general" ${travel ? '' : 'checked'}> ค่าใช้จ่ายทั่วไป</label>
         <label class="wt-chip"><input type="radio" name="expense_kind" value="travel" ${travel ? 'checked' : ''}> ✈ ขออนุมัติการเดินทาง</label></div></div>
       <div class="fm-form-grid tv-fields" ${travel ? '' : 'hidden'}>
-        <label class="fm-field tv-dest"><span>จุดหมาย (อำเภอ / จังหวัด) *</span><input name="tv_destination" maxlength="200" autocomplete="off" placeholder="พิมพ์ชื่ออำเภอหรือจังหวัด เช่น กะทู้ / ภูเก็ต" value="${esc(t.province || t.district ? [t.district, t.province].filter(Boolean).join(' ') : (t.destination || ''))}">
+        <label class="fm-field tv-dest tv-from"><span>ต้นทาง (จาก) *</span><input name="tv_origin" maxlength="200" autocomplete="off" placeholder="อำเภอ / จังหวัดที่ออกเดินทาง" value="${esc(t.origin || '')}">
+          <input type="hidden" name="tv_o_province" value="${esc(t.origin_province || '')}"><input type="hidden" name="tv_o_district" value="${esc(t.origin_district || '')}">
+          <div class="tv-sug" hidden></div></label>
+        <label class="fm-field tv-dest"><span>ปลายทาง (อำเภอ / จังหวัด) *</span><input name="tv_destination" maxlength="200" autocomplete="off" placeholder="พิมพ์ชื่ออำเภอหรือจังหวัด เช่น กะทู้ / ภูเก็ต" value="${esc(t.province || t.district ? [t.district, t.province].filter(Boolean).join(' ') : (t.destination || ''))}">
           <input type="hidden" name="tv_province" value="${esc(t.province || '')}"><input type="hidden" name="tv_district" value="${esc(t.district || '')}">
           <div class="tv-sug" hidden></div></label>
-        <label class="fm-field"><span>สถานที่ (ไม่บังคับ)</span><input name="tv_place" maxlength="150" placeholder="เช่น สำนักงานใหญ่ / โรงแรม / ศูนย์ประชุม" value="${esc(t.place || '')}"></label>
+        <label class="fm-field"><span>สถานที่ปลายทาง (ไม่บังคับ)</span><input name="tv_place" maxlength="150" placeholder="เช่น สำนักงานใหญ่ / โรงแรม / ศูนย์ประชุม" value="${esc(t.place || '')}"></label>
         <label class="fm-field"><span>เดินทางโดย *</span><select name="tv_mode"><option value="">— เลือก —</option>${MODES.map(m => `<option value="${m[0]}" ${t.mode === m[0] ? 'selected' : ''}>${m[1]}</option>`).join('')}</select></label>
-        <div class="fm-field tv-span-box"><span>ระยะเวลา</span><b class="tv-span">—</b></div>
-        <label class="fm-field"><span>วันเดินทางไป *</span><input type="date" name="tv_start" value="${esc(t.start_date || '')}"></label>
+                <label class="fm-field"><span>วันเดินทางไป *</span><input type="date" name="tv_start" value="${esc(t.start_date || '')}"></label>
         <label class="fm-field"><span>วันเดินทางกลับ *</span><input type="date" name="tv_end" value="${esc(t.end_date || '')}"></label>
+        <div class="fm-field fm-field-full tv-span-box"><span>ระยะเวลา</span><b class="tv-span">—</b></div>
         <div class="fm-field fm-field-full"><span>ผู้เดินทาง *</span><div class="tv-people"><div class="tv-chips"></div><select class="tv-add" hidden><option value="">＋ เพิ่มพนักงาน…</option></select></div><small class="fm-muted tv-pnote"></small></div>
         <label class="fm-field fm-field-full"><span>วัตถุประสงค์ *</span><textarea name="tv_purpose" rows="2" maxlength="500" placeholder="เช่น ประชุมแฟรนไชส์ประจำไตรมาส / อบรมพนักงานสาขาใหม่">${esc(t.purpose || '')}</textarea></label>
         <div class="fm-field fm-field-full"><span>ประมาณการ (ไม่บังคับ · กรอกแล้วรวมเป็นยอดขอเบิกให้)</span><div class="tv-est">
@@ -114,25 +117,32 @@
     chips.addEventListener('click', e => { const b = e.target.closest('[data-tv-rm]'); if (!b) return; people.splice(Number(b.dataset.tvRm), 1); drawChips(); });
     box._people = () => people;
 
-    // จุดหมาย: แนะนำอำเภอ/จังหวัด
-    const dest = q('tv_destination'), sug = box.querySelector('.tv-sug');
-    let sel = -1, items = [];
-    const pick = x => { dest.value = x.label; q('tv_province').value = x.prov; q('tv_district').value = x.t === 'd' ? x.district : ''; sug.hidden = true; sync(); };
-    const showSug = async () => {
-      const list = await loadGeo(); items = searchGeo(list, dest.value); sel = -1;
-      sug.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}">${esc(x.label)}<small>${esc(x.en)}</small></button>`).join('');
-      sug.hidden = !items.length;
-    };
-    dest.addEventListener('input', () => { q('tv_province').value = ''; q('tv_district').value = ''; showSug(); });
-    dest.addEventListener('focus', () => { loadGeo(); if (dest.value && !q('tv_province').value) showSug(); });
-    dest.addEventListener('keydown', e => {
-      if (sug.hidden) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; [...sug.children].forEach((b, i) => b.classList.toggle('on', i === sel)); }
-      else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); pick(items[sel]); }
-      else if (e.key === 'Escape') sug.hidden = true;
-    });
-    sug.addEventListener('mousedown', e => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); pick(items[Number(b.dataset.i)]); } });
-    dest.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
+    // ต้นทาง / ปลายทาง: แนะนำอำเภอ/จังหวัด (พิมพ์เองได้)
+    function geoBox(inp, pv, dt) {
+      const sug = inp.closest('.tv-dest').querySelector('.tv-sug');
+      let sel = -1, items = [];
+      const pick = x => { inp.value = x.label; pv.value = x.prov; dt.value = x.t === 'd' ? x.district : ''; sug.hidden = true; sync(); };
+      const showSug = async () => {
+        const list = await loadGeo(); items = searchGeo(list, inp.value); sel = -1;
+        sug.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}">${esc(x.label)}<small>${esc(x.en)}</small></button>`).join('');
+        sug.hidden = !items.length;
+      };
+      inp.addEventListener('input', () => { pv.value = ''; dt.value = ''; showSug(); });
+      inp.addEventListener('focus', () => { loadGeo(); if (inp.value && !pv.value) showSug(); });
+      inp.addEventListener('keydown', e => {
+        if (sug.hidden) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; [...sug.children].forEach((b, i) => b.classList.toggle('on', i === sel)); }
+        else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); pick(items[sel]); }
+        else if (e.key === 'Escape') sug.hidden = true;
+      });
+      sug.addEventListener('mousedown', e => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); pick(items[Number(b.dataset.i)]); } });
+      inp.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
+    }
+    const dest = q('tv_destination'), orig = q('tv_origin');
+    geoBox(orig, q('tv_o_province'), q('tv_o_district'));
+    geoBox(dest, q('tv_province'), q('tv_district'));
+    // คำขอใหม่: ต้นทางค่าเริ่มต้น = ต้นทางครั้งก่อนของเครื่องนี้ (แก้ได้)
+    if (!d && !orig.value) { try { const o = JSON.parse(localStorage.getItem('amz.fin.tvOrigin') || 'null'); if (o && o.label) { orig.value = o.label; q('tv_o_province').value = o.prov || ''; q('tv_o_district').value = o.district || ''; } } catch (e) { /* ไม่มี storage */ } }
 
     const on = () => form.querySelector('[name=expense_kind]:checked').value === 'travel';
     const estSum = () => num(q('tv_e_transport').value) + num(q('tv_e_lodging').value) + num(q('tv_e_allowance').value);
@@ -148,7 +158,7 @@
       if (tv) {
         // รายการในเอกสาร = "เดินทาง <จุดหมาย> · <วิธีเดินทาง>" (ไม่ต้องพิมพ์หัวข้อเอง)
         const desc = q('description'), place = q('tv_place').value.trim();
-        if (desc) desc.value = ('เดินทาง ' + (dest.value.trim() || '…') + (place ? ' (' + place + ')' : '') + (q('tv_mode').value ? ' · ' + modeLabel(q('tv_mode').value) : '')).slice(0, 300);
+        if (desc) desc.value = ('เดินทาง ' + (orig.value.trim() ? orig.value.trim() + ' → ' : '') + (dest.value.trim() || '…') + (place ? ' (' + place + ')' : '') + (q('tv_mode').value ? ' · ' + modeLabel(q('tv_mode').value) : '')).slice(0, 300);
         if (q('wht_rate')) q('wht_rate').value = '0';
         if (q('cat') && q('cat').value === 'quotation' && [...q('cat').options].some(o => o.value === 'meeting')) q('cat').value = 'meeting';
         if (q('vat')) q('vat').checked = false;
@@ -173,7 +183,10 @@
     const people = (box._people ? box._people() : []).filter(p => p.name);
     const place = v('tv_place'), dest = v('tv_destination');
     const estimate = { transport: num(v('tv_e_transport')), lodging: num(v('tv_e_lodging')), allowance: num(v('tv_e_allowance')) };
-    const travel = { destination: (dest + (place ? ' · ' + place : '')).slice(0, 200), province: v('tv_province'), district: v('tv_district'), place, mode: v('tv_mode'),
+    const origin = v('tv_origin');
+    try { if (origin) localStorage.setItem('amz.fin.tvOrigin', JSON.stringify({ label: origin, prov: v('tv_o_province'), district: v('tv_o_district') })); } catch (e) { /* ไม่มี storage */ }
+    const travel = { origin, origin_province: v('tv_o_province'), origin_district: v('tv_o_district'),
+      destination: (dest + (place ? ' · ' + place : '')).slice(0, 200), province: v('tv_province'), district: v('tv_district'), place, mode: v('tv_mode'),
       start_date: v('tv_start'), end_date: v('tv_end'), travelers: people.map(p => p.name).join(', '), traveler_ids: people.map(p => p.id).filter(Boolean), purpose: v('tv_purpose') };
     if (estimate.transport + estimate.lodging + estimate.allowance > 0) travel.estimate = estimate;
     return { expense_kind: 'travel', travel };
@@ -181,7 +194,8 @@
   function check(v) {
     if (v.expense_kind !== 'travel') return '';
     const t = v.travel;
-    if (!t.destination) return 'เลือกจุดหมาย (อำเภอ / จังหวัด)';
+    if (!t.origin) return 'เลือกต้นทาง (จาก)';
+    if (!t.destination) return 'เลือกปลายทาง (อำเภอ / จังหวัด)';
     if (!t.mode) return 'เลือกวิธีเดินทาง (เดินทางโดย)';
     if (!t.start_date || !t.end_date) return 'ระบุวันเดินทางไปและกลับ';
     if (t.end_date < t.start_date) return 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป';
@@ -194,7 +208,7 @@
     const t = d.travel, e = t.estimate;
     const est = e ? [['ค่าเดินทาง', e.transport], ['ค่าที่พัก', e.lodging], ['เบี้ยเลี้ยง', e.allowance]].filter(x => Number(x[1]) > 0).map(x => esc(x[0]) + ' ' + esc(F.money(x[1]))).join(' · ') : '';
     return `<div class="tv-card"><b>✈ การเดินทาง · ${esc(t.destination)}</b>
-      <dl>${t.mode ? `<dt>เดินทางโดย</dt><dd>${esc(modeLabel(t.mode))}</dd>` : ''}<dt>วันที่</dt><dd>${esc(F.thDate(t.start_date))} – ${esc(F.thDate(t.end_date))} (${esc(span(t.start_date, t.end_date))})</dd>
+      <dl>${t.origin ? `<dt>เส้นทาง</dt><dd>${esc(t.origin)} → ${esc(t.destination)}</dd>` : ''}${t.mode ? `<dt>เดินทางโดย</dt><dd>${esc(modeLabel(t.mode))}</dd>` : ''}<dt>วันที่</dt><dd>${esc(F.thDate(t.start_date))} – ${esc(F.thDate(t.end_date))} (${esc(span(t.start_date, t.end_date))})</dd>
       <dt>ผู้เดินทาง</dt><dd>${esc(t.travelers)}</dd><dt>วัตถุประสงค์</dt><dd>${esc(t.purpose)}</dd>${est ? `<dt>ประมาณการ</dt><dd>${est}</dd>` : ''}</dl></div>`;
   }
   const tag = it => it && it.kind === 'travel' ? `<span class="fm-badge info tv-tag">✈ เดินทาง${it.travel_dest ? ' · ' + esc(it.travel_dest) : ''}</span>` : '';

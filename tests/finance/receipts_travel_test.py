@@ -241,8 +241,8 @@ with sync_playwright() as p:
     ok('ฟอร์มเดินทาง: เลือก "ขออนุมัติการเดินทาง" ไว้ให้ + ช่อง จุดหมาย วันไป–กลับ ผู้เดินทาง วัตถุประสงค์', pg.is_checked('[name=expense_kind][value=travel]') and pg.locator('.tv-fields').is_visible() and pg.locator('[name=tv_destination]').count() == 1)
     pg.fill('[name=amount]', '5000'); pg.select_option('[name=account_code]', '5003')
     pg.click('[data-save=submit]'); pg.wait_for_timeout(500)
-    ok('ไม่กรอกจุดหมาย → เตือน ไม่ส่ง', last('document.create') is None and 'จุดหมาย' in pg.inner_text('body'))
-    pg.fill('[name=tv_destination]', 'เชียงใหม่'); pg.fill('[name=tv_start]', '2026-12-20'); pg.fill('[name=tv_end]', '2026-12-22'); pg.select_option('[name=tv_mode]', 'plane'); pg.fill('[name=tv_purpose]', 'ประชุมแฟรนไชส์')
+    ok('ไม่กรอกต้นทาง/ปลายทาง → เตือน ไม่ส่ง', last('document.create') is None and ('ต้นทาง (จาก)' in pg.inner_text('body') or 'ปลายทาง' in pg.inner_text('body')))
+    pg.fill('[name=tv_destination]', 'เชียงใหม่'); pg.fill('[name=tv_start]', '2026-12-20'); pg.fill('[name=tv_end]', '2026-12-22'); pg.select_option('[name=tv_mode]', 'plane'); pg.fill('[name=tv_origin]', 'ภูเก็ต'); pg.fill('[name=tv_purpose]', 'ประชุมแฟรนไชส์')
     pg.click('[data-save=submit]'); pg.wait_for_timeout(1500)
     cr = last('document.create') or {}
     ok('ส่งคำขอเดินทาง: expense_kind = travel + ข้อมูลการเดินทาง', cr.get('expense_kind') == 'travel' and (cr.get('travel') or {}).get('destination') == 'เชียงใหม่' and cr['travel']['end_date'] == '2026-12-22', cr)

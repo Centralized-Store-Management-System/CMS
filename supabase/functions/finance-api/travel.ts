@@ -1,6 +1,6 @@
 // คำขออนุมัติการเดินทาง (15 ธ.ค. 2569 · เจ้าของร้าน): ใช้ flow เดียวกับขอเบิก (ขอ → Owner อนุมัติ → จ่าย + เคลียร์ใบเสร็จ → ตรวจ → ปิดงาน)
 // แยกด้วย documents.expense_kind = 'travel' + documents.travel → รายงานค่าใช้จ่ายการเดินทางแยกได้
-// 17 ธ.ค. 2569 (เจ้าของร้าน): จุดหมายเลือกอำเภอ/จังหวัด · เดินทางโดย (ตัวเลือก) · ผู้เดินทางค่าเริ่มต้น = ผู้เบิก
+// 17 ธ.ค. 2569 (เจ้าของร้าน): ต้นทาง → ปลายทาง เลือกอำเภอ/จังหวัด · เดินทางโดย (ตัวเลือก) · ผู้เดินทางค่าเริ่มต้น = ผู้เบิก
 //   Owner / Controller เลือกพนักงานคนอื่นได้ (travel.people) · คนอื่นใส่ได้แค่ตัวเอง (หรือรายชื่อเดิมของเอกสาร) · ประมาณการแยก 3 ช่อง (ไม่บังคับ)
 import { date, db, fail, text, Tx } from "./util.ts";
 import type { User } from "./auth.ts";
@@ -10,6 +10,7 @@ export const TRAVEL_MODES = ["plane", "car_fuel", "car_ev", "car_gas", "bus", "b
 export const MODE_LABEL: Record<string, string> = { plane: "เครื่องบิน", car_fuel: "รถยนต์ - น้ำมัน", car_ev: "รถยนต์ - ไฟฟ้า", car_gas: "รถยนต์ - แก๊ส", bus: "รถบัส", boat: "เรือ" };
 
 export type Travel = {
+  origin?: string; origin_province?: string; origin_district?: string;
   destination: string; province?: string; district?: string; place?: string; mode?: string;
   start_date: string; end_date: string; purpose: string; travelers: string; traveler_ids?: string[];
   estimate?: { transport: number; lodging: number; allowance: number };
@@ -31,15 +32,21 @@ export function parseTravel(body: Record<string, unknown>): { kind: "general" | 
   const province = text(t.province, 80), district = text(t.district, 80), place = text(t.place, 150);
   const destination = text(t.destination, 200) || [district, province].filter(Boolean).join(" ");
   const purpose = text(t.purpose, 500), travelers = text(t.travelers, 300);
-  if (!destination) fail(400, "การเดินทาง: เลือกจุดหมาย (อำเภอ / จังหวัด)");
+  if (!destination) fail(400, "การเดินทาง: เลือกปลายทาง (อำเภอ / จังหวัด)");
+  const oProv = text(t.origin_province, 80), oDist = text(t.origin_district, 80);
+  const origin = text(t.origin, 200) || [oDist, oProv].filter(Boolean).join(" ");
   if (!purpose) fail(400, "การเดินทาง: กรอกวัตถุประสงค์");
   if (!travelers) fail(400, "การเดินทาง: เลือกผู้เดินทาง");
   const mode = t.mode === undefined || t.mode === null || t.mode === "" ? "" : String(t.mode);
   if (mode && !(TRAVEL_MODES as readonly string[]).includes(mode)) fail(400, "การเดินทาง: วิธีเดินทางไม่ถูกต้อง");
+  if (mode && !origin) fail(400, "การเดินทาง: เลือกต้นทาง (จาก)");   // ฟอร์มใหม่ (มีวิธีเดินทาง) ต้องมีต้นทาง · เอกสารเดิมไม่บังคับ
   const start = date(t.start_date, "วันเดินทางไป"), end = date(t.end_date, "วันเดินทางกลับ");
   if (end < start) fail(400, "วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป");
   const ids = Array.isArray(t.traveler_ids) ? [...new Set((t.traveler_ids as unknown[]).map(x => text(x, 40)).filter(Boolean))].slice(0, 30) : [];
   const out: Travel = { destination, start_date: start, end_date: end, purpose, travelers };
+  if (origin) out.origin = origin;
+  if (oProv) out.origin_province = oProv;
+  if (oDist) out.origin_district = oDist;
   if (province) out.province = province;
   if (district) out.district = district;
   if (place) out.place = place;

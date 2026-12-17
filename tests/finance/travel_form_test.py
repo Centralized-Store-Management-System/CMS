@@ -30,8 +30,9 @@ js = STUB + src + r'''
 const r: any = {};
 const T = (f: () => any) => { try { return f(); } catch (e: any) { return 'ERR ' + e.status + ' ' + e.message; } };
 const A = async (f: () => Promise<any>) => { try { return await f(); } catch (e: any) { return 'ERR ' + e.status + ' ' + e.message; } };
-const base = { destination: '', province: 'ภูเก็ต', district: 'อำเภอกะทู้', place: 'โรงแรม A', mode: 'plane', start_date: '2026-12-20', end_date: '2026-12-22', purpose: 'ประชุม', travelers: 'Pae S', traveler_ids: ['E1'] };
+const base = { origin: 'อ.เมืองภูเก็ต จ.ภูเก็ต', origin_province: 'ภูเก็ต', destination: '', province: 'ภูเก็ต', district: 'อำเภอกะทู้', place: 'โรงแรม A', mode: 'plane', start_date: '2026-12-20', end_date: '2026-12-22', purpose: 'ประชุม', travelers: 'Pae S', traveler_ids: ['E1'] };
 r.ok = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate: { transport: 3000, lodging: 1500, allowance: 0 } } }));
+r.noOrigin = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, origin: '', origin_province: '' } }));
 r.badMode = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, mode: 'rocket' } }));
 r.noEst = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate: { transport: 0, lodging: 0, allowance: 0 } } }));
 r.negEst = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate: { transport: -5 } } }));
@@ -65,6 +66,7 @@ except Exception: T = {}; print(out.stderr[:1500])
 o = (T.get('ok') or {}).get('travel') or {}
 ok('ข้อมูลเดินทางครบ: จังหวัด อำเภอ สถานที่ เดินทางโดย ผู้เดินทาง (รหัส) ประมาณการ', o.get('province') == 'ภูเก็ต' and o.get('district') == 'อำเภอกะทู้' and o.get('place') == 'โรงแรม A' and o.get('mode') == 'plane'
    and o.get('traveler_ids') == ['E1'] and o.get('estimate') == {'transport': 3000, 'lodging': 1500, 'allowance': 0} and o.get('destination') == 'อำเภอกะทู้ ภูเก็ต', T.get('ok'))
+ok('ต้นทาง → ปลายทาง: เก็บต้นทาง + จังหวัดต้นทาง · ฟอร์มใหม่ไม่มีต้นทาง → 400', o.get('origin') == 'อ.เมืองภูเก็ต จ.ภูเก็ต' and o.get('origin_province') == 'ภูเก็ต' and str(T.get('noOrigin', '')).startswith('ERR 400'), T.get('noOrigin'))
 ok('วิธีเดินทางไม่อยู่ในรายการ → 400 · ประมาณการติดลบ → 400', str(T.get('badMode', '')).startswith('ERR 400') and str(T.get('negEst', '')).startswith('ERR 400'))
 ok('ประมาณการเป็น 0 ทั้งหมด → ไม่เก็บ · เอกสารเดิม (ไม่มี mode) ยังอ่านได้', 'estimate' not in ((T.get('noEst') or {}).get('travel') or {'estimate': 1}) and ((T.get('old') or {}).get('travel') or {}).get('destination') == 'เชียงใหม่')
 ok('สิทธิ์เลือกผู้เดินทาง: Owner · Finance/HR Controller ได้ · Staff/Manager ไม่ได้', T.get('pickFlags') == [True, True, True, False, False], T.get('pickFlags'))
@@ -121,16 +123,20 @@ with sync_playwright() as p:
     ok('ช่องใหม่: เดินทางโดย 6 แบบ + สถานที่ + ประมาณการ 3 ช่อง', pg.locator('[name=tv_mode] option').count() == 7 and vis(pg, '[name=tv_place]') and pg.locator('.tv-est input').count() == 3
        and 'รถยนต์ - ไฟฟ้า' in pg.inner_text('[name=tv_mode]'))
     ok('หมวดค่าเริ่มต้น 5901 · ไฟล์แนบค่าเริ่มต้น "เอกสารประกอบประชุม"', pg.input_value('[name=account_code]') == '5901' and pg.input_value('[name=cat]') == 'meeting')
+    ok('มีช่องต้นทาง (จาก) ก่อนปลายทาง', vis(pg, '[name=tv_origin]') and 'ต้นทาง (จาก)' in pg.inner_text('#tvBox'))
+    pg.fill('[name=tv_origin]', 'เมืองภู'); pg.wait_for_timeout(800)
+    ok('ต้นทางค้นหาได้เหมือนปลายทาง ("เมืองภู" → อ.เมืองภูเก็ต)', 'อ.เมืองภูเก็ต จ.ภูเก็ต' in pg.locator('.tv-from .tv-sug').inner_text())
+    pg.locator('.tv-from .tv-sug button').first.dispatch_event('mousedown'); pg.wait_for_timeout(200)
     pg.fill('[name=tv_destination]', 'กะทู'); pg.wait_for_timeout(800)
-    sug = pg.inner_text('.tv-sug') if vis(pg, '.tv-sug') else ''
+    sug = pg.inner_text('.tv-dest:not(.tv-from) .tv-sug')
     ok('พิมพ์ "กะทู" → แนะนำ อ.กะทู้ จ.ภูเก็ต', 'อ.กะทู้ จ.ภูเก็ต' in sug, sug)
-    pg.locator('.tv-sug button').first.dispatch_event('mousedown'); pg.wait_for_timeout(200)
+    pg.locator('.tv-dest:not(.tv-from) .tv-sug button').first.dispatch_event('mousedown'); pg.wait_for_timeout(200)
     ok('เลือกแล้ว: จุดหมาย + จังหวัด/อำเภอ ถูกเก็บ', pg.input_value('[name=tv_destination]') == 'อ.กะทู้ จ.ภูเก็ต' and pg.input_value('[name=tv_province]') == 'ภูเก็ต' and pg.input_value('[name=tv_district]') == 'อำเภอกะทู้')
     pg.fill('[name=tv_destination]', 'นครศรี'); pg.wait_for_timeout(600)
-    ok('ค้นด้วยชื่อจังหวัด "นครศรี" → จ.นครศรีธรรมราช มาก่อน', pg.locator('.tv-sug button').first.inner_text().startswith('จ.นครศรีธรรมราช'))
+    ok('ค้นด้วยชื่อจังหวัด "นครศรี" → จ.นครศรีธรรมราช มาก่อน', pg.locator('.tv-dest:not(.tv-from) .tv-sug button').first.inner_text().startswith('จ.นครศรีธรรมราช'))
     pg.fill('[name=tv_destination]', 'phuket'); pg.wait_for_timeout(600)
-    ok('ค้นภาษาอังกฤษ "phuket" ได้', 'ภูเก็ต' in pg.inner_text('.tv-sug'))
-    pg.locator('.tv-sug button').first.dispatch_event('mousedown'); pg.wait_for_timeout(200)
+    ok('ค้นภาษาอังกฤษ "phuket" ได้', 'ภูเก็ต' in pg.inner_text('.tv-dest:not(.tv-from) .tv-sug'))
+    pg.locator('.tv-dest:not(.tv-from) .tv-sug button').first.dispatch_event('mousedown'); pg.wait_for_timeout(200)
     ok('ผู้เดินทางค่าเริ่มต้น = ผู้เบิก + Owner เห็นช่องเลือกพนักงาน (แยกสาขา)', 'Authority_Pae' in pg.inner_text('.tv-chips') and vis(pg, '.tv-add') and pg.locator('.tv-add optgroup').count() == 2)
     pg.select_option('.tv-add', 'E2'); pg.select_option('.tv-add', 'E1'); pg.wait_for_timeout(200)
     ok('เลือก 2 คน → แทนค่าเริ่มต้น (ไม่มีรหัสพนักงาน) + ลบออกได้', pg.inner_text('.tv-chips').count('×') == 2 and 'Kor K' in pg.inner_text('.tv-chips') and 'Authority_Pae' not in pg.inner_text('.tv-chips'))
@@ -144,10 +150,14 @@ with sync_playwright() as p:
     pg.select_option('[name=tv_mode]', 'car_ev'); pg.click('[data-save=submit]'); pg.wait_for_timeout(1500)
     cr = last('document.create') or {}; t = cr.get('travel') or {}
     ok('ส่งคำขอ: จุดหมาย + จังหวัด + เดินทางโดย + ผู้เดินทาง 2 คน + ประมาณการ', t.get('province') == 'ภูเก็ต' and t.get('mode') == 'car_ev' and t.get('traveler_ids') == ['E2', 'E1']
-       and t.get('travelers') == 'Kor K, Pae S' and t.get('estimate') == {'transport': 3200, 'lodging': 1800, 'allowance': 600} and t.get('destination') == 'จ.ภูเก็ต · โรงแรม A', t)
+       and t.get('travelers') == 'Kor K, Pae S' and t.get('estimate') == {'transport': 3200, 'lodging': 1800, 'allowance': 600} and t.get('destination') == 'จ.ภูเก็ต · โรงแรม A' and t.get('origin') == 'อ.เมืองภูเก็ต จ.ภูเก็ต', t)
     ln = (cr.get('lines') or [{}])[0]
-    ok('รายการในเอกสารตั้งชื่อให้: "เดินทาง จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า" · 5901 · ไม่หัก ไม่ VAT', ln.get('description') == 'เดินทาง จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า' and ln.get('account_code') == '5901'
+    ok('รายการในเอกสารตั้งชื่อให้: "เดินทาง อ.เมืองภูเก็ต จ.ภูเก็ต → จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า" · 5901 · ไม่หัก ไม่ VAT', ln.get('description') == 'เดินทาง อ.เมืองภูเก็ต จ.ภูเก็ต → จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า' and ln.get('account_code') == '5901'
        and cr.get('wht_rate') == 0 and cr.get('vat_rate') == 0 and ln.get('unit_price') == 5600, cr)
+    c.close()
+    # เปิดฟอร์มใหม่ในเครื่องเดิม → ต้นทางเดิมเติมให้ (แก้ได้)
+    c, pg = ctx(p, b); go(pg, '#fin/expflow/travel'); pg.evaluate("localStorage.setItem('amz.fin.tvOrigin', JSON.stringify({label:'อ.หาดใหญ่ จ.สงขลา', prov:'สงขลา', district:'อำเภอหาดใหญ่'}))"); go(pg, '#fin/expflow/travel')
+    ok('คำขอใหม่: ต้นทางค่าเริ่มต้น = ต้นทางครั้งก่อนของเครื่องนี้', pg.input_value('[name=tv_origin]') == 'อ.หาดใหญ่ จ.สงขลา' and pg.input_value('[name=tv_o_province]') == 'สงขลา')
     c.close()
     # Staff: ผู้เดินทาง = ตัวเอง เลือกคนอื่นไม่ได้ · ฟอร์มทั่วไปแสดงช่องเดิมครบ
     ST.update(role='staff', pick=False); c, pg = ctx(p, b); go(pg, '#fin/expflow/travel')
