@@ -177,7 +177,7 @@ Menu Access เป็น **deny-only access gate**: ON หมายถึงอ�
 ### E1.2 Controller mapping จากข้อมูล Production (17 ธ.ค. 2569 เวลา 12:30 น. ไทย)
 
 - อ่านเฉพาะข้อมูล `backoffice.rows` ของ Users/Employees แล้ว join ด้วย employee reference; ผลลัพธ์แสดงเพียงจำนวนตาม Role/ฝ่าย/สถานะ ไม่อ่านชื่อหรือ username
-- พบ 1 บัญชีสถานะ `active` ที่ Role `verifier` ผูกกับพนักงานสถานะ `ประจำ` และชื่อตำแหน่งในกลุ่ม Finance; ไม่พบ `verifier`/`viewer` สถานะ `active` ที่ผูกกับชื่อตำแหน่งในกลุ่ม HR
+- พบตำแหน่ง `DIR_FIN` ชื่อ Finance Controller สถานะ `ประจำ` 1 รายการ และบัญชี `verifier` สถานะ `active` ที่ผูกกับพนักงาน Finance Controller 1 บัญชี; ไม่พบตำแหน่ง `DIR_HR`/Controller/Director หรือบัญชี `verifier`/`viewer` ที่ผูกกับตำแหน่ง HR ใน snapshot นี้
 - ข้อมูลนี้ยืนยัน mapping ที่เก็บใน Users/Employees ขณะ query เท่านั้น; ไม่ยืนยันว่า `BO_CODE_URL` ชี้ source revision ใด และไม่แทนการตรวจสิทธิ์ราย action
 
 ### E2. ข้อเสนอ schema และการบังคับสิทธิ์
