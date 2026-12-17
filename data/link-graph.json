@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T07:41:37.733Z",
+ "generated_at": "2026-12-17T08:16:57.313Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3262,7 +3262,7 @@
    "from": "index.html",
    "to": "js/exec-access.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
