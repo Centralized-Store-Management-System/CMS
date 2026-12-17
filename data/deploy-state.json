@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "756f6a315e77db78d0444e3059fdf497f879963eb375a5ee819a0cad0e86860c",
-      "version": 58,
+      "sha256": "53734136a0e9f48dfc03892a5a538d005b1a74a3f55902e23cd61cdb35d18147",
+      "version": 59,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "73f65694ff24ff0458f24efc0ed2ccfd2fdc760f",
-      "note": "v58 (1.15.2): P&L / Cost Insights / ค่าใช้จ่ายตามหมวด นับเฉพาะปิดงาน ลงบัญชีแล้ว (PR #262)"
+      "pinned_sha": "6a561b22d52c6a7e5cbbdf1dfc0a4202d02e47e9",
+      "note": "v59 (1.15.3): ขั้นตอนอนุมัติแสดง ตำแหน่ง_ชื่อ (PR #263)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
@@ -90,12 +90,12 @@
       "pinned_sha": "86f92c0f00ec7e1a9676fa02edc21639a1d6e90e"
     },
     "staff-request-api": {
-      "sha256": "289c1ceee87fa227f9fd6a229324ef65e56f33dbf8efc52d764ed7ae366ae7bc",
-      "version": 21,
+      "sha256": "cb215bd491066f8e9dcb4973eebde31ed38017c5578fa3620b1e4841f789f55f",
+      "version": 22,
       "deployed_at": "2026-12-17",
       "verified": true,
-      "pinned_sha": "5e42891eab80aa61820a30373aa304b217a13092",
-      "note": "v21: Executive Access ชั้นที่ 2 (deny-only) — ประตู Controller ตามเมนูที่ Owner เปิด (PR #252)"
+      "pinned_sha": "6a561b22d52c6a7e5cbbdf1dfc0a4202d02e47e9",
+      "note": "v22: ประวัติ Staff Request แสดง ตำแหน่ง_ชื่อ (PR #263)"
     },
     "iam-authorize": {
       "in_repo": true,

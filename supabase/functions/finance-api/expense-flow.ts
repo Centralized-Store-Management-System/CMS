@@ -131,7 +131,9 @@ export async function getFlowItem(url: URL, u: User) {
     where f.company_id = ${u.companyId}::uuid and f.deleted_at is null
       and (f.document_id = ${id}::uuid or (${clr ? clr.id : null}::uuid is not null and f.clearance_id = ${clr ? clr.id : null}::uuid))
     order by f.created_at`;
-  const events = await sql`select e.entity_type, e.action, e.note, e.actor_ref, e.created_at, coalesce(ur.display_name, e.actor_ref) as actor_name
+  // ป้าย "ตำแหน่ง_ชื่อ" (เจ้าของร้าน 17 ธ.ค. 2569 · เช่น Finance Controller_Jannarong · Store Manager_Pae) · Owner = ชื่อบัญชีหลักเดิม
+  const events = await sql`select e.entity_type, e.action, e.note, e.actor_ref, e.created_at,
+      coalesce(private.actor_position(e.actor_ref) || '_', '') || coalesce(ur.display_name, e.actor_ref) as actor_name
     from finance.approval_events e
     left join finance.user_roles ur on ur.company_id = e.company_id and ur.cms_actor_ref = e.actor_ref
     where e.company_id = ${u.companyId}::uuid
@@ -139,8 +141,8 @@ export async function getFlowItem(url: URL, u: User) {
     order by e.created_at`;
   const wht = await sql`select id, cert_number, issue_date, form_type, total_amount, total_tax, status, void_reason, created_at
     from finance.wht_certificates where company_id = ${u.companyId}::uuid and document_id = ${id}::uuid order by created_at`;
-  const names = await sql`select cms_actor_ref, display_name from finance.user_roles where company_id = ${u.companyId}::uuid`;
-  const nameOf: Record<string, string> = {}; for (const n of names) nameOf[n.cms_actor_ref] = n.display_name || n.cms_actor_ref;
+  const names = await sql`select cms_actor_ref, display_name, private.actor_position(cms_actor_ref) as pos from finance.user_roles where company_id = ${u.companyId}::uuid`;
+  const nameOf: Record<string, string> = {}; for (const n of names) nameOf[n.cms_actor_ref] = (n.pos ? n.pos + "_" : "") + (n.display_name || n.cms_actor_ref);
 
   // ปุ่มที่ผู้ใช้คนนี้กดได้ (API ตรวจซ้ำทุกครั้งที่กด)
   const st = it.stage, own = doc.created_by === u.actorRef;
