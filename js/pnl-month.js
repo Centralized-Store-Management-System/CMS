@@ -4,7 +4,7 @@
  *   เงินเดือน   = HR ปิดงวด → กด "ส่งเงินเดือนให้ Finance" (js/payroll-finance.js) → Owner อนุมัติ
  *   วัตถุดิบ / ตัดจำหน่าย = ปุ่ม "สร้างรายการสิ้นเดือน" (finance-api month-end.create) → Owner อนุมัติ
  *   ค่าเช่า / ค่าคงที่ = บิลประจำเดือน (Finance สร้างบิลรออนุมัติให้ทุกต้นเดือน) · อื่น ๆ = ใบเบิก / บิล
- * เดือนนี้หักที่อนุมัติแล้ว + ลงบัญชีแล้ว · เดือนก่อนหักเฉพาะลงบัญชีแล้ว · รออนุมัติแสดงอย่างเดียว
+ * หักเฉพาะปิดงาน ลงบัญชีแล้ว ทุกเดือน (เจ้าของร้าน 17 ธ.ค. 2569) · อนุมัติแล้วแต่ยังไม่ปิดงาน = รอปิดงาน ไม่หัก · รออนุมัติแสดงอย่างเดียว
  * ยังไม่เข้า Finance (เงินเดือน / วัตถุดิบ / ตัดจำหน่าย) = แสดงเป็น "ประมาณการ" สีเทา ไม่หัก
  * Back Office (ไม่สังกัดสาขา) = ต้นทุนบริษัท แยกการ์ดของตัวเอง แยกตามแผนก (เจ้าของร้าน 14 ธ.ค. 2569 · ไม่ปันเข้าสาขาแล้ว)
  *   กำไรบริษัท = กำไรสาขารวม − ค่าใช้จ่าย Back Office · ปิดเดือน = เซิร์ฟเวอร์ตรวจยอดซ้ำแล้วล็อก snapshot (Back Office ปิดด้วย)
@@ -60,7 +60,8 @@
     rows.forEach(r => { const w = num((r.split || {})[b]); if (w) t += (num(r.gross) + num(r.employerSso)) * w; });
     return t;
   }
-  const deducted = (d, r) => d.past ? r.state === 'posted' : (r.state === 'posted' || r.state === 'approved');
+  // นับเข้า P&L เฉพาะ 'ปิดงาน ลงบัญชีแล้ว' ทุกเดือน (เจ้าของร้าน 17 ธ.ค. 2569) · อนุมัติแล้วแต่ยังไม่ปิดงาน = รอปิดงาน ไม่หัก
+  const deducted = (d, r) => r.state === 'posted';
   const finFor = (d, b) => (d.finance || []).filter(r => r.branch_code === b && deducted(d, r));
   const signed = r => r.account_type === 'revenue' ? -num(r.amount) : num(r.amount);
   function revenueNet(d, b) {
@@ -277,8 +278,8 @@
     });
     const rev = st.lines.filter(l => l.group === 'rev' && !l.est);
     if (rev.length) h += `<p class="pnlc-h">รายได้อื่น (Back Office)</p><ul>${rev.map(l => row({ ...l, label: l.label + ' · ' + l.dept })).join('')}</ul>`;
-    const pend = (st.pending || []).filter(r => r.state === 'pending' || (d.past && r.state === 'approved'));
-    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอลงบัญชี (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name + ' · ' + deptLabel(d, r.department_no), amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
+    const pend = (st.pending || []).filter(r => r.state === 'pending' || r.state === 'approved');
+    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอปิดงาน (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name + ' · ' + deptLabel(d, r.department_no), amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
     h += `<div class="pnlc-acts">${x.step.closed ? '<button class="btn" data-a="pnlmReopenBO">เปิดเดือนเพื่อแก้ไข</button>' : `<a class="btn" href="#fin/expflow">${ICO.plus} บันทึกค่าใช้จ่าย (เลือก Back Office · แผนก)</a>`}<button class="btn" data-a="pnlmFull:@BO">ดูงบเต็ม Back Office</button></div></div>`;
     return h;
   }
@@ -306,11 +307,11 @@
   function cardDetail(d, b, st, step) {
     const row = (l, cls) => `<li class="${cls || ''}"><span class="pnlc-ic" style="--c:var(--${colorOf(l.group)})">${ICO[l.group] || ICO.operating}</span><span class="pnlc-it"><b>${esc(l.label.split(' × ')[0])}${l.code && !/x|BO/.test(l.code) ? ` <small class="muted">${esc(l.code)}</small>` : ''}</b><em>${esc(SRC[l.source] || l.source)}</em></span><span class="pnlc-v">${fmt(l.amount)}</span></li>`;
     const rev = st.lines.filter(l => l.group === 'rev' && !l.est), cost = st.lines.filter(l => l.group !== 'rev' && !l.est).sort((a, c) => c.amount - a.amount), est = st.lines.filter(l => l.est);
-    const pend = (st.pending || []).filter(r => r.state === 'pending' || (d.past && r.state === 'approved'));
+    const pend = (st.pending || []).filter(r => r.state === 'pending' || r.state === 'approved');
     let h = `<div class="pnlc-detail"><p class="pnlc-h">รายรับ</p><ul>${rev.map(l => row(l)).join('') || '<li class="muted">ยังไม่มียอดขาย</li>'}</ul>`;
     h += `<p class="pnlc-h">รายจ่าย (จาก Finance)</p><ul>${cost.map(l => row(l)).join('') || '<li class="muted">ยังไม่มีรายจ่ายที่อนุมัติ</li>'}</ul>`;
     if (est.length) h += `<p class="pnlc-h">ยังไม่เข้า Finance · ประมาณการ (ไม่หัก)</p><ul class="est">${est.map(l => row(l, 'est')).join('')}</ul>`;
-    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอลงบัญชี (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name, amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
+    if (pend.length) h += `<p class="pnlc-h">รออนุมัติ / รอปิดงาน (ไม่หัก)</p><ul class="est">${pend.map(r => row({ group: GROUP_OF[r.pnl_group] || 'operating', code: r.account_code, label: r.account_name, amount: num(r.amount), source: r.state === 'approved' ? 'อนุมัติแล้ว · รอลงบัญชี' : 'รออนุมัติ' }, 'est')).join('')}</ul>`;
     h += `<div class="pnlc-acts">${step.closed ? `<button class="btn" data-a="pnlmReopenB:${esc(b)}">เปิดเดือนเพื่อแก้ไข</button>` : `<a class="btn" href="#fin/expflow">${ICO.plus} บันทึกค่าใช้จ่าย</a>`}<button class="btn" data-a="pnlmFull:${esc(b)}">ดูงบเต็ม</button></div></div>`;
     return h;
   }
@@ -349,7 +350,7 @@
     h += `<div class="sumbox"><p class="big ${t.profit < 0 ? 'neg' : ''}">${baht(t.profit)}</p><p>${isBO ? 'ต้นทุน Back Office' : t.profit >= 0 ? 'กำไร' : 'ขาดทุน'} ${esc(thMonth(m))} ${isBO ? '(แยกแผนก)' : b ? esc(branchName(b)) : 'ทั้งบริษัท'} <span class="chip ${closed ? 'ok' : 'warn'}">${closed ? 'ปิดเดือนแล้ว' : d.current ? 'สะสมถึงวันนี้' : 'ยังไม่ปิดเดือน'}</span></p>
       <p class="muted">รายรับ ${fmt(t.revenue)} · ต้นทุน ${fmt(t.cost)}${t.revenue ? ` · อัตรากำไร ${(t.profit / t.revenue * 100).toFixed(1)}%` : ''}</p></div>`;
     const notes = [];
-    if (!closed) notes.push(`ยอดขายมาจากปิดยอดรายวัน <b>ยังไม่โอนเข้างบ</b> จนกว่าจะปิดเดือน · รายจ่ายทั้งหมดมาจาก Finance ${d.current ? '(อนุมัติแล้ว + ลงบัญชีแล้ว)' : '(ลงบัญชีแล้วเท่านั้น)'}`);
+    if (!closed) notes.push(`ยอดขายมาจากปิดยอดรายวัน <b>ยังไม่โอนเข้างบ</b> จนกว่าจะปิดเดือน · รายจ่ายทั้งหมดมาจาก Finance ${d.current ? '(ปิดงาน ลงบัญชีแล้ว)' : '(ลงบัญชีแล้วเท่านั้น)'}`);
     (d.drift || []).filter(x => !one || x.branch_code === b).forEach(x => notes.push(`<b class="neg">ตัวเลขเปลี่ยนหลังปิดเดือน</b> ${esc(unitName(x.branch_code))}: ${x.sales ? `ปิดยอดรายวัน ${x.sales > 0 ? '+' : ''}${fmt(x.sales)} บาท ` : ''}${x.finance ? `Finance ${x.finance > 0 ? '+' : ''}${fmt(x.finance)} บาท` : ''} — ตรวจแล้วเปิดเดือนเพื่อปิดใหม่`));
     h += notes.map(n => `<p class="note">${n}</p>`).join('');
     h += `<div class="group pad">${table(v)}</div>`;

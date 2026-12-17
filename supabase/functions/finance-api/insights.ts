@@ -30,7 +30,7 @@ const monthsBack = (n: number) => { const c = curMonth(), out: string[] = []; fo
 
 export type CostRow = { month: string; unit: string; unit_label: string; code: string; name: string; group: string; amount: number };
 
-/** ค่าใช้จ่ายจริงต่อเดือน (ลงบัญชีแล้ว + เอกสารอนุมัติแล้วที่ยังไม่ลงบัญชี) */
+/** ค่าใช้จ่ายจริงต่อเดือน (ปิดงาน ลงบัญชีแล้วเท่านั้น) */
 async function costRows(sql: Tx, u: User, months: string[]): Promise<CostRow[]> {
   const from = months[0] + "-01", to = addMonth(months[months.length - 1], 1) + "-01";
   const j = await sql`select to_char(je.journal_date, 'YYYY-MM') as month, coalesce(jsd.branch_code, je.branch_code, '') as branch_code,
@@ -46,17 +46,8 @@ async function costRows(sql: Tx, u: User, months: string[]): Promise<CostRow[]> 
       (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) and je.journal_date >= ${from}::date and je.journal_date < ${to}::date
     group by 1, 2, 3, 4, 5, 6, 7 having round(sum(jl.debit - jl.credit), 2) <> 0`;
-  const d = await sql`select to_char(d.document_date, 'YYYY-MM') as month, coalesce(d.branch_code, '') as branch_code,
-      coalesce(d.department_no, '') as department_no, coalesce(d.department, '') as department,
-      coalesce(a.account_code, '') as code, coalesce(a.account_name, 'ยังไม่ระบุหมวด') as name, coalesce(a.pnl_group, '') as grp,
-      round(sum(l.line_total + case when ${u.vatRegistered} then 0 else coalesce(l.vat_amount, 0) end), 2) as amount
-    from finance.documents d join finance.document_lines l on l.document_id = d.id
-    left join finance.chart_of_accounts a on a.company_id = d.company_id and a.account_code = l.account_code
-    where d.company_id = ${u.companyId}::uuid and d.document_type in ('expense', 'bill', 'payment_voucher') and d.status = 'approved'
-      and coalesce(a.account_type, 'expense') = 'expense' and d.document_date >= ${from}::date and d.document_date < ${to}::date
-      -- กติกาเดียวกับ Monthly P&L: เดือนนี้ = อนุมัติแล้ว + ลงบัญชีแล้ว · เดือนก่อน = ลงบัญชีแล้วเท่านั้น (ตรวจบัญชี 14 ธ.ค. 2569)
-      and d.document_date >= ${curMonth() + "-01"}::date
-    group by 1, 2, 3, 4, 5, 6, 7`;
+  // นับเฉพาะปิดงาน ลงบัญชีแล้ว (เจ้าของร้าน 17 ธ.ค. 2569 · ฐานเดียวกับ Monthly P&L) — เอกสารอนุมัติแล้วที่ยังไม่ปิดงานไม่นับ
+  const d: Record<string, unknown>[] = [];
   const cat = await deptCatalog(sql);
   return [...j, ...d].map((r: Record<string, unknown>) => {
     const b = String(r.branch_code || ""), no = b ? "" : deptNoOf(cat, r.department_no, r.department);

@@ -15,7 +15,7 @@ ok('2. Cost Insights: ยอดขายก่อน VAT เมื่อจด V
 ok('2. Cost Insights: ไม่หาร VAT ซ้ำในสัดส่วนวัตถุดิบ', '(a.total.sales[m] || 0) / (vat ? 1.07 : 1)' not in ins)
 # 3. เดือนก่อน: P&L หักเฉพาะลงบัญชีแล้ว · Cost Insights เคยนับเอกสารอนุมัติแล้วด้วย
 cr = ins[ins.index('async function costRows'):ins.index('async function costRows') + 3000]
-ok('3. Cost Insights: เอกสารอนุมัติแล้ว (ยังไม่ลงบัญชี) นับเฉพาะเดือนนี้', "d.status = 'approved'" in cr and 'curMonth() + "-01"' in cr)
+ok('3. Cost Insights: นับเฉพาะปิดงาน ลงบัญชีแล้ว (ไม่นับเอกสารอนุมัติแล้ว · 17 ธ.ค. 2569)', "d.status = 'approved'" not in cr and 'const d: Record<string, unknown>[] = [];' in cr)
 # 4. สมุดรายวันทำมือลงหัวข้อหมวดได้ (พบ 5300 ค้าง 3,120.86)
 ok('4. สมุดรายวันทำมือ: ห้ามเดบิตหัวข้อหมวด · เครดิตได้ (ย้ายยอดเก่าออก)', 'a.allow_post === false && Number(l.debit) > 0' in jr)
 # 5. ข้อตรวจอัตโนมัติ

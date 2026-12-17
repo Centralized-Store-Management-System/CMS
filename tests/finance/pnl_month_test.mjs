@@ -63,9 +63,9 @@ const all = merge(B.bs.map(b => B.st[b]));
 t('รวมทุกสาขา = ผลรวมสาขา', near(all.totals.profit, B.bs.reduce((a, b) => a + B.st[b].totals.profit, 0)));
 t('ขั้นตอนครบ 4/5 เมื่อทุกอย่างอนุมัติแล้ว (เหลือปิดเดือน)', stepsOf(data(true), B, 'B2').done === 4, stepsOf(data(true), B, 'B2'));
 
-// เดือนปัจจุบัน: อนุมัติแล้วหักด้วย
+// เดือนปัจจุบัน: นับเฉพาะปิดงาน ลงบัญชีแล้ว (เจ้าของร้าน 17 ธ.ค. 2569 · เดิมอนุมัติแล้วหักด้วย)
 B = build('2026-12', data(false));
-t('เดือนนี้: อนุมัติแล้ว + ลงบัญชี หักทั้งคู่', near(B.st.B1.lines.filter(l => l.code === '5602').reduce((a, l) => a + l.amount, 0), 500));
+t('เดือนนี้: หักเฉพาะปิดงาน ลงบัญชีแล้ว · อนุมัติแล้วยังไม่ปิดงาน = รอปิดงาน ไม่หัก', near(B.st.B1.lines.filter(l => l.code === '5602').reduce((a, l) => a + l.amount, 0), 400) && B.st.B1.pending.some(r => r.account_code === '5602' && r.state === 'approved'));
 
 // ยังไม่เข้า Finance → ประมาณการ ไม่หัก
 const d2 = data(true, { payroll: { closed: 2, total: 2, sent: 'not_sent' }, month_end: {} });
