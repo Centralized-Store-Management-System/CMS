@@ -4,6 +4,9 @@
   const K = 'amz.fromOwner';
   try { if (/[?&]from=owner/.test(location.search)) sessionStorage.setItem(K, '1'); } catch (e) { /* */ }
   const from = () => { try { return sessionStorage.getItem(K) === '1'; } catch (e) { return false; } };
+  /* กันบัญชีพนักงานเฉพาะตอนอยู่ในแอป Owner จริง (URL มี ?from=owner = มาจากเมนู "จัดการร้าน") — ไม่ใช้ธงที่ค้างในแท็บ
+   * ลิงก์หลัก (index.html) = ของทุกคน: เครื่อง/แท็บที่ Owner เคยใช้ พนักงานต้องเข้าได้ (เจ้าของร้าน 18 ธ.ค. 2569) */
+  const fromUrl = () => /[?&]from=owner/.test(location.search);
   const isOwner = () => typeof S !== 'undefined' && S.me && S.me.role === 'owner';
   /* Controller (กลุ่มระบบ verifier · 15 ธ.ค. 2569 เจ้าของร้านกำหนด): ใช้แอปเดียวกับ Owner — เข้า "จัดการร้าน" ได้ · ระบบ IT ไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ) */
   const isDirector = () => typeof S !== 'undefined' && S.me && S.me.role === 'verifier';
@@ -26,7 +29,7 @@
   function put() {
     // แอป Owner: บัญชีพนักงานเข้า "จัดการร้าน" จากทางนี้ไม่ได้ (ใช้แอปพนักงาน)
     const it = itOk();
-    if (from() && !blocking && typeof S !== 'undefined' && S.token && S.me && S.me.role !== 'owner' && !isDirector() && it !== true && it !== null) {
+    if (fromUrl() && !blocking && typeof S !== 'undefined' && S.token && S.me && S.me.role !== 'owner' && !isDirector() && it !== true && it !== null) {
       blocking = true; const t = S.token;
       try { API.call('logout', { t }).catch(() => {}); } catch (e) { /* */ }
       S.token = ''; S.me = null; try { SS.set('amz.tok', ''); } catch (e) { /* */ }

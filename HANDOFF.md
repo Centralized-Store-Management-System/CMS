@@ -1,6 +1,11 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
 
+## ลิงก์หลัก = ของทุกคน แม้แท็บที่ Owner เคยใช้ (18 ธ.ค. 2569 ค่ำ · Claude Opus · PR fix/main-login-any-role)
+- อาการ: Safari บน Mac แท็บที่ Owner เคยเข้า "จัดการร้าน" → บัญชี Manager Sign in ที่ลิงก์หลักขึ้น "แอป Owner ใช้ได้เฉพาะบัญชี Owner · Controller และ IT Manager"
+- สาเหตุ: `owner-back.js` กันบัญชีพนักงานด้วยธง `amz.fromOwner` ใน sessionStorage ซึ่งค้างในแท็บ (หมดเวลา/ออกแบบเก่าไม่ล้าง)
+- แก้ `owner-back.js` 4.6.3: กันเฉพาะเมื่อ URL มี `?from=owner` (อยู่ในแอป Owner จริง) · อย่างอื่นไม่แตะ · ชุดทดสอบ `owner_session_test` +2 ข้อ
+
 ## Owner Sign in → เมนู 2 ปุ่มทันที (18 ธ.ค. 2569 ค่ำ · Claude Opus · PR fix/owner-login-direct)
 - เดิม Owner กด Sign in ที่ลิงก์หลัก เห็นหลังร้าน ~3 วิ แล้วค่อยเด้งไปเมนู (check() ทำงานตอน renderNav หลังโหลดข้อมูลเสร็จ)
 - `js/owner-session.js` 1.1.3: ห่อ `API.call` ชั้นนอกสุด — ผล `login` / `auth2` มี token + role owner → เก็บ session · ปิดจอ `#os-go` · `owner.html#menu` ทันที (กติกาเดียวกับ check() · คนอื่น/มาจากเมนู = เดิม · check() ยังเป็นทางสำรองตอนกลับมาจาก session ค้าง)
