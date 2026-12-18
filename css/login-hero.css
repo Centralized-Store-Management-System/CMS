@@ -178,3 +178,101 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
   .login.lh[data-lh="4"] .lh-side{background:linear-gradient(90deg,#17694A 0 34%,#E7B873 34% 67%,#C8553D 67%) bottom/100% 12px no-repeat,#F6EFE4}
   .login.lh[data-lh="4"] .lh-side::after{content:"";position:absolute;right:22px;top:26px;width:54px;height:54px;border-radius:50%;background:#10241B;box-shadow:-30px 34px 0 -14px #C8553D}
 }
+
+/* ---------- 6 · Minimal: ขาวสะอาด ตัวหนังสือใหญ่ เส้นเขียวเส้นเดียว ---------- */
+.login.lh[data-lh="6"]{--lh-bg:#FFFFFF;background:#FFFFFF!important}
+.login.lh[data-lh="6"] .lh-side{background:none;color:#10241B;padding-left:clamp(110px,9vw,150px)}
+.login.lh[data-lh="6"] .lh-eyebrow{color:#17694A}
+.login.lh[data-lh="6"] .lh-eyebrow i{display:none}
+.login.lh[data-lh="6"] .lh-hello{font-size:clamp(44px,5vw,76px);color:#10241B}
+.login.lh[data-lh="6"] .lh-date{color:#5B6B63}
+.login.lh[data-lh="6"] .lh-time{color:#17694A;font-weight:500}
+.login.lh[data-lh="6"] .lh-time small{color:#8A9891}
+.login.lh[data-lh="6"] .lh-lead{color:#3D4C45}
+.login.lh[data-lh="6"] .lh-chips li{background:none;border:0;border-bottom:1.5px solid #10241B;border-radius:0;padding:6px 2px;color:#10241B;backdrop-filter:none}
+.login.lh[data-lh="6"] .lh-chips svg{color:#17694A}
+.login.lh[data-lh="6"] .login-card{border:0!important;box-shadow:none!important;background:#F5F7F6!important;border-radius:4px!important}
+.login.lh[data-lh="6"] .login-card input{background:#fff!important;border-radius:4px!important}
+.login.lh[data-lh="6"] .login-card .btn{border-radius:4px!important}
+.login.lh[data-lh="6"] .login-card .btn.primary{background:#10241B!important;box-shadow:none}
+.login.lh[data-lh="6"] .login-card .btn.primary:hover{background:#17694A!important;transform:none}
+
+/* ---------- 7 · Thai Gold: ลายประจำยามสีทองบนเขียวเข้ม ---------- */
+.login.lh[data-lh="7"]{--lh-bg:#0B3D2C;background:linear-gradient(160deg,#0F5039,#0A3426)!important}
+.login.lh[data-lh="7"] .lh-side{background:none}
+.login.lh[data-lh="7"] .lh-eyebrow{color:#E9CB8B}
+.login.lh[data-lh="7"] .lh-eyebrow i{background:#D9B36C;border-radius:2px;transform:rotate(45deg);box-shadow:0 0 0 4px rgba(217,179,108,.2)}
+.login.lh[data-lh="7"] .lh-hello{color:#FBF4E4}
+.login.lh[data-lh="7"] .lh-time{color:#E9CB8B}
+.login.lh[data-lh="7"] .lh-chips li{background:rgba(11,61,44,.72);border-color:rgba(217,179,108,.4);color:#F6EAD0;backdrop-filter:blur(2px)}
+.login.lh[data-lh="7"] .lh-chips svg{color:#E9CB8B}
+.login.lh[data-lh="7"] .login-card{border:1.5px solid #D9B36C!important;box-shadow:0 0 0 7px rgba(217,179,108,.14),0 40px 90px -30px rgba(0,0,0,.6)!important}
+.login.lh[data-lh="7"] .login-card .btn.primary{background:linear-gradient(180deg,#17694A,#0B3D2C)!important;box-shadow:inset 0 0 0 1px rgba(217,179,108,.6)}
+.login.lh[data-lh="7"] .lh-help{color:rgba(251,244,228,.8)}
+.login.lh[data-lh="7"] .lh-foot{color:rgba(217,179,108,.65)}
+
+/* ---------- 8 · Pastel: พาสเทลเขียวมิ้นต์–พีช สดใส ---------- */
+.login.lh[data-lh="8"]{--lh-bg:#F4F8F2;background:#F4F8F2!important}
+.lh-blob.p1{width:46vw;height:46vw;left:-12vw;top:-16vw;background:#BFE6CF;opacity:.9}
+.lh-blob.p2{width:38vw;height:38vw;right:-8vw;top:-10vw;background:#FFD9C2;opacity:.9}
+.lh-blob.p3{width:36vw;height:36vw;left:20vw;bottom:-18vw;background:#FFE9A8;opacity:.8}
+.lh-blob.p4{width:30vw;height:30vw;right:4vw;bottom:-12vw;background:#CDE3F7;opacity:.8}
+.login.lh[data-lh="8"] .lh-side{background:none;color:#173B2B}
+.login.lh[data-lh="8"] .lh-eyebrow{color:#2E7A55}
+.login.lh[data-lh="8"] .lh-eyebrow i{background:#F08A5D;box-shadow:0 0 0 4px rgba(240,138,93,.2)}
+.login.lh[data-lh="8"] .lh-hello{color:#173B2B}
+.login.lh[data-lh="8"] .lh-date{color:#4C6357}
+.login.lh[data-lh="8"] .lh-time{color:#2E7A55}
+.login.lh[data-lh="8"] .lh-time small{color:#6F8579}
+.login.lh[data-lh="8"] .lh-lead{color:#3B5246}
+.login.lh[data-lh="8"] .lh-chips li{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.9);color:#173B2B}
+.login.lh[data-lh="8"] .lh-chips svg{color:#F08A5D}
+.login.lh[data-lh="8"] .login-card{background:rgba(255,255,255,.82)!important;border:1px solid #fff!important;border-radius:28px!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 70px -30px rgba(46,122,85,.35)!important}
+.login.lh[data-lh="8"] .login-card input,.login.lh[data-lh="8"] .login-card .btn{border-radius:999px!important}
+.login.lh[data-lh="8"] .login-card .btn.primary{background:linear-gradient(90deg,#2E7A55,#3E9A6C)!important}
+
+/* ---------- 9 · Latte: คลื่นชั้นนม–กาแฟ ---------- */
+.login.lh[data-lh="9"]{--lh-bg:#FBF6EE;background:#FBF6EE!important}
+.login.lh[data-lh="9"] .lh-side{background:none;color:#3A2418}
+.login.lh[data-lh="9"] .lh-eyebrow{color:#8A5A3B}
+.login.lh[data-lh="9"] .lh-eyebrow i{background:#8A5A3B;box-shadow:0 0 0 4px rgba(138,90,59,.15)}
+.login.lh[data-lh="9"] .lh-hello{color:#3A2418}
+.login.lh[data-lh="9"] .lh-date{color:#7A5E4C}
+.login.lh[data-lh="9"] .lh-time{color:#8A5A3B}
+.login.lh[data-lh="9"] .lh-time small{color:#A88B76}
+.login.lh[data-lh="9"] .lh-lead{color:#FFF8EE}
+.login.lh[data-lh="9"] .lh-chips li{background:rgba(255,248,238,.14);border-color:rgba(255,248,238,.35);color:#FFF8EE}
+.login.lh[data-lh="9"] .lh-chips svg{color:#F1D3A8}
+.login.lh[data-lh="9"] .login-card{border-color:#EBDDCB!important;box-shadow:0 30px 70px -30px rgba(74,46,31,.45)!important}
+.login.lh[data-lh="9"] .login-card .btn.primary{background:linear-gradient(180deg,#6B4430,#4A2E1F)!important;box-shadow:0 10px 24px -12px rgba(74,46,31,.7)}
+.login.lh[data-lh="9"] .login-card input:focus{border-color:#8A5A3B!important;box-shadow:0 0 0 4px rgba(138,90,59,.15)!important}
+.login.lh[data-lh="9"] .lh-help{color:#FFF1DE}
+.login.lh[data-lh="9"] .lh-foot{color:rgba(255,241,222,.7)}
+
+/* ---------- 10 · Botanical: ใบไม้ลายเส้นบนพื้นเขียวเสจ ---------- */
+.login.lh[data-lh="10"]{--lh-bg:#E8EFE6;background:linear-gradient(180deg,#EEF3EC,#DFE9DC)!important}
+.login.lh[data-lh="10"] .lh-side{background:none;color:#1C3A2B}
+.login.lh[data-lh="10"] .lh-eyebrow{color:#2E6B4C}
+.login.lh[data-lh="10"] .lh-eyebrow i{background:#C98F55;box-shadow:0 0 0 4px rgba(201,143,85,.2)}
+.login.lh[data-lh="10"] .lh-hello{color:#1C3A2B}
+.login.lh[data-lh="10"] .lh-date{color:#4E6B5B}
+.login.lh[data-lh="10"] .lh-time{color:#2E6B4C}
+.login.lh[data-lh="10"] .lh-time small{color:#6F8A7B}
+.login.lh[data-lh="10"] .lh-lead{color:#33503F}
+.login.lh[data-lh="10"] .lh-chips li{background:rgba(255,255,255,.72);border-color:#CFDCCB;color:#1C3A2B}
+.login.lh[data-lh="10"] .lh-chips svg{color:#C98F55}
+.login.lh[data-lh="10"] .login-card{border-color:#D3DECF!important;box-shadow:0 30px 70px -30px rgba(28,58,43,.35)!important}
+.login.lh[data-lh="10"] .login-card .btn.primary{background:linear-gradient(180deg,#2E6B4C,#1C4A34)!important}
+
+@media (max-width:959px){
+  .login.lh[data-lh="6"] .lh-side{padding-left:44px}
+  .login.lh[data-lh="7"] .lh-bg .lh-art rect:last-child{opacity:.35}
+  .login.lh[data-lh="7"] .lh-side,.login.lh[data-lh="6"] .lh-side,.login.lh[data-lh="8"] .lh-side,.login.lh[data-lh="9"] .lh-side,.login.lh[data-lh="10"] .lh-side{padding-bottom:28px}
+  .login.lh[data-lh="6"] .lh-main,.login.lh[data-lh="7"] .lh-main,.login.lh[data-lh="8"] .lh-main,.login.lh[data-lh="9"] .lh-main,.login.lh[data-lh="10"] .lh-main{margin-top:0}
+  .lh-blob.p1{width:110vw;height:110vw;left:-40vw;top:-50vw}
+  .lh-blob.p2{width:80vw;height:80vw;right:-40vw;top:20vh}
+}
+@media (max-width:959px){
+  .login.lh[data-lh="8"] .lh-bg svg{display:none}
+  .login.lh[data-lh="9"] .lh-help{color:#7A5E4C}
+}

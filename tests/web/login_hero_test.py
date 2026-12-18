@@ -46,8 +46,8 @@ with sync_playwright() as p:
         pg.evaluate("renderSetup('staff_x','', '')"); pg.wait_for_timeout(200)
         ok(f'{name}: หน้าตั้ง PIN ครั้งแรกหน้าตาเดิม', pg.locator('.lh-side').count() == 0 and pg.locator('#su-code').count() == 1)
         c.close()
-    # 5 แบบ (?lh=1..5): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
-    for v in range(1, 6):
+    # 10 แบบ (?lh=1..10): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
+    for v in range(1, 11):
         for name, vp, mob in [('PC', (1366, 768), False), ('มือถือ', (360, 740), True)]:
             c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, is_mobile=mob, has_touch=mob, service_workers='block')
             pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())

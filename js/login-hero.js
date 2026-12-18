@@ -1,13 +1,14 @@
 /* login-hero.js — หน้าตาหน้าเข้าสู่ระบบหลัก (index.html · ทุกคนเข้าจากหน้านี้ · 18 ธ.ค. 2569 · เจ้าของร้าน)
  * แต่งอย่างเดียว: ใส่ฝั่งภาพ (ทักทายตามเวลา · วันที่ · นาฬิกา) + ปุ่มแสดง/ซ่อน PIN รอบ .login-card เดิม
  * ไม่แตะ id / data-a / การเข้าระบบ (renderLogin · doLogin ใน app.js) · ปุ่มที่ไฟล์อื่นเติม (Owner ปลดล็อก · ติดตั้งแอป) ยังอยู่ในการ์ดเหมือนเดิม
- * มี 5 แบบ (data-lh): 1 Forest · 2 Café Cream · 3 Aurora · 4 Bauhaus · 5 Midnight — ดูตัวอย่างด้วย ?lh=1..5 · ค่าเริ่ม = DEFAULT
+ * แบบ (data-lh): 1 Forest · 2 Café Cream · 3 Aurora · 4 Bauhaus · 5 Midnight · 6 Minimal · 7 Thai Gold · 8 Pastel · 9 Latte · 10 Botanical
+ * ดูตัวอย่างด้วย ?lh=1..10 · ค่าเริ่ม = DEFAULT
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.1.0';
+  const CSS = 'css/login-hero.css?v=1.2.0';
   const DEFAULT = 1;
-  const FULL = { 2: 1, 3: 1, 5: 1 };   // แบบพื้นหลังเต็มจอ (ลายอยู่หลังทั้งหน้า)
+  const FULL = { 2: 1, 3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 };   // แบบพื้นหลังเต็มจอ (ลายอยู่หลังทั้งหน้า)
   let timer = 0;
 
   const ic = {
@@ -50,11 +51,38 @@
       '<rect width="1440" height="900" fill="url(#lhd5)"/>' +
       '<g fill="none" stroke="url(#lhg5)" stroke-width="1.1" opacity=".55">' + [120, 190, 260, 330, 400, 470, 540].map(r => `<path d="M${180 - r} 900a${r} ${r} 0 0 1 ${2 * r} 0"/>`).join('') + '</g>' +
       '<g stroke="url(#lhg5)" stroke-width="1" opacity=".35">' + Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (i / 12); return `<line x1="180" y1="900" x2="${(180 + Math.cos(Math.PI - a) * 640).toFixed(0)}" y2="${(900 - Math.sin(a) * 640).toFixed(0)}"/>`; }).join('') + '</g>' +
-      '<g fill="none" stroke="url(#lhg5)" stroke-width="1.2" opacity=".45"><circle cx="1290" cy="130" r="70"/><circle cx="1290" cy="130" r="96" stroke-dasharray="2 8"/><path d="M1180 130h220M1290 20v220"/></g></svg>'
+      '<g fill="none" stroke="url(#lhg5)" stroke-width="1.2" opacity=".45"><circle cx="1290" cy="130" r="70"/><circle cx="1290" cy="130" r="96" stroke-dasharray="2 8"/><path d="M1180 130h220M1290 20v220"/></g></svg>',
+    6: '<svg class="lh-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<g stroke="#10241B" stroke-opacity=".07">' + Array.from({ length: 12 }, (_, i) => `<line x1="${120 * i + 60}" y1="0" x2="${120 * i + 60}" y2="900"/>`).join('') + '</g>' +
+      '<line x1="72" y1="0" x2="72" y2="900" stroke="#17694A" stroke-width="3"/><circle cx="72" cy="610" r="9" fill="#17694A"/>' +
+      '<text x="1420" y="880" text-anchor="end" font-family="Prompt,sans-serif" font-weight="600" font-size="260" fill="#10241B" fill-opacity=".035">S·O·W</text></svg>',
+    7: (() => {   // ลายประจำยาม (ดอกสี่กลีบ) วาดเรขาคณิตเอง
+      const m = '<g fill="none" stroke="#D9B36C" stroke-width="1.3"><path d="M40 8C52 22 52 30 40 40 28 30 28 22 40 8zM72 40C58 52 50 52 40 40 50 28 58 28 72 40zM40 72C28 58 28 50 40 40 52 50 52 58 40 72zM8 40C22 28 30 28 40 40 30 52 22 52 8 40z"/><circle cx="40" cy="40" r="4.5" fill="#D9B36C" stroke="none"/><path d="M0 0l10 10M80 0L70 10M0 80l10-10M80 80L70 70" stroke-opacity=".6"/></g>';
+      return '<svg class="lh-art" width="100%" height="100%" aria-hidden="true"><defs><pattern id="lhp7" width="80" height="80" patternUnits="userSpaceOnUse">' + m + '</pattern>' +
+        '<linearGradient id="lhf7" x1="0" x2="1"><stop offset="0" stop-color="#0B3D2C" stop-opacity=".1"/><stop offset=".45" stop-color="#0B3D2C" stop-opacity=".55"/><stop offset=".62" stop-color="#0B3D2C" stop-opacity=".92"/></linearGradient></defs>' +
+        '<rect width="100%" height="100%" fill="url(#lhp7)" opacity=".38"/><rect width="100%" height="100%" fill="url(#lhf7)"/></svg>';
+    })(),
+    8: '<div class="lh-blob p1"></div><div class="lh-blob p2"></div><div class="lh-blob p3"></div><div class="lh-blob p4"></div>' +
+      '<svg class="lh-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#17694A" stroke-opacity=".25" stroke-width="2" stroke-linecap="round">' +
+      '<path d="M600 560q40-40 80 0t80 0 80 0"/><circle cx="780" cy="90" r="16"/><path d="M1300 780l24-24 24 24 24-24"/><path d="M560 820h60M590 790v60"/></g>' +
+      '<g fill="#E7B873" fill-opacity=".5"><circle cx="700" cy="260" r="6"/><circle cx="1180" cy="150" r="5"/><circle cx="720" cy="760" r="7"/></g></svg>',
+    9: '<svg class="lh-art" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M0 520C240 460 420 600 720 560S1200 440 1440 500V900H0z" fill="#E9D8C0"/>' +
+      '<path d="M0 610C260 560 480 690 760 640S1220 540 1440 600V900H0z" fill="#C9A27C"/>' +
+      '<path d="M0 700C300 650 520 770 820 720S1240 640 1440 690V900H0z" fill="#8A5A3B"/>' +
+      '<path d="M0 790C320 750 560 850 860 810S1260 740 1440 780V900H0z" fill="#4A2E1F"/>' +
+      '<path class="lh-steam" d="M0 520C240 460 420 600 720 560S1200 440 1440 500" fill="none" stroke="#FFF8EE" stroke-width="3" stroke-opacity=".7"/></svg>',
+    10: (() => {   // ใบไม้ลายเส้นขนาดใหญ่ (นามธรรม)
+      const lf = (x, y, r, s, o) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" opacity="${o}"><path d="M0 0C60-40 170-40 240 0 170 40 60 40 0 0z" fill="#2E6B4C" fill-opacity=".12" stroke="#2E6B4C" stroke-width="1.6"/><path d="M0 0H232" stroke="#2E6B4C" stroke-width="1.4"/>` +
+        [40, 80, 120, 160, 200].map(t => `<path d="M${t} 0q12-${16 - t / 20} 30-${24 - t / 14}M${t} 0q12 ${16 - t / 20} 30 ${24 - t / 14}" fill="none" stroke="#2E6B4C" stroke-width="1.2"/>`).join('') + '</g>';
+      return '<svg class="lh-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        lf(-120, 960, -66, 1.25, .85) + lf(-60, 960, -36, 1, .75) + lf(-100, 900, -86, .9, .65) + lf(1480, 40, 128, 1.7, .75) + lf(1460, -10, 152, 1.3, .6) +
+        '<circle cx="1200" cy="760" r="120" fill="#E7B873" fill-opacity=".18"/></svg>';
+    })()
   };
 
   function variant() {
-    const m = /[?&]lh=([1-5])\b/.exec(location.search);
+    const m = /[?&]lh=(10|[1-9])\b/.exec(location.search);
     return m ? +m[1] : DEFAULT;
   }
   function hello(h) { return h >= 5 && h < 12 ? 'สวัสดีตอนเช้า' : h >= 12 && h < 17 ? 'สวัสดีตอนบ่าย' : h >= 17 && h < 21 ? 'สวัสดีตอนเย็น' : 'สวัสดีตอนค่ำ'; }
