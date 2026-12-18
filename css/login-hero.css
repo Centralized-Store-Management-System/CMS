@@ -277,5 +277,5 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
   .login.lh[data-lh="9"] .lh-help{color:#7A5E4C}
 }
 /* แบบ 1: ภาพถ้วยกาแฟ — ไม่จาง · มือถือเลื่อนถ้วยไปมุมขวาบน */
-.login.lh[data-lh="1"] .lh-art1{opacity:1}
-@media (max-width:959px){.login.lh[data-lh="1"] .lh-art1{inset:auto;left:auto;right:-14px;top:-96px;width:250px;height:333px}.login.lh[data-lh="1"] .lh-art1 .lh-steam{display:none}}
+.login.lh .lh-art1{opacity:1}
+@media (max-width:959px){.login.lh .lh-side>.lh-art1{inset:auto;left:auto;right:-14px;top:-96px;width:250px;height:333px}.login.lh .lh-art1 .lh-steam{display:none}}
