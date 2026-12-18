@@ -9,8 +9,8 @@
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.6.0';
-  const API = (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=login_screen') : '';   // js/config.js
+  const CSS = 'css/login-hero.css?v=1.7.1';
+  const API = () => (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=login_screen') : '';   // js/config.js (โหลดทีหลังไฟล์นี้ → อ่านตอนใช้)
   const CACHE = 'amz.login.screen.v1';
   // ชื่อแบบ → เลขภายใน (เลขตรงกับ data-lh ใน CSS) · ลำดับนี้ = ลำดับที่แสดงในหน้าตั้งค่า
   const DESIGNS = [
@@ -171,8 +171,8 @@
     else side.insertAdjacentHTML('afterbegin', ART[v]);
   }
   function refresh() {   // อ่านค่าที่ Owner ตั้ง → จำไว้ · ถ้ายังไม่ได้พิมพ์อะไรเปลี่ยนภาพให้เลย
-    if (!window.fetch || !API || forced()) return;
-    fetch(API, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(p => {
+    if (!window.fetch || !API() || forced()) return;
+    fetch(API(), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(p => {
       if (!p || !p.ok || !p.config) return;
       const prev = JSON.stringify(cached());
       try { localStorage.setItem(CACHE, JSON.stringify(p.config)); } catch (e) { /* */ }
@@ -195,6 +195,7 @@
   }
   function loadCss() {
     if (document.querySelector('link[data-login-hero]')) return;
+    if (document.readyState === 'loading' && !document.body) { document.write('<link rel="stylesheet" data-login-hero href="' + CSS + '">'); return; }   // โหลดใน <head>: CSS มาก่อนหน้าแรกวาด (ไม่เห็นหน้าเดิมแวบ)
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; l.setAttribute('data-login-hero', '');
     document.head.appendChild(l);
   }
@@ -211,10 +212,28 @@
     });
     wrap.appendChild(b);
   }
+  // ===== ปุ่มติดตั้งแอป (pwa.js สร้าง #pwa-login) → ไอคอนแอปมุมขวาบน ไม่มีข้อความ (18 ธ.ค. 2569 · เจ้าของร้าน: เดิมบังเมนู) =====
+  const INSTALL_STYLE = 3;   // แบบที่ใช้ (1–5) · ดูตัวอย่าง ?pwa=1..5
+  function appIcon() {   // ไอคอนของแอปที่จะติดตั้ง (แอป Controller ใช้ไอคอนของตัวเอง)
+    const m = (document.querySelector('link[rel="manifest"]') || {}).getAttribute ? document.querySelector('link[rel="manifest"]').getAttribute('href') || '' : '';
+    return /finance-controller/.test(m) ? 'icons/ctrl-fin-192.png' : /hr-controller/.test(m) ? 'icons/ctrl-hr-192.png' : 'icons/app-192.png';
+  }
+  const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  function installBtn(sec) {
+    const b = document.getElementById('pwa-login');
+    if (!b) return;
+    const icon = appIcon();
+    if (b.parentElement !== sec) sec.appendChild(b);
+    if (b.dataset.lhIcon === icon) return;
+    const m = /[?&]pwa=([1-5])\b/.exec(location.search);
+    b.dataset.lhIcon = icon; b.className = 'lh-install lh-i' + (m ? m[1] : INSTALL_STYLE); b.style.marginTop = '';
+    b.setAttribute('aria-label', 'ติดตั้งเป็นแอปบนเครื่องนี้'); b.title = 'ติดตั้งเป็นแอปบนเครื่องนี้';
+    b.innerHTML = `<img src="${icon}" alt="" width="40" height="40"><span class="lh-dl">${DL}</span>`;
+  }
   function decorate() {
-    const card = document.querySelector('#root section.login > .login-card');
+    const card = document.querySelector('#root section.login > .login-card, #root section.login.lh > .lh-main > .login-card');   // แต่งแล้วการ์ดย้ายเข้า .lh-main
     if (!card) return;
-    const sec = card.parentElement;
+    const sec = card.closest('section.login');
     if (!sec.classList.contains('lh')) {
       loadCss();
       const v = variant();
@@ -236,7 +255,21 @@
     const h2 = card.querySelector('h2');
     if (h2 && !card.querySelector('.lh-sub')) { const p = document.createElement('p'); p.className = 'lh-sub'; p.textContent = 'เข้าสู่ระบบด้วยชื่อผู้ใช้และ PIN 6 หลัก'; h2.after(p); }
     pinToggle(card);
+    installBtn(sec);
   }
-  const start = () => { const root = document.getElementById('root'); decorate(); if (root) new MutationObserver(decorate).observe(root, { childList: true, subtree: true }); setTimeout(refresh, 200); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  // โหลดใน <head> (18 ธ.ค. 2569 · แก้หน้า Sign in เดิมแวบ 1–2 วิ): CSS โหลดก่อนวาดหน้า + จับหน้า Sign in ทันทีที่ app.js วาด (ไม่รอสคริปต์อื่นโหลดครบ)
+  loadCss();
+  let watching = null;
+  const watch = () => {
+    const root = document.getElementById('root');
+    const target = root || document.documentElement;
+    if (watching === target) return;
+    if (watching && watching.__lhObs) watching.__lhObs.disconnect();
+    const obs = new MutationObserver(() => { decorate(); if (!root && document.getElementById('root')) watch(); });
+    obs.observe(target, { childList: true, subtree: true }); target.__lhObs = obs; watching = target;
+    decorate();
+  };
+  watch();
+  const ready = () => { watch(); setTimeout(refresh, 200); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();

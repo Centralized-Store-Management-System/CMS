@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T10:30:32.000Z",
+ "generated_at": "2026-12-18T11:46:11.515Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2909,6 +2909,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/login-hero.js",
+   "kind": "script",
+   "note": "v=1.2.1"
+  },
+  {
+   "from": "index.html",
    "to": "js/calc.js",
    "kind": "script",
    "note": "v=4.5.4"
@@ -3192,12 +3198,6 @@
   {
    "from": "index.html",
    "to": "js/owner-session.js",
-   "kind": "script",
-   "note": "v=1.1.1"
-  },
-  {
-   "from": "index.html",
-   "to": "js/login-hero.js",
    "kind": "script",
    "note": "v=1.1.1"
   },
