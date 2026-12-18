@@ -169,11 +169,12 @@
     },
     "ai-agent-api": {
       "sha256": "4c222dbc12caaa4873d0495d4d7f623b97a435f8c2155165f723d8c0301283cc",
-      "version": 1,
-      "pinned_sha": "3ffed58432d2dd8d700cb06e1003e3c91c695f21",
+      "version": 2,
+      "pinned_sha": "8423fa347362a52f75ef526598fd681ea1a57dfd",
       "deployed_at": "2026-12-18",
       "verified": true,
-      "note": "v1: CMS Connect Claude — status (สาธารณะ) · admin · toggle (Owner)"
+      "note": "v2: CMS Connect Claude — status (สาธารณะ) · admin · toggle (Owner) · ปักใหม่หลัง rebase (โค้ดเดิม)",
+      "in_repo": true
     }
   }
 }
