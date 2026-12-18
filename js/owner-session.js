@@ -11,6 +11,12 @@
  *   Owner ไม่ได้ใช้งาน 30 นาที (เบราว์เซอร์)      → เตือน 60 วิ → ออกจากระบบ → เมนู 2 ปุ่ม
  *   เปิด owner.html บนเครื่องที่ Owner ไม่เคยเข้า  → "ย้ายไปลิงก์ใหม่" → ลิงก์หลักใน 5 วิ (เดิม)
  *   พนักงาน / Controller Sign out              → หน้า Sign in เดิม (ล้าง ?from=owner + ชื่อแท็บกลับเป็นชื่อกลาง)
+ * ล็อกด้วยรหัส 6 หลักบน PC (18 ธ.ค. 2569 · เจ้าของร้าน · มือถือใช้ owner-pwa-lock.js เดิม ไม่เกี่ยวกัน):
+ *   Owner เข้าเต็มขั้นบน PC ครั้งแรก           → ชวนตั้งรหัส 6 หลักของเครื่องนี้ (devReg app=owner · "ไว้ทีหลัง" ได้ = เครื่องใช้ร่วม)
+ *   Owner Sign out (ยังไม่หมดเวลา)             → เมนู 2 ปุ่ม + หน้าใส่รหัส 6 หลัก → ถูก = เข้าระบบใหม่ (devUnlock) อยู่หน้าเมนู
+ *   เปิดใหม่ภายใน 30 นาทีหลังใช้งานล่าสุด        → ใส่รหัส 6 หลักอย่างเดียว (หน้า Sign in ลิงก์หลักมีปุ่ม "ปลดล็อกด้วยรหัส 6 หลัก")
+ *   หมดเวลา (ไม่ได้ใช้ 30 นาที / ออกอัตโนมัติ)   → แบบเดิม ชื่อผู้ใช้ + PIN + Authenticator (เข้าแล้วใช้รหัสเดิมต่อได้)
+ *   ลืมรหัส / ผิด 10 ครั้ง                     → ลบรหัสในเครื่อง → แบบเดิม (ผิด 5 ครั้งพัก 5 นาที)
  * สิทธิ์จริงตัดสินที่เซิร์ฟเวอร์เหมือนเดิม — ไฟล์นี้เป็นแค่การพาไปหน้า */
 (function () {
   'use strict';
@@ -25,7 +31,7 @@
 
   /** ล้างของค้างในแท็บหลังออกจากระบบ (ทุกบทบาท) — ข้อมูลที่โหลดไว้ · ธงทางเข้า · สิทธิ์ Finance เดิม · ?from=owner */
   function wipe() {
-    ['amz.boot', 'amz.fin.access', K.chosen, K.from].forEach(ss.del);
+    ['amz.boot', 'amz.fin.access', K.chosen, K.from, 'amz.it.tok', 'amz.owner.unlocked'].forEach(ss.del);   // amz.it.tok = session เดียวกันฝั่งระบบ IT (ออกจากหลังร้านแล้วต้องไม่ค้าง)
     try { const u = new URL(location.href); if (u.searchParams.has('from')) { u.searchParams.delete('from'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* */ }
   }
   const isOwnerMe = () => typeof S !== 'undefined' && S.me && S.me.role === 'owner';
@@ -108,17 +114,152 @@
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
   }
 
+  // ================= ล็อกด้วยรหัส 6 หลักบน PC =================
+  const PCK = { vault: 'amz.owner.pc.v1', fail: 'amz.owner.pc.fail', last: 'amz.owner.pc.last', strict: 'amz.owner.pc.strict', skip: 'amz.owner.pc.skip', asked: 'amz.owner.pc.asked', nopad: 'amz.owner.pc.nopad' };
+  const ITER = 310000, COOL = 5 * 60e3, WIPE_N = 10;
+  const LOCKER = () => typeof OWNER_PWA_LOCK !== 'undefined' ? OWNER_PWA_LOCK : null;
+  const isPC = () => { const L = LOCKER(); return !!L && !L.mobile && !L.standalone() && !!(window.crypto && crypto.subtle) && typeof L.pad === 'function'; };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) { /* */ } };
+  const vault = () => { try { const v = JSON.parse(ls.get(PCK.vault) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } };
+  const fresh = () => Date.now() - Number(ls.get(PCK.last) || 0) < IDLE_MS;
+  const strict = () => ls.get(PCK.strict) === '1';
+  const touch = () => ls.set(PCK.last, String(Date.now()));
+  const canPin = () => isPC() && !!vault() && !strict();
+  // ใช้รหัสได้เฉพาะยังไม่หมดเวลา: ไม่ได้ใช้งานเกิน 30 นาที (นับต่อแม้ปิดเบราว์เซอร์) → ต้องเข้าเต็มขั้น
+  const checkStale = () => { if (vault() && !strict() && !fresh()) ls.set(PCK.strict, '1'); };
+  const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+  const un64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+  async function derive(pin, salt) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function seal(creds, pin, name) {   // เก็บเฉพาะกุญแจเครื่อง (id/secret จากเซิร์ฟเวอร์) เข้ารหัสด้วยรหัส 6 หลัก · ไม่เก็บรหัส/PIN ตัวจริง
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(pin, salt), new TextEncoder().encode(JSON.stringify(creds)));
+    ls.set(PCK.vault, JSON.stringify({ v: 1, salt: b64(salt), iv: b64(iv), data: b64(data), name: name || 'Owner', at: Date.now() }));
+  }
+  async function unseal(pin) { const v = vault(); const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(v.iv) }, await derive(pin, un64(v.salt)), un64(v.data)); return JSON.parse(new TextDecoder().decode(plain)); }
+  const fails = () => { try { return JSON.parse(ls.get(PCK.fail) || 'null') || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } };
+  const setFails = f => { if (f && (f.n || f.until)) ls.set(PCK.fail, JSON.stringify(f)); else lsDel(PCK.fail); };
+  const callRaw = (a, p) => API.call(a, p);
+  function forget(msg) {
+    const v = vault();
+    lsDel(PCK.vault); lsDel(PCK.fail); lsDel(PCK.strict);
+    if (msg && typeof toast === 'function') toast(msg);
+    return v;
+  }
+  const devName = () => { const u = navigator.userAgent; return (/Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'PC') + ' · Owner (เบราว์เซอร์)'; };
+  /** หน้าใส่รหัสปลดล็อก (หน้าเมนู owner.html) */
+  let padOpen = false;
+  function showUnlock(msg) {
+    if (padOpen || !canPin() || !AUTO) return;
+    const L = LOCKER(); padOpen = true;
+    const locked = f => 'ใส่รหัสผิดหลายครั้ง รออีก ' + Math.ceil((f.until - Date.now()) / 60e3) + ' นาที';
+    const done = () => { padOpen = false; L.closePad(); };
+    const ctl = L.pad({
+      title: 'ปลดล็อก Owner Portal', sub: 'สวัสดี ' + ((vault() || {}).name || 'Owner') + ' · ใส่รหัส 6 หลักของเครื่องนี้', msg: msg || '',
+      left: ['ลืมรหัส', () => { forget('ลบรหัสในเครื่องแล้ว เข้าด้วยชื่อผู้ใช้ + PIN แล้วตั้งรหัสใหม่'); done(); }],
+      alt: ['เข้าด้วยชื่อผู้ใช้ + PIN', () => { ss.set(PCK.nopad, '1'); done(); }],
+      onCode: async code => {
+        const f = fails();
+        if (f.until > Date.now()) return locked(f);
+        let c;
+        try { c = await unseal(code); } catch (e) {
+          f.n = (f.n || 0) + 1;
+          if (f.n >= WIPE_N) { setFails(null); forget('ใส่รหัสผิด ' + WIPE_N + ' ครั้ง ลบรหัสในเครื่องแล้ว เข้าด้วยชื่อผู้ใช้ + PIN'); done(); return true; }
+          if (f.n % 5 === 0) { f.until = Date.now() + COOL; setFails(f); ctl.disable(true); setTimeout(() => { ctl.disable(false); ctl.say(''); }, COOL); return locked(f); }
+          setFails(f); return 'รหัสไม่ถูกต้อง (เหลือ ' + (5 - f.n % 5) + ' ครั้งก่อนพัก 5 นาที)';
+        }
+        setFails(null);
+        try {
+          const r = await callRaw('devUnlock', { id: c.id, secret: c.secret, code });
+          if (!r || r.role !== 'owner' || !r.token) throw new Error('บัญชีนี้ไม่ใช่ Owner');
+          S.token = r.token; try { SS.set('amz.tok', r.token); SS.set(OC.tok, r.token); } catch (e) { /* */ }
+          touch(); ss.del(PCK.nopad);
+          try { OC.me = await API.call('me', { t: r.token }); } catch (e) { OC.me = r; }
+          done(); ss.set(K.chosen, '1');
+          if (typeof ocLanding === 'function') ocLanding();
+          return true;
+        } catch (e) {
+          if (e && e.code === 'DEVICE') { forget(e.message); done(); return true; }
+          return e && e.code ? e.message : 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วใส่รหัสอีกครั้ง';
+        }
+      }
+    });
+    const f = fails(); if (f.until > Date.now()) { ctl.say(locked(f)); ctl.disable(true); setTimeout(() => { ctl.disable(false); ctl.say(''); }, f.until - Date.now()); }
+  }
+  /** หลังเข้าเต็มขั้น: ชวนตั้งรหัส 6 หลักของเครื่องนี้ (ครั้งเดียวต่อแท็บ · "ไว้ทีหลัง" = ไม่ถามอีก 30 วัน) */
+  let enrolling = false;
+  async function maybeEnroll(token) {
+    if (!AUTO || enrolling || !isPC() || vault() || !token || ss.get(PCK.asked) === '1') return;
+    if (Date.now() - Number(ls.get(PCK.skip) || 0) < 30 * 864e5) return;
+    if (document.getElementById('owner-lock') || document.querySelector('.scrim, #os-idle')) return;
+    enrolling = true; ss.set(PCK.asked, '1');
+    try { const ck = await callRaw('devReg', { t: token, check: 1, app: 'owner' }); if (!ck || !ck.allowed) { enrolling = false; return; } } catch (e) { enrolling = false; return; }
+    const L = LOCKER(); let first = '';
+    const ctl = L.pad({
+      title: 'ตั้งรหัส 6 หลักสำหรับ PC เครื่องนี้', sub: 'ออกจากระบบแล้วกลับมาภายใน 30 นาที ใส่รหัสนี้แทนชื่อผู้ใช้ + Authenticator · เครื่องใช้ร่วมกด "ไว้ทีหลัง"',
+      alt: ['ไว้ทีหลัง', () => { ls.set(PCK.skip, String(Date.now())); enrolling = false; L.closePad(); }],
+      onCode: async code => {
+        if (!first) { first = code; ctl.el.querySelector('.ol-t').textContent = 'ใส่รหัสอีกครั้ง'; return ''; }
+        if (code !== first) { first = ''; ctl.el.querySelector('.ol-t').textContent = 'ตั้งรหัส 6 หลักสำหรับ PC เครื่องนี้'; return 'รหัสไม่ตรงกัน ตั้งใหม่'; }
+        try {
+          const r = await callRaw('devReg', { t: token, code, device: devName(), app: 'owner' });
+          await seal({ id: r.id, secret: r.secret }, code, r.name);
+          setFails(null); lsDel(PCK.strict); touch(); enrolling = false; L.closePad();
+          if (typeof toast === 'function') toast('ตั้งรหัสแล้ว ออกจากระบบแล้วกลับมาภายใน 30 นาที ใส่รหัสนี้ได้เลย');
+          return true;
+        } catch (e) { first = ''; ctl.el.querySelector('.ol-t').textContent = 'ตั้งรหัส 6 หลักสำหรับ PC เครื่องนี้'; return e && e.message ? e.message : 'ตั้งรหัสไม่สำเร็จ'; }
+      }
+    });
+  }
+  // Owner เข้าระบบได้ (เต็มขั้นหรือรหัส 6 หลัก) → ยกเลิกสถานะ "หมดเวลา" + นับเวลาใช้งาน + ชวนตั้งรหัส
+  const onOwnerIn = token => { if (!isPC()) return; lsDel(PCK.strict); touch(); setTimeout(() => maybeEnroll(token), 800); };
+  let strictNext = false;   // ออกเพราะหมดเวลา → ครั้งต่อไปต้องเข้าเต็มขั้น
+  const pcLogoutMark = () => { if (!isPC() || !vault()) return; if (strictNext) ls.set(PCK.strict, '1'); else touch(); strictNext = false; ss.del(PCK.nopad); };
+  if (!IS_OWNER_APP) {
+    if (typeof renderNav === 'function') { const rn2 = renderNav; renderNav = function () { const r = rn2.apply(this, arguments); try { if (isOwnerMe()) onOwnerIn(S.token); } catch (e) { /* */ } return r; }; }
+    if (typeof logout === 'function') { const lo2 = logout; logout = function () { try { if (isOwnerMe()) pcLogoutMark(); } catch (e) { /* */ } return lo2.apply(this, arguments); }; }
+    // หน้า Sign in ลิงก์หลัก: เครื่องนี้มีรหัส Owner + ยังไม่หมดเวลา → ปุ่มปลดล็อก (ไม่บังคับ · พนักงานใช้หน้าเดิมตามปกติ)
+    const putUnlockBtn = () => {
+      if (!AUTO || typeof S === 'undefined' || S.token) return;
+      checkStale();
+      const card = document.querySelector('.login-card');
+      if (!card || !canPin() || card.querySelector('[data-os-unlock]')) return;
+      card.insertAdjacentHTML('beforeend', '<a class="btn" href="owner.html?unlock=1" data-os-unlock style="display:block;text-align:center;margin-top:12px">🔒 Owner: ปลดล็อกด้วยรหัส 6 หลัก</a>');
+    };
+    const go2 = () => { putUnlockBtn(); new MutationObserver(putUnlockBtn).observe(document.getElementById('root') || document.body, { childList: true, subtree: true }); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go2) : go2();
+  } else {
+    document.addEventListener('click', e => { if (e.target.closest('#oc-out, #oc-out2')) pcLogoutMark(); }, true);
+    let wasIn = false;
+    const pcWatch = () => {
+      const me = typeof OC !== 'undefined' && OC.me;
+      if (me && me.role === 'owner' && !wasIn) { wasIn = true; onOwnerIn(S.token); }
+      if (!me) wasIn = false;
+      if (me || !document.querySelector('#root .oc-land') || ss.get(PCK.nopad) === '1') return;
+      checkStale();
+      if (canPin()) showUnlock('');
+    };
+    const go3 = () => { setTimeout(pcWatch, 300); new MutationObserver(pcWatch).observe(document.body, { childList: true, subtree: true }); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go3) : go3();
+  }
+
   // ================= ไม่ได้ใช้งานนาน → ออกให้ (Owner · เบราว์เซอร์ · ไม่ใช่แอปที่ติดตั้ง ซึ่งมีรหัส 6 หลักอยู่แล้ว) =================
+  const loggedOwnerSafe = () => { try { return loggedOwner(); } catch (e) { return false; } };
   const loggedOwner = () => IS_OWNER_APP ? (typeof OC !== 'undefined' && OC.me && OC.me.role === 'owner') : isOwnerMe();
   let last = Date.now(), warnEl = null, warnTimer = 0;
-  const bump = () => { last = Date.now(); };
+  let lastTouch = 0;
+  const bump = () => { last = Date.now(); if (last - lastTouch > 20000 && loggedOwnerSafe()) { lastTouch = last; try { touch(); } catch (e) { /* */ } } };
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, bump, { passive: true, capture: true }));
   let mm = 0; addEventListener('mousemove', () => { const n = Date.now(); if (n - mm > 5000) { mm = n; bump(); } }, { passive: true });
   function doLogout() {
     closeWarn();
+    strictNext = true;   // หมดเวลา = ครั้งต่อไปเข้าเต็มขั้น (ไม่ใช้รหัส 6 หลัก)
     if (IS_OWNER_APP) {
       const b = document.getElementById('oc-out') || document.getElementById('oc-out2');
       if (b) return b.click();
+      try { pcLogoutMark(); } catch (e) { /* */ }
       try { if (typeof API !== 'undefined' && S.token) API.call('logout', { t: S.token }).catch(() => {}); } catch (e) { /* */ }
       try { SS.set('amz.tok', ''); SS.set(OC.tok, ''); } catch (e) { /* */ }
       try { S.token = ''; OC.me = null; } catch (e) { /* */ }
