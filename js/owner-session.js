@@ -219,7 +219,9 @@
   const pcLogoutMark = () => { if (!isPC() || !vault()) return; if (strictNext) ls.set(PCK.strict, '1'); else touch(); strictNext = false; ss.del(PCK.nopad); };
   if (!IS_OWNER_APP) {
     if (typeof renderNav === 'function') { const rn2 = renderNav; renderNav = function () { const r = rn2.apply(this, arguments); try { if (isOwnerMe()) onOwnerIn(S.token); } catch (e) { /* */ } return r; }; }
-    if (typeof logout === 'function') { const lo2 = logout; logout = function () { try { if (isOwnerMe()) pcLogoutMark(); } catch (e) { /* */ } return lo2.apply(this, arguments); }; }
+    if (typeof logout === 'function') { const lo2 = logout; logout = function () {
+      try { if (isOwnerMe()) { pcLogoutMark(); if (canPin() && AUTO) { const L = LOCKER(); const el = document.createElement('div'); el.id = 'owner-lock'; el.dataset.early = '1'; document.body.appendChild(el); if (L && L.freezeBehind) L.freezeBehind(el); } } } catch (e) { /* */ }   // ปิดจอระหว่างพาไปหน้าใส่รหัส (ไม่เห็นหน้า Sign in / เมนูแวบ)
+      return lo2.apply(this, arguments); }; }
     // หน้า Sign in ลิงก์หลัก: เครื่องนี้มีรหัส Owner + ยังไม่หมดเวลา → ปุ่มปลดล็อก (ไม่บังคับ · พนักงานใช้หน้าเดิมตามปกติ)
     const putUnlockBtn = () => {
       if (!AUTO || typeof S === 'undefined' || S.token) return;
@@ -237,11 +239,14 @@
       const me = typeof OC !== 'undefined' && OC.me;
       if (me && me.role === 'owner' && !wasIn) { wasIn = true; onOwnerIn(S.token); }
       if (!me) wasIn = false;
-      if (me || !document.querySelector('#root .oc-land') || ss.get(PCK.nopad) === '1') return;
+      if (me || ss.get(PCK.nopad) === '1') { dropEarly(); return; }
+      if (!document.querySelector('#root .oc-land')) return;
       checkStale();
-      if (canPin()) showUnlock('');
+      if (canPin()) showUnlock(''); else dropEarly();
     };
-    const go3 = () => { setTimeout(pcWatch, 300); new MutationObserver(pcWatch).observe(document.body, { childList: true, subtree: true }); };
+    // กล่องปิดจอจาก owner-lock-early.js: ไม่ได้ใช้ (มี session / หมดเวลา) → เอาออก
+    const dropEarly = () => { const e = document.querySelector('#owner-lock[data-early]'); if (e && !padOpen && !e.querySelector('.ol-pad')) e.remove(); };
+    const go3 = () => { pcWatch(); new MutationObserver(pcWatch).observe(document.body, { childList: true, subtree: true }); setTimeout(dropEarly, 4000); };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go3) : go3();
   }
 
