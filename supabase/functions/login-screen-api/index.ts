@@ -1,10 +1,10 @@
 // Log in Screen (Owner App › Theme › Log in Screen · 18 ธ.ค. 2569 · เจ้าของร้าน)
 // GET  (ไม่ต้องเข้าระบบ) → ค่าที่หน้าเข้าสู่ระบบ (js/login-hero.js) ใช้เลือกภาพ · ไม่มีข้อมูลลับ
 // GET  ?admin=1 + x-cms-session (Owner) → ค่า + ผู้แก้ล่าสุด + ประวัติ 20 รายการ
-// POST + x-cms-session (Owner) {config} → บันทึก (ตรวจค่าที่ config.ts) + audit
+// POST + x-cms-session (Owner) {config} → บันทึก (ตรวจค่าที่ config.js) + audit
 // ตาราง public.login_screen_settings (แถวเดียว) / public.login_screen_audit — ใช้ผ่านฟังก์ชันนี้เท่านั้น (RLS ไม่มี policy)
 import postgres from "npm:postgres@3.4.5";
-import { cleanConfig, DEFAULT_CONFIG } from "./config.ts";
+import { cleanConfig, DEFAULT_CONFIG } from "./config.js";
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
@@ -12,7 +12,7 @@ const sql = DB_URL ? postgres(DB_URL, { max: 3, idle_timeout: 10, connect_timeou
 const BACKOFFICE_URL = SUPABASE_URL + "/functions/v1/backoffice";
 const ORIGINS = new Set(["https://centralized-store-management.github.io", "https://centralized-store-management-system.github.io"]);
 class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
-const cors = (origin: string) => origin ? { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type, x-cms-session", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-max-age": "600" } : {};
+const cors = (origin: string): Record<string, string> => origin ? { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type, x-cms-session", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-max-age": "600" } : {};
 const reply = (body: unknown, status = 200, origin = "", cache = "no-store, private") => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": cache, "vary": "Origin", ...cors(origin) } });
 function parseJsonp(text: string) { const t = text.trim(); try { return JSON.parse(t); } catch (_) { /* */ } const a = t.indexOf("("), b = t.lastIndexOf(")"); if (a < 0 || b <= a) throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ"); try { return JSON.parse(t.slice(a + 1, b)); } catch (_) { throw new HttpError(401, "ยืนยันบัญชี Owner ไม่สำเร็จ"); } }
 async function requireOwner(token: string) {

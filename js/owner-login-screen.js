@@ -2,7 +2,7 @@
  * เลือกภาพหน้าเข้าสู่ระบบหลัก (index.html) — ทุกคนเห็นหน้านี้ก่อนเข้าระบบ
  * โหมด: แบบเดียว · สุ่มทุกครั้งที่เปิด · เปลี่ยนวันละแบบ · ตามช่วงเวลา
  * บันทึกที่ Edge Function login-screen-api (Owner เท่านั้น · ตรวจที่เซิร์ฟเวอร์) → หน้าเข้าสู่ระบบอ่านค่าเองภายใน 1–2 นาที
- * รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ supabase/functions/login-screen-api/config.ts (ชุดทดสอบตรวจ)
+ * รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ supabase/functions/login-screen-api/config.js (ชุดทดสอบตรวจ)
  * กลุ่มเมนู Theme: หน้าเกี่ยวกับหน้าตาระบบอื่นๆ จะย้าย/เพิ่มมาอยู่กลุ่มนี้ภายหลัง */
 'use strict';
 const OLS = {

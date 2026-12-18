@@ -27,9 +27,9 @@
     const b = s === B, w = b ? 400 : 700, cw = b ? 600 : 700, hd = b ? `500 11.5px` : `800 10px`, ls = b ? '.02em' : '1.5px';
     st.textContent = `:root:root{--font:${s.font};--display:${s.display}}`
       + `@media (min-width:861px){`
-      + `:root:root .oc-side a{font-family:var(--font);font-weight:${w}}`
+      + `:root:root .oc-side a,:root:root .oc-side .oc-navgroup.onf{font-family:var(--font);font-weight:${w}}`   // หัวกลุ่มที่ย่อ/ขยายได้ (owner-nav-fold.js) = แถวเมนู เหมือน Finance & Accounting ในหลังร้าน
       + `:root:root .oc-side a[aria-current="page"]{font-weight:${cw}}`
-      + `:root:root .oc-side h4,:root:root .oc-side .oc-navgroup{font:${hd} var(--font);text-transform:none;letter-spacing:${ls}}`
+      + `:root:root .oc-side h4,:root:root .oc-side .oc-navgroup:not(.onf){font:${hd} var(--font);text-transform:none;letter-spacing:${ls}}`
       + `:root:root .oc-side .brand b{font:600 14px/1.25 var(--font)}:root:root .oc-side .brand small{font-size:11.5px}}`;
     if (s === B && !document.getElementById('theme-font-b')) {   // theme.js โหลด Anuphan ให้แล้วตอน data-ui=b · กันกรณีไม่ได้โหลด
       const l = document.createElement('link'); l.id = 'theme-font-b'; l.rel = 'stylesheet';

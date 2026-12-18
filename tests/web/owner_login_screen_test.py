@@ -1,6 +1,6 @@
 # Owner App › Theme › Log in Screen (18 ธ.ค. 2569 · เจ้าของร้าน): เลือกภาพหน้าเข้าสู่ระบบหลัก 5 แบบ · 4 โหมด
 #  เมนูกลุ่ม Theme เฉพาะ Owner · บันทึกผ่าน login-screen-api (ส่ง x-cms-session) · หน้าเข้าสู่ระบบอ่านค่าแล้วเปลี่ยนภาพ
-#  รายชื่อแบบตรงกัน 3 ที่ (login-hero.js · owner-login-screen.js · config.ts) · ภาพตัวอย่างครบ
+#  รายชื่อแบบตรงกัน 3 ที่ (login-hero.js · owner-login-screen.js · config.js) · ภาพตัวอย่างครบ
 # รัน: python3 tests/hr/mock.py (8798) + python3 -m http.server 8767 ที่ root repo
 import json, os, re
 from playwright.sync_api import sync_playwright
@@ -11,7 +11,7 @@ BASE = 'http://localhost:8767/'
 
 keys = lambda src: re.findall(r"key: '([a-z]+)'", src)
 hero, page = open('js/login-hero.js', encoding='utf-8').read(), open('js/owner-login-screen.js', encoding='utf-8').read()
-cfg = open('supabase/functions/login-screen-api/config.ts', encoding='utf-8').read()
+cfg = open('supabase/functions/login-screen-api/config.js', encoding='utf-8').read()
 srv = re.findall(r'"([a-z]+)"', re.search(r'KEYS = \[([^\]]+)\]', cfg).group(1))
 ok('รายชื่อแบบตรงกัน 3 ที่ (หน้าเข้าสู่ระบบ · หน้าตั้งค่า · เซิร์ฟเวอร์)', keys(hero) == keys(page) == srv == ['cup', 'forest', 'latte', 'cart', 'pastel'], (keys(hero), keys(page), srv))
 ok('ภาพตัวอย่างครบทุกแบบ (assets/login/*.jpg)', all(os.path.exists(f'assets/login/{k}.jpg') for k in srv))

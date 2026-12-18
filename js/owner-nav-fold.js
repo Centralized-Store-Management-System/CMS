@@ -12,7 +12,7 @@
   st.textContent =
     '@media (min-width:861px){' +
     ':root:root .oc-side .oc-navgroup.onf{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;margin:4px 0 0;padding:10px 12px;border-radius:12px;' +
-      'font:600 14.5px/1.3 var(--font,inherit);letter-spacing:0;text-transform:none;color:#E4EFE8;opacity:1;transition:background .15s}' +
+      'font-size:inherit;line-height:1.3;letter-spacing:0;text-transform:none;color:#E4EFE8;opacity:1;transition:background .15s}' +   // ชนิด/น้ำหนัก/ขนาดตัวอักษร = แถวเมนู (owner-font-sync.js + ขนาดจาก fold())
     ':root:root .oc-side .oc-navgroup.onf:hover{background:#164634;color:#fff}' +
     ':root:root .oc-side .oc-navgroup.onf[aria-expanded="true"]{background:rgba(255,255,255,.08);color:#fff}' +
     '.oc-side .oc-navgroup.onf:focus-visible{outline:2px solid #C29A3E;outline-offset:2px}' +
@@ -20,7 +20,7 @@
     '.oc-side .onf-l{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.oc-side .onf-chev{margin-left:auto;width:16px;height:16px;transition:transform .2s;opacity:.75;flex:none}' +
     '.oc-side .oc-navgroup.onf[aria-expanded="false"] .onf-chev{transform:rotate(-90deg)}' +
-    '.oc-side a.onf-child{margin:1px 0 1px 21px;padding:7px 10px 7px 12px;border-left:2px solid rgba(255,255,255,.16);border-radius:0 9px 9px 0;font-size:13.5px}' +
+    '.oc-side a.onf-child{margin:1px 0 1px 21px;padding:7px 10px 7px 12px;border-left:2px solid rgba(255,255,255,.16);border-radius:0 9px 9px 0}' +
     '.oc-side a.onf-child svg{width:16px;height:16px}' +
     '.oc-side a.onf-child[aria-current="page"]{border-left-color:#C29A3E}' +
     '.oc-side a.onf-child.onf-last{margin-bottom:8px}' +
@@ -62,6 +62,8 @@
         g.head.addEventListener('click', toggle);
         g.head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
       }
+      const row = side.querySelector('a[data-oc]:not([aria-current])');   // ขนาดตัวอักษร = แถวเมนู (ตามธีม)
+      if (row) g.head.style.fontSize = getComputedStyle(row).fontSize;
       apply(g, active || state[g.name] === true);
     });
   }

@@ -32,7 +32,8 @@ with sync_playwright() as p:
             ok(f'{name} · Theme {pkg}: ฟอนต์หัวข้อหน้า IT = หลังร้าน ({bo["display"]})', it['display']==bo['display'] and it['head']==bo['display'], (bo,it))
             if pkg=='forest_owner':   # ตัวหนังสือแถบเมนูซ้าย (เจ้าของร้านเทียบ 11 ธ.ค.): น้ำหนัก ขนาดหัวกลุ่ม ไม่เป็นตัวพิมพ์ใหญ่
                 on=pg.evaluate(NAV+"(['.oc-side a:not([aria-current])','.oc-side a[aria-current=\"page\"]','.oc-side .oc-navgroup'])")
-                ok(f'{name}: เมนูซ้ายหน้า IT ตัวหนังสือเท่าหลังร้าน', on==navbo, (navbo,on))
+                # หัวกลุ่มย่อ/ขยายได้ (owner-nav-fold.js · 18 ธ.ค. 2569) = แถวเมนูแบบ Finance & Accounting → ตัวหนังสือเท่าแถวเมนูของหลังร้าน
+                ok(f'{name}: เมนูซ้ายหน้า IT ตัวหนังสือเท่าหลังร้าน', on['a']==navbo['a'] and on['cur']==navbo['cur'] and on['h']==navbo['a'], (navbo,on))
             b.close()
     b,pg=page(p,'owner.html','owner','forest_owner','http://127.0.0.1:8797/x',B,'#control')
     ok('หน้าตาแบบ B: โหลดฟอนต์ Anuphan', pg.locator('#theme-font-b').count()==1)

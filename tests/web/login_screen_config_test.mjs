@@ -1,5 +1,5 @@
-// login-screen-api/config.ts: ค่าที่บันทึกต้องผ่านการตรวจ (strict) · ค่าที่อ่านผิดใช้ค่าเริ่ม (18 ธ.ค. 2569)
-import { cleanConfig, KEYS } from '../../supabase/functions/login-screen-api/config.ts';
+// login-screen-api/config.js: ค่าที่บันทึกต้องผ่านการตรวจ (strict) · ค่าที่อ่านผิดใช้ค่าเริ่ม (18 ธ.ค. 2569)
+import { cleanConfig, KEYS } from '../../supabase/functions/login-screen-api/config.js';
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n, x); } };
 const throws = (f) => { try { f(); return false; } catch (_) { return true; } };
