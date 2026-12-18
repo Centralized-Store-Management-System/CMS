@@ -84,7 +84,8 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
 @media (max-width:959px){.lh-foot{position:static;margin-top:auto;padding-top:24px}.lh-main{padding-bottom:20px}}
 
 /* =====================================================================
- * 5 แบบ (data-lh) — 1 Forest (ค่าข้างบน) · 2 Café Cream · 3 Aurora · 4 Bauhaus · 5 Midnight
+ * 5 แบบที่เจ้าของร้านเลือก (data-lh): 1 cup · 21 forest (เส้นวง+ไอน้ำ = ค่าข้างบน) · 11 latte · 18 cart · 8 pastel
+ * 1 · 11 · 18 · 21 ใช้พื้นเขียวด้านบน (ภาพ .lh-art1) · 8 pastel พื้นหลังเต็มจอ (.lh-bg)
  * ตัวอักษรชุดเดียวกับหลังร้าน: หัวข้อ Prompt (--display) · เนื้อความ IBM Plex Sans Thai (--font)
  * ===================================================================== */
 .login.lh{font-family:var(--font,inherit);overflow:hidden}
@@ -93,123 +94,7 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
 .login.lh>.lh-side,.login.lh>.lh-main{position:relative;z-index:1}
 .lh-side>.lh-top,.lh-side>.lh-bottom{position:relative}
 
-/* ---------- 2 · Café Cream: ลายเมล็ดกาแฟ + ใบไม้ เต็มจอ ---------- */
-.login.lh[data-lh="2"]{--lh-bg:#F3EADC;background:#F3EADC!important}
-.login.lh[data-lh="2"] .lh-side{background:none;color:#2B1D14}
-.login.lh[data-lh="2"] .lh-eyebrow{color:#8A5A3B}
-.login.lh[data-lh="2"] .lh-eyebrow i{background:#2E7A55;box-shadow:0 0 0 4px rgba(46,122,85,.18)}
-.login.lh[data-lh="2"] .lh-hello{color:#1F4B36}
-.login.lh[data-lh="2"] .lh-date{color:#6E5442}
-.login.lh[data-lh="2"] .lh-time{color:#B4583A}
-.login.lh[data-lh="2"] .lh-time small{color:#8A6E5A}
-.login.lh[data-lh="2"] .lh-lead{color:#4B3A2E}
-.login.lh[data-lh="2"] .lh-chips li{background:rgba(255,250,242,.85);border-color:#E2D3BE;color:#3D2C21;backdrop-filter:none}
-.login.lh[data-lh="2"] .lh-chips svg{color:#2E7A55}
-.login.lh[data-lh="2"] .login-card{border-color:#E8DCCB!important;box-shadow:0 30px 70px -30px rgba(91,58,33,.35)!important}
-.login.lh[data-lh="2"] .lh-help,.login.lh[data-lh="2"] .lh-foot{color:#7A6352}
-
-/* ---------- 3 · Aurora: แสงไล่สี + การ์ดกระจก ---------- */
-.login.lh[data-lh="3"]{--lh-bg:#062A20;background:#062A20!important}
 .lh-blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.85}
-.lh-blob.b1{width:58vw;height:58vw;left:-14vw;top:-22vw;background:#1E9D6E}
-.lh-blob.b2{width:44vw;height:44vw;right:-10vw;top:-8vw;background:#0F6B78}
-.lh-blob.b3{width:40vw;height:40vw;left:22vw;bottom:-22vw;background:#E3A857;opacity:.55}
-.lh-blob.b4{width:30vw;height:30vw;right:6vw;bottom:-10vw;background:#C8553D;opacity:.45}
-.login.lh[data-lh="3"] .lh-side{background:none}
-.login.lh[data-lh="3"] .lh-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
-.login.lh[data-lh="3"] .login-card{background:rgba(255,255,255,.78)!important;border:1px solid rgba(255,255,255,.65)!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 40px 90px -30px rgba(0,0,0,.55)!important}
-.login.lh[data-lh="3"] .login-card input{background:rgba(255,255,255,.75)!important}
-.login.lh[data-lh="3"] .lh-help{color:rgba(255,255,255,.82)}
-.login.lh[data-lh="3"] .lh-foot{color:rgba(255,255,255,.55)}
-@media (prefers-reduced-motion:no-preference){
-  .lh-blob.b1{animation:lh-float 18s ease-in-out infinite alternate}
-  .lh-blob.b2{animation:lh-float 22s ease-in-out -6s infinite alternate-reverse}
-  .lh-blob.b3{animation:lh-float 20s ease-in-out -3s infinite alternate}
-}
-@keyframes lh-float{from{transform:translate(0,0) scale(1)}to{transform:translate(4vw,3vw) scale(1.08)}}
-
-/* ---------- 4 · Bauhaus: รูปทรงเรขาคณิต สีครีม–เขียว–ส้มอิฐ ---------- */
-.login.lh[data-lh="4"]{--lh-bg:#EFECE6;background:#EFECE6!important}
-.login.lh[data-lh="4"] .lh-side{background:#F6EFE4;color:#10241B;justify-content:flex-start}
-.login.lh[data-lh="4"] .lh-art{opacity:1}
-.login.lh[data-lh="4"] .lh-eyebrow{color:#C8553D}
-.login.lh[data-lh="4"] .lh-eyebrow i{background:#10241B;box-shadow:none;border-radius:0;transform:rotate(45deg)}
-.login.lh[data-lh="4"] .lh-hello{color:#10241B;font-size:clamp(40px,4.2vw,60px)}
-.login.lh[data-lh="4"] .lh-date{color:#4A5A52}
-.login.lh[data-lh="4"] .lh-time{color:#17694A}
-.login.lh[data-lh="4"] .lh-time small{color:#4A5A52}
-.login.lh[data-lh="4"] .lh-bottom{display:none}
-.login.lh[data-lh="4"] .login-card{border-radius:6px!important;border:2px solid #10241B!important;box-shadow:10px 10px 0 #10241B!important}
-.login.lh[data-lh="4"] .login-card input,.login.lh[data-lh="4"] .login-card .btn{border-radius:6px!important}
-.login.lh[data-lh="4"] .login-card .btn.primary{background:#17694A!important;box-shadow:none}
-.login.lh[data-lh="4"] .login-card .btn.primary:hover{background:#10241B!important;transform:none}
-.login.lh[data-lh="4"] .login-card .logo{border-radius:6px}
-
-/* ---------- 5 · Midnight: พื้นเข้ม เส้นทอง ---------- */
-.login.lh[data-lh="5"]{--lh-bg:#0C1814;background:radial-gradient(80% 70% at 15% 100%,#16362A 0%,transparent 60%),radial-gradient(60% 60% at 100% 0%,#1A2E26 0%,transparent 55%),#0C1814!important}
-.login.lh[data-lh="5"] .lh-side{background:none}
-.login.lh[data-lh="5"] .lh-eyebrow{color:#E7C27A}
-.login.lh[data-lh="5"] .lh-eyebrow i{background:#E7C27A;box-shadow:0 0 0 4px rgba(231,194,122,.18)}
-.login.lh[data-lh="5"] .lh-hello{color:#F6EFE4}
-.login.lh[data-lh="5"] .lh-time{background:linear-gradient(135deg,#F1D59A,#B8884A);-webkit-background-clip:text;background-clip:text;color:transparent}
-.login.lh[data-lh="5"] .lh-time small{-webkit-text-fill-color:rgba(246,239,228,.55)}
-.login.lh[data-lh="5"] .lh-chips li{background:rgba(231,194,122,.06);border-color:rgba(231,194,122,.28);color:#F1E6D2}
-.login.lh[data-lh="5"] .lh-chips svg{color:#E7C27A}
-.login.lh[data-lh="5"] .login-card{border:1px solid rgba(231,194,122,.45)!important;box-shadow:0 0 0 6px rgba(231,194,122,.06),0 40px 90px -30px rgba(0,0,0,.7)!important}
-.login.lh[data-lh="5"] .login-card .btn.primary{background:linear-gradient(180deg,#1F5C45,#0E3A2B)!important;box-shadow:inset 0 0 0 1px rgba(231,194,122,.45),0 10px 24px -12px rgba(0,0,0,.6)}
-.login.lh[data-lh="5"] .lh-help{color:rgba(246,239,228,.75)}
-.login.lh[data-lh="5"] .lh-foot{color:rgba(231,194,122,.55)}
-
-/* แบบเต็มจอบนมือถือ: แถบหัวโปร่ง ให้ลายพื้นหลังโชว์ */
-@media (max-width:959px){
-  .login.lh[data-lh="2"] .lh-side,.login.lh[data-lh="3"] .lh-side,.login.lh[data-lh="5"] .lh-side{padding-bottom:28px}
-  .login.lh[data-lh="2"] .lh-main,.login.lh[data-lh="3"] .lh-main,.login.lh[data-lh="5"] .lh-main{margin-top:0}
-  .login.lh[data-lh="4"] .lh-side{padding-bottom:110px}
-  .login.lh[data-lh="4"] .lh-art{opacity:.95}
-  .login.lh[data-lh="4"] .login-card{box-shadow:6px 6px 0 #10241B!important}
-  .lh-blob{filter:blur(50px)}
-  .lh-blob.b1{width:120vw;height:120vw;left:-40vw;top:-60vw}
-  .lh-blob.b2{width:90vw;height:90vw;right:-40vw;top:10vh}
-  .lh-blob.b3{width:90vw;height:90vw;left:-20vw;bottom:-30vw}
-}
-@media (max-width:959px){.login.lh[data-lh="4"] .lh-art{left:60%;width:40%;opacity:1}.login.lh[data-lh="4"] .lh-side{padding-bottom:84px}}
-@media (max-width:959px){
-  .login.lh[data-lh="4"] .lh-art{display:none}
-  .login.lh[data-lh="4"] .lh-side{background:linear-gradient(90deg,#17694A 0 34%,#E7B873 34% 67%,#C8553D 67%) bottom/100% 12px no-repeat,#F6EFE4}
-  .login.lh[data-lh="4"] .lh-side::after{content:"";position:absolute;right:22px;top:26px;width:54px;height:54px;border-radius:50%;background:#10241B;box-shadow:-30px 34px 0 -14px #C8553D}
-}
-
-/* ---------- 6 · Minimal: ขาวสะอาด ตัวหนังสือใหญ่ เส้นเขียวเส้นเดียว ---------- */
-.login.lh[data-lh="6"]{--lh-bg:#FFFFFF;background:#FFFFFF!important}
-.login.lh[data-lh="6"] .lh-side{background:none;color:#10241B;padding-left:clamp(110px,9vw,150px)}
-.login.lh[data-lh="6"] .lh-eyebrow{color:#17694A}
-.login.lh[data-lh="6"] .lh-eyebrow i{display:none}
-.login.lh[data-lh="6"] .lh-hello{font-size:clamp(44px,5vw,76px);color:#10241B}
-.login.lh[data-lh="6"] .lh-date{color:#5B6B63}
-.login.lh[data-lh="6"] .lh-time{color:#17694A;font-weight:500}
-.login.lh[data-lh="6"] .lh-time small{color:#8A9891}
-.login.lh[data-lh="6"] .lh-lead{color:#3D4C45}
-.login.lh[data-lh="6"] .lh-chips li{background:none;border:0;border-bottom:1.5px solid #10241B;border-radius:0;padding:6px 2px;color:#10241B;backdrop-filter:none}
-.login.lh[data-lh="6"] .lh-chips svg{color:#17694A}
-.login.lh[data-lh="6"] .login-card{border:0!important;box-shadow:none!important;background:#F5F7F6!important;border-radius:4px!important}
-.login.lh[data-lh="6"] .login-card input{background:#fff!important;border-radius:4px!important}
-.login.lh[data-lh="6"] .login-card .btn{border-radius:4px!important}
-.login.lh[data-lh="6"] .login-card .btn.primary{background:#10241B!important;box-shadow:none}
-.login.lh[data-lh="6"] .login-card .btn.primary:hover{background:#17694A!important;transform:none}
-
-/* ---------- 7 · Thai Gold: ลายประจำยามสีทองบนเขียวเข้ม ---------- */
-.login.lh[data-lh="7"]{--lh-bg:#0B3D2C;background:linear-gradient(160deg,#0F5039,#0A3426)!important}
-.login.lh[data-lh="7"] .lh-side{background:none}
-.login.lh[data-lh="7"] .lh-eyebrow{color:#E9CB8B}
-.login.lh[data-lh="7"] .lh-eyebrow i{background:#D9B36C;border-radius:2px;transform:rotate(45deg);box-shadow:0 0 0 4px rgba(217,179,108,.2)}
-.login.lh[data-lh="7"] .lh-hello{color:#FBF4E4}
-.login.lh[data-lh="7"] .lh-time{color:#E9CB8B}
-.login.lh[data-lh="7"] .lh-chips li{background:rgba(11,61,44,.72);border-color:rgba(217,179,108,.4);color:#F6EAD0;backdrop-filter:blur(2px)}
-.login.lh[data-lh="7"] .lh-chips svg{color:#E9CB8B}
-.login.lh[data-lh="7"] .login-card{border:1.5px solid #D9B36C!important;box-shadow:0 0 0 7px rgba(217,179,108,.14),0 40px 90px -30px rgba(0,0,0,.6)!important}
-.login.lh[data-lh="7"] .login-card .btn.primary{background:linear-gradient(180deg,#17694A,#0B3D2C)!important;box-shadow:inset 0 0 0 1px rgba(217,179,108,.6)}
-.login.lh[data-lh="7"] .lh-help{color:rgba(251,244,228,.8)}
-.login.lh[data-lh="7"] .lh-foot{color:rgba(217,179,108,.65)}
 
 /* ---------- 8 · Pastel: พาสเทลเขียวมิ้นต์–พีช สดใส ---------- */
 .login.lh[data-lh="8"]{--lh-bg:#F4F8F2;background:#F4F8F2!important}
@@ -230,51 +115,13 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
 .login.lh[data-lh="8"] .login-card{background:rgba(255,255,255,.82)!important;border:1px solid #fff!important;border-radius:28px!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 70px -30px rgba(46,122,85,.35)!important}
 .login.lh[data-lh="8"] .login-card input,.login.lh[data-lh="8"] .login-card .btn{border-radius:999px!important}
 .login.lh[data-lh="8"] .login-card .btn.primary{background:linear-gradient(90deg,#2E7A55,#3E9A6C)!important}
-
-/* ---------- 9 · Latte: คลื่นชั้นนม–กาแฟ ---------- */
-.login.lh[data-lh="9"]{--lh-bg:#FBF6EE;background:#FBF6EE!important}
-.login.lh[data-lh="9"] .lh-side{background:none;color:#3A2418}
-.login.lh[data-lh="9"] .lh-eyebrow{color:#8A5A3B}
-.login.lh[data-lh="9"] .lh-eyebrow i{background:#8A5A3B;box-shadow:0 0 0 4px rgba(138,90,59,.15)}
-.login.lh[data-lh="9"] .lh-hello{color:#3A2418}
-.login.lh[data-lh="9"] .lh-date{color:#7A5E4C}
-.login.lh[data-lh="9"] .lh-time{color:#8A5A3B}
-.login.lh[data-lh="9"] .lh-time small{color:#A88B76}
-.login.lh[data-lh="9"] .lh-lead{color:#FFF8EE}
-.login.lh[data-lh="9"] .lh-chips li{background:rgba(255,248,238,.14);border-color:rgba(255,248,238,.35);color:#FFF8EE}
-.login.lh[data-lh="9"] .lh-chips svg{color:#F1D3A8}
-.login.lh[data-lh="9"] .login-card{border-color:#EBDDCB!important;box-shadow:0 30px 70px -30px rgba(74,46,31,.45)!important}
-.login.lh[data-lh="9"] .login-card .btn.primary{background:linear-gradient(180deg,#6B4430,#4A2E1F)!important;box-shadow:0 10px 24px -12px rgba(74,46,31,.7)}
-.login.lh[data-lh="9"] .login-card input:focus{border-color:#8A5A3B!important;box-shadow:0 0 0 4px rgba(138,90,59,.15)!important}
-.login.lh[data-lh="9"] .lh-help{color:#FFF1DE}
-.login.lh[data-lh="9"] .lh-foot{color:rgba(255,241,222,.7)}
-
-/* ---------- 10 · Botanical: ใบไม้ลายเส้นบนพื้นเขียวเสจ ---------- */
-.login.lh[data-lh="10"]{--lh-bg:#E8EFE6;background:linear-gradient(180deg,#EEF3EC,#DFE9DC)!important}
-.login.lh[data-lh="10"] .lh-side{background:none;color:#1C3A2B}
-.login.lh[data-lh="10"] .lh-eyebrow{color:#2E6B4C}
-.login.lh[data-lh="10"] .lh-eyebrow i{background:#C98F55;box-shadow:0 0 0 4px rgba(201,143,85,.2)}
-.login.lh[data-lh="10"] .lh-hello{color:#1C3A2B}
-.login.lh[data-lh="10"] .lh-date{color:#4E6B5B}
-.login.lh[data-lh="10"] .lh-time{color:#2E6B4C}
-.login.lh[data-lh="10"] .lh-time small{color:#6F8A7B}
-.login.lh[data-lh="10"] .lh-lead{color:#33503F}
-.login.lh[data-lh="10"] .lh-chips li{background:rgba(255,255,255,.72);border-color:#CFDCCB;color:#1C3A2B}
-.login.lh[data-lh="10"] .lh-chips svg{color:#C98F55}
-.login.lh[data-lh="10"] .login-card{border-color:#D3DECF!important;box-shadow:0 30px 70px -30px rgba(28,58,43,.35)!important}
-.login.lh[data-lh="10"] .login-card .btn.primary{background:linear-gradient(180deg,#2E6B4C,#1C4A34)!important}
-
 @media (max-width:959px){
-  .login.lh[data-lh="6"] .lh-side{padding-left:44px}
-  .login.lh[data-lh="7"] .lh-bg .lh-art rect:last-child{opacity:.35}
-  .login.lh[data-lh="7"] .lh-side,.login.lh[data-lh="6"] .lh-side,.login.lh[data-lh="8"] .lh-side,.login.lh[data-lh="9"] .lh-side,.login.lh[data-lh="10"] .lh-side{padding-bottom:28px}
-  .login.lh[data-lh="6"] .lh-main,.login.lh[data-lh="7"] .lh-main,.login.lh[data-lh="8"] .lh-main,.login.lh[data-lh="9"] .lh-main,.login.lh[data-lh="10"] .lh-main{margin-top:0}
+  .login.lh[data-lh="8"] .lh-side{padding-bottom:28px}
+  .login.lh[data-lh="8"] .lh-main{margin-top:0}
+  .login.lh[data-lh="8"] .lh-bg svg{display:none}
+  .lh-blob{filter:blur(50px)}
   .lh-blob.p1{width:110vw;height:110vw;left:-40vw;top:-50vw}
   .lh-blob.p2{width:80vw;height:80vw;right:-40vw;top:20vh}
-}
-@media (max-width:959px){
-  .login.lh[data-lh="8"] .lh-bg svg{display:none}
-  .login.lh[data-lh="9"] .lh-help{color:#7A5E4C}
 }
 /* แบบ 1: ภาพถ้วยกาแฟ — ไม่จาง · มือถือเลื่อนถ้วยไปมุมขวาบน */
 .login.lh .lh-art1{opacity:1}

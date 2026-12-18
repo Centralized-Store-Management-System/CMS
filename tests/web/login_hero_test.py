@@ -46,15 +46,31 @@ with sync_playwright() as p:
         pg.evaluate("renderSetup('staff_x','', '')"); pg.wait_for_timeout(200)
         ok(f'{name}: หน้าตั้ง PIN ครั้งแรกหน้าตาเดิม', pg.locator('.lh-side').count() == 0 and pg.locator('#su-code').count() == 1)
         c.close()
-    # 20 แบบ (?lh=1..20): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
-    for v in range(1, 21):
+    # 5 แบบที่เจ้าของร้านเลือก (?lh=ชื่อ): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
+    for v, vid in [('cup', '1'), ('forest', '21'), ('latte', '11'), ('cart', '18'), ('pastel', '8')]:
         for name, vp, mob in [('PC', (1366, 768), False), ('มือถือ', (360, 740), True)]:
             c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, is_mobile=mob, has_touch=mob, service_workers='block')
             pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
             pg.goto(f'http://localhost:8767/index.html?lh={v}'); pg.wait_for_timeout(1200)
             st = pg.evaluate("({lh:(document.querySelector('.login.lh')||{}).dataset?.lh, over:document.documentElement.scrollWidth-innerWidth, btn:document.querySelector('.login-card [data-a=login]').getBoundingClientRect().bottom, ids:!!(document.querySelector('#lg-code')&&document.querySelector('#lg-pin'))})")
-            ok(f'แบบ {v} {name}: แต่งได้ · ไม่ล้น · ปุ่ม Sign in ในจอแรก', st['lh'] == str(v) and st['over'] <= 0 and st['btn'] <= vp[1] and st['ids'], st)
+            ok(f'แบบ {v} {name}: แต่งได้ · ไม่ล้น · ปุ่ม Sign in ในจอแรก', st['lh'] == vid and st['over'] <= 0 and st['btn'] <= vp[1] and st['ids'], st)
             c.close()
+    # ตัวเลือกแบบ (ฟังก์ชันล้วน · window.LOGIN_HERO)
+    c = b.new_context(); pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
+    pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(800)
+    t = pg.evaluate('''(() => { const H = window.LOGIN_HERO; const d = (h) => new Date(2026, 11, 18, h, 0);
+      return { def: H.pick(null, d(9)), bad: H.pick({ mode: 'x', design: 'zzz' }, d(9)), fixed: H.pick({ mode: 'fixed', design: 'cart' }, d(9)),
+        r0: H.pick({ mode: 'random', pool: ['latte', 'cart'] }, d(9), 0), r1: H.pick({ mode: 'random', pool: ['latte', 'cart'] }, d(9), .99),
+        d1: H.pick({ mode: 'daily', pool: ['cup', 'forest'] }, new Date(2026, 11, 18, 9)), d2: H.pick({ mode: 'daily', pool: ['cup', 'forest'] }, new Date(2026, 11, 19, 9)),
+        tm: ['6', '13', '18', '23', '3'].map(h => H.pick({ mode: 'time', design: 'cup', time: { morning: 'latte', afternoon: 'cart', evening: 'pastel', night: 'forest' } }, d(+h))),
+        tdef: H.pick({ mode: 'time', design: 'cart', time: {} }, d(9)), pool0: H.clean({ mode: 'random', pool: ['zzz'] }).pool.length }; })()''')
+    ok('ไม่มีค่า / ค่าผิด → Coffee Cup', t['def'] == 'cup' and t['bad'] == 'cup', t)
+    ok('แบบเดียว → แบบที่เลือก', t['fixed'] == 'cart')
+    ok('สุ่ม → อยู่ในรายการที่ติ๊ก', t['r0'] == 'latte' and t['r1'] == 'cart', t)
+    ok('วันละแบบ → วันถัดไปเปลี่ยน', t['d1'] != t['d2'] and {t['d1'], t['d2']} == {'cup', 'forest'}, t)
+    ok('ตามช่วงเวลา เช้า/บ่าย/เย็น/ค่ำ/ตี 3', t['tm'] == ['latte', 'cart', 'pastel', 'forest', 'forest'], t['tm'])
+    ok('ช่วงเวลาไม่ได้ตั้ง → ใช้แบบหลัก · รายการสุ่มว่าง → ทุกแบบ', t['tdef'] == 'cart' and t['pool0'] == 5, t)
+    c.close()
     b.close()
 print(f'\nผ่าน {sum(R)} / {len(R)}')
 raise SystemExit(0 if all(R) else 1)

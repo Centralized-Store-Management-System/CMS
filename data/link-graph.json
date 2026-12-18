@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T07:42:27.570Z",
+ "generated_at": "2026-12-18T08:58:30.089Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,12 +79,12 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 184,
-  "functions": 22,
-  "tables": 96,
-  "edges": 540,
+  "scripts": 186,
+  "functions": 23,
+  "tables": 98,
+  "edges": 552,
   "errors": 0,
-  "warns": 1,
+  "warns": 2,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -249,6 +249,15 @@
    "label": "it-ops-orchestrator",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/it-ops-orchestrator/index.ts"
+  },
+  {
+   "id": "fn:login-screen-api",
+   "status": "warn",
+   "issues": 1,
+   "kind": "fn",
+   "label": "login-screen-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/login-screen-api/index.ts"
   },
   {
    "id": "fn:recruit-api",
@@ -1141,6 +1150,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/owner-login-screen.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-login-screen.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/owner-name-label.js",
    "status": "ok",
    "issues": 0,
@@ -1845,6 +1862,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "supabase/functions/login-screen-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/login-screen-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "supabase/functions/recruit-api/index.ts",
    "status": "ok",
    "issues": 0,
@@ -2533,6 +2558,22 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:public.login_screen_audit",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.login_screen_audit",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.login_screen_settings",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.login_screen_settings",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:public.orders",
    "status": "ok",
    "issues": 0,
@@ -3150,7 +3191,7 @@
    "from": "index.html",
    "to": "js/login-hero.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -3666,7 +3707,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.7"
+   "note": "v=5.3.8"
   },
   {
    "from": "owner.html",
@@ -3695,6 +3736,12 @@
   {
    "from": "owner.html",
    "to": "js/owner-apps.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-login-screen.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -5035,6 +5082,51 @@
    "kind": "sql"
   },
   {
+   "from": "fn:login-screen-api",
+   "to": "supabase/functions/login-screen-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_audit",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_audit",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:login-screen-api",
+   "to": "tbl:public.login_screen_audit",
+   "kind": "sql"
+  },
+  {
    "from": "fn:recruit-api",
    "to": "supabase/functions/recruit-api/index.ts",
    "kind": "source"
@@ -5390,6 +5482,11 @@
    "kind": "call"
   },
   {
+   "from": "js/login-hero.js",
+   "to": "fn:login-screen-api",
+   "kind": "call"
+  },
+  {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
    "kind": "call"
@@ -5427,6 +5524,11 @@
   {
    "from": "js/owner-exec-access.js",
    "to": "fn:exec-access-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-login-screen.js",
+   "to": "fn:login-screen-api",
    "kind": "call"
   },
   {
@@ -5531,6 +5633,19 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-unregistered|login-screen-api",
+   "code": "fn-unregistered",
+   "level": "warn",
+   "at": [
+    "fn:login-screen-api"
+   ],
+   "title": "ยังไม่มีบันทึกการ deploy",
+   "detail": "ฟังก์ชัน login-screen-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
+   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp login-screen-api",
+   "where": "supabase/functions/login-screen-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",
