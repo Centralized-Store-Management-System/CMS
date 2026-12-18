@@ -6,7 +6,7 @@
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.2.0';
+  const CSS = 'css/login-hero.css?v=1.3.0';
   const DEFAULT = 1;
   const FULL = { 2: 1, 3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 };   // แบบพื้นหลังเต็มจอ (ลายอยู่หลังทั้งหน้า)
   let timer = 0;
@@ -23,10 +23,41 @@
   const bean = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><ellipse rx="14" ry="20" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M0-19c-7 9 7 21 0 38" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></g>`;
   const leaf = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 22C-16 6-10-16 0-24 10-16 16 6 0 22z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M0 20V-20" stroke="currentColor" stroke-width="1.6"/></g>`;
   const ART = {
-    1: '<svg class="lh-art" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<g fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1.2">' + [80, 140, 200, 260, 320, 380].map(r => `<circle cx="560" cy="120" r="${r}"/>`).join('') + '</g>' +
-      '<circle cx="90" cy="700" r="180" fill="rgba(231,184,115,.08)"/><circle cx="520" cy="760" r="120" fill="rgba(255,255,255,.04)"/>' +
-      '<g class="lh-steam" fill="none" stroke="rgba(246,239,228,.18)" stroke-width="2" stroke-linecap="round"><path d="M470 560c-28-34 28-58 0-96s28-62 0-100"/><path d="M510 580c-28-34 28-58 0-96s28-62 0-100"/><path d="M430 590c-22-28 22-46 0-76s22-50 0-80"/></g></svg>',
+    1: (() => {   // ถ้วยกาแฟมุมบน (ลาเต้อาร์ต) + เมล็ด + ใบ · แสงเงานุ่ม (วาดเอง)
+      const bean = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" filter="url(#lh1sh)"><ellipse rx="22" ry="31" fill="url(#lh1bean)"/>` +
+        '<path d="M2-29C-12-12 14 8-2 29" fill="none" stroke="#2A160C" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="-8" cy="-12" rx="6" ry="11" fill="#fff" opacity=".12"/></g>';
+      const leaf = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C38-46 128-52 196 0 128 52 38 46 0 0z" fill="url(#lh1leaf)"/>` +
+        '<path d="M6 0C70-4 130-2 190 0" fill="none" stroke="#9FD9B6" stroke-opacity=".45" stroke-width="2"/>' +
+        [50, 90, 130].map(t => `<path d="M${t} 0q16-12 34-20M${t} 0q16 12 34 20" fill="none" stroke="#9FD9B6" stroke-opacity=".28" stroke-width="1.6"/>`).join('') + '</g>';
+      // ลายลาเต้แบบทิวลิป: ก้อนนมซ้อน 3 ชั้น + หัวใจบน + เส้นลากผ่าน
+      const tul = '<path d="M-62 34C-62 -6 62 -6 62 34C62 62 -62 62 -62 34z"/><path d="M-50 -8C-50 -42 50 -42 50 -8C50 16 -50 16 -50 -8z"/><path d="M-36 -46C-36 -72 36 -72 36 -46C36 -28 -36 -28 -36 -46z"/>' +
+        '<path d="M0 -70C-14 -96 -40 -84 -30 -66 -24 -56 -8 -50 0 -42 8 -50 24 -56 30 -66 40 -84 14 -96 0 -70z"/>';
+      return '<svg class="lh-art lh-art1" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        '<radialGradient id="lh1glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F6E3C2" stop-opacity=".22"/><stop offset="1" stop-color="#F6E3C2" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="lh1sauc" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#FFFDF8"/><stop offset=".7" stop-color="#EDE3D3"/><stop offset="1" stop-color="#CDBFA9"/></radialGradient>' +
+        '<radialGradient id="lh1cup" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6DACA"/></radialGradient>' +
+        '<radialGradient id="lh1cof" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#B07A4C"/><stop offset=".55" stop-color="#7A4A2A"/><stop offset="1" stop-color="#4A2A17"/></radialGradient>' +
+        '<linearGradient id="lh1bean" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A5634"/><stop offset="1" stop-color="#3E2314"/></linearGradient>' +
+        '<linearGradient id="lh1leaf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F9C68"/><stop offset="1" stop-color="#16583F"/></linearGradient>' +
+        '<filter id="lh1sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="6" dy="14" stdDeviation="10" flood-color="#021A12" flood-opacity=".45"/></filter>' +
+        '<filter id="lh1big" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="14" dy="30" stdDeviation="22" flood-color="#021A12" flood-opacity=".5"/></filter>' +
+        '<filter id="lh1blur"><feGaussianBlur stdDeviation="7"/></filter>' +
+        '<filter id="lh1n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter>' +
+        '</defs>' +
+        '<circle cx="470" cy="430" r="260" fill="url(#lh1glow)"/>' +
+        '<g transform="translate(425 445) scale(.9) translate(-470 -430)">' + leaf(380, 560, 28, .9) + leaf(560, 300, -128, .75) +
+        '<g filter="url(#lh1big)"><circle cx="470" cy="430" r="168" fill="url(#lh1sauc)"/></g>' +
+        '<circle cx="470" cy="430" r="150" fill="none" stroke="#D8CAB5" stroke-width="2" opacity=".8"/>' +
+        '<path d="M590 370c34-8 58 14 56 44s-30 46-62 36" fill="none" stroke="url(#lh1cup)" stroke-width="20" stroke-linecap="round" filter="url(#lh1sh)"/>' +
+        '<g filter="url(#lh1sh)"><circle cx="470" cy="420" r="118" fill="url(#lh1cup)"/></g>' +
+        '<circle cx="470" cy="420" r="100" fill="url(#lh1cof)"/>' +
+        '<circle cx="470" cy="420" r="100" fill="none" stroke="#3A2010" stroke-opacity=".35" stroke-width="3"/>' +
+        `<g transform="translate(470 432) rotate(-14)"><g fill="#F6E9D6" opacity=".95">${tul}</g><path d="M0 -40V74" stroke="#9A6A44" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M-60 34C-30 22 30 22 60 34" fill="none" stroke="#C49A72" stroke-width="2" opacity=".5"/><path d="M-48 -8C-24 -18 24 -18 48 -8" fill="none" stroke="#C49A72" stroke-width="2" opacity=".5"/></g>` +
+        '<ellipse cx="438" cy="370" rx="40" ry="16" fill="#fff" opacity=".1" transform="rotate(-30 438 370)"/>' +
+        '<g class="lh-steam" fill="none" stroke="#FFF6E8" stroke-linecap="round" filter="url(#lh1blur)" opacity=".38"><path d="M440 250c-30-40 30-70 0-120s30-80 0-120" stroke-width="16"/><path d="M500 260c-26-36 26-62 0-104s26-70 0-104" stroke-width="12"/></g></g>' +
+        bean(560, 660, -30, .95) + bean(505, 712, 25, .8) + bean(320, 300, 40, .7) +
+        '<rect width="600" height="800" filter="url(#lh1n)" opacity=".07"/></svg>';
+    })(),
     2: '<svg class="lh-art" width="100%" height="100%" aria-hidden="true"><defs><pattern id="lhp2" width="180" height="180" patternUnits="userSpaceOnUse">' +
       `<g color="#8A5A3B" opacity=".24">${bean(30, 36, -24, .9)}${bean(126, 120, 32, .75)}</g><g color="#2E7A55" opacity=".22">${leaf(118, 34, 38, .8)}${leaf(38, 132, -30, .9)}</g>` +
       '<circle cx="84" cy="84" r="2.4" fill="#C98F55" opacity=".35"/><circle cx="160" cy="170" r="2" fill="#2E7A55" opacity=".3"/></pattern>' +
