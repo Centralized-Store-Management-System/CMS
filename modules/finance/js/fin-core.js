@@ -59,6 +59,20 @@
   // ---------- รูปแบบ ----------
   const nf = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = v => nf.format(Number(v) || 0);
+  /* ยอดของสมุดรายวันที่ลงบัญชีแล้ว (18 ธ.ค. 2569 · เจ้าของร้าน): แสดงผลต่อกำไรขาดทุน (ฐานเดียวกับ P&L) แทนยอดรวมเดบิต
+   * เคลียร์ที่มีเงินคืน: จ่าย 2,100 คืน 300 → ค่าใช้จ่าย 1,800 + บรรทัดเล็ก "จ่าย 2,100 · คืน 300"
+   * ไม่กระทบกำไรขาดทุน (จ่ายเงินเดือน · รับ/จ่ายเงิน · ภาษี) หรือเซิร์ฟเวอร์รุ่นเก่า (ไม่มี pl_*) = ยอดรวมเดบิตเดิม */
+  const jeAmount = r => {
+    if (!r || r.pl_expense === undefined) return money(r && r.total_debit);
+    const e = Math.round(Number(r.pl_expense) * 100) / 100 || 0, v = Math.round(Number(r.pl_revenue) * 100) / 100 || 0;
+    const main = e ? e : v ? v : Number(r.total_debit) || 0;
+    const tag = e > 0 ? 'ค่าใช้จ่าย' : e < 0 ? 'ลดค่าใช้จ่าย' : v > 0 ? 'รายได้' : v < 0 ? 'ลดรายได้' : 'ไม่กระทบกำไรขาดทุน';
+    const sub = [tag];
+    if (e && v) sub.push('รายได้ ' + money(v));
+    const paid = r.clr_paid == null ? null : Number(r.clr_paid), ref = Number(r.clr_refund) || 0;
+    if (paid != null && (ref > 0 || Math.abs(paid - Math.abs(e)) >= 0.01)) sub.push('จ่าย ' + money(paid) + (ref > 0 ? ' · คืน ' + money(ref) : ''));
+    return `<span class="fm-je"><span class="fm-je-amt">${money(main)}</span><span class="sub">${esc(sub.join(' · '))}</span></span>`;
+  };
   const baht = v => '฿' + money(v);
   const d10 = v => v ? String(v).slice(0, 10) : '';
   const thDate = v => { if (!v) return '–'; const d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v); return isNaN(d) ? esc(v) : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
@@ -81,7 +95,10 @@
     payType: { receipt: 'รับเงิน', disbursement: 'จ่ายเงิน', refund: 'คืนเงิน' },
     acType: { asset: 'สินทรัพย์', liability: 'หนี้สิน', equity: 'ส่วนของเจ้าของ', revenue: 'รายได้', expense: 'ค่าใช้จ่าย' },
     partnerType: { customer: 'ลูกค้า', vendor: 'ผู้ขาย', both: 'ลูกค้า/ผู้ขาย', employee: 'พนักงาน', government: 'หน่วยงานรัฐ' },
-    source: { manual: 'บันทึกเอง', document: 'จากเอกสาร', payment: 'รับ/จ่ายเงิน', reversal: 'กลับรายการ', tax: 'ภาษี', opening: 'ยอดยกมา' },
+    source: { manual: 'บันทึกเอง', document: 'จากเอกสาร', payment: 'รับ/จ่ายเงิน', reversal: 'กลับรายการ', tax: 'ภาษี', opening: 'ยอดยกมา',
+      // ที่มาที่ระบบสร้างภายหลัง (18 ธ.ค. 2569: เดิมขึ้นเป็นรหัสอังกฤษ) — เพิ่มที่มาใหม่ต้องเพิ่มชื่อที่นี่ (ตัวกรองสมุดรายวันใช้รายการนี้)
+      expense_clearance: 'เคลียร์ค่าใช้จ่าย', sales: 'ยอดขาย', payroll: 'เงินเดือน', payroll_payment: 'จ่ายเงินเดือน', stock: 'วัตถุดิบ / สต็อก',
+      depreciation: 'ค่าเสื่อมราคา', amort: 'ตัดจำหน่าย', asset: 'สินทรัพย์ถาวร' },
     form: { PP30: 'ภ.พ.30', PND3: 'ภ.ง.ด.3', PND53: 'ภ.ง.ด.53' },
   };
   const badge = s => { const x = L.status[s] || [s, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
@@ -130,7 +147,7 @@
     const th = cols.map(c => `<th class="${c.num ? 'num ' : ''}${c.cls || ''}">${c.h}</th>`).join('');
     const tr = rows.map((r, i) => `<tr${opt.rowAttr ? ' ' + opt.rowAttr(r, i) : ''}>${cols.map(c => `<td class="${c.num ? 'num ' : ''}${c.cls || ''}" data-label="${esc(String(c.h).replace(/<[^>]+>/g, ''))}">${c.f ? c.f(r, i) : esc(r[c.k])}</td>`).join('')}</tr>`).join('');
     const foot = opt.foot ? `<tfoot><tr>${opt.foot.map(x => `<td class="${x && x.num ? 'num' : ''}">${x ? (x.v !== undefined ? x.v : x) : ''}</td>`).join('')}</tr></tfoot>` : '';
-    return `<div class="fm-table-wrap"><table class="fm-table${opt.compact ? ' compact' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody>${foot}</table></div>`;
+    return `<div class="fm-table-wrap"><table class="fm-table${opt.compact ? ' compact' : ''}${opt.cards ? ' cards' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody>${foot}</table></div>`;
   }
   function csv(name, rows) {
     const s = '﻿' + rows.map(r => r.map(v => { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\r\n');
@@ -144,9 +161,9 @@
   const PAGES = {};
   // แก้ไฟล์ fin-pages-*.js แล้วต้องเพิ่มเลข ?v= ที่นี่ด้วย (ไม่งั้นเบราว์เซอร์ใช้ไฟล์เก่าที่จำไว้) — tests/finance/module_version_test.py ตรวจให้
   const MODULES = {
-    'js/fin-pages-main.js?v=1.3.0': ['dashboard', 'approvals'],
+    'js/fin-pages-main.js?v=1.3.1': ['dashboard', 'approvals'],
     'js/fin-pages-docs.js?v=1.4.0': ['income', 'expense', 'document', 'payments'],
-    'js/fin-pages-acct.js?v=1.2.1': ['journals', 'journal', 'accounts', 'periods'],
+    'js/fin-pages-acct.js?v=1.2.2': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.3.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-receipts.js?v=1.0.3': ['receipts'],
@@ -247,7 +264,7 @@
   }
   const FIN = W.FIN = {
     branch,
-    api, upload, idem, esc, $, money, baht, d10, thDate, thDateTime, today, thisMonth, monthName, L, badge,
+    api, upload, idem, esc, $, money, jeAmount, baht, d10, thDate, thDateTime, today, thisMonth, monthName, L, badge,
     toast, modal, ask, run, reject, table, csv, head, loading, errorBox, nav, go,
     load: loadFor,   // โหลดไฟล์ของหน้าล่วงหน้า (เช่น ใช้ฟังก์ชันพิมพ์ของหน้าอื่น)
     session: null,

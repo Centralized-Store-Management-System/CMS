@@ -2,6 +2,7 @@
 import { approvalEvent, audit, date, db, fail, money, num, opt, round2, text, Tx, uuid } from "./util.ts";
 import { makerChecker, need, User } from "./auth.ts";
 import { jeUnitCols, jeUnitJoin } from "./scope.ts";
+import { jeAmountCols } from "./je-amounts.ts";
 import { compact, createYearPeriods, requireOpenPeriod, reverseEntry } from "./posting.ts";
 
 function parseLines(body: Record<string, unknown>) {
@@ -132,7 +133,7 @@ export async function listJournals(url: URL, u: User) {
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
   const sql = db();
   const rows = await sql`select je.id, je.journal_number, je.journal_date, je.description, je.source_type, je.status, je.total_debit, je.total_credit, je.created_by, je.approved_by, je.posted_at, je.review_note, je.created_at,
-      ${jeUnitCols(sql)}
+      ${jeUnitCols(sql)}, ${jeAmountCols(sql)}
     from finance.journal_entries je ${jeUnitJoin(sql)}
     where je.company_id = ${u.companyId}::uuid and (${status} = '' or je.status = ${status}) and (${source} = '' or je.source_type = ${source})
       and (${from} = '' or je.journal_date >= ${from || "1900-01-01"}::date) and (${to} = '' or je.journal_date <= ${to || "2999-12-31"}::date)

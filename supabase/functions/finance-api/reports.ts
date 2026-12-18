@@ -4,6 +4,7 @@ import { date, db, fail, num, round2, text, todayBangkok, uuid } from "./util.ts
 import type { User } from "./auth.ts";
 import { REVENUE_DOCS, EXPENSE_DOCS } from "./posting.ts";
 import { docScope, DocScope, jeUnitCols, jeUnitJoin, scopeLabel, scopeWhere } from "./scope.ts";
+import { jeAmountCols } from "./je-amounts.ts";
 import type { Tx } from "./util.ts";
 
 const POSTED = ["posted", "reversed"];
@@ -206,7 +207,7 @@ export async function summary(_url: URL, u: User) {
       (select count(*)::int from finance.journal_entries where company_id = ${u.companyId}::uuid and status = 'pending_review') as journals,
       (select count(*)::int from finance.tax_filings where company_id = ${u.companyId}::uuid and status = 'review') as filings`;
   const filings = await sql`select form_code, tax_period, due_date, status, return_amount from finance.tax_filings where company_id = ${u.companyId}::uuid and status in ('preparing','review','approved') order by due_date limit 5`;
-  const recent = await sql`select je.journal_number, je.journal_date, je.description, je.total_debit, je.source_type, ${jeUnitCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)}
+  const recent = await sql`select je.journal_number, je.journal_date, je.description, je.total_debit, je.source_type, ${jeUnitCols(sql)}, ${jeAmountCols(sql)} from finance.journal_entries je ${jeUnitJoin(sql)}
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) order by je.posted_at desc nulls last limit 8`;
   const [setup] = await sql`select (select count(*)::int from finance.chart_of_accounts where company_id = ${u.companyId}::uuid) as accounts,
       (select count(*)::int from finance.accounting_periods where company_id = ${u.companyId}::uuid) as periods,
