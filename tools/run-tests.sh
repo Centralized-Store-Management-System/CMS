@@ -70,6 +70,7 @@ PY_TESTS=(
   tests/finance/finance_reject_test.py  # ไม่อนุมัติ (Reject) ทุกลำดับอนุมัติ Finance: คำขอเบิก · เคลียร์ · เอกสาร · รับจ่าย · สมุดรายวัน · เงินเดือน · แบบภาษี · ตัดจำหน่าย (14 ธ.ค. 2569)
   tests/finance/receipts_travel_test.py  # ใบเสร็จหลายใบตอนเคลียร์ (ลง P&L ตามหมวด · ภาษีซื้อรายใบ · กันซ้ำ · ร้านเดิม · เกิน 6 เดือน) + คำขอเดินทาง + ค่าใช้จ่ายตามหมวด (15 ธ.ค. 2569)
   tests/finance/travel_form_test.py  # คำขอเดินทางแบบใหม่: ค้นหาอำเภอ/จังหวัด · เดินทางโดย · ผู้เดินทาง (Owner/Controller เลือกพนักงาน) · ประมาณการ · เอกสารประกอบประชุม (17 ธ.ค. 2569)
+  tests/finance/je_amount_test.py  # ภาพรวม/สมุดรายวัน: ยอด = ผลต่อกำไรขาดทุน + จ่ายจริง/เงินคืน · ชื่อที่มาไทยครบทุกชนิด · เดือนที่ยังไม่ปิด · การ์ดบนมือถือ (18 ธ.ค. 2569)
   tests/web/controller_app_test.py  # Finance Controller App / HR Controller App: ติดตั้งแยก · ไปหลังร้าน · เฉพาะ Controller (16 ธ.ค. 2569)
   tests/web/portal_title_test.py  # ชื่อแท็บ Owner Portal / Staff Portal + ไม่มีคำว่า Café Amazon บนหน้าเว็บ (15 ธ.ค. 2569)
   tests/web/portal_route_test.py  # ลิงก์เดียว: เข้าระบบแล้วพาไป Portal ของตำแหน่ง (Controller ?app=fin|hr · Staff Portal · Owner) ไม่มีปุ่มระบบ IT · Owner หน้าเลือก จัดการร้าน/ระบบ IT (17 ธ.ค. 2569)
