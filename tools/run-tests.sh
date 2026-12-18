@@ -4,6 +4,8 @@
 # รันในเครื่อง: bash tools/run-tests.sh   (ต้องมี python3 + playwright chromium + node)
 set -u
 cd "$(dirname "$0")/.."
+# กันชุดทดสอบยิงเข้า Supabase จริง: คำขอที่ไม่ได้จำลองถูกตอบ 403 ในเครื่อง (tests/_guard/sitecustomize.py · 18 ธ.ค. 2569)
+export PYTHONPATH="$PWD/tests/_guard${PYTHONPATH:+:$PYTHONPATH}"
 PIDS=()
 start() { "$@" >/dev/null 2>&1 & PIDS+=($!); }
 cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done; }
@@ -14,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/_guard/guard_test.py  # ชุดทดสอบต้องไม่ยิงเข้า Supabase จริง (ตัวกันทำงาน · ของจำลองของชุดทดสอบยังมาก่อน)
   tests/staff-request/notifications_test.py  # Notification Center · recipient scope · Web Push · sensitive data guard
   tests/staff-request/push_dispatch_test.py  # แจ้งเตือนหน้าจอล็อก: ไม่มีกระดิ่งลอย · Finance · เกินกำหนด 7 วัน · ส่ง Push ทุกนาที (16 ธ.ค. 2569)
   tests/web/owner_name_label_test.py  # ชื่อคนแทนคำว่า Owner ในขั้นตอนอนุมัติ Finance + Staff Request (16 ธ.ค. 2569)
