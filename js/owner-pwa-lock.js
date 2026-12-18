@@ -340,5 +340,6 @@ const OWNER_PWA_LOCK = (() => {
     if (!ok && !hasVault()) { try { localStorage.removeItem(OPT); } catch (_) { /* */ } }
     return ok;
   }
-  return { standalone, hasVault, active, needSetup, boot, loginChosen: () => loginChosen, enroll, restore, clear, logout, optIn, mobile, freezeBehind, unfreeze };
+  // pad / closePad: หน้าใส่รหัสชุดเดียวกัน ให้ owner-session.js (ล็อก Owner บน PC · 18 ธ.ค. 2569) ใช้ร่วม — ไม่เปลี่ยนการทำงานของแอปมือถือ
+  return { standalone, hasVault, active, needSetup, boot, loginChosen: () => loginChosen, enroll, restore, clear, logout, optIn, mobile, freezeBehind, unfreeze, pad, closePad: close };
 })();

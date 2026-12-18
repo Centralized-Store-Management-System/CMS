@@ -75,6 +75,7 @@ PY_TESTS=(
   tests/web/portal_title_test.py  # ชื่อแท็บ Owner Portal / Staff Portal + ไม่มีคำว่า Café Amazon บนหน้าเว็บ (15 ธ.ค. 2569)
   tests/web/portal_route_test.py  # ลิงก์เดียว: เข้าระบบแล้วพาไป Portal ของตำแหน่ง (Controller ?app=fin|hr · Staff Portal · Owner) ไม่มีปุ่มระบบ IT · Owner หน้าเลือก จัดการร้าน/ระบบ IT (17 ธ.ค. 2569)
   tests/web/owner_session_test.py  # ทางเข้า–ออก Owner จุดเดียว: เมนู 2 ปุ่มหลังเข้า/ออก · ปุ่มเมนูหลัก · ล้างข้อมูลหลังออก · ไม่ใช้งาน 30 นาทีออกเอง · ไฟล์เก่าไม่กลับมา (18 ธ.ค. 2569)
+  tests/web/owner_pc_lock_test.py  # Owner บน PC: ออกจากระบบ → รหัส 6 หลัก → เมนู · หมดเวลา 30 นาที/ออกอัตโนมัติ → แบบเดิม · ลืมรหัส · มือถือไม่เกี่ยว (18 ธ.ค. 2569 · ต้องมี mock_auth :8797)
   tests/finance/sales_vat_test.py  # ภาษีขายจากยอดขายหน้าร้านเข้ารายงาน + ภ.พ.30 · ยกเลิกการอนุมัติแบบที่ยังไม่ยื่น (15 ธ.ค. 2569)
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )

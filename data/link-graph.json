@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T04:11:15.398Z",
+ "generated_at": "2026-12-18T05:10:47.343Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3128,7 +3128,7 @@
    "from": "index.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -3416,7 +3416,7 @@
    "from": "index.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.3.0"
+   "note": "v=2.3.1"
   },
   {
    "from": "index.html",
@@ -3602,7 +3602,7 @@
    "from": "owner.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
-   "note": "v=2.3.0"
+   "note": "v=2.3.1"
   },
   {
    "from": "owner.html",
@@ -3704,7 +3704,7 @@
    "from": "owner.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
