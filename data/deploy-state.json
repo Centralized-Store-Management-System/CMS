@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "fab8d7a0a49e1cc92fd00634e26408855dcec7a767f4078539185cedec6a70ce",
-      "version": 63,
+      "sha256": "87a620652e0dcdd2e7c9725f76e441d72eb128b915bbf1361a787cf8afa33c98",
+      "version": 64,
       "deployed_at": "2026-12-18",
       "verified": true,
-      "pinned_sha": "3075a9f38915be7e15dfb4775b0525bbfeca2494",
-      "note": "v63 (1.15.7): คำขอเดินทาง ประมาณการแยกตามหมวด estimate_items (PR #267)"
+      "pinned_sha": "6c2004e3c6cfa84a494aaf7323607bee3278141f",
+      "note": "v64 (1.15.8): ยอดสมุดรายวันตามกำไรขาดทุน + เงินคืน (je-amounts.ts · PR #269)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
