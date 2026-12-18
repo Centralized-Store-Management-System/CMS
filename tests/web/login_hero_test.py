@@ -73,12 +73,16 @@ with sync_playwright() as p:
         pg.evaluate("(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); })()"); pg.wait_for_timeout(300)
         ok(f'ปุ่มติดตั้งแบบ {k} (?pwa={k})', pg.locator(f'#pwa-login.lh-i{k}').count() == 1)
     c.close()
-    # มือถือ: ปุ่มติดตั้งมุมขวาบน ไม่บังการ์ด
-    c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, service_workers='block'); pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
-    pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(800)
-    pg.evaluate("(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); })()"); pg.wait_for_timeout(300)
-    ok('มือถือ: ปุ่มติดตั้งมุมขวาบน ไม่บังการ์ด', pg.evaluate("(() => { const b = document.getElementById('pwa-login').getBoundingClientRect(); const c = document.querySelector('.login-card').getBoundingClientRect(); return b.top < 40 && b.bottom < c.top && innerWidth - b.right < 30; })()"))
-    c.close()
+    # มือถือ (จอเล็กสุด 320 ถึงแนวนอน): ปุ่มติดตั้งแบบ 3 (ค่าเริ่ม) มุมขวาบน ไม่บังการ์ด / คำทักทาย / วันที่
+    for w, h in [(320, 568), (390, 844), (844, 390)]:
+        c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, service_workers='block'); pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
+        pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(800)
+        pg.evaluate("(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); })()"); pg.wait_for_timeout(300)
+        r = pg.evaluate("""(() => { const btn = document.getElementById('pwa-login'); const b = btn.getBoundingClientRect(); const c = document.querySelector('.login-card').getBoundingClientRect();
+          const txt = ['.lh-eyebrow', '.lh-hello', '.lh-date'].map(q => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(q)); return rg.getBoundingClientRect(); });
+          return { cls: btn.className, top: b.top < 40 && innerWidth - b.right < 30, card: b.bottom < c.top || b.left > c.right, text: txt.every(t => t.right < b.left || t.bottom < b.top || t.top > b.bottom) }; })()""")
+        ok(f'มือถือ {w}×{h}: ปุ่มติดตั้งแบบ 3 มุมขวาบน ไม่บังการ์ด / คำทักทาย / วันที่', 'lh-i3' in r['cls'] and r['top'] and r['card'] and r['text'], r)
+        c.close()
     # ตัวเลือกแบบ (ฟังก์ชันล้วน · window.LOGIN_HERO)
     c = b.new_context(); pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
     pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(800)

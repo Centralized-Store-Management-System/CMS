@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T11:41:17.411Z",
+ "generated_at": "2026-12-18T11:46:11.515Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2911,7 +2911,7 @@
    "from": "index.html",
    "to": "js/login-hero.js",
    "kind": "script",
-   "note": "v=1.2.0"
+   "note": "v=1.2.1"
   },
   {
    "from": "index.html",

@@ -153,4 +153,4 @@ body:has(.login.lh) #root{max-width:none;padding:0;margin:0}
 .login.lh .lh-i5{width:50px;height:50px;border-radius:50%;background:#F6EFE4;border:2px solid #17694A;box-shadow:0 6px 16px -8px rgba(16,36,27,.4)}
 .login.lh .lh-i5 img{width:32px;height:32px;border-radius:8px}
 .login.lh .lh-i5::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:#E7B873;border:2px solid #F6EFE4}
-@media (max-width:959px){.login.lh .lh-install{top:12px;right:12px}}
+@media (max-width:959px){.login.lh .lh-install{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}}

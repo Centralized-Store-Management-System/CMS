@@ -9,7 +9,7 @@
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.7.0';
+  const CSS = 'css/login-hero.css?v=1.7.1';
   const API = () => (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=login_screen') : '';   // js/config.js (โหลดทีหลังไฟล์นี้ → อ่านตอนใช้)
   const CACHE = 'amz.login.screen.v1';
   // ชื่อแบบ → เลขภายใน (เลขตรงกับ data-lh ใน CSS) · ลำดับนี้ = ลำดับที่แสดงในหน้าตั้งค่า
@@ -213,7 +213,7 @@
     wrap.appendChild(b);
   }
   // ===== ปุ่มติดตั้งแอป (pwa.js สร้าง #pwa-login) → ไอคอนแอปมุมขวาบน ไม่มีข้อความ (18 ธ.ค. 2569 · เจ้าของร้าน: เดิมบังเมนู) =====
-  const INSTALL_STYLE = 1;   // แบบที่ใช้ (1–5) · ดูตัวอย่าง ?pwa=1..5
+  const INSTALL_STYLE = 3;   // แบบที่ใช้ (1–5) · ดูตัวอย่าง ?pwa=1..5
   function appIcon() {   // ไอคอนของแอปที่จะติดตั้ง (แอป Controller ใช้ไอคอนของตัวเอง)
     const m = (document.querySelector('link[rel="manifest"]') || {}).getAttribute ? document.querySelector('link[rel="manifest"]').getAttribute('href') || '' : '';
     return /finance-controller/.test(m) ? 'icons/ctrl-fin-192.png' : /hr-controller/.test(m) ? 'icons/ctrl-hr-192.png' : 'icons/app-192.png';
