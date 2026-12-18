@@ -25,7 +25,7 @@ with sync_playwright() as p:
     c, pg = ctx(b, 1440, 900); enter(pg, 'control')
     ok('ทุกหัวกลุ่มกดย่อ/ขยายได้', pg.locator('.oc-side .oc-navgroup.onf').count() >= 4, pg.locator('.oc-side .oc-navgroup').count())
     ok('ค่าเริ่ม: ขยายเฉพาะกลุ่มของหน้าที่เปิด (Setup) · กลุ่มอื่นย่อ', vis(pg, 'control') and vis(pg, 'devices') and not vis(pg, 'dash') and not vis(pg, 'loginscreen'))
-    ok('กลุ่มที่ย่อบอกจำนวนเมนู', head(pg, 'Theme').locator('.onf-n').inner_text().strip() == '1')
+    ok('หัวกลุ่มเป็นแถวเมนูแบบ Finance (ไอคอน + ชื่อ + ลูกศร) · เมนูย่อยเยื้อง', head(pg, 'Theme').locator('.onf-ico svg').count() == 1 and head(pg, 'Theme').locator('.onf-chev').count() == 1 and pg.locator('.oc-side a.onf-child[data-oc=control]').count() == 1)
     head(pg, 'Theme').click(); pg.wait_for_timeout(200)
     ok('แตะ Theme → ขยาย', vis(pg, 'loginscreen') and head(pg, 'Theme').get_attribute('aria-expanded') == 'true')
     head(pg, 'Setup').click(); pg.wait_for_timeout(200)
