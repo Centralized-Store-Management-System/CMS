@@ -37,7 +37,6 @@ function ocLanding(msg) {
   if (typeof pwaButtons === 'function') pwaButtons();
 }
 function ocLogin(msg) {
-  if (typeof OC_LOGIN_HOOK === 'function' && OC_LOGIN_HOOK(msg)) return;   // เบราว์เซอร์: เข้าระบบที่ลิงก์หลักที่เดียว (owner-lock-early.js · 18 ธ.ค. 2569) · แอป Owner ที่ติดตั้งยังใช้หน้านี้
   S.token = ''; OC.me = null; SS.set(OC.tok, '');
   $('#root').innerHTML = `<section class="login"><div class="login-card">
     <div class="brand"><span class="logo">${icon('cup')}</span><span><b>ระบบ IT</b><small>Super Advance IT</small></span></div>
