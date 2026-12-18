@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "791f828ac81314222ca736d0d46b4619cc33b69a22a9b92ce831d4cbabdc7b37",
-      "version": 62,
-      "deployed_at": "2026-12-17",
+      "sha256": "fab8d7a0a49e1cc92fd00634e26408855dcec7a767f4078539185cedec6a70ce",
+      "version": 63,
+      "deployed_at": "2026-12-18",
       "verified": true,
-      "pinned_sha": "557f0f56893f96ab68cd4116757cfa8a5d3d82ce",
-      "note": "v62 (1.15.6): documents ส่งรหัสค่าใช้จ่าย + รายการ (expense_codes · item_desc)"
+      "pinned_sha": "3075a9f38915be7e15dfb4775b0525bbfeca2494",
+      "note": "v63 (1.15.7): คำขอเดินทาง ประมาณการแยกตามหมวด estimate_items (PR #267)"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
