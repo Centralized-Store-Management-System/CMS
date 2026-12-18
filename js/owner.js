@@ -7,7 +7,7 @@ const ocChip = s => `<span class="chip ${s === 'ok' ? 'ok' : s === 'warn' ? 'war
 const ocCall = (op, x = {}) => API.call('it', { t: S.token, op, ...x });
 const ocCan = me => !!me && (me.role === 'owner' || (me.role === 'admin' && OC.it === true));   // แอป Owner: Owner + Role Manager ของแผนก IT (10 ธ.ค. 2569)
 /* IT Manager: ถามเซิร์ฟเวอร์ (it-monitor ?access=1 → private.it_access) ไม่เดาจากหน้าเว็บ · หน้าเว็บใช้ซ่อนเมนู ทุก Edge Function ตรวจซ้ำเอง */
-const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec', 'apps', 'loginscreen'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
+const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec', 'apps', 'loginscreen', 'claude'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
 const ocIsOwner = () => !!(OC.me && OC.me.role === 'owner');
 async function ocItCheck(me, token) {
   OC.it = false;
@@ -85,6 +85,7 @@ function ocShell(main) {
     ['perf', 'Performance', 'time', 'Speed'],
     [null, 'Connections'],
     ['people', 'Permissions & Links', 'users', 'Permissions'],
+    ['claude', 'CMS Connect Claude', 'admin', 'Claude'],   // สวิตช์ + บันทึกงานรายวันของ Claude (js/owner-claude.js · 18 ธ.ค. 2569)
     [null, 'Setup'],
     ['control', 'IT Control Center', 'admin', 'Control'],
     ['exec', 'Executive Access', 'users', 'Executive'],   // สิทธิ์เมนูของ Finance / HR Controller (js/owner-exec-access.js · 17 ธ.ค. 2569)
@@ -148,6 +149,8 @@ async function ocGo(view) {
       if (typeof ocAppsLoad === 'function') await ocAppsLoad(); else ocMain('<p class="status bad">ไม่พบหน้า App Downloads (js/owner-apps.js)</p>'); }
     if (view === 'loginscreen') { for (let i = 0; i < 20 && typeof ocLoginScreenLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));
       if (typeof ocLoginScreenLoad === 'function') await ocLoginScreenLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Log in Screen (js/owner-login-screen.js)</p>'); }
+    if (view === 'claude') { for (let i = 0; i < 20 && typeof ocClaudeLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));
+      if (typeof ocClaudeLoad === 'function') { CLA.data = null; await ocClaudeLoad(); } else ocMain('<p class="status bad">ไม่พบหน้า CMS Connect Claude (js/owner-claude.js)</p>'); }
     if (view === 'exec') { if (typeof ocExecLoad === 'function') await ocExecLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Executive Access (js/owner-exec-access.js)</p>'); }
     if (view === 'network') {
       if (typeof ocNetworkLoad === 'function') {

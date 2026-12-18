@@ -17,6 +17,7 @@ sleep 2
 
 PY_TESTS=(
   tests/_guard/guard_test.py  # ชุดทดสอบต้องไม่ยิงเข้า Supabase จริง (ตัวกันทำงาน · ของจำลองของชุดทดสอบยังมาก่อน)
+  tests/web/claude_connect_test.py  # CMS Connect Claude: สวิตช์ + บันทึกรายวัน + ตัวจดฐานข้อมูล · Owner เท่านั้น (18 ธ.ค. 2569)
   tests/staff-request/notifications_test.py  # Notification Center · recipient scope · Web Push · sensitive data guard
   tests/staff-request/push_dispatch_test.py  # แจ้งเตือนหน้าจอล็อก: ไม่มีกระดิ่งลอย · Finance · เกินกำหนด 7 วัน · ส่ง Push ทุกนาที (16 ธ.ค. 2569)
   tests/web/owner_name_label_test.py  # ชื่อคนแทนคำว่า Owner ในขั้นตอนอนุมัติ Finance + Staff Request (16 ธ.ค. 2569)
