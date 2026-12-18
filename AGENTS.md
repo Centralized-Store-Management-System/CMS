@@ -52,6 +52,7 @@
 - **หน้าเข้าสู่ระบบหลัก + Owner App › Theme › Log in Screen** (18 ธ.ค. 2569 · เจ้าของร้าน): `js/login-hero.js` + `css/login-hero.css` แต่งรอบ `.login-card` เดิม (ห้ามแตะ id / การเข้าระบบ) · 5 แบบ `cup` `forest` `latte` `cart` `pastel` · โหมด แบบเดียว / สุ่ม / วันละแบบ / ตามช่วงเวลา
   ค่าเก็บ `public.login_screen_settings` ผ่าน Edge Function `login-screen-api` เท่านั้น (GET สาธารณะ · POST Owner · ตรวจค่า `config.ts`) · **เพิ่มแบบใหม่ = แก้ 3 ที่ให้ตรงกัน** (`DESIGNS` ใน login-hero.js · `OLS.designs` ใน owner-login-screen.js · `KEYS` ใน config.ts) + ภาพ `assets/login/<key>.jpg` · ชุดทดสอบตรวจ
   กลุ่มเมนู **Theme** ในแอป Owner: หน้าเกี่ยวกับหน้าตาระบบจะย้าย/เพิ่มมาที่กลุ่มนี้ (ยังไม่ย้าย IT Control Center)
+- **เมนูซ้ายแอป Owner ย่อ/ขยายเป็นกลุ่ม** (`js/owner-nav-fold.js` · 18 ธ.ค. 2569): ค่าเริ่มขยายเฉพาะกลุ่มของหน้าที่เปิด · จำในเครื่อง `amz.oc.navfold.v1` · เฉพาะจอกว้าง (มือถือเป็นแถบล่าง) · กลุ่มใหม่ = เพิ่มหัวกลุ่ม (`[null, 'ชื่อ']`) ใน `nav` ของ owner.js ได้เลย
 - ระบบ IT ส่วนเติม `58_ITPlus.gs`: อนุมัติค้าง (ซ่อม `apRemind`), ตารางงาน, HR, Supabase (props `SUPA_IT`), อีเมล, Google เดิม (props `LEGACY_LOG`, คำขอที่มี `__via=google`), LINE OA ต่อสาขา
 - **เงินเดือนเห็นตามกลุ่มพนักงาน** (เจ้าของกำหนด 10 ธ.ค. 2569) — ตัดสินที่เซิร์ฟเวอร์ `73_SalaryPrivacy.gs` คู่กับ `js/salary-privacy.js` (ห้ามแสดงเงินเดือนในหน้าใหม่โดยไม่ผ่านกติกานี้ · `fmt('XXXX')` แสดง XXXX เอง)
   สาขา (Manager · Staff) = HR ทุกคน + Owner + เจ้าตัว (Manager สาขาไม่เห็นของลูกน้อง) · Back Office (HR · IT · Finance) = **HR Manager + Owner** + เจ้าตัว · คนอื่นเห็น `XXXX`

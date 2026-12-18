@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T08:58:30.089Z",
+ "generated_at": "2026-12-18T09:03:42.802Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 186,
+  "scripts": 187,
   "functions": 23,
   "tables": 98,
-  "edges": 552,
+  "edges": 553,
   "errors": 0,
   "warns": 2,
   "debt": 13,
@@ -1163,6 +1163,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-name-label.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-nav-fold.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-nav-fold.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3760,6 +3768,12 @@
   {
    "from": "owner.html",
    "to": "js/owner-tabs.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-nav-fold.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
