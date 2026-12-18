@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T06:33:46.691Z",
+ "generated_at": "2026-12-18T07:42:27.570Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 183,
+  "scripts": 184,
   "functions": 22,
   "tables": 96,
-  "edges": 539,
+  "edges": 540,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -842,6 +842,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/live.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/login-hero.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/login-hero.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3137,6 +3145,12 @@
    "to": "js/owner-session.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/login-hero.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",

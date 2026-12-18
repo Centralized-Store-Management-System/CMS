@@ -1,0 +1,84 @@
+/* login-hero.css — หน้าเข้าสู่ระบบหลัก (ลิงก์หลักที่ทุกคนเข้า · 18 ธ.ค. 2569 · เจ้าของร้าน)
+ * ใช้เฉพาะ section.login.lh (ใส่คลาสโดย js/login-hero.js) — ไม่แตะหน้าอื่น / ไม่แก้ app.css ที่ใช้ร่วม
+ * ทับค่าของทุก Theme (classic / prototype / forest) เฉพาะหน้า Sign in เพราะหน้านี้แสดงก่อนรู้ว่าใครเข้า */
+.login.lh{
+  --lh-ink:#10241B;--lh-mute:#5B6B63;--lh-line:#DCE5DF;--lh-bg:#F3F6F4;
+  --lh-g1:#0E4A35;--lh-g2:#17694A;--lh-g3:#2F8F63;--lh-cream:#F6EFE4;--lh-accent:#E7B873;
+  position:relative;display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  min-height:100vh;min-height:100dvh;max-width:none!important;width:100%;margin:0!important;padding:0!important;
+  background:var(--lh-bg)!important;border-radius:0!important;box-sizing:border-box;align-items:stretch;flex-direction:initial!important
+}
+body:has(.login.lh){background:var(--lh-bg,#F3F6F4)}
+body:has(.login.lh) #root{max-width:none;padding:0;margin:0}
+
+/* ===== ฝั่งภาพ ===== */
+.lh-side{position:relative;overflow:hidden;color:#fff;padding:56px clamp(32px,5vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+  background:radial-gradient(120% 90% at 0% 0%,var(--lh-g3) 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#0A3A2A 0%,transparent 60%),linear-gradient(160deg,var(--lh-g2),var(--lh-g1))}
+.lh-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
+.lh-side>*:not(.lh-art){position:relative}
+.lh-eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--display,inherit);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.lh-eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--lh-accent);box-shadow:0 0 0 4px rgba(231,184,115,.22)}
+.lh-hello{margin:18px 0 6px;font:600 clamp(34px,3.6vw,52px)/1.12 var(--display,inherit);letter-spacing:-.01em}
+.lh-date{margin:0;font-size:16px;color:rgba(255,255,255,.8)}
+.lh-time{font:600 clamp(56px,6vw,88px)/1 var(--display,inherit);letter-spacing:-.03em;margin:28px 0 0;font-variant-numeric:tabular-nums;color:var(--lh-cream)}
+.lh-time small{font-size:.32em;letter-spacing:0;margin-left:10px;color:rgba(255,255,255,.6);font-weight:500}
+.lh-lead{max-width:30em;margin:0 0 18px;font-size:16px;line-height:1.65;color:rgba(255,255,255,.86)}
+.lh-chips{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.lh-chips li{display:inline-flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:14px;backdrop-filter:blur(4px)}
+.lh-chips svg{width:18px;height:18px;flex:none;color:var(--lh-accent)}
+
+/* ===== ฝั่งฟอร์ม ===== */
+.lh-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px 28px;gap:18px;min-width:0}
+.login.lh .login-card{width:100%;max-width:420px;margin:0!important;background:#fff!important;border:1px solid var(--lh-line)!important;border-radius:24px!important;padding:34px 32px 28px!important;
+  box-shadow:0 1px 2px rgba(16,36,27,.04),0 24px 60px -24px rgba(16,36,27,.22)!important;box-sizing:border-box}
+.login.lh .login-card .brand{padding:0 0 22px!important}
+.login.lh .login-card h2{font:600 28px/1.2 var(--display,inherit);color:var(--lh-ink);margin:0 0 4px}
+.lh-sub{margin:0 0 22px;color:var(--lh-mute);font-size:14.5px}
+.login.lh .login-card label{color:var(--lh-ink);font-weight:600}
+.login.lh .login-card input{height:52px!important;border-radius:14px!important;border:1.5px solid var(--lh-line)!important;background:#FAFCFB!important;padding:0 16px!important;font-size:16px!important;transition:border-color .15s,box-shadow .15s,background .15s}
+.login.lh .login-card input:focus{outline:none;border-color:var(--lh-g2)!important;background:#fff!important;box-shadow:0 0 0 4px rgba(23,105,74,.14)!important}
+.login.lh .login-card .btn.primary{height:52px;border-radius:14px!important;font:600 16px/1 var(--display,inherit);background:linear-gradient(180deg,var(--lh-g2),var(--lh-g1))!important;border:0!important;box-shadow:0 10px 24px -12px rgba(14,74,53,.7);transition:transform .12s,box-shadow .12s}
+.login.lh .login-card .btn.primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px -12px rgba(14,74,53,.75)}
+.login.lh .login-card .btn.primary:active{transform:none}
+.login.lh .login-card .btn:not(.primary){border-radius:14px!important;min-height:46px;width:100%;border:1.5px solid var(--lh-line)!important;background:#fff!important;color:var(--lh-ink)!important;font-weight:600}
+.login.lh .login-card .btn:not(.primary):hover{border-color:var(--lh-g2)!important}
+/* ปุ่มแสดง/ซ่อน PIN */
+.lh-pinwrap{position:relative}
+.lh-pinwrap input{padding-right:52px!important}
+.lh-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--lh-mute);display:grid;place-items:center;cursor:pointer}
+.lh-eye:hover{background:#EEF3F0;color:var(--lh-ink)}
+.lh-eye svg{width:20px;height:20px}
+.lh-help{max-width:420px;width:100%;margin:0;text-align:center;font-size:13px;line-height:1.6;color:var(--lh-mute)}
+.lh-foot{margin-top:auto;padding-top:12px;font-size:12px;color:#8A9891;text-align:center}
+/* ปุ่มติดตั้งแอปลอย (pwa.js) ไม่ทับฟอร์ม */
+body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:16px;bottom:16px;z-index:5}
+
+/* ===== แท็บเล็ต / มือถือ ===== */
+@media (max-width:959px){
+  .login.lh{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .lh-side{padding:28px 22px 76px;gap:0;justify-content:flex-start}
+  .lh-hello{font-size:28px;margin:12px 0 4px}
+  .lh-date{font-size:14px}
+  .lh-time,.lh-lead,.lh-chips{display:none}
+  .lh-main{padding:0 16px 20px;margin-top:-56px;justify-content:flex-start}
+  .login.lh .login-card{padding:26px 20px 22px!important;border-radius:20px!important}
+  .login.lh .login-card h2{font-size:24px}
+}
+@media (max-width:959px) and (min-width:600px){.lh-main{margin-top:-64px}.lh-side{padding:40px 40px 96px}}
+@media (prefers-reduced-motion:no-preference){
+  .lh-side .lh-hello,.lh-side .lh-date,.lh-side .lh-time{animation:lh-up .6s cubic-bezier(.2,.7,.2,1) both}
+  .lh-side .lh-date{animation-delay:.06s}.lh-side .lh-time{animation-delay:.12s}
+  .login.lh .login-card{animation:lh-up .5s cubic-bezier(.2,.7,.2,1) .05s both}
+  .lh-art .lh-steam{animation:lh-drift 9s ease-in-out infinite alternate}
+}
+@keyframes lh-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes lh-drift{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+/* โหมดมืด */
+:root[data-theme="dark"] .login.lh{--lh-ink:#E8EFEA;--lh-mute:#A3B2AA;--lh-line:#2C3A33;--lh-bg:#0F1613}
+:root[data-theme="dark"] .login.lh .login-card{background:#16201B!important}
+:root[data-theme="dark"] .login.lh .login-card input{background:#111915!important;color:#E8EFEA}
+:root[data-theme="dark"] .login.lh .login-card .btn:not(.primary){background:#16201B!important}
+/* จัดการ์ดกลางจอ · ชื่อระบบชิดล่าง */
+.lh-main{position:relative;padding-bottom:56px}
+.lh-foot{position:absolute;left:0;right:0;bottom:18px;margin:0;padding:0}
+@media (max-width:959px){.lh-foot{position:static;margin-top:auto;padding-top:24px}.lh-main{padding-bottom:20px}}
