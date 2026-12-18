@@ -45,6 +45,9 @@
 - **ระบบ IT เปิดให้ IT Manager** (Role Manager แผนก IT · `private.it_access`) ตรวจ/ซ่อมได้ · IT Control Center / Sign-in Methods / Devices / ลบบัญชี / อนุมัติที่ต้องให้ Owner = Owner เท่านั้น (เช็กฝั่งเซิร์ฟเวอร์เสมอ ไม่ใช่แค่ซ่อนเมนู)
 - **แอป Owner หน้าแรกมีแค่ 2 ปุ่ม: "จัดการร้าน" และ "ระบบ IT"** (`js/owner-landing.js` ตัดปุ่มอื่นทิ้ง) — อย่าเพิ่มปุ่มหน้าแรก
   ระบบออเดอร์เข้าทางเมนู Order System ในจัดการร้าน · สาขาอยู่ที่ Settings › Branches (ไม่ใช่ระบบ IT แล้ว ดูข้อด้านบน)
+- **ทางเข้า–ออกของ Owner อยู่ที่ `js/owner-session.js` จุดเดียว** (18 ธ.ค. 2569 · เจ้าของร้าน · แทน owner-home.js / owner-moved.js ที่ลบแล้ว — ห้ามสร้างกลับ · ชุดทดสอบ `tests/web/owner_session_test.py`)
+  Owner เข้าที่ลิงก์หลัก → `owner.html#menu` (หน้าแรก 2 ปุ่มของแอป Owner · ใช้ session เดิม) · ปุ่ม "↔ เมนูหลัก" ในเมนูซ้ายทั้ง 2 ระบบ (สลับโดยไม่ออก) · **Owner ออกจากระบบทางไหน = กลับหน้าเมนู 2 ปุ่ม** + ล้าง `amz.boot` / `amz.fin.access` / ธงทางเข้า / `?from=owner` · Owner ไม่ได้ใช้งาน 30 นาที (เบราว์เซอร์ ไม่ใช่แอปที่ติดตั้ง) เตือน 60 วิ แล้วออกให้ · พนักงาน/Controller ออก = หน้า Sign in เดิม
+  ทางเข้า/ออกใหม่ของ Owner เพิ่มที่ไฟล์นี้ + เพิ่มแถวในตารางหัวไฟล์ + ชุดทดสอบ — ห้ามทำในไฟล์อื่น
 - ระบบ IT ส่วนเติม `58_ITPlus.gs`: อนุมัติค้าง (ซ่อม `apRemind`), ตารางงาน, HR, Supabase (props `SUPA_IT`), อีเมล, Google เดิม (props `LEGACY_LOG`, คำขอที่มี `__via=google`), LINE OA ต่อสาขา
 - **เงินเดือนเห็นตามกลุ่มพนักงาน** (เจ้าของกำหนด 10 ธ.ค. 2569) — ตัดสินที่เซิร์ฟเวอร์ `73_SalaryPrivacy.gs` คู่กับ `js/salary-privacy.js` (ห้ามแสดงเงินเดือนในหน้าใหม่โดยไม่ผ่านกติกานี้ · `fmt('XXXX')` แสดง XXXX เอง)
   สาขา (Manager · Staff) = HR ทุกคน + Owner + เจ้าตัว (Manager สาขาไม่เห็นของลูกน้อง) · Back Office (HR · IT · Finance) = **HR Manager + Owner** + เจ้าตัว · คนอื่นเห็น `XXXX`
