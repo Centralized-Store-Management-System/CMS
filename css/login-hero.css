@@ -50,8 +50,6 @@ body:has(.login.lh) #root{max-width:none;padding:0;margin:0}
 .lh-eye svg{width:20px;height:20px}
 .lh-help{max-width:420px;width:100%;margin:0;text-align:center;font-size:13px;line-height:1.6;color:var(--lh-mute)}
 .lh-foot{margin-top:auto;padding-top:12px;font-size:12px;color:#8A9891;text-align:center}
-/* ปุ่มติดตั้งแอปลอย (pwa.js) ไม่ทับฟอร์ม */
-body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:16px;bottom:16px;z-index:5}
 
 /* ===== แท็บเล็ต / มือถือ ===== */
 @media (max-width:959px){
@@ -126,3 +124,33 @@ body:has(.login.lh) #pwa-login:not(.login-card #pwa-login){position:fixed;left:1
 /* แบบ 1: ภาพถ้วยกาแฟ — ไม่จาง · มือถือเลื่อนถ้วยไปมุมขวาบน */
 .login.lh .lh-art1{opacity:1}
 @media (max-width:959px){.login.lh .lh-side>.lh-art1{inset:auto;left:auto;right:-14px;top:-96px;width:250px;height:333px}.login.lh .lh-art1 .lh-steam{display:none}}
+
+/* ===== ปุ่มติดตั้งแอป: ไอคอนแอปมุมขวาบน ไม่มีข้อความ (18 ธ.ค. 2569 · เจ้าของร้าน · ดูตัวอย่าง ?pwa=1..5) ===== */
+.login.lh .lh-install{position:absolute;top:18px;right:18px;z-index:6;margin:0;padding:0;border:0;cursor:pointer;display:grid;place-items:center;background:none;-webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s}
+.login.lh .lh-install[hidden]{display:none}
+.login.lh .lh-install img{display:block;width:40px;height:40px;border-radius:11px}
+.login.lh .lh-install .lh-dl{display:none}
+.login.lh .lh-install:hover{transform:translateY(-1px)}
+.login.lh .lh-install:focus-visible{outline:3px solid #E7B873;outline-offset:3px}
+/* 1 · วงกลมขาว + เงานุ่ม */
+.login.lh .lh-i1{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 6px 18px -6px rgba(16,36,27,.35),0 0 0 1px rgba(16,36,27,.06)}
+.login.lh .lh-i1 img{width:34px;height:34px;border-radius:9px}
+/* 2 · กระจกฝ้า + ป้ายลูกศรดาวน์โหลด */
+.login.lh .lh-i2{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px -10px rgba(16,36,27,.4)}
+.login.lh .lh-i2 img{width:38px;height:38px}
+.login.lh .lh-i2 .lh-dl{display:grid;place-items:center;position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:#17694A;color:#fff;border:2px solid #fff}
+.login.lh .lh-i2 .lh-dl svg{width:12px;height:12px}
+/* 3 · แคปซูล ไอคอน + ลูกศร */
+.login.lh .lh-i3{grid-auto-flow:column;gap:8px;height:48px;padding:0 14px 0 5px;border-radius:999px;background:#fff;color:#17694A;box-shadow:0 6px 18px -6px rgba(16,36,27,.35),0 0 0 1px rgba(16,36,27,.06)}
+.login.lh .lh-i3 img{width:38px;height:38px;border-radius:50%}
+.login.lh .lh-i3 .lh-dl{display:grid}.login.lh .lh-i3 .lh-dl svg{width:18px;height:18px}
+/* 4 · ไอคอนแอปเปล่า + วงแหวนกะพริบเบาๆ */
+.login.lh .lh-i4{width:48px;height:48px;border-radius:13px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 8px 22px -8px rgba(0,0,0,.45)}
+.login.lh .lh-i4 img{width:48px;height:48px;border-radius:13px}
+@media (prefers-reduced-motion:no-preference){.login.lh .lh-i4::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:2px solid #E7B873;animation:lh-ring 2.4s ease-out infinite}}
+@keyframes lh-ring{0%{opacity:.9;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.35)}}
+/* 5 · วงกลมขอบเขียว + จุดสีทอง */
+.login.lh .lh-i5{width:50px;height:50px;border-radius:50%;background:#F6EFE4;border:2px solid #17694A;box-shadow:0 6px 16px -8px rgba(16,36,27,.4)}
+.login.lh .lh-i5 img{width:32px;height:32px;border-radius:8px}
+.login.lh .lh-i5::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:#E7B873;border:2px solid #F6EFE4}
+@media (max-width:959px){.login.lh .lh-install{top:12px;right:12px}}
