@@ -35,6 +35,8 @@ r.ok = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate
 r.noOrigin = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, origin: '', origin_province: '' } }));
 r.badMode = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, mode: 'rocket' } }));
 r.noEst = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate: { transport: 0, lodging: 0, allowance: 0 } } }));
+r.items = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate_items: [{ code: '5901', name: 'ค่าขนส่ง', amount: 1000, note: '' }, { code: '5906', amount: 0 }, { code: '5907', amount: 400, note: 'x' }] } }));
+r.itemsNoCode = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate_items: [{ code: '', amount: 100 }] } }));
 r.negEst = T(() => parseTravel({ expense_kind: 'travel', travel: { ...base, estimate: { transport: -5 } } }));
 r.old = T(() => parseTravel({ expense_kind: 'travel', travel: { destination: 'เชียงใหม่', start_date: '2026-12-20', end_date: '2026-12-20', purpose: 'x', travelers: 'y' } }));
 // applyTravel: ตรวจสิทธิ์เลือกผู้เดินทาง (tx จำลอง: ชีตผู้ใช้ u:S → E1)
@@ -67,6 +69,7 @@ o = (T.get('ok') or {}).get('travel') or {}
 ok('ข้อมูลเดินทางครบ: จังหวัด อำเภอ สถานที่ เดินทางโดย ผู้เดินทาง (รหัส) ประมาณการ', o.get('province') == 'ภูเก็ต' and o.get('district') == 'อำเภอกะทู้' and o.get('place') == 'โรงแรม A' and o.get('mode') == 'plane'
    and o.get('traveler_ids') == ['E1'] and o.get('estimate') == {'transport': 3000, 'lodging': 1500, 'allowance': 0} and o.get('destination') == 'อำเภอกะทู้ ภูเก็ต', T.get('ok'))
 ok('ต้นทาง → ปลายทาง: เก็บต้นทาง + จังหวัดต้นทาง · ฟอร์มใหม่ไม่มีต้นทาง → 400', o.get('origin') == 'อ.เมืองภูเก็ต จ.ภูเก็ต' and o.get('origin_province') == 'ภูเก็ต' and str(T.get('noOrigin', '')).startswith('ERR 400'), T.get('noOrigin'))
+ok('ประมาณการแยกหมวด: เก็บแถวที่มียอด (ตัดแถว 0) · ไม่มีหมวด → 400', [x['code'] for x in ((T.get('items') or {}).get('travel') or {}).get('estimate_items', [])] == ['5901', '5907'] and str(T.get('itemsNoCode', '')).startswith('ERR 400'), T.get('items'))
 ok('วิธีเดินทางไม่อยู่ในรายการ → 400 · ประมาณการติดลบ → 400', str(T.get('badMode', '')).startswith('ERR 400') and str(T.get('negEst', '')).startswith('ERR 400'))
 ok('ประมาณการเป็น 0 ทั้งหมด → ไม่เก็บ · เอกสารเดิม (ไม่มี mode) ยังอ่านได้', 'estimate' not in ((T.get('noEst') or {}).get('travel') or {'estimate': 1}) and ((T.get('old') or {}).get('travel') or {}).get('destination') == 'เชียงใหม่')
 ok('สิทธิ์เลือกผู้เดินทาง: Owner · Finance/HR Controller ได้ · Staff/Manager ไม่ได้', T.get('pickFlags') == [True, True, True, False, False], T.get('pickFlags'))
@@ -102,7 +105,9 @@ def fin(r):
         return J({'me': None if own else {'id': 'E1', 'name': 'Pae S'}, 'self_name': 'Authority_Pae' if own else 'Pae S', 'can_pick': ST['pick'], 'people': PEOPLE if ST['pick'] else []})
     if 'action=accounts' in q.url:
         return J({'items': [{'id': 'a1', 'account_code': '5003', 'account_name': 'ซื้อวัตถุดิบด่วน', 'account_type': 'expense', 'allow_post': True, 'is_active': True, 'wht_rate': 3},
-                            {'id': 'a2', 'account_code': '5901', 'account_name': 'ค่าขนส่ง/เดินทาง', 'account_type': 'expense', 'allow_post': True, 'is_active': True}]})
+                            {'id': 'a2', 'account_code': '5901', 'account_name': 'ค่าขนส่ง/เดินทาง', 'account_type': 'expense', 'allow_post': True, 'is_active': True},
+                            {'id': 'a3', 'account_code': '5906', 'account_name': 'ค่าที่พัก (เดินทาง)', 'account_type': 'expense', 'allow_post': True, 'is_active': True},
+                            {'id': 'a4', 'account_code': '5907', 'account_name': 'เบี้ยเลี้ยง (เดินทาง)', 'account_type': 'expense', 'allow_post': True, 'is_active': True}]})
     return J({'items': [], 'counts': {}})
 def ctx(p, b):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
@@ -120,7 +125,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     c, pg = ctx(p, b); go(pg, '#fin/expflow/travel')
     ok('ฟอร์มเดินทาง: ซ่อน ซื้อ/จ่ายค่าอะไร · จ่ายให้ · ใบกำกับ · หัก ณ ที่จ่าย', not vis(pg, '[name=description]') and not vis(pg, '[name=reference]') and not vis(pg, '[name=vat]') and not vis(pg, '[name=wht_rate]'))
-    ok('ช่องใหม่: เดินทางโดย 6 แบบ + สถานที่ + ประมาณการ 3 ช่อง', pg.locator('[name=tv_mode] option').count() == 7 and vis(pg, '[name=tv_place]') and pg.locator('.tv-est input').count() == 3
+    ok('ช่องใหม่: เดินทางโดย 6 แบบ + สถานที่ + ประมาณการ 1 แถว (หมวด 5901) + ปุ่ม ＋ เพิ่มรายการ', pg.locator('[name=tv_mode] option').count() == 7 and vis(pg, '[name=tv_place]') and pg.locator('.tv-est-row').count() == 1
+       and pg.locator('.tv-est-row [data-k=code]').first.input_value() == '5901' and vis(pg, '.tv-est-add')
        and 'รถยนต์ - ไฟฟ้า' in pg.inner_text('[name=tv_mode]'))
     ok('หมวดค่าเริ่มต้น 5901 · ไฟล์แนบค่าเริ่มต้น "เอกสารประกอบประชุม"', pg.input_value('[name=account_code]') == '5901' and pg.input_value('[name=cat]') == 'meeting')
     ok('มีช่องต้นทาง (จาก) ก่อนปลายทาง', vis(pg, '[name=tv_origin]') and 'ต้นทาง (จาก)' in pg.inner_text('#tvBox'))
@@ -142,7 +148,13 @@ with sync_playwright() as p:
     ok('เลือก 2 คน → แทนค่าเริ่มต้น (ไม่มีรหัสพนักงาน) + ลบออกได้', pg.inner_text('.tv-chips').count('×') == 2 and 'Kor K' in pg.inner_text('.tv-chips') and 'Authority_Pae' not in pg.inner_text('.tv-chips'))
     pg.fill('[name=tv_start]', '2026-12-20'); pg.fill('[name=tv_end]', '2026-12-22'); pg.wait_for_timeout(100)
     ok('นับระยะเวลา 3 วัน 2 คืน', pg.inner_text('.tv-span') == '3 วัน 2 คืน')
-    pg.fill('[name=tv_e_transport]', '3200'); pg.fill('[name=tv_e_lodging]', '1800'); pg.fill('[name=tv_e_allowance]', '600'); pg.wait_for_timeout(200)
+    R_ = lambda i, k: pg.locator('.tv-est-row').nth(i).locator(f'[data-k={k}]')
+    R_(0, 'amount').fill('3200'); pg.click('.tv-est-add'); R_(1, 'amount').fill('1800'); pg.click('.tv-est-add'); R_(2, 'amount').fill('600'); R_(2, 'note').fill('3 วัน'); pg.wait_for_timeout(200)
+    ok('＋ เพิ่มรายการ → แนะนำหมวดถัดไป 5906 / 5907', R_(1, 'code').input_value() == '5906' and R_(2, 'code').input_value() == '5907')
+    pg.click('.tv-est-add'); R_(3, 'code').select_option(''); R_(3, 'amount').fill('99'); pg.wait_for_timeout(100)
+    ok('มียอดแต่ไม่เลือกหมวด → แถวขึ้นสีเตือน', 'tv-est-bad' in (pg.locator('.tv-est-row').nth(3).get_attribute('class') or ''))
+    pg.locator('.tv-est-row').nth(3).locator('.tv-est-rm').click(); pg.wait_for_timeout(100)
+    ok('ลบแถวได้ · เหลือ 3 แถว · รวม ฿5,600', pg.locator('.tv-est-row').count() == 3 and '5,600' in pg.inner_text('.tv-est-sum'))
     ok('ประมาณการรวม → ยอดขอเบิก 5,600 (ล็อกช่องยอด)', pg.input_value('[name=amount]') == '5600.00' and pg.locator('[name=amount]').evaluate('e => e.readOnly'))
     pg.fill('[name=tv_purpose]', 'ประชุมแฟรนไชส์'); pg.fill('[name=tv_place]', 'โรงแรม A')
     pg.click('[data-save=submit]'); pg.wait_for_timeout(600)
@@ -150,7 +162,8 @@ with sync_playwright() as p:
     pg.select_option('[name=tv_mode]', 'car_ev'); pg.click('[data-save=submit]'); pg.wait_for_timeout(1500)
     cr = last('document.create') or {}; t = cr.get('travel') or {}
     ok('ส่งคำขอ: จุดหมาย + จังหวัด + เดินทางโดย + ผู้เดินทาง 2 คน + ประมาณการ', t.get('province') == 'ภูเก็ต' and t.get('mode') == 'car_ev' and t.get('traveler_ids') == ['E2', 'E1']
-       and t.get('travelers') == 'Kor K, Pae S' and t.get('estimate') == {'transport': 3200, 'lodging': 1800, 'allowance': 600} and t.get('destination') == 'จ.ภูเก็ต · โรงแรม A' and t.get('origin') == 'อ.เมืองภูเก็ต จ.ภูเก็ต', t)
+       and t.get('travelers') == 'Kor K, Pae S' and [(x['code'], x['amount'], x['note']) for x in t.get('estimate_items') or []] == [('5901', 3200, ''), ('5906', 1800, ''), ('5907', 600, '3 วัน')]
+       and (t.get('estimate_items') or [{}])[1].get('name') == 'ค่าที่พัก (เดินทาง)' and 'estimate' not in t and t.get('destination') == 'จ.ภูเก็ต · โรงแรม A' and t.get('origin') == 'อ.เมืองภูเก็ต จ.ภูเก็ต', t)
     ln = (cr.get('lines') or [{}])[0]
     ok('รายการในเอกสารตั้งชื่อให้: "เดินทาง อ.เมืองภูเก็ต จ.ภูเก็ต → จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า" · 5901 · ไม่หัก ไม่ VAT', ln.get('description') == 'เดินทาง อ.เมืองภูเก็ต จ.ภูเก็ต → จ.ภูเก็ต (โรงแรม A) · รถยนต์ - ไฟฟ้า' and ln.get('account_code') == '5901'
        and cr.get('wht_rate') == 0 and cr.get('vat_rate') == 0 and ln.get('unit_price') == 5600, cr)

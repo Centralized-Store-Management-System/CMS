@@ -6,7 +6,7 @@
  *  - ต้นทาง → ปลายทาง ค้นหาอำเภอ/จังหวัดทั้งประเทศ (data/th-districts.json · พิมพ์เองได้) + สถานที่ (ไม่บังคับ)
  *  - "เดินทางโดย" แทนหัวข้อ (เครื่องบิน · รถยนต์ น้ำมัน/ไฟฟ้า/แก๊ส · รถบัส · เรือ) → รายการในเอกสารตั้งชื่อให้เอง
  *  - ผู้เดินทาง ค่าเริ่มต้น = ผู้เบิก · Owner / Controller เลือกพนักงานคนอื่นเพิ่มได้ (travel.people · เซิร์ฟเวอร์ตรวจซ้ำ)
- *  - ประมาณการแยก ค่าเดินทาง / ที่พัก / เบี้ยเลี้ยง (ไม่บังคับ) → รวมเป็นยอดขอเบิก · นับวัน/คืนให้
+ *  - ประมาณการแยกตามหมวด (แถว + ＋ เพิ่มรายการ · 18 ธ.ค. 2569) → รวมเป็นยอดขอเบิก · นับวัน/คืนให้
  *  - ซ่อนช่องที่ไม่ใช้กับการเดินทาง: จ่ายให้ · ใบกำกับเต็มรูป · หัก ณ ที่จ่าย (ใบเสร็จแยกใส่ตอนเคลียร์) */
 (function () {
   'use strict';
@@ -50,7 +50,6 @@
 
   function mountForm(form, d, preset) {
     const t = (d && d.travel) || {}, travel = d ? d.expense_kind === 'travel' : !!preset;
-    const est = t.estimate || {};
     const html = `<div class="tv-box fm-field-full" id="tvBox">
       <div class="fa-radio"><div class="wt-chips"><label class="wt-chip"><input type="radio" name="expense_kind" value="general" ${travel ? '' : 'checked'}> ค่าใช้จ่ายทั่วไป</label>
         <label class="wt-chip"><input type="radio" name="expense_kind" value="travel" ${travel ? 'checked' : ''}> ✈ ขออนุมัติการเดินทาง</label></div></div>
@@ -68,11 +67,10 @@
         <div class="fm-field fm-field-full tv-span-box"><span>ระยะเวลา</span><b class="tv-span">—</b></div>
         <div class="fm-field fm-field-full"><span>ผู้เดินทาง *</span><div class="tv-people"><div class="tv-chips"></div><select class="tv-add" hidden><option value="">＋ เพิ่มพนักงาน…</option></select></div><small class="fm-muted tv-pnote"></small></div>
         <label class="fm-field fm-field-full"><span>วัตถุประสงค์ *</span><textarea name="tv_purpose" rows="2" maxlength="500" placeholder="เช่น ประชุมแฟรนไชส์ประจำไตรมาส / อบรมพนักงานสาขาใหม่">${esc(t.purpose || '')}</textarea></label>
-        <div class="fm-field fm-field-full"><span>ประมาณการ (ไม่บังคับ · กรอกแล้วรวมเป็นยอดขอเบิกให้)</span><div class="tv-est">
-          <label><small>ค่าเดินทาง</small><input type="number" name="tv_e_transport" min="0" step="0.01" inputmode="decimal" value="${est.transport || ''}"></label>
-          <label><small>ค่าที่พัก</small><input type="number" name="tv_e_lodging" min="0" step="0.01" inputmode="decimal" value="${est.lodging || ''}"></label>
-          <label><small>เบี้ยเลี้ยง</small><input type="number" name="tv_e_allowance" min="0" step="0.01" inputmode="decimal" value="${est.allowance || ''}"></label></div></div>
-        <p class="fm-muted fm-field-full tv-hint">ตอนเคลียร์ แนบใบเสร็จแยกตามจริง (ค่าเดินทาง 5901 · ที่พัก 5906 · เบี้ยเลี้ยง 5907) · ใบกำกับภาษี / หัก ณ ที่จ่าย ใส่ตอนเคลียร์</p>
+        <div class="fm-field fm-field-full tv-est-box"><span>ประมาณการค่าใช้จ่าย (ไม่บังคับ · แยกตามหมวด · รวมเป็นยอดขอเบิกให้)</span>
+          <div class="tv-est-list"></div>
+          <div class="tv-est-foot"><button type="button" class="fm-btn fm-btn-light tv-est-add">＋ เพิ่มรายการ</button><b class="tv-est-sum"></b></div></div>
+        <p class="fm-muted fm-field-full tv-hint">ประมาณการเป็นยอดขออนุมัติ · ตอนเคลียร์แนบใบเสร็จตามจริง แยกหมวดได้เหมือนกัน · ใบกำกับภาษี / หัก ณ ที่จ่าย ใส่ตอนเคลียร์</p>
       </div></div>`;
     const grid = form.querySelector('.fm-form-grid');
     grid.insertAdjacentHTML('afterbegin', html);
@@ -144,8 +142,31 @@
     // คำขอใหม่: ต้นทางค่าเริ่มต้น = ต้นทางครั้งก่อนของเครื่องนี้ (แก้ได้)
     if (!d && !orig.value) { try { const o = JSON.parse(localStorage.getItem('amz.fin.tvOrigin') || 'null'); if (o && o.label) { orig.value = o.label; q('tv_o_province').value = o.prov || ''; q('tv_o_district').value = o.district || ''; } } catch (e) { /* ไม่มี storage */ } }
 
+    // ประมาณการแยกตามหมวด (18 ธ.ค. 2569 · เจ้าของร้าน): แถวละ 1 หมวด แบบตารางใบเสร็จตอนเคลียร์ · ＋ เพิ่มรายการ
+    //   ตัวเลือกหมวด = ชุดเดียวกับช่อง "หมวดค่าใช้จ่าย" ของฟอร์ม · เอกสารเดิม (estimate 3 ช่อง) แปลงเป็นแถว 5901 / 5906 / 5907
+    const acSel = q('account_code');
+    const codeOpts = acSel ? [...acSel.options].filter(o => o.value).map(o => [o.value, o.textContent.trim()]) : [];
+    const hasCode = c => codeOpts.some(o => o[0] === c);
+    const SUGGEST = ['5901', '5906', '5907', '5908'];
+    const estList = box.querySelector('.tv-est-list');
+    const estRow = (x = {}) => `<div class="tv-est-row"><select data-k="code" aria-label="หมวดค่าใช้จ่าย"><option value="">— หมวด —</option>${codeOpts.map(o => `<option value="${esc(o[0])}" ${o[0] === x.code ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>
+      <input data-k="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="ยอด (บาท)" value="${x.amount ? esc(x.amount) : ''}">
+      <input data-k="note" maxlength="100" placeholder="รายละเอียด (ไม่บังคับ)" value="${esc(x.note || '')}">
+      <button type="button" class="tv-est-rm" aria-label="ลบรายการ">×</button></div>`;
+    const nextCode = () => { const used = [...estList.querySelectorAll('[data-k=code]')].map(e => e.value); return SUGGEST.find(c => hasCode(c) && !used.includes(c)) || ''; };
+    let init = Array.isArray(t.estimate_items) ? t.estimate_items : [];
+    if (!init.length && t.estimate) init = [['5901', t.estimate.transport], ['5906', t.estimate.lodging], ['5907', t.estimate.allowance]].filter(x => Number(x[1]) > 0).map(x => ({ code: x[0], amount: x[1] }));
+    estList.innerHTML = (init.length ? init : [{ code: hasCode('5901') ? '5901' : '' }]).map(estRow).join('');
+    box.querySelector('.tv-est-add').addEventListener('click', () => { estList.insertAdjacentHTML('beforeend', estRow({ code: nextCode() })); sync(); estList.lastElementChild.querySelector('[data-k=amount]').focus(); });
+    estList.addEventListener('click', e => { const b = e.target.closest('.tv-est-rm'); if (!b) return; b.closest('.tv-est-row').remove(); if (!estList.children.length) estList.insertAdjacentHTML('beforeend', estRow({})); sync(); });
+    const estItems = () => [...estList.querySelectorAll('.tv-est-row')].map(r => {
+      const g = k => r.querySelector(`[data-k=${k}]`), c = g('code').value;
+      return { code: c, name: c ? ((codeOpts.find(o => o[0] === c) || [])[1] || '').replace(/^\d+\s*[·\-–]?\s*/, '') : '', amount: num(g('amount').value), note: g('note').value.trim() };
+    });
+    box._estItems = estItems;
+    const estSum = () => estItems().reduce((a, x) => a + x.amount, 0);
+
     const on = () => form.querySelector('[name=expense_kind]:checked').value === 'travel';
-    const estSum = () => num(q('tv_e_transport').value) + num(q('tv_e_lodging').value) + num(q('tv_e_allowance').value);
     function sync() {
       const tv = on();
       box.querySelector('.tv-fields').hidden = !tv;
@@ -164,6 +185,8 @@
         if (q('vat')) q('vat').checked = false;
         const s = estSum();
         if (amt) { amt.readOnly = s > 0; if (s > 0) amt.value = s.toFixed(2); }
+        box.querySelector('.tv-est-sum').textContent = s > 0 ? 'รวม ' + F.money(s) : '';
+        estList.querySelectorAll('.tv-est-row').forEach(r => { r.classList.toggle('tv-est-bad', num(r.querySelector('[data-k=amount]').value) > 0 && !r.querySelector('[data-k=code]').value); });
         const ac = q('account_code');   // ค่าเริ่มต้น 5901 ค่าขนส่ง/เดินทาง (เปลี่ยนได้)
         if (ac && !ac.value && [...ac.options].some(o => o.value === '5901')) ac.value = '5901';
       } else {
@@ -182,13 +205,13 @@
     const v = n => { const el = form.querySelector(`[name=${n}]`); return el ? el.value.trim() : ''; };
     const people = (box._people ? box._people() : []).filter(p => p.name);
     const place = v('tv_place'), dest = v('tv_destination');
-    const estimate = { transport: num(v('tv_e_transport')), lodging: num(v('tv_e_lodging')), allowance: num(v('tv_e_allowance')) };
+    const items = (box._estItems ? box._estItems() : []).filter(x => x.amount > 0);
     const origin = v('tv_origin');
     try { if (origin) localStorage.setItem('amz.fin.tvOrigin', JSON.stringify({ label: origin, prov: v('tv_o_province'), district: v('tv_o_district') })); } catch (e) { /* ไม่มี storage */ }
     const travel = { origin, origin_province: v('tv_o_province'), origin_district: v('tv_o_district'),
       destination: (dest + (place ? ' · ' + place : '')).slice(0, 200), province: v('tv_province'), district: v('tv_district'), place, mode: v('tv_mode'),
       start_date: v('tv_start'), end_date: v('tv_end'), travelers: people.map(p => p.name).join(', '), traveler_ids: people.map(p => p.id).filter(Boolean), purpose: v('tv_purpose') };
-    if (estimate.transport + estimate.lodging + estimate.allowance > 0) travel.estimate = estimate;
+    if (items.length) travel.estimate_items = items;
     return { expense_kind: 'travel', travel };
   }
   function check(v) {
@@ -201,12 +224,15 @@
     if (t.end_date < t.start_date) return 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป';
     if (!t.travelers) return 'เลือกผู้เดินทาง';
     if (!t.purpose) return 'กรอกวัตถุประสงค์';
+    if ((t.estimate_items || []).some(x => !x.code)) return 'ประมาณการ: เลือกหมวดค่าใช้จ่ายให้ทุกรายการที่มียอด';
     return '';
   }
   function card(d) {
     if (!d || d.expense_kind !== 'travel' || !d.travel) return '';
     const t = d.travel, e = t.estimate;
-    const est = e ? [['ค่าเดินทาง', e.transport], ['ค่าที่พัก', e.lodging], ['เบี้ยเลี้ยง', e.allowance]].filter(x => Number(x[1]) > 0).map(x => esc(x[0]) + ' ' + esc(F.money(x[1]))).join(' · ') : '';
+    const est = Array.isArray(t.estimate_items) && t.estimate_items.length
+      ? t.estimate_items.map(x => esc(x.code + ' ' + (x.name || '')) + (x.note ? ' (' + esc(x.note) + ')' : '') + ' ' + esc(F.money(x.amount))).join('<br>')
+      : e ? [['ค่าเดินทาง', e.transport], ['ค่าที่พัก', e.lodging], ['เบี้ยเลี้ยง', e.allowance]].filter(x => Number(x[1]) > 0).map(x => esc(x[0]) + ' ' + esc(F.money(x[1]))).join(' · ') : '';
     return `<div class="tv-card"><b>✈ การเดินทาง · ${esc(t.destination)}</b>
       <dl>${t.origin ? `<dt>เส้นทาง</dt><dd>${esc(t.origin)} → ${esc(t.destination)}</dd>` : ''}${t.mode ? `<dt>เดินทางโดย</dt><dd>${esc(modeLabel(t.mode))}</dd>` : ''}<dt>วันที่</dt><dd>${esc(F.thDate(t.start_date))} – ${esc(F.thDate(t.end_date))} (${esc(span(t.start_date, t.end_date))})</dd>
       <dt>ผู้เดินทาง</dt><dd>${esc(t.travelers)}</dd><dt>วัตถุประสงค์</dt><dd>${esc(t.purpose)}</dd>${est ? `<dt>ประมาณการ</dt><dd>${est}</dd>` : ''}</dl></div>`;

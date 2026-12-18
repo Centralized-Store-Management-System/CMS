@@ -150,7 +150,7 @@
     'js/fin-pages-tax.js?v=1.3.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-receipts.js?v=1.0.3': ['receipts'],
-    'js/fin-travel.js?v=1.1.0': ['travel'],
+    'js/fin-travel.js?v=1.2.0': ['travel'],
     'js/fin-pages-expcat.js?v=1.0.0': ['expcat'],
     'js/fin-pages-vendors.js?v=1.0.0': ['vendor-dash'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
