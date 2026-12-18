@@ -3,11 +3,12 @@
  * ไม่แตะ id / data-a / การเข้าระบบ (renderLogin · doLogin ใน app.js) · ปุ่มที่ไฟล์อื่นเติม (Owner ปลดล็อก · ติดตั้งแอป) ยังอยู่ในการ์ดเหมือนเดิม
  * แบบ (data-lh): 1 Forest · 2 Café Cream · 3 Aurora · 4 Bauhaus · 5 Midnight · 6 Minimal · 7 Thai Gold · 8 Pastel · 9 Latte · 10 Botanical
  * 11–15 = เลย์เอาต์เดียวกับแบบ 1 แต่ภาพต่างกัน: 11 Iced Latte · 12 Coffee Branch · 13 Take Away · 14 Sunrise · 15 Café Front
- * ดูตัวอย่างด้วย ?lh=1..15 · ค่าเริ่ม = DEFAULT
+ * 16–20 = หน้าร้านแบบต่างๆ: 16 Corner Café · 17 Isometric · 18 Coffee Cart · 19 Shophouse · 20 Night Café
+ * ดูตัวอย่างด้วย ?lh=1..20 · ค่าเริ่ม = DEFAULT
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.4.0';
+  const CSS = 'css/login-hero.css?v=1.5.0';
   const DEFAULT = 1;
   const FULL = { 2: 1, 3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 };   // แบบพื้นหลังเต็มจอ (ลายอยู่หลังทั้งหน้า)
   let timer = 0;
@@ -205,8 +206,95 @@
       '<g opacity=".7" fill="#F6E3C2"><circle cx="330" cy="200" r="2.4"/><circle cx="560" cy="180" r="2"/></g>');
   })();
 
+  // ===== 16–20: หน้าร้านแบบต่างๆ (วาดเอง · ไม่มีชื่อร้าน/โลโก้) =====
+  const SD = '<linearGradient id="lhsw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9B8"/><stop offset="1" stop-color="#F0B45C"/></linearGradient>' +
+    '<linearGradient id="lhsb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8F2E8"/><stop offset="1" stop-color="#E2D5C0"/></linearGradient>';
+  const ground = (cx, rx) => `<ellipse cx="${cx}" cy="652" rx="${rx}" ry="22" fill="#0A2E21" opacity=".55" filter="url(#lhxbl)"/>`;
+  const plant = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 0h40l-5 36h-30z" fill="#C8553D"/><path d="M-20 0h40v6h-40z" fill="#A9432F"/><path d="M0 0C-26-18-24-54 0-64 24-54 26-18 0 0z" fill="#2F9C68"/><path d="M0 0C-34-8-42-36-26-48M0 0C34-8 42-36 26-48" fill="none" stroke="#1F7A54" stroke-width="7" stroke-linecap="round"/></g>`;
+  const cupIcon = (x, y, c) => `<path d="M${x - 9} ${y - 6}h18v9a9 9 0 0 1-18 0zM${x + 9} ${y - 4}h3a4 4 0 0 1 0 8h-3" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`;
+  const stripes = (x, y, w, h, n) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * w / n}" y="${y}" width="${w / n}" height="${h}" fill="${i % 2 ? '#F6EFE4' : '#1F7A54'}"/>`).join('');
+
+  ART[16] = wrap(SD,   // ร้านหัวมุม กระจกบานใหญ่ + โต๊ะร่มหน้าร้าน
+    ground(430, 170) + '<g transform="translate(300 236) scale(.88)">' +
+    '<g filter="url(#lhxsh)"><rect x="0" y="40" width="210" height="410" rx="4" fill="url(#lhsb)"/></g>' +
+    '<rect x="-8" y="30" width="226" height="22" rx="4" fill="#0E4A35"/>' +
+    '<rect x="22" y="70" width="166" height="40" rx="20" fill="#0E4A35"/>' + cupIcon(52, 92, '#F6E3C2') + '<rect x="72" y="84" width="92" height="6" rx="3" fill="#F6E3C2"/><rect x="72" y="96" width="60" height="5" rx="2.5" fill="#F6E3C2" opacity=".7"/>' +
+    '<path d="M-6 130h222l-14 44H8z" fill="#1F7A54"/>' + '<g clip-path="none">' + Array.from({ length: 6 }, (_, i) => `<path d="M${8 + i * 34} 174l${14 - i * 2.4} -44h17l${-14 + i * 2.4 + 2} 44z" fill="#F6EFE4"/>`).join('') + '</g>' +
+    '<rect x="16" y="190" width="178" height="170" rx="4" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="7"/><path d="M75 190v170M135 190v170" stroke="#0E4A35" stroke-width="4"/>' +
+    '<g fill="#8A5634" opacity=".7"><circle cx="46" cy="300" r="14"/><rect x="34" y="312" width="24" height="36" rx="6"/><circle cx="160" cy="292" r="13"/><rect x="149" y="304" width="22" height="40" rx="6"/></g>' +
+    '<path d="M16 250h178" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>' +
+    '<rect x="16" y="372" width="178" height="12" rx="3" fill="#8A5634"/>' + plant(40, 412, .7) + plant(170, 412, .7) +
+    '<rect x="0" y="440" width="210" height="10" fill="#0E4A35" opacity=".35"/>' +
+    '<g transform="translate(250 300)"><path d="M0 0V150" stroke="#E9DDCB" stroke-width="5"/><path d="M-58 0Q0-40 58 0z" fill="#C8553D"/><path d="M-58 0Q-29-14 0-40 29-14 58 0" fill="none" stroke="#F6EFE4" stroke-width="3"/>' +
+    '<ellipse cx="0" cy="100" rx="34" ry="8" fill="#F6EFE4"/><path d="M0 100v48M-18 150h36" stroke="#F6EFE4" stroke-width="4"/>' +
+    '<g fill="#E9DDCB"><rect x="-56" y="120" width="26" height="7" rx="3.5"/><rect x="30" y="120" width="26" height="7" rx="3.5"/></g><path d="M-43 127v23M43 127v23" stroke="#E9DDCB" stroke-width="4"/></g>' +
+    '</g>');
+
+  ART[17] = wrap(SD +   // อาคารร้านแบบไอโซเมตริก
+    '<linearGradient id="lh17l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8F2E8"/><stop offset="1" stop-color="#E7DCCB"/></linearGradient>' +
+    '<linearGradient id="lh17r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9CBB4"/><stop offset="1" stop-color="#BFAF96"/></linearGradient>',
+    '<path d="M300 640L420 700 600 610 480 550z" fill="#0A2E21" opacity=".45" filter="url(#lhxbl)"/>' +
+    '<g filter="url(#lhxsh)"><path d="M300 330L420 390V640L300 580z" fill="url(#lh17l)"/><path d="M420 390L590 305V555L420 640z" fill="url(#lh17r)"/></g>' +
+    '<path d="M290 318L420 383 600 293 470 228z" fill="#1F7A54"/><path d="M290 318L420 383V398L290 333z" fill="#0E4A35"/><path d="M420 383L600 293V308L420 398z" fill="#14503A"/>' +
+    '<path d="M300 400L420 460V478L300 418z" fill="#C8553D"/>' + Array.from({ length: 4 }, (_, i) => `<path d="M${300 + i * 30} ${400 + i * 15}l15 7.5V${440 + i * 15 + 7.5}l-15-7.5z" fill="#F6EFE4" opacity=".95"/>`).join('') +
+    '<path d="M312 432L408 480V570L312 522z" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="5" stroke-linejoin="round"/><path d="M360 456V546M312 477L408 525" stroke="#0E4A35" stroke-width="3.5"/>' +
+    '<path d="M450 420L520 385V505L450 540z" fill="#1F7A54" stroke="#0E4A35" stroke-width="5" stroke-linejoin="round"/><path d="M462 428L508 405V455L462 478z" fill="url(#lhsw)"/><circle cx="508" cy="470" r="4" fill="#F2B861"/>' +
+    '<path d="M540 372L575 354V410L540 428z" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="4"/>' +
+    '<g transform="translate(318 352) skewY(26.6)"><rect x="0" y="0" width="80" height="24" rx="6" fill="#0E4A35"/>' + cupIcon(16, 12, '#F6E3C2') + '<rect x="32" y="9" width="38" height="5" rx="2.5" fill="#F6E3C2"/></g>' +
+    plant(330, 595, .55) + plant(395, 628, .5) + '<g opacity=".7" fill="#F6E3C2"><circle cx="330" cy="210" r="2.4"/><circle cx="560" cy="200" r="2"/></g>');
+
+  ART[18] = wrap(SD,   // รถเข็นขายกาแฟ
+    ground(450, 170) + '<g transform="translate(320 230)">' +
+    '<path d="M24 120V260M236 120V260" stroke="#0E4A35" stroke-width="7"/>' +
+    '<clipPath id="lh18c"><path d="M0 70h260l-14 50H14z"/></clipPath><path d="M0 70h260l-14 50H14z" fill="#1F7A54" filter="url(#lhxsh)"/>' +
+    '<g clip-path="url(#lh18c)">' + Array.from({ length: 5 }, (_, i) => `<rect x="${14 + i * 46.4 + 23.2}" y="70" width="23.2" height="50" fill="#F6EFE4"/>`).join('') + '</g>' +
+    Array.from({ length: 5 }, (_, i) => `<path d="M${14 + i * 46.4} 120a23.2 23.2 0 0 0 46.4 0z" fill="${i % 2 ? '#F6EFE4' : '#1F7A54'}"/>`).join('') +
+    '<rect x="40" y="40" width="180" height="32" rx="16" fill="#0E4A35"/>' + cupIcon(66, 58, '#F6E3C2') + '<rect x="86" y="51" width="110" height="6" rx="3" fill="#F6E3C2"/><rect x="86" y="62" width="70" height="4" rx="2" fill="#F6E3C2" opacity=".7"/>' +
+    '<g filter="url(#lhxsh)"><rect x="10" y="250" width="240" height="140" rx="10" fill="url(#lhsb)"/></g><rect x="0" y="240" width="260" height="18" rx="6" fill="#8A5634"/>' +
+    '<rect x="30" y="276" width="200" height="90" rx="8" fill="#1F7A54"/><path d="M30 300h200" stroke="#F6EFE4" stroke-width="3" opacity=".4"/>' +
+    '<path d="M130 312c0-12 20-16 20 0 0-16 20-12 20 0 0 14-20 26-20 28 0-2-20-14-20-28z" fill="#F6E9D6" transform="translate(-30 4)"/>' +
+    '<g fill="#F6EFE4"><rect x="40" y="206" width="26" height="34" rx="4"/><rect x="74" y="212" width="22" height="28" rx="4"/></g><rect x="160" y="196" width="50" height="44" rx="6" fill="#3A3A3A"/><rect x="170" y="206" width="30" height="16" rx="3" fill="#6B6B6B"/>' +
+    '<g><circle cx="60" cy="400" r="30" fill="#1C2A24"/><circle cx="60" cy="400" r="14" fill="#C8B79E"/><circle cx="200" cy="400" r="30" fill="#1C2A24"/><circle cx="200" cy="400" r="14" fill="#C8B79E"/></g>' +
+    '<path d="M250 300h34v-20" stroke="#0E4A35" stroke-width="7" fill="none" stroke-linecap="round"/></g>' +
+    '<g transform="translate(560 650)" filter="url(#lhxsh)"><path d="M-26 0L-12-96M26 0L12-96" stroke="#8A5634" stroke-width="6"/><rect x="-24" y="-92" width="48" height="62" rx="4" fill="#1C2A24" stroke="#8A5634" stroke-width="4"/>' + cupIcon(-4, -72, '#F6E3C2') + '<g fill="#F6E3C2" opacity=".75"><rect x="-14" y="-56" width="28" height="3" rx="1.5"/><rect x="-14" y="-48" width="20" height="3" rx="1.5"/><rect x="-14" y="-40" width="24" height="3" rx="1.5"/></g></g>' +
+    '');
+
+  ART[19] = wrap(SD +   // ตึกแถวสองชั้น ร้านกาแฟชั้นล่าง
+    '<linearGradient id="lh19w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E2C4"/><stop offset="1" stop-color="#E2C9A2"/></linearGradient>',
+    ground(450, 175) + '<g transform="translate(318 150)">' +
+    '<g filter="url(#lhxsh)"><rect x="0" y="40" width="250" height="460" fill="url(#lh19w)"/></g>' +
+    '<path d="M-8 40h266v-14l-30-20H22l-30 20z" fill="#C8553D"/><rect x="-8" y="36" width="266" height="12" fill="#A9432F"/>' +
+    Array.from({ length: 2 }, (_, i) => { const x = 30 + i * 110; return `<rect x="${x}" y="80" width="80" height="130" rx="40" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="6"/><path d="M${x + 40} 80v130M${x} 150h80" stroke="#0E4A35" stroke-width="3.5"/>` +
+      `<rect x="${x - 16}" y="84" width="14" height="126" rx="3" fill="#1F7A54"/><rect x="${x + 82}" y="84" width="14" height="126" rx="3" fill="#1F7A54"/>`; }).join('') +
+    '<rect x="10" y="214" width="230" height="10" rx="3" fill="#0E4A35"/><g stroke="#0E4A35" stroke-width="4">' + Array.from({ length: 12 }, (_, i) => `<path d="M${20 + i * 19} 224v26"/>`).join('') + '</g><rect x="10" y="248" width="230" height="7" rx="3" fill="#0E4A35"/>' +
+    plant(40, 214, .55) + plant(210, 214, .55) +
+    '<rect x="20" y="276" width="210" height="34" rx="6" fill="#0E4A35"/>' + cupIcon(46, 293, '#F6E3C2') + '<rect x="66" y="287" width="120" height="6" rx="3" fill="#F6E3C2"/>' +
+    '<path d="M6 318h238l-12 30H18z" fill="#1F7A54"/>' + Array.from({ length: 6 }, (_, i) => `<path d="M${20 + i * 38} 348l4-30h16l-4 30z" fill="#F6EFE4"/>`).join('') +
+    '<rect x="20" y="360" width="210" height="140" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="6"/><path d="M72 360v140M125 360v140M178 360v140" stroke="#0E4A35" stroke-width="3.5"/>' +
+    '<g fill="#8A5634" opacity=".7"><circle cx="48" cy="430" r="12"/><rect x="38" y="440" width="20" height="40" rx="6"/><circle cx="200" cy="424" r="12"/><rect x="190" y="434" width="20" height="46" rx="6"/></g>' +
+    '<rect x="-4" y="496" width="258" height="10" fill="#0E4A35" opacity=".4"/></g>');
+
+  ART[20] = wrap(SD +   // ร้านกาแฟยามค่ำ ไฟประดับ
+    '<radialGradient id="lh20s" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#FFD58A" stop-opacity=".55"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="lh20m" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FFF6DE"/><stop offset="1" stop-color="#E9D29E"/></radialGradient>' +
+    '<filter id="lh20g" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>',
+    '<rect width="600" height="800" fill="#04140E" opacity=".35"/>' +
+    '<circle cx="520" cy="150" r="42" fill="url(#lh20m)"/><circle cx="535" cy="140" r="38" fill="#0B3324" opacity=".25"/>' +
+    '<g fill="#FFF3D6">' + [[340, 120, 1.6], [400, 200, 1.2], [470, 90, 1.4], [580, 260, 1.2], [320, 260, 1.1]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('') + '</g>' +
+    '<path d="M330 650L250 800H640L560 650z" fill="url(#lh20s)"/>' + ground(445, 180) +
+    '<g transform="translate(320 250)">' +
+    '<g filter="url(#lhxsh)"><path d="M0 110L125 0 250 110V400H0z" fill="#E4D6BF"/></g><path d="M-14 118L125-8 264 118" fill="none" stroke="#0E4A35" stroke-width="16" stroke-linejoin="round"/>' +
+    '<circle cx="125" cy="70" r="22" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="5"/>' +
+    '<rect x="20" y="170" width="120" height="130" rx="6" fill="url(#lhsw)" stroke="#0E4A35" stroke-width="6"/><path d="M80 170v130M20 235h120" stroke="#0E4A35" stroke-width="3.5"/>' +
+    '<rect x="160" y="190" width="70" height="210" rx="6" fill="#1F7A54" stroke="#0E4A35" stroke-width="6"/><rect x="172" y="204" width="46" height="70" rx="4" fill="url(#lhsw)"/><circle cx="218" cy="300" r="4" fill="#F2B861"/>' +
+    '<rect x="20" y="138" width="120" height="22" rx="11" fill="#0E4A35"/>' + cupIcon(40, 149, '#FFD58A') + '<rect x="56" y="145" width="70" height="5" rx="2.5" fill="#FFD58A"/>' +
+    plant(40, 345, .6) + plant(120, 345, .6) + '<rect x="-6" y="394" width="262" height="10" fill="#0E4A35" opacity=".4"/>' +
+    '<path d="M-40 120Q60 175 125 150T300 130" fill="none" stroke="#2A3B33" stroke-width="2"/>' +
+    [[-20, 133], [20, 152], [60, 163], [100, 160], [140, 150], [180, 140], [220, 137], [260, 134]].map(([x, y]) => `<circle cx="${x}" cy="${y + 6}" r="7" fill="#FFD58A" filter="url(#lh20g)"/><circle cx="${x}" cy="${y + 6}" r="3.4" fill="#FFF3D6"/>`).join('') +
+    '</g>');
+
   function variant() {
-    const m = /[?&]lh=(1[0-5]|[1-9])\b/.exec(location.search);
+    const m = /[?&]lh=(1[0-9]|20|[1-9])\b/.exec(location.search);
     return m ? +m[1] : DEFAULT;
   }
   function hello(h) { return h >= 5 && h < 12 ? 'สวัสดีตอนเช้า' : h >= 12 && h < 17 ? 'สวัสดีตอนบ่าย' : h >= 17 && h < 21 ? 'สวัสดีตอนเย็น' : 'สวัสดีตอนค่ำ'; }
