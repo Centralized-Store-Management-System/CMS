@@ -1,6 +1,12 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
 
+## Owner Sign in → เมนู 2 ปุ่มทันที (18 ธ.ค. 2569 ค่ำ · Claude Opus · PR fix/owner-login-direct)
+- เดิม Owner กด Sign in ที่ลิงก์หลัก เห็นหลังร้าน ~3 วิ แล้วค่อยเด้งไปเมนู (check() ทำงานตอน renderNav หลังโหลดข้อมูลเสร็จ)
+- `js/owner-session.js` 1.1.3: ห่อ `API.call` ชั้นนอกสุด — ผล `login` / `auth2` มี token + role owner → เก็บ session · ปิดจอ `#os-go` · `owner.html#menu` ทันที (กติกาเดียวกับ check() · คนอื่น/มาจากเมนู = เดิม · check() ยังเป็นทางสำรองตอนกลับมาจาก session ค้าง)
+- ชุดทดสอบ `owner_session_test` +4 ข้อ (PIN อย่างเดียว · + Authenticator · Staff เหมือนเดิม) — โค้ดเดิมตกข้อ "ไม่แสดงหลังร้านก่อน"
+- Safari บน Mac ของเจ้าของร้านแสดงพฤติกรรมก่อนมี owner-session.js (เข้าหลังร้านตรง · ไม่ชวนตั้งรหัส) = แคชหน้าเก่า → แนะนำ Cmd+Option+R / Develop › Empty Caches
+
 ## หน้าเข้าสู่ระบบหลักใหม่ + Owner App › Theme › Log in Screen (18 ธ.ค. 2569 · Claude Opus · PR #272)
 - หน้า Sign in ลิงก์หลัก (index.html) แต่งใหม่: `js/login-hero.js` + `css/login-hero.css` · 5 แบบที่เจ้าของร้านเลือก cup · forest · latte · cart · pastel (ภาพวาดเอง) · ดูตัวอย่าง `?lh=<แบบ>`
 - Owner App เมนูกลุ่มใหม่ **Theme › Log in Screen** (`js/owner-login-screen.js`): แบบเดียว / สุ่มทุกครั้งที่เปิด / วันละแบบ / ตามช่วงเวลา

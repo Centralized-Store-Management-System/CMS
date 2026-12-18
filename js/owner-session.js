@@ -4,6 +4,7 @@
  *
  * ตารางเส้นทาง (ชุดทดสอบ tests/web/owner_session_test.py ตรวจทุกแถว):
  *   Owner เข้าระบบที่ลิงก์หลัก (ครั้งแรกในแท็บ)  → เมนู 2 ปุ่ม (owner.html#menu · หน้าเดียวกับแอป Owner · ใช้ session เดิม)
+ *     ไปทันทีที่เซิร์ฟเวอร์ตอบว่าเป็น Owner (ปิดจอ ไม่แสดงหลังร้านก่อน · 18 ธ.ค. 2569) · กลับมาจาก session ที่ค้าง = check() ตอนแสดงเมนู
  *   เมนู › จัดการร้าน                           → index.html?from=owner (ไม่ใส่รหัสซ้ำ)
  *   เมนู › ระบบ IT                              → ระบบ IT (ไม่ใส่รหัสซ้ำ)
  *   ปุ่ม "เมนูหลัก" ในเมนูซ้ายทั้ง 2 ระบบ           → เมนู 2 ปุ่ม (ยังอยู่ในระบบ)
@@ -24,6 +25,7 @@
   const TEST = !!window.__OS_TEST, AUTO = !navigator.webdriver || TEST;   // ชุดทดสอบเดิมไม่ให้ redirect / จับเวลา
   const K = { seen: 'amz.ownerSeen', chosen: 'amz.ownerHome', from: 'amz.fromOwner' };
   const NAME = 'Store Operations & Workforce';
+  let GOING = false;   // กำลังพา Owner ไปเมนู 2 ปุ่ม (หลัง Sign in) — ไม่เปิดหน้าต่างอื่นซ้อน
   const IDLE_MS = TEST && window.__OS_IDLE_MS ? window.__OS_IDLE_MS : 30 * 60 * 1000, WARN_MS = TEST && window.__OS_WARN_MS ? window.__OS_WARN_MS : 60 * 1000;
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } }, del: k => { try { sessionStorage.removeItem(k); } catch (e) { /* */ } } };
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -48,6 +50,36 @@
       location.replace('owner.html#menu');
     };
     if (typeof renderNav === 'function') { const rn = renderNav; renderNav = function () { const r = rn.apply(this, arguments); try { check(); } catch (e) { /* */ } return r; }; }
+    const toMenuNow = token => {
+      GOING = true;
+      try { SS.set('amz.tok', token); } catch (e) { /* */ }   // session เดียวกับที่ app.js เก็บ → owner.html ใช้ต่อ ไม่ใส่รหัสซ้ำ
+      const lc = document.getElementById('lg-code');
+      try { if (lc && lc.value.trim()) LS.set('amz.lastCode', lc.value.trim()); } catch (e) { /* */ }   // จำชื่อผู้ใช้เหมือน doLogin
+      ls.set(K.seen, '1'); ss.set(K.chosen, '1');
+      const el = document.createElement('div');
+      el.id = 'os-go'; el.setAttribute('aria-busy', 'true');
+      el.style.cssText = 'position:fixed;inset:0;z-index:10060;display:grid;place-items:center;background:linear-gradient(160deg,#17694A 0%,#0E4A35 48%,#093B2C 100%);color:#fff;font:500 15px var(--font,system-ui)';
+      el.textContent = 'กำลังเปิดเมนูหลัก…';
+      document.body.appendChild(el);
+      location.replace('owner.html#menu');
+    };
+    // Owner กด Sign in → ไปเมนู 2 ปุ่มทันทีที่เซิร์ฟเวอร์ตอบว่าเป็น Owner (18 ธ.ค. 2569 · เจ้าของร้าน)
+    // เดิมรอหลังร้านโหลด + แสดงก่อน แล้ว check() ค่อยพาไป = เห็นหลังร้านแวบ ~3 วิ · กติกาเดียวกับ check() · คนอื่น / มาจากเมนู = เหมือนเดิม
+    // ห่อ API.call ชั้นนอกสุด (โหลดหลัง auth-web.js / it-rum.js): ได้ทั้ง login ที่ไม่มีขั้นที่ 2 และ auth2 (Authenticator / LINE / Passkey)
+    if (typeof API !== 'undefined' && API && typeof API.call === 'function') {
+      const call0 = API.call;
+      API.call = async function (action) {
+        const r = await call0.apply(this, arguments);
+        try {
+          if ((action === 'login' || action === 'auth2') && r && r.token && r.role === 'owner' && AUTO && !(typeof S !== 'undefined' && S.me)
+            && ss.get(K.chosen) !== '1' && !/[?&]from=owner/.test(location.search)) {
+            toMenuNow(r.token);
+            return new Promise(() => { /* กำลังเปลี่ยนหน้า — ไม่ให้หลังร้านแสดงต่อ */ });
+          }
+        } catch (e) { /* พลาด = ทำงานแบบเดิม (check() พาไปหลังแสดง) */ }
+        return r;
+      };
+    }
     if (typeof logout === 'function') {
       const lo = logout;
       logout = function () {
@@ -191,7 +223,7 @@
   /** หลังเข้าเต็มขั้น: ชวนตั้งรหัส 6 หลักของเครื่องนี้ (ครั้งเดียวต่อแท็บ · "ไว้ทีหลัง" = ไม่ถามอีก 30 วัน) */
   let enrolling = false;
   async function maybeEnroll(token) {
-    if (!AUTO || enrolling || !isPC() || vault() || !token || ss.get(PCK.asked) === '1') return;
+    if (!AUTO || GOING || enrolling || !isPC() || vault() || !token || ss.get(PCK.asked) === '1') return;
     if (Date.now() - Number(ls.get(PCK.skip) || 0) < 30 * 864e5) return;
     if (document.getElementById('owner-lock') || document.querySelector('.scrim, #os-idle')) return;
     enrolling = true; ss.set(PCK.asked, '1');
