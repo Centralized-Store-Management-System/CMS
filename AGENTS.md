@@ -96,6 +96,13 @@
   HR = ยื่นคำขอ → HR Controller ตรวจ → Owner อนุมัติ → **HR Controller ดำเนินการ + ตรวจเอกสาร** (ขั้น scope `done`) → เสร็จ
   Payroll = HR Controller จัดทำ+ตรวจ → ส่ง → Finance Controller ตรวจยอด/ภาษี → Owner อนุมัติ (เข้า P&L) → Finance Controller จ่าย + เลขอ้างอิง (`payroll.pay` · Dr 2201 / Cr เงินสด-ธนาคาร) → HR Controller ยืนยัน (`payroll.confirm`) → เสร็จ · `finance.payroll_payments` · `finance-api/payroll-pay.ts` · หน้าจอ `fin-payroll-pay.js` + `js/payroll-pay-hr.js`
 
+## CMS Connect Claude (สวิตช์ + บันทึกงานของ AI · 18 ธ.ค. 2569 · เจ้าของร้าน)
+- Owner App › Connections › **CMS Connect Claude** (`js/owner-claude.js` · Edge Function `ai-agent-api` · Owner เท่านั้น) · ตาราง `public.ai_agent_state` / `ai_agent_activity` (ผ่านฟังก์ชันเท่านั้น)
+- **เปิด = Claude ทำงานเต็มรูปแบบ · ปิด = พักสิทธิ์ชั่วคราว** — **Claude ต้องรัน `select private.ai_agent_enabled()` ก่อนเริ่มงานและก่อนเขียน/แก้/deploy/merge ทุกครั้ง** · ได้ false = อ่านอย่างเดียว หยุดทุกการเปลี่ยนแปลง แจ้งเจ้าของ
+  GitHub Actions `ai-switch` ล้ม PR ที่มีงานของ Claude ขณะปิด · ตัดสิทธิ์ถาวร = ถอดการเชื่อมต่อใน Claude (นอกระบบ)
+- **Claude จดงานทุกชิ้นที่สำคัญ**: `select private.ai_log(kind, title, detail, ref, status)` — kind = analyze · fix · feature · test · deploy · migration · data · approval · note · status = done · in_progress · pending_approval · failed · blocked · ref = เลข PR / ชื่อฟังก์ชัน · ภาษาไทยที่เจ้าของอ่านเข้าใจ ไม่มีความลับ/ข้อมูลส่วนตัว
+- **ตัวจดอัตโนมัติ** event trigger `ai_ddl_audit` จดทุกการเปลี่ยนโครงสร้างฐานข้อมูล (public · private · finance · backoffice) ไม่พึ่ง Claude · ขณะปิด = `while_off` + IT Monitor `AI_WHILE_OFF` · ห้ามถอดตัวจดนี้
+
 ## แจ้งเตือนบนหน้าจอล็อก (Web Push · 16 ธ.ค. 2569 · เจ้าของร้าน)
 - **ไม่มีปุ่มกระดิ่งลอย** (บังเมนู) — หลังร้าน: My Account › "แจ้งเตือนบนอุปกรณ์นี้" + ตัวเลขที่ปุ่มบัญชี · แอปลงเวลา: ปุ่ม "การแจ้งเตือน" ใต้ Staff Request · แอป Owner (IT) ไม่โหลด (`js/notifications.js`)
 - ใครได้อะไร: ผู้บริหาร = คำขอรออนุมัติ (Staff Request · ขอเบิก/เดินทาง → Owner · เคลียร์ → Finance Controller · ตรวจผ่าน → Owner ปิดงาน) · พนักงาน = อนุมัติ/ไม่อนุมัติ/ส่งกลับ/ปิดงาน + **ค่าใช้จ่ายเกินกำหนดเคลียร์** (อนุมัติแล้ว 7 วันยังไม่ส่งเคลียร์ · เตือนวันละครั้ง 09:07 · `cms_notify_settings.clear_overdue_days`)

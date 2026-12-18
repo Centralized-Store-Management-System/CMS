@@ -54,6 +54,8 @@
     "private.cms_push_vapid",
     "private.fin_check_state",
     "private.iam_templates",
+    "public.ai_agent_activity",
+    "public.ai_agent_state",
     "public.branch_products",
     "public.branches",
     "public.categories",
