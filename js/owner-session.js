@@ -11,10 +11,11 @@
  *   Owner ไม่ได้ใช้งาน 30 นาที (เบราว์เซอร์)      → เตือน 60 วิ → ออกจากระบบ → เมนู 2 ปุ่ม
  *   เปิด owner.html บนเครื่องที่ Owner ไม่เคยเข้า  → "ย้ายไปลิงก์ใหม่" → ลิงก์หลักใน 5 วิ (เดิม)
  *   พนักงาน / Controller Sign out              → หน้า Sign in เดิม (ล้าง ?from=owner + ชื่อแท็บกลับเป็นชื่อกลาง)
+ *   owner.html ต้องเข้าสู่ระบบ (เบราว์เซอร์)       → ลิงก์หลัก (ไม่มีหน้าเข้าสู่ระบบ IT แยกแล้ว · OC_LOGIN_HOOK ใน owner-lock-early.js · แอปที่ติดตั้งยังใช้หน้าเดิม)
  * ล็อกด้วยรหัส 6 หลักบน PC (18 ธ.ค. 2569 · เจ้าของร้าน · มือถือใช้ owner-pwa-lock.js เดิม ไม่เกี่ยวกัน):
  *   Owner เข้าเต็มขั้นบน PC ครั้งแรก           → ชวนตั้งรหัส 6 หลักของเครื่องนี้ (devReg app=owner · "ไว้ทีหลัง" ได้ = เครื่องใช้ร่วม)
  *   Owner Sign out (ยังไม่หมดเวลา)             → เมนู 2 ปุ่ม + หน้าใส่รหัส 6 หลัก → ถูก = เข้าระบบใหม่ (devUnlock) อยู่หน้าเมนู
- *   เปิดใหม่ภายใน 30 นาทีหลังใช้งานล่าสุด        → ใส่รหัส 6 หลักอย่างเดียว (หน้า Sign in ลิงก์หลักมีปุ่ม "ปลดล็อกด้วยรหัส 6 หลัก")
+ *   เปิด owner.html ภายใน 30 นาทีหลังใช้งานล่าสุด → ใส่รหัส 6 หลักอย่างเดียว (หน้า Sign in ลิงก์หลักไม่มีปุ่มของ Owner แล้ว · 18 ธ.ค. 2569)
  *   หมดเวลา (ไม่ได้ใช้ 30 นาที / ออกอัตโนมัติ)   → แบบเดิม ชื่อผู้ใช้ + PIN + Authenticator (เข้าแล้วใช้รหัสเดิมต่อได้)
  *   ลืมรหัส / ผิด 10 ครั้ง                     → ลบรหัสในเครื่อง → แบบเดิม (ผิด 5 ครั้งพัก 5 นาที)
  * สิทธิ์จริงตัดสินที่เซิร์ฟเวอร์เหมือนเดิม — ไฟล์นี้เป็นแค่การพาไปหน้า */
@@ -222,16 +223,7 @@
     if (typeof logout === 'function') { const lo2 = logout; logout = function () {
       try { if (isOwnerMe()) { pcLogoutMark(); if (canPin() && AUTO) { const L = LOCKER(); const el = document.createElement('div'); el.id = 'owner-lock'; el.dataset.early = '1'; document.body.appendChild(el); if (L && L.freezeBehind) L.freezeBehind(el); } } } catch (e) { /* */ }   // ปิดจอระหว่างพาไปหน้าใส่รหัส (ไม่เห็นหน้า Sign in / เมนูแวบ)
       return lo2.apply(this, arguments); }; }
-    // หน้า Sign in ลิงก์หลัก: เครื่องนี้มีรหัส Owner + ยังไม่หมดเวลา → ปุ่มปลดล็อก (ไม่บังคับ · พนักงานใช้หน้าเดิมตามปกติ)
-    const putUnlockBtn = () => {
-      if (!AUTO || typeof S === 'undefined' || S.token) return;
-      checkStale();
-      const card = document.querySelector('.login-card');
-      if (!card || !canPin() || card.querySelector('[data-os-unlock]')) return;
-      card.insertAdjacentHTML('beforeend', '<a class="btn" href="owner.html?unlock=1" data-os-unlock style="display:block;text-align:center;margin-top:12px">🔒 Owner: ปลดล็อกด้วยรหัส 6 หลัก</a>');
-    };
-    const go2 = () => { putUnlockBtn(); new MutationObserver(putUnlockBtn).observe(document.getElementById('root') || document.body, { childList: true, subtree: true }); };
-    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go2) : go2();
+    // หน้า Sign in ลิงก์หลัก = ของทุกคน ไม่มีปุ่มเฉพาะ Owner (เจ้าของร้าน 18 ธ.ค. 2569 · เอาปุ่ม "ปลดล็อกด้วยรหัส 6 หลัก" ออก)
   } else {
     document.addEventListener('click', e => { if (e.target.closest('#oc-out, #oc-out2')) pcLogoutMark(); }, true);
     let wasIn = false;

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T11:46:11.515Z",
+ "generated_at": "2026-12-18T12:33:49.542Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3199,7 +3199,7 @@
    "from": "index.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "index.html",
@@ -3247,7 +3247,7 @@
    "from": "index.html",
    "to": "js/owner-back.js",
    "kind": "script",
-   "note": "v=4.6.1"
+   "note": "v=4.6.2"
   },
   {
    "from": "index.html",
@@ -3679,7 +3679,7 @@
    "from": "owner.html",
    "to": "js/owner-lock-early.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3715,7 +3715,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.8"
+   "note": "v=5.3.9"
   },
   {
    "from": "owner.html",
@@ -3793,7 +3793,7 @@
    "from": "owner.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.1.2"
   },
   {
    "from": "owner.html",
