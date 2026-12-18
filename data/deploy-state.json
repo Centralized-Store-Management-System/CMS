@@ -166,6 +166,14 @@
       "verified": true,
       "pinned_sha": "a6b28b8edd4ecec29974209f96f953babc641050",
       "note": "deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
+    },
+    "ai-agent-api": {
+      "sha256": "4c222dbc12caaa4873d0495d4d7f623b97a435f8c2155165f723d8c0301283cc",
+      "version": 1,
+      "pinned_sha": "3ffed58432d2dd8d700cb06e1003e3c91c695f21",
+      "deployed_at": "2026-12-18",
+      "verified": true,
+      "note": "v1: CMS Connect Claude — status (สาธารณะ) · admin · toggle (Owner)"
     }
   }
 }

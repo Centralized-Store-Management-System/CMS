@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T16:55:44.317Z",
+ "generated_at": "2026-12-18T16:55:54.580Z",
  "rules": [
   {
    "code": "script-missing",
@@ -84,15 +84,15 @@
   "tables": 100,
   "edges": 565,
   "errors": 0,
-  "warns": 2,
+  "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
   {
    "id": "fn:ai-agent-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "ai-agent-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -5749,19 +5749,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-unregistered|ai-agent-api",
-   "code": "fn-unregistered",
-   "level": "warn",
-   "at": [
-    "fn:ai-agent-api"
-   ],
-   "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน ai-agent-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp ai-agent-api",
-   "where": "supabase/functions/ai-agent-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
