@@ -13,7 +13,8 @@ export type Travel = {
   origin?: string; origin_province?: string; origin_district?: string;
   destination: string; province?: string; district?: string; place?: string; mode?: string;
   start_date: string; end_date: string; purpose: string; travelers: string; traveler_ids?: string[];
-  estimate?: { transport: number; lodging: number; allowance: number };
+  estimate?: { transport: number; lodging: number; allowance: number };   // แบบเดิม (เอกสารก่อน 18 ธ.ค. 2569)
+  estimate_items?: { code: string; name: string; amount: number; note: string }[];   // แยกตามหมวด (18 ธ.ค. 2569)
 };
 
 /** เลือกผู้เดินทางคนอื่นได้: Owner · Finance/HR Controller (กลุ่ม verifier) */
@@ -54,6 +55,12 @@ export function parseTravel(body: Record<string, unknown>): { kind: "general" | 
   if (ids.length) out.traveler_ids = ids;
   const e = (t.estimate || null) as Record<string, unknown> | null;
   if (e) { const est = { transport: estMoney(e.transport), lodging: estMoney(e.lodging), allowance: estMoney(e.allowance) }; if (est.transport + est.lodging + est.allowance > 0) out.estimate = est; }
+  // ประมาณการแยกตามหมวด (18 ธ.ค. 2569 · เจ้าของร้าน): แถวละหมวด · ไม่เกิน 20 แถว · ยอด 0 ไม่เก็บ · เป็นข้อมูลประกอบการอนุมัติ (ลงบัญชีตามใบเสร็จตอนเคลียร์)
+  if (Array.isArray(t.estimate_items)) {
+    const items = (t.estimate_items as Record<string, unknown>[]).slice(0, 20).map(x => ({ code: text(x && x.code, 10), name: text(x && x.name, 80), amount: estMoney(x && x.amount), note: text(x && x.note, 100) })).filter(x => x.amount > 0);
+    if (items.some(x => !/^\d{3,6}$/.test(x.code))) fail(400, "การเดินทาง: ประมาณการต้องเลือกหมวดค่าใช้จ่ายทุกรายการ");
+    if (items.length) out.estimate_items = items;
+  }
   return { kind: "travel", travel: out };
 }
 
