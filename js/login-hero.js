@@ -2,7 +2,7 @@
  * แต่งอย่างเดียว: ใส่ฝั่งภาพ (ทักทายตามเวลา · วันที่ · นาฬิกา) + ปุ่มแสดง/ซ่อน PIN รอบ .login-card เดิม
  * ไม่แตะ id / data-a / การเข้าระบบ (renderLogin · doLogin ใน app.js) · ปุ่มที่ไฟล์อื่นเติม (Owner ปลดล็อก · ติดตั้งแอป) ยังอยู่ในการ์ดเหมือนเดิม
  * 5 แบบที่เจ้าของร้านเลือก (18 ธ.ค. 2569): cup ถ้วยกาแฟ · forest เส้นวง+ไอน้ำ · latte ลาเต้เย็น · cart รถเข็นกาแฟ · pastel พาสเทล
- * เลือกแบบที่ Owner App › Theme › Log in Screen (Edge Function login-screen-api · ไม่ต้องเข้าระบบเพื่ออ่าน)
+ * เลือกแบบที่ Owner App › Theme › Log in Screen (Edge Function theme-api ?key=login_screen · ไม่ต้องเข้าระบบเพื่ออ่าน)
  *   โหมด: fixed แบบเดียว · random สุ่มทุกครั้งที่เปิด · daily เปลี่ยนวันละแบบ · time ตามช่วงเวลา (เช้า/บ่าย/เย็น/ค่ำ)
  *   ค่าล่าสุดจำไว้ในเครื่อง (amz.login.screen.v1) → เปิดหน้าไม่กระพริบ · โหลดค่าใหม่หลังหน้าแสดงแล้ว
  * ดูตัวอย่างแบบไหนก็ได้ด้วย ?lh=cup|forest|latte|cart|pastel (ไม่สนค่าที่ตั้ง)
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const CSS = 'css/login-hero.css?v=1.6.0';
-  const API = (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/login-screen-api') : '';   // js/config.js
+  const API = (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=login_screen') : '';   // js/config.js
   const CACHE = 'amz.login.screen.v1';
   // ชื่อแบบ → เลขภายใน (เลขตรงกับ data-lh ใน CSS) · ลำดับนี้ = ลำดับที่แสดงในหน้าตั้งค่า
   const DESIGNS = [

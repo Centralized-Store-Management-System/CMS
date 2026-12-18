@@ -4,7 +4,8 @@
 ## หน้าเข้าสู่ระบบหลักใหม่ + Owner App › Theme › Log in Screen (18 ธ.ค. 2569 · Claude Opus · PR #272)
 - หน้า Sign in ลิงก์หลัก (index.html) แต่งใหม่: `js/login-hero.js` + `css/login-hero.css` · 5 แบบที่เจ้าของร้านเลือก cup · forest · latte · cart · pastel (ภาพวาดเอง) · ดูตัวอย่าง `?lh=<แบบ>`
 - Owner App เมนูกลุ่มใหม่ **Theme › Log in Screen** (`js/owner-login-screen.js`): แบบเดียว / สุ่มทุกครั้งที่เปิด / วันละแบบ / ตามช่วงเวลา
-- เซิร์ฟเวอร์: Edge Function ใหม่ `login-screen-api` + migration `20261218090000_login_screen_settings.sql` — **ต้อง apply migration + deploy ก่อน** (ยังไม่ deploy = หน้าเข้าสู่ระบบใช้ Coffee Cup · หน้าตั้งค่าขึ้น "ยังไม่ได้ติดตั้งเซิร์ฟเวอร์")
+- เซิร์ฟเวอร์: Edge Function **`theme-api`** (กลางของทุก Theme · key `login_screen`) + migration `20261218100000_theme_settings.sql` (ตาราง `theme_settings` / `theme_settings_audit`) — แทน `login-screen-api` เดิมที่ไม่เคย deploy (PR #273)
+- Theme ระบบอื่นภายหลัง: เพิ่ม key ใน `supabase/functions/theme-api/registry.js` — ไม่ต้องสร้างตาราง/ฟังก์ชันใหม่
 - ภายหลัง: ย้ายหน้าเกี่ยวกับหน้าตา (เช่น Theme ใน IT Control Center) มาไว้กลุ่ม Theme — เจ้าของร้านบอกว่ายังไม่ทำตอนนี้
 
 ## Executive Access Management (17 ธ.ค. 2569 · Claude Opus · ต่อจาก Codex PR #251 audit)

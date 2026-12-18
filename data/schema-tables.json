@@ -105,8 +105,6 @@
     "public.line_channels",
     "public.line_chat_messages",
     "public.line_liff_apps",
-    "public.login_screen_audit",
-    "public.login_screen_settings",
     "public.order_items",
     "public.order_status_history",
     "public.orders",
@@ -126,7 +124,9 @@
     "public.staff_position_history",
     "public.staff_push_subscriptions",
     "public.staff_request_flows",
-    "public.staff_requests"
+    "public.staff_requests",
+    "public.theme_settings",
+    "public.theme_settings_audit"
   ],
   "routines": [
     "finance.delete_document_file_storage_object",

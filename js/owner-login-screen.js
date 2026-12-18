@@ -1,12 +1,12 @@
 /* Owner App › Theme › Log in Screen (18 ธ.ค. 2569 · เจ้าของร้าน)
  * เลือกภาพหน้าเข้าสู่ระบบหลัก (index.html) — ทุกคนเห็นหน้านี้ก่อนเข้าระบบ
  * โหมด: แบบเดียว · สุ่มทุกครั้งที่เปิด · เปลี่ยนวันละแบบ · ตามช่วงเวลา
- * บันทึกที่ Edge Function login-screen-api (Owner เท่านั้น · ตรวจที่เซิร์ฟเวอร์) → หน้าเข้าสู่ระบบอ่านค่าเองภายใน 1–2 นาที
- * รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ supabase/functions/login-screen-api/config.js (ชุดทดสอบตรวจ)
+ * บันทึกที่ Edge Function theme-api key login_screen (Owner เท่านั้น · ตรวจที่เซิร์ฟเวอร์) → หน้าเข้าสู่ระบบอ่านค่าเองภายใน 1–2 นาที
+ * รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ supabase/functions/theme-api/login-screen.js (ชุดทดสอบตรวจ)
  * กลุ่มเมนู Theme: หน้าเกี่ยวกับหน้าตาระบบอื่นๆ จะย้าย/เพิ่มมาอยู่กลุ่มนี้ภายหลัง */
 'use strict';
 const OLS = {
-  url: (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/login-screen-api') : '',   // js/config.js
+  url: (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api') : '',   // js/config.js
   designs: [
     { key: 'cup', name: 'Coffee Cup', th: 'ถ้วยกาแฟลาเต้อาร์ต' },
     { key: 'forest', name: 'Forest Lines', th: 'เส้นวง + ไอน้ำ' },
@@ -24,9 +24,9 @@ const OLS = {
   data: null, draft: null, busy: false,
 };
 async function olsFetch(method, body) {
-  const r = await fetch(OLS.url + (method === 'GET' ? '?admin=1' : ''), { method, headers: { 'content-type': 'application/json', 'x-cms-session': S.token || '' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  const r = await fetch(OLS.url + (method === 'GET' ? '?key=login_screen&admin=1' : ''), { method, headers: { 'content-type': 'application/json', 'x-cms-session': S.token || '' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
   let p = null; try { p = await r.json(); } catch (e) { /* */ }
-  if (!r.ok || !p || !p.ok) throw new Error((p && p.error) || (r.status === 404 ? 'ยังไม่ได้ติดตั้งเซิร์ฟเวอร์ Log in Screen' : 'โหลดไม่สำเร็จ (' + r.status + ')'));
+  if (!r.ok || !p || !p.ok) throw new Error((p && p.error) || (r.status === 404 ? 'ยังไม่ได้ติดตั้งเซิร์ฟเวอร์ Theme' : 'โหลดไม่สำเร็จ (' + r.status + ')'));
   return p;
 }
 function olsName(k) { const d = OLS.designs.find(x => x.key === k); return d ? d.name : k; }
@@ -94,7 +94,7 @@ document.addEventListener('click', async e => {
   if ((c.mode === 'random' || c.mode === 'daily') && c.pool.length < 2) return olsRender('ติ๊กอย่างน้อย 2 แบบ', true);
   OLS.busy = true; olsRender();
   try {
-    const r = await olsFetch('POST', { config: c });
+    const r = await olsFetch('POST', { key: 'login_screen', config: c });
     OLS.data = { ...OLS.data, config: r.config, updated_by: r.updated_by, updated_at: r.updated_at, version: r.version };
     OLS.draft = JSON.parse(JSON.stringify(r.config)); OLS.busy = false;
     try { localStorage.setItem('amz.login.screen.v1', JSON.stringify(r.config)); } catch (err) { /* เครื่องนี้เห็นทันที */ }

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T09:57:05.482Z",
+ "generated_at": "2026-12-18T10:29:36.682Z",
  "rules": [
   {
    "code": "script-missing",
@@ -251,15 +251,6 @@
    "file": "supabase/functions/it-ops-orchestrator/index.ts"
   },
   {
-   "id": "fn:login-screen-api",
-   "status": "warn",
-   "issues": 1,
-   "kind": "fn",
-   "label": "login-screen-api",
-   "layer": "เซิร์ฟเวอร์ (Edge Function)",
-   "file": "supabase/functions/login-screen-api/index.ts"
-  },
-  {
    "id": "fn:recruit-api",
    "status": "ok",
    "issues": 0,
@@ -284,6 +275,15 @@
    "label": "staff-request-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/staff-request-api/index.ts"
+  },
+  {
+   "id": "fn:theme-api",
+   "status": "warn",
+   "issues": 1,
+   "kind": "fn",
+   "label": "theme-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/theme-api/index.ts"
   },
   {
    "id": "contract:groups",
@@ -1870,14 +1870,6 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
-   "id": "supabase/functions/login-screen-api/index.ts",
-   "status": "ok",
-   "issues": 0,
-   "kind": "script",
-   "label": "supabase/functions/login-screen-api/index.ts",
-   "layer": "ไฟล์โปรแกรม"
-  },
-  {
    "id": "supabase/functions/recruit-api/index.ts",
    "status": "ok",
    "issues": 0,
@@ -1891,6 +1883,14 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/staff-request-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/theme-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/theme-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2566,22 +2566,6 @@
    "layer": "ฐานข้อมูล"
   },
   {
-   "id": "tbl:public.login_screen_audit",
-   "status": "ok",
-   "issues": 0,
-   "kind": "table",
-   "label": "public.login_screen_audit",
-   "layer": "ฐานข้อมูล"
-  },
-  {
-   "id": "tbl:public.login_screen_settings",
-   "status": "ok",
-   "issues": 0,
-   "kind": "table",
-   "label": "public.login_screen_settings",
-   "layer": "ฐานข้อมูล"
-  },
-  {
    "id": "tbl:public.orders",
    "status": "ok",
    "issues": 0,
@@ -2675,6 +2659,22 @@
    "issues": 0,
    "kind": "table",
    "label": "public.staff_requests",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.theme_settings",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.theme_settings",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:public.theme_settings_audit",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.theme_settings_audit",
    "layer": "ฐานข้อมูล"
   }
  ],
@@ -3199,7 +3199,7 @@
    "from": "index.html",
    "to": "js/login-hero.js",
    "kind": "script",
-   "note": "v=1.1.0"
+   "note": "v=1.1.1"
   },
   {
    "from": "index.html",
@@ -3751,7 +3751,7 @@
    "from": "owner.html",
    "to": "js/owner-login-screen.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "owner.html",
@@ -5096,51 +5096,6 @@
    "kind": "sql"
   },
   {
-   "from": "fn:login-screen-api",
-   "to": "supabase/functions/login-screen-api/index.ts",
-   "kind": "source"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_settings",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_audit",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_settings",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_audit",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_settings",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_settings",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_settings",
-   "kind": "sql"
-  },
-  {
-   "from": "fn:login-screen-api",
-   "to": "tbl:public.login_screen_audit",
-   "kind": "sql"
-  },
-  {
    "from": "fn:recruit-api",
    "to": "supabase/functions/recruit-api/index.ts",
    "kind": "source"
@@ -5396,6 +5351,51 @@
    "kind": "sql"
   },
   {
+   "from": "fn:theme-api",
+   "to": "supabase/functions/theme-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings_audit",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings_audit",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:theme-api",
+   "to": "tbl:public.theme_settings_audit",
+   "kind": "sql"
+  },
+  {
    "from": "js/app-scope.js",
    "to": "fn:backoffice",
    "kind": "call"
@@ -5497,7 +5497,7 @@
   },
   {
    "from": "js/login-hero.js",
-   "to": "fn:login-screen-api",
+   "to": "fn:theme-api",
    "kind": "call"
   },
   {
@@ -5542,7 +5542,7 @@
   },
   {
    "from": "js/owner-login-screen.js",
-   "to": "fn:login-screen-api",
+   "to": "fn:theme-api",
    "kind": "call"
   },
   {
@@ -5648,16 +5648,16 @@
  ],
  "issues": [
   {
-   "key": "fn-unregistered|login-screen-api",
+   "key": "fn-unregistered|theme-api",
    "code": "fn-unregistered",
    "level": "warn",
    "at": [
-    "fn:login-screen-api"
+    "fn:theme-api"
    ],
    "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน login-screen-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp login-screen-api",
-   "where": "supabase/functions/login-screen-api/index.ts",
+   "detail": "ฟังก์ชัน theme-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
+   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp theme-api",
+   "where": "supabase/functions/theme-api/index.ts",
    "baselined": false
   },
   {

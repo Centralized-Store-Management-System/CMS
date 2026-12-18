@@ -1,4 +1,4 @@
-// ค่าหน้าเข้าสู่ระบบ (Log in Screen) — ตรวจ/ทำความสะอาดค่า · ใช้ทั้งฟังก์ชัน (Deno) และชุดทดสอบ (Node) จึงเป็น .js ล้วน
+// Theme › Log in Screen — ตรวจ/ทำความสะอาดค่าภาพหน้าเข้าสู่ระบบ · ใช้ทั้งฟังก์ชัน theme-api (Deno) และชุดทดสอบ (Node) จึงเป็น .js ล้วน
 // รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ js/owner-login-screen.js (ชุดทดสอบตรวจให้)
 export const KEYS = ["cup", "forest", "latte", "cart", "pastel"];
 export const MODES = ["fixed", "random", "daily", "time"];
