@@ -89,6 +89,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(5600)
     ok('…แล้วพาไปลิงก์หลักใน 5 วินาที', path(pg) == 'index.html', pg.url)
     c.close()
+    # หน้า Sign in ลิงก์หลักไม่มีปุ่มเฉพาะ Owner (18 ธ.ค. 2569 · เจ้าของร้าน) · ส่วนอื่นเหมือนเดิม
+    c, pg = ctx(b, None, "sessionStorage.setItem('amz.fromOwner','1'); localStorage.setItem('amz.ownerSeen','1'); localStorage.setItem('amz.owner.pc.v1', JSON.stringify({v:1,salt:'AAAA',iv:'AAAA',data:'AAAA',name:'Owner'})); localStorage.setItem('amz.owner.pc.last', String(Date.now()));"); go(pg, 'index.html', 2500)
+    ok('หน้า Sign in ลิงก์หลัก: ไม่มีปุ่ม "เข้าสู่ระบบ IT" / "ปลดล็อก" ของ Owner (แม้มาจากแอป Owner + เครื่องมีรหัส)', loginform(pg) and pg.locator('.login-card [data-ob], .ob-login, [data-os-unlock]').count() == 0)
+    c.close()
     b.close()
 ok('ไม่มี error ในหน้า', not ERR, ERR[:3])
 print(f'ผ่าน {sum(R)} / {len(R)}'); raise SystemExit(0 if all(R) else 1)

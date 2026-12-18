@@ -37,7 +37,7 @@
     }
     if (!from() && !isOwner() && !isDirector() && it !== true) return;
     const alt = document.querySelector('.login-alt');
-    if (alt && !S.token && !document.querySelector('.login-card [data-ob]')) alt.insertAdjacentHTML('afterend', link('ob-card ob-login'));
+    void alt;   // หน้า Sign in ลิงก์หลักไม่มีปุ่ม "เข้าสู่ระบบ IT" แล้ว (เจ้าของร้าน 18 ธ.ค. 2569 · ทุกคนเข้าทางเดียว)
     const ub = document.getElementById('userbox');
     if (ub && !document.querySelector('.side [data-ob]')) ub.insertAdjacentHTML('beforebegin', link('ob-card ob-side'));
   }

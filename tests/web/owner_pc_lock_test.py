@@ -79,12 +79,12 @@ with sync_playwright() as p:
     ok('ไม่ได้ใช้งานจนออกอัตโนมัติ → ไม่มีหน้ารหัส ต้องเข้าเต็มขั้น', land(pg) and not lock(pg) and ls(pg, 'amz.owner.pc.strict') == '1', (land(pg), title(pg), ls(pg, 'amz.owner.pc.strict')))
     c.close()
 
-    # ลิงก์หลัก: หน้า Sign in มีปุ่มปลดล็อกเมื่อเครื่องมีรหัส Owner (ไม่บังคับ · พนักงานใช้หน้าเดิม)
+    # ลิงก์หลัก = ของทุกคน: ไม่มีปุ่มปลดล็อกของ Owner แม้เครื่องมีรหัส (เจ้าของร้าน 18 ธ.ค. 2569) · owner.html?unlock=1 ยังใช้ได้
     c, pg = ctx(b, "localStorage.setItem('amz.owner.pc.v1', JSON.stringify({v:1,salt:'AAAA',iv:'AAAA',data:'AAAA',name:'Owner'})); localStorage.setItem('amz.owner.pc.last', String(Date.now()));")
     pg.goto(BASE + 'index.html'); pg.wait_for_timeout(2500)
-    ok('หน้า Sign in ลิงก์หลัก: มีปุ่ม "Owner: ปลดล็อกด้วยรหัส 6 หลัก" + ฟอร์มเดิมยังอยู่', pg.locator('[data-os-unlock]').count() == 1 and pg.locator('#lg-code').count() == 1)
-    pg.click('[data-os-unlock]'); pg.wait_for_timeout(2500)
-    ok('กดแล้ว → หน้าเมนู + หน้าใส่รหัส', land(pg) and 'ปลดล็อก' in title(pg))
+    ok('หน้า Sign in ลิงก์หลัก: ไม่มีปุ่ม "Owner: ปลดล็อกด้วยรหัส 6 หลัก" (เครื่องมีรหัส) · ฟอร์มเดิมอยู่', pg.locator('[data-os-unlock]').count() == 0 and pg.locator('#lg-code').count() == 1)
+    pg.goto(BASE + 'owner.html?unlock=1'); pg.wait_for_timeout(2500)
+    ok('owner.html?unlock=1 → หน้าเมนู + หน้าใส่รหัส', land(pg) and 'ปลดล็อก' in title(pg))
     pg.get_by_text('ลืมรหัส', exact=True).click(); pg.wait_for_timeout(500)
     ok('ลืมรหัส → ลบรหัสในเครื่อง ปิดหน้ารหัส', not lock(pg) and ls(pg, 'amz.owner.pc.v1') is None)
     c.close()

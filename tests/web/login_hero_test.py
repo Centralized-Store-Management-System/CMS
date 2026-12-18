@@ -34,7 +34,7 @@ with sync_playwright() as p:
         ok(f'{name}: ทักทายตามเวลา + เวลา', st['hello'].startswith('สวัสดี') and re.match(r'\d\d:\d\d', st['time']), st)
         if name == 'PC':
             ok('PC: ฝั่งภาพเต็มความสูงจอ', st['sideH'] >= vp[1] - 1, st)
-            ok('PC: ปุ่ม Owner ปลดล็อก (owner-session.js) ยังอยู่ในการ์ด', pg.locator('.login-card [data-os-unlock]').count() == 1)
+            ok('PC: หน้า Sign in ลิงก์หลักไม่มีปุ่มเฉพาะ Owner (ปลดล็อก / เข้าสู่ระบบ IT · 18 ธ.ค. 2569)', pg.locator('[data-os-unlock], .login-card [data-ob], .ob-login').count() == 0)
         pg.click('.lh-eye'); ok(f'{name}: ปุ่มแสดง PIN', pg.evaluate("document.getElementById('lg-pin').type") == 'text')
         pg.click('.lh-eye'); ok(f'{name}: ปุ่มซ่อน PIN', pg.evaluate("document.getElementById('lg-pin').type") == 'password')
         pg.fill('#lg-pin', '12'); pg.press('#lg-pin', 'Enter'); pg.wait_for_timeout(300)
