@@ -93,6 +93,32 @@ with sync_playwright() as p:
     c, pg = ctx(b, None, "sessionStorage.setItem('amz.fromOwner','1'); localStorage.setItem('amz.ownerSeen','1'); localStorage.setItem('amz.owner.pc.v1', JSON.stringify({v:1,salt:'AAAA',iv:'AAAA',data:'AAAA',name:'Owner'})); localStorage.setItem('amz.owner.pc.last', String(Date.now()));"); go(pg, 'index.html', 2500)
     ok('หน้า Sign in ลิงก์หลัก: ไม่มีปุ่ม "เข้าสู่ระบบ IT" / "ปลดล็อก" ของ Owner (แม้มาจากแอป Owner + เครื่องมีรหัส)', loginform(pg) and pg.locator('.login-card [data-ob], .ob-login, [data-os-unlock]').count() == 0)
     c.close()
+    # Owner กด Sign in → เมนู 2 ปุ่มทันที ไม่เห็นหลังร้านแวบ (18 ธ.ค. 2569 · เจ้าของร้าน · เดิมเห็นหลังร้าน ~3 วิ แล้วเด้ง)
+    import json as J, urllib.parse as UP
+    SAW = "if (/index\\.html$/.test(location.pathname)) new MutationObserver(() => { if (document.querySelector('#root .side, #view')) localStorage.setItem('t.sawBO', '1'); }).observe(document, { childList: true, subtree: true });"
+    def signin(who, steps):   # steps: action → ข้อมูลที่เซิร์ฟเวอร์ตอบ (JSONP)
+        c, pg = ctx(b, None, SAW)
+        def fake(r):
+            q = dict(UP.parse_qsl(r.request.url.split('?', 1)[1]))
+            if q.get('action') in steps: return r.fulfill(status=200, content_type='application/javascript', body=q['callback'] + '(' + J.dumps({'ok': True, 'data': steps[q['action']]}) + ')')
+            return r.fallback()
+        c.route(SUPA + 'backoffice**', fake)
+        go(pg, 'index.html', 2000)
+        pg.fill('#lg-code', who); pg.fill('#lg-pin', '135790'); pg.click('[data-a="login"]')
+        return c, pg
+    sawBO = lambda pg: pg.evaluate("localStorage.getItem('t.sawBO')")
+    OWN = {'token': 'tok_owner', 'role': 'owner', 'uid': '', 'code': 'owner', 'name': 'Owner'}
+    c, pg = signin('owner', {'login': OWN}); pg.wait_for_timeout(4000)
+    ok('Owner Sign in (PIN อย่างเดียว) → เมนู 2 ปุ่มทันที · ไม่แสดงหลังร้านก่อน', path(pg) == 'owner.html' and land(pg) and sawBO(pg) is None, (pg.url, sawBO(pg)))
+    ok('…ยังอยู่ในระบบ (session เดิม) + จำชื่อผู้ใช้ไว้เหมือนเดิม', ssv(pg, 'amz.tok') == 'tok_owner' and pg.evaluate("localStorage.getItem('amz.lastCode')") == '"owner"')   # LS เก็บแบบ JSON เหมือน doLogin
+    c.close()
+    c, pg = signin('owner', {'login': {'auth': 'totp', 'pt': 'p1', 'name': 'Owner'}, 'auth2': OWN}); pg.wait_for_timeout(1500)
+    pg.fill('#au-otp', '246813'); pg.wait_for_timeout(4000)
+    ok('Owner Sign in + Authenticator → เมนู 2 ปุ่มทันที · ไม่แสดงหลังร้านก่อน', path(pg) == 'owner.html' and land(pg) and sawBO(pg) is None and ssv(pg, 'amz.tok') == 'tok_owner', pg.url)
+    c.close()
+    c, pg = signin('staff_ton', {'login': {'token': 'tok_staff', 'role': 'staff', 'uid': 'u2', 'code': 'staff_ton', 'name': 'Ton'}}); pg.wait_for_timeout(4000)
+    ok('Staff Sign in → หลังร้านเหมือนเดิม (ไม่ถูกพาไปเมนู Owner)', path(pg) == 'index.html' and not loginform(pg) and sawBO(pg) == '1', pg.url)
+    c.close()
     b.close()
 ok('ไม่มี error ในหน้า', not ERR, ERR[:3])
 print(f'ผ่าน {sum(R)} / {len(R)}'); raise SystemExit(0 if all(R) else 1)
