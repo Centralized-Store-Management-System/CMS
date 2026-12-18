@@ -1,6 +1,6 @@
 # Owner App › Theme › Log in Screen (18 ธ.ค. 2569 · เจ้าของร้าน): เลือกภาพหน้าเข้าสู่ระบบหลัก 5 แบบ · 4 โหมด
-#  เมนูกลุ่ม Theme เฉพาะ Owner · บันทึกผ่าน login-screen-api (ส่ง x-cms-session) · หน้าเข้าสู่ระบบอ่านค่าแล้วเปลี่ยนภาพ
-#  รายชื่อแบบตรงกัน 3 ที่ (login-hero.js · owner-login-screen.js · config.js) · ภาพตัวอย่างครบ
+#  เมนูกลุ่ม Theme เฉพาะ Owner · บันทึกผ่าน theme-api key login_screen (ส่ง x-cms-session) · หน้าเข้าสู่ระบบอ่านค่าแล้วเปลี่ยนภาพ
+#  รายชื่อแบบตรงกัน 3 ที่ (login-hero.js · owner-login-screen.js · theme-api/login-screen.js) · ภาพตัวอย่างครบ
 # รัน: python3 tests/hr/mock.py (8798) + python3 -m http.server 8767 ที่ root repo
 import json, os, re
 from playwright.sync_api import sync_playwright
@@ -11,30 +11,31 @@ BASE = 'http://localhost:8767/'
 
 keys = lambda src: re.findall(r"key: '([a-z]+)'", src)
 hero, page = open('js/login-hero.js', encoding='utf-8').read(), open('js/owner-login-screen.js', encoding='utf-8').read()
-cfg = open('supabase/functions/login-screen-api/config.js', encoding='utf-8').read()
+cfg = open('supabase/functions/theme-api/login-screen.js', encoding='utf-8').read()
 srv = re.findall(r'"([a-z]+)"', re.search(r'KEYS = \[([^\]]+)\]', cfg).group(1))
 ok('รายชื่อแบบตรงกัน 3 ที่ (หน้าเข้าสู่ระบบ · หน้าตั้งค่า · เซิร์ฟเวอร์)', keys(hero) == keys(page) == srv == ['cup', 'forest', 'latte', 'cart', 'pastel'], (keys(hero), keys(page), srv))
 ok('ภาพตัวอย่างครบทุกแบบ (assets/login/*.jpg)', all(os.path.exists(f'assets/login/{k}.jpg') for k in srv))
 own = open('js/owner.js', encoding='utf-8').read()
 ok('เมนู Theme › Log in Screen + เฉพาะ Owner (OC_OWNER_ONLY)', "[null, 'Theme']" in own and "['loginscreen', 'Log in Screen'" in own and re.search(r"OC_OWNER_ONLY = \[[^\]]*'loginscreen'", own))
 ok('owner.html โหลด owner-login-screen.js', 'js/owner-login-screen.js?v=' in open('owner.html', encoding='utf-8').read())
-mig = open('supabase/migrations/20261218090000_login_screen_settings.sql', encoding='utf-8').read()
-ok('ตาราง RLS เปิด + ปิดสิทธิ์ anon/authenticated', mig.count('enable row level security') == 2 and 'revoke all on public.login_screen_settings from anon, authenticated' in mig)
+mig = open('supabase/migrations/20261218100000_theme_settings.sql', encoding='utf-8').read()
+ok('ตาราง Theme กลาง (เผื่อระบบอื่น): RLS เปิด + ปิดสิทธิ์ anon/authenticated', mig.count('enable row level security') == 2 and 'revoke all on public.theme_settings from anon, authenticated' in mig and 'key text primary key' in mig)
 
 STATE = {'config': {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'forest', 'latte', 'cart', 'pastel'], 'time': {s: 'cup' for s in ['morning', 'afternoon', 'evening', 'night']}}, 'version': 1, 'posts': [], 'hdr': []}
 def api(route):
     rq = route.request
     STATE['hdr'].append(rq.headers.get('x-cms-session'))
     if rq.method == 'POST':
-        body = json.loads(rq.post_data or '{}'); STATE['posts'].append(body); STATE['config'] = body['config']; STATE['version'] += 1
+        body = json.loads(rq.post_data or '{}'); STATE['posts'].append(body); assert body.get('key') == 'login_screen'; STATE['config'] = body['config']; STATE['version'] += 1
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'config': STATE['config'], 'updated_by': 'Authority_Pae', 'updated_at': '2026-12-18T08:00:00Z', 'version': STATE['version'], 'notice': 'บันทึกแล้ว'}))
+    STATE.setdefault('gets', []).append(rq.url)
     route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'config': STATE['config'], 'version': STATE['version'], 'updated_by': None, 'updated_at': None, 'audit': []}))
 
 def ctx(b, tok):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
     c.add_init_script('window.__OS_TEST = true;')
     c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort()); c.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
-    c.route(SUPA + '**', lambda r: api(r) if 'login-screen-api' in r.request.url else (r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA + 'backoffice', 'http://127.0.0.1:8798/functions/v1/backoffice'))) if 'backoffice' in r.request.url else r.fulfill(status=200, content_type='application/json', body='{"ok":true,"data":{}}')))
+    c.route(SUPA + '**', lambda r: api(r) if 'theme-api' in r.request.url else (r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA + 'backoffice', 'http://127.0.0.1:8798/functions/v1/backoffice'))) if 'backoffice' in r.request.url else r.fulfill(status=200, content_type='application/json', body='{"ok":true,"data":{}}')))
     pg = c.new_page(); pg.on('pageerror', lambda e: ERR.append(str(e)[:200]))
     pg.goto(BASE + 'css/app.css')
     if tok: pg.evaluate(f"sessionStorage.setItem('amz.tok','{tok}')")

@@ -1,5 +1,6 @@
-// login-screen-api/config.js: ค่าที่บันทึกต้องผ่านการตรวจ (strict) · ค่าที่อ่านผิดใช้ค่าเริ่ม (18 ธ.ค. 2569)
-import { cleanConfig, KEYS } from '../../supabase/functions/login-screen-api/config.js';
+// theme-api/login-screen.js + registry.js: ค่าที่บันทึกต้องผ่านการตรวจ (strict) · ค่าที่อ่านผิดใช้ค่าเริ่ม (18 ธ.ค. 2569)
+import { cleanConfig, KEYS } from '../../supabase/functions/theme-api/login-screen.js';
+import { THEMES, isKey } from '../../supabase/functions/theme-api/registry.js';
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n, x); } };
 const throws = (f) => { try { f(); return false; } catch (_) { return true; } };
@@ -15,5 +16,7 @@ ok('บันทึก: ช่วงเวลาที่ไม่ได้ต�
 const r = cleanConfig({ mode: 'random', design: 'cup', pool: ['latte', 'cart', 'latte'] }, true);
 ok('บันทึก: รายการซ้ำถูกตัด', JSON.stringify(r.pool) === '["latte","cart"]', r.pool);
 ok('ไม่เก็บช่องอื่นที่ส่งมา', !('extra' in cleanConfig({ mode: 'fixed', design: 'cup', extra: 1 }, true)));
+ok('ทะเบียน Theme: login_screen อ่านได้โดยไม่เข้าระบบ · key แปลกถูกปฏิเสธ', isKey('login_screen') && THEMES.login_screen.public === true && !isKey('__proto__') && !isKey('toString') && !isKey('x'));
+ok('ทะเบียน Theme: ค่าเริ่มของ login_screen = Coffee Cup', THEMES.login_screen.defaults.design === 'cup' && THEMES.login_screen.clean === cleanConfig);
 console.log(`\nผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail ? 1 : 0);
