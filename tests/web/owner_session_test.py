@@ -96,14 +96,14 @@ with sync_playwright() as p:
     # Owner กด Sign in → เมนู 2 ปุ่มทันที ไม่เห็นหลังร้านแวบ (18 ธ.ค. 2569 · เจ้าของร้าน · เดิมเห็นหลังร้าน ~3 วิ แล้วเด้ง)
     import json as J, urllib.parse as UP
     SAW = "if (/index\\.html$/.test(location.pathname)) new MutationObserver(() => { if (document.querySelector('#root .side, #view')) localStorage.setItem('t.sawBO', '1'); }).observe(document, { childList: true, subtree: true });"
-    def signin(who, steps):   # steps: action → ข้อมูลที่เซิร์ฟเวอร์ตอบ (JSONP)
-        c, pg = ctx(b, None, SAW)
+    def signin(who, steps, init='', page='index.html'):   # steps: action → ข้อมูลที่เซิร์ฟเวอร์ตอบ (JSONP)
+        c, pg = ctx(b, None, SAW + init)
         def fake(r):
             q = dict(UP.parse_qsl(r.request.url.split('?', 1)[1]))
             if q.get('action') in steps: return r.fulfill(status=200, content_type='application/javascript', body=q['callback'] + '(' + J.dumps({'ok': True, 'data': steps[q['action']]}) + ')')
             return r.fallback()
         c.route(SUPA + 'backoffice**', fake)
-        go(pg, 'index.html', 2000)
+        go(pg, page, 2000)
         pg.fill('#lg-code', who); pg.fill('#lg-pin', '135790'); pg.click('[data-a="login"]')
         return c, pg
     sawBO = lambda pg: pg.evaluate("localStorage.getItem('t.sawBO')")
@@ -118,6 +118,15 @@ with sync_playwright() as p:
     c.close()
     c, pg = signin('staff_ton', {'login': {'token': 'tok_staff', 'role': 'staff', 'uid': 'u2', 'code': 'staff_ton', 'name': 'Ton'}}); pg.wait_for_timeout(4000)
     ok('Staff Sign in → หลังร้านเหมือนเดิม (ไม่ถูกพาไปเมนู Owner)', path(pg) == 'index.html' and not loginform(pg) and sawBO(pg) == '1', pg.url)
+    c.close()
+    # ลิงก์หลัก = ของทุกคน: แท็บที่ Owner เคยใช้ (ธง amz.fromOwner ค้าง) พนักงานต้องเข้าได้ (18 ธ.ค. 2569 · เจ้าของร้าน)
+    BLOCK = 'แอป Owner ใช้ได้เฉพาะบัญชี'
+    STF = {'login': {'token': 'tok_staff', 'role': 'staff', 'uid': 'u2', 'code': 'staff_ton', 'name': 'Ton'}}
+    c, pg = signin('staff_ton', STF, "sessionStorage.setItem('amz.fromOwner','1'); localStorage.setItem('amz.ownerSeen','1');"); pg.wait_for_timeout(4000)
+    ok('แท็บที่ Owner เคยใช้ (ธงค้าง) → พนักงาน Sign in ที่ลิงก์หลักได้ ไม่ขึ้น "แอป Owner ใช้ได้เฉพาะ…"', path(pg) == 'index.html' and not loginform(pg) and BLOCK not in pg.inner_text('body') and ssv(pg, 'amz.tok') == 'tok_staff', pg.url)
+    c.close()
+    c, pg = signin('staff_ton', STF, '', 'index.html?from=owner'); pg.wait_for_timeout(4000)
+    ok('แอป Owner จริง (?from=owner) → พนักงานยังถูกกันเหมือนเดิม', loginform(pg) and BLOCK in pg.inner_text('body') and not ssv(pg, 'amz.tok'))
     c.close()
     b.close()
 ok('ไม่มี error ในหน้า', not ERR, ERR[:3])
