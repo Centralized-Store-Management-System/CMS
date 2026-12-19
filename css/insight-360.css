@@ -97,3 +97,22 @@
 .ins-fill-art{width:60px;height:60px;flex:none;border-radius:8px}
 /* แถบเมนูย่อยของหน้านี้: ชื่อไม่ถูกตัด */
 #view:has(.ins) nav.tabs a{white-space:nowrap;min-width:max-content;padding-left:16px;padding-right:16px}
+/* สรุปประจำสัปดาห์ + ปฏิทินโปร */
+.ins-wk{background:#fff;border:1px solid #cfe0d3;border-radius:12px;padding:12px 14px;margin:12px 0 4px}
+.ins-wk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ins-wk-h b,.ins-wk-empty b{display:flex;align-items:center;gap:6px;font-size:14px}
+.ins-wk-h span,.ins-wk-empty span{font-size:12px;color:#8a978f}
+.ins-wk-hl{margin:6px 0 4px;font-size:14px;line-height:1.55}
+.ins-wk-g{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 16px}
+.ins-wk-g h5{margin:8px 0 2px;font-size:12px;color:#1d5c3b}
+.ins-wk-g ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#43584b}
+.ins-wk-empty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ins-wk-empty .btn{margin-left:auto}
+@media(min-width:900px){.ins-wk-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ins-cal{list-style:none;margin:0;padding:0}
+.ins-cal li{display:flex;gap:10px;padding:7px 0;border-top:1px solid #eef3ef;font-size:13px}
+.ins-cal li:first-child{border-top:0}
+.ins-cal-d{flex:none;width:52px;color:#854f0b;font-size:12px}
+.ins-cal a{color:inherit;text-decoration:none}
+.ins-cal a:hover{text-decoration:underline}
+.ins-cal small{display:block;color:#854f0b;font-size:12px}

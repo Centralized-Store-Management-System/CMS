@@ -143,7 +143,7 @@
       return `<section class="ins-box">${head(k, label, icn, l.length)}${body}</section>`;
     }).join('');
     const skipped = d.runs.reduce((a, r) => a + (r.skipped || 0), 0);
-    return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${main}</div><aside class="ins-side">${side}</aside></div>` +
+    return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${weeklyCard(d.weekly)}${main}</div><aside class="ins-side">${side}${promoCal(d.promos)}</aside></div>` +
       `<p class="ins-foot">ข่าวที่เคยแสดงแล้ว / ซ้ำกัน ${skipped.toLocaleString('th-TH')} ข่าว ถูกข้ามไป ไม่แสดงซ้ำ</p>`;
   }
   /* Settings › Google API Key (Gemini ค้น Google ช่วยหาข่าว) — กุญแจส่งไปเซิร์ฟเวอร์ครั้งเดียว ไม่แสดงกลับ */
@@ -161,6 +161,18 @@
   }
   const settingsView = () => { setTimeout(async () => { try { I.set = await call({ action: 'settings' }); } catch (e) { I.set = null; toast(e.message); } const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); }, 0); return `<div id="ins-set-root" class="ins">${settingsBody()}</div>`; };
   const repaintSet = () => { const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); else paint(); };
+  /* สรุปประจำสัปดาห์ (แนวโน้ม + วิเคราะห์ธุรกิจ · ทุกวันจันทร์ 06:33) */
+  function weeklyCard(w) {
+    if (!w || !w.data) return `<section class="ins-wk ins-wk-empty"><b>${ic('spark')} สรุปประจำสัปดาห์</b><span>ยังไม่มีสรุปของสัปดาห์นี้ (ระบบสรุปเองทุกวันจันทร์ 06:30)</span><button type="button" class="btn" data-a="insWeek">สรุปตอนนี้</button></section>`;
+    const d = w.data, L2 = (t, l) => l && l.length ? `<div><h5>${esc(t)}</h5><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+    return `<section class="ins-wk"><div class="ins-wk-h"><b>${ic('spark')} สรุปประจำสัปดาห์</b><span>สัปดาห์ของ ${esc(thShort(w.week_start))} · จาก ${Number(w.items) || 0} ข่าว</span></div>
+      ${d.headline ? `<p class="ins-wk-hl">${esc(d.headline)}</p>` : ''}<div class="ins-wk-g">${L2('แนวโน้มตลาด', d.trends)}${L2('คู่แข่ง', d.competitors)}${L2('โปรที่น่าจับตา', d.promos)}${L2('สัปดาห์หน้าควรทำ', d.todo)}</div></section>`;
+  }
+  /* ปฏิทินโปร 30 วัน */
+  function promoCal(list) {
+    if (!list || !list.length) return '';
+    return `<section class="ins-box"><h3 class="ins-h ins-promo">${ic('tag')}ปฏิทินโปร 30 วัน <span>${list.length}</span></h3><ul class="ins-cal">${list.map(p => `<li><span class="ins-cal-d">${esc(thShort(p.day))}</span><div>${okUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>` : esc(p.title)}${p.promo_period ? `<small>ช่วงโปร: ${esc(p.promo_period)}</small>` : ''}</div></li>`).join('')}</ul></section>`;
+  }
   function runLine(d) {
     const r = d.runs || []; if (!r.length) return '';
     const n = r.reduce((a, x) => a + (x.new_count || 0), 0), last = r[r.length - 1];
@@ -175,7 +187,8 @@
   NAV_ORDER.splice(0, NAV_ORDER.length, ...GROUPS.flatMap(g => g[1]));
   Object.assign(ACT, {
     insDay: a => { const n = Number(a); if (!n) return load(bkk()); const d = new Date(I.day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); const s = d.toISOString().slice(0, 10); if (s <= bkk()) { I.found = null; load(s); } },
-    insHide: async a => { try { await call({ action: 'hide' }, { action: 'hide', id: Number(a) }); if (I.data) I.data.items = I.data.items.filter(i => i.id !== Number(a)); if (I.found) I.found = I.found.filter(i => i.id !== Number(a)); paint(); } catch (e) { toast(e.message); } },
+    insHide: async a => { try { await call({ action: 'hide' }, { action: 'hide', id: Number(a) }); if (I.data) I.data.items = I.data.items.filter(i => i.id !== Number(a)); if (I.found) I.found = I.found.filter(i => i.id !== Number(a)); paint(); toast('ซ่อนแล้ว · ระบบจะจำ และซ่อนข่าวแบบนี้ให้เองในรอบต่อไป'); } catch (e) { toast(e.message); } },
+    insWeek: async (a, b) => { try { if (b) { b.disabled = true; b.textContent = 'กำลังสรุป… (ประมาณ 1 นาที)'; } const r = await call({ action: 'weekly' }, { action: 'weekly' }); if (!r.ok) toast('ยังสรุปไม่ได้ — ' + (r.note || 'ข่าวสัปดาห์นี้ยังน้อย')); I.data = null; load(I.day); } catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'สรุปตอนนี้'; } } },
     insGemOff: async () => { if (!confirm('เลิกเชื่อม Gemini? (ข่าวจากแหล่งอื่นยังมาเหมือนเดิม)')) return; try { await call({ action: 'gemini' }, { action: 'gemini', clear: true }); I.set = await call({ action: 'settings' }); repaintSet(); } catch (e) { toast(e.message); } },
     insClear: () => { I.found = null; I.q = ''; paint(); },
     insRun: async () => { try { toast('กำลังดึงข่าว อาจใช้เวลา 1–2 นาที'); await call({ action: 'run' }, { action: 'run' }); load(bkk()); } catch (e) { toast(e.message); } },

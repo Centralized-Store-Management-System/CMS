@@ -101,13 +101,13 @@ async function pool<T>(list: T[], n: number, fn: (x: T) => Promise<void>) {
   const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift() as T); }));
 }
 
-async function askAI(input: string, notes: any) {
+async function askAI(input: string, notes: any, rules: string = L.AI_RULES) {
   if (!CF_ACCOUNT_ID || !CF_AI_TOKEN) { notes.ai = "ยังไม่ได้ตั้งค่า AI"; return null; }
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
   try {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/ai/v1/responses`, {
       method: "POST", signal: ctl.signal, headers: { authorization: "Bearer " + CF_AI_TOKEN, "content-type": "application/json" },
-      body: JSON.stringify({ model: CF_MODEL, input: [{ role: "system", content: L.AI_RULES }, { role: "user", content: input }], reasoning: { effort: "low" }, max_output_tokens: 4000 }),
+      body: JSON.stringify({ model: CF_MODEL, input: [{ role: "system", content: rules }, { role: "user", content: input }], reasoning: { effort: "low" }, max_output_tokens: 4000 }),
     });
     if (!r.ok) { notes.ai = "AI ตอบ " + r.status + ": " + (await r.text()).slice(0, 160); return null; }
     const o = await r.json(); const d = o && o.result && !o.output ? o.result : o;
@@ -165,20 +165,28 @@ async function run(slot: string) {
     const byI = new Map((ai?.items || []).map((x: any) => [x.i, x]));
     // 5) บันทึก
     const ids: number[] = [];
-    let added = 0;
+    let added = 0, learned = 0, important = 0;
+    // เรียนรู้จากปุ่ม "ไม่เกี่ยว" (60 วัน): หัวข่าวคล้ายข่าวที่เจ้าของซ่อน · สำนักที่ถูกซ่อนบ่อยและไม่เคยถูกเก็บไว้
+    const hid = await db`select title_norm, lower(trim(coalesce(source, ''))) src from insight.items where hidden_by = 'owner' and fetched_at > now() - interval '60 days'`;
+    const kept = new Set((await db`select distinct lower(trim(coalesce(source, ''))) src from insight.items where not hidden and cluster_of is null and fetched_at > now() - interval '60 days'`).map((r: any) => r.src));
+    const cnt = new Map<string, number>(); for (const h of hid) if (h.src) cnt.set(h.src, (cnt.get(h.src) || 0) + 1);
+    const blocked = new Set([...cnt].filter(([k, n]) => n >= L.LEARN_SOURCE && !kept.has(k)).map(([k]) => k));
+    const hiddenTitles = hid.map((h: any) => h.title_norm);
     for (let i = 0; i < pick.length; i++) {
       const x = pick[i], a: any = byI.get(i) || {};
       const lead = a.same_as != null ? ids[a.same_as] : null;   // AI บอกว่าเป็นเหตุการณ์เดียวกับข่าวก่อนหน้า
       if (lead) { dupOf.push({ ...x, lead }); skipped++; continue; }
-      const hidden = a.relevant === false;
-      const [row] = await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, snippet, image_url, published_at, query, category, impact, summary, promo_period, sources, hidden)
+      const why = a.relevant === false ? "ai" : L.learnHide(x, hiddenTitles, blocked) ? "learn" : null;
+      const hidden = !!why; if (why === "learn") learned++;
+      const [row] = await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, snippet, image_url, published_at, query, category, impact, summary, promo_period, sources, hidden, hidden_by)
         values (${runId}, ${x.hash}, ${x.url}, ${x.title}, ${x.norm}, ${x.source || null}, ${x.snippet || null}, ${x.image || null}, ${x.published}, ${x.query},
-          ${a.category || L.guessCategory(x.title, x.cat)}, ${a.impact || null}, ${a.summary || x.snippet.slice(0, 200) || null}, ${a.promo_period || null}, ${[...x.sources]}, ${hidden})
+          ${a.category || L.guessCategory(x.title, x.cat)}, ${a.impact || null}, ${a.summary || x.snippet.slice(0, 200) || null}, ${a.promo_period || null}, ${[...x.sources]}, ${hidden}, ${why})
         on conflict (url_hash) do nothing returning id`;
       ids[i] = row?.id; x.id = row?.id; if (row && !hidden) added++;
+      if (row && !hidden && a.impact === "high" && (a.category || L.guessCategory(x.title, x.cat)) === "amazon") important++;
     }
     for (const x of extra) await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, published_at, query, category, hidden)
-      values (${runId}, ${x.hash}, ${x.url}, ${x.title}, ${x.norm}, ${x.source || null}, ${x.published}, ${x.query}, ${L.guessCategory(x.title, x.cat)}, true) on conflict (url_hash) do nothing`;
+      values (${runId}, ${x.hash}, ${x.url}, ${x.title}, ${x.norm}, ${x.source || null}, ${x.published}, ${x.query}, ${L.guessCategory(x.title, x.cat)}, true) on conflict (url_hash) do nothing`;   // hidden_by ว่าง = เกินโควตา
     for (const d of dupOf) {
       const lead = d.lead ?? d.leadObj?.id; if (!lead) continue;
       await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, published_at, query, category, cluster_of, hidden)
@@ -189,12 +197,30 @@ async function run(slot: string) {
     const day = bkkDay();
     const hero = L.pickHero(day, shown);
     const digest = ai && (ai.summary.length || ai.todo.length) ? { summary: ai.summary, todo: ai.todo } : null;
+    notes.learned = learned;
+    if (important) {   // แจ้งเตือน Owner (หน้าจอล็อกไม่มีหัวข่าว) · พลาดต้องไม่ทำให้รอบล้ม
+      const t = L.alertText(important);
+      try { await db`select private.cms_notify('owner', ${"insight:" + runId}, 'insight', ${t.title}, ${t.body}, './index.html#insight')`; notes.alert = important; } catch (e) { notes.alert = "แจ้งเตือนไม่สำเร็จ"; }
+    }
     await db`update insight.runs set finished_at = now(), fetched = ${got.length}, new_count = ${added}, skipped = ${skipped}, digest = ${digest ? db.json(digest) : null}, hero = ${db.json(hero)}, ai_model = ${model}, notes = ${db.json(notes)} where id = ${runId}`;
     return { run: runId, fetched: got.length, new: added, skipped, ai: !!ai };
   } catch (e) {
     await db`update insight.runs set finished_at = now(), error = ${String((e as Error).message || e).slice(0, 300)} where id = ${runId}`;
     throw e;
   }
+}
+
+async function weekly(force = false) {
+  const db = sql!, ws = L.weekStart(bkkDay());
+  if (!force) { const [w] = await db`select id from insight.weekly where week_start = ${ws}::date and data is not null`; if (w) return { week_start: ws, skipped: true }; }
+  const rows = await db`select i.category, i.title, coalesce(i.summary, '') summary, coalesce(i.source, '') source, coalesce(i.promo_period, '') promo from insight.items i join insight.runs r on r.id = i.run_id
+    where r.day >= ${ws}::date - 7 and not i.hidden and i.cluster_of is null order by case i.impact when 'high' then 0 when 'mid' then 1 else 2 end limit 80`;
+  const notes: any = {};
+  const t = rows.length ? await askAI(JSON.stringify(rows.map((r: any) => ({ c: r.category, t: r.title.slice(0, 160), s: r.summary.slice(0, 160), src: r.source, p: r.promo || undefined }))), notes, L.WEEKLY_RULES) : null;
+  const data = t ? L.parseWeekly(t) : null;
+  await db`insert into insight.weekly (week_start, items, data, ai_model) values (${ws}::date, ${rows.length}, ${data ? db.json(data) : null}, ${data ? CF_MODEL : null})
+    on conflict (week_start) do update set created_at = now(), items = excluded.items, data = coalesce(excluded.data, insight.weekly.data), ai_model = coalesce(excluded.ai_model, insight.weekly.ai_model)`;
+  return { week_start: ws, items: rows.length, ok: !!data, note: notes.ai || null };
 }
 
 const COLS = "id, run_id, url, title, source, sources, snippet, image_url, published_at, fetched_at, category, impact, summary, promo_period";
@@ -208,7 +234,11 @@ async function dayView(day: string) {
   const recent = await db.unsafe(`select ${COLS.split(", ").map((c) => "i." + c).join(", ")}, r.day::text as day from insight.items i join insight.runs r on r.id = i.run_id
     where r.day < $1::date and r.day >= $1::date - 7 and i.cluster_of is null and not i.hidden
     order by (i.image_url is null), case i.impact when 'high' then 0 when 'mid' then 1 else 2 end, i.published_at desc nulls last limit 40`, [day]);
-  return { day, runs, items, days, recent };
+  // สรุปประจำสัปดาห์ล่าสุด (ไม่เกิน 13 วัน) + ปฏิทินโปร 30 วัน
+  const [wk] = await db`select week_start::text, created_at, items, data from insight.weekly where data is not null and week_start <= ${day}::date and week_start > ${day}::date - 14 order by week_start desc limit 1`;
+  const promos = await db.unsafe(`select i.id, i.title, i.url, i.source, i.promo_period, r.day::text as day from insight.items i join insight.runs r on r.id = i.run_id
+    where i.category = 'promo' and not i.hidden and i.cluster_of is null and r.day <= $1::date and r.day > $1::date - 30 order by r.day desc, i.id desc limit 20`, [day]);
+  return { day, runs, items, days, recent, weekly: wk || null, promos };
 }
 async function search(q: string) {
   const s = q.trim().slice(0, 80); if (s.length < 2) throw new HttpError(400, "พิมพ์อย่างน้อย 2 ตัวอักษร");
@@ -227,6 +257,7 @@ Deno.serve(async (req) => {
       const [k] = await sql`select key from private.insight_cron where id = 1`;
       if (!k || cron !== k.key) throw new HttpError(401, "กุญแจไม่ถูกต้อง");
       if (action === "run") return reply({ ok: true, data: await run(url.searchParams.get("slot") || "am") });
+      if (action === "weekly") return reply({ ok: true, data: await weekly() });
       throw new HttpError(400, "ไม่รู้จักคำสั่ง");
     }
     await owner(req);
@@ -238,7 +269,12 @@ Deno.serve(async (req) => {
     if (action === "search") return reply({ ok: true, data: await search(url.searchParams.get("q") || "") });
     if (action === "hide" && req.method === "POST") {
       const id = Number(body.id); if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "ไม่พบข่าว");
-      await sql`update insight.items set hidden = true where id = ${id}`; return reply({ ok: true });
+      await sql`update insight.items set hidden = true, hidden_by = 'owner' where id = ${id}`; return reply({ ok: true });
+    }
+    if (action === "weekly" && req.method === "POST") {   // Owner กดสรุปสัปดาห์นี้ใหม่ (ไม่เกิน 1 ครั้ง / ชั่วโมง)
+      const [w] = await sql`select created_at > now() - interval '1 hour' as recent from insight.weekly where week_start = ${L.weekStart(bkkDay())}::date`;
+      if (w?.recent) throw new HttpError(429, "เพิ่งสรุปไปไม่ถึงชั่วโมง ลองใหม่ภายหลัง");
+      return reply({ ok: true, data: await weekly(true) });
     }
     if (action === "settings") {
       const [st] = await sql`select gemini_key is not null as gemini, gemini_model, updated_at, updated_by, last_error, last_ok_at from private.insight_settings where id = 1`;

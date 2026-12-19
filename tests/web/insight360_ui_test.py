@@ -9,7 +9,9 @@ SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 BASE = 'http://localhost:8767/'
 ST = {'hdr': [], 'posts': []}
 EVIL = '<img src=x onerror="window.__pwn=1">ข่าวทดสอบ'
-DATA = {'recent': [{'id': 91, 'day': '2026-12-17', 'url': 'https://example.com/old', 'title': 'ข่าวเก่าคาเฟ่ อเมซอน', 'source': 'Old', 'sources': ['Old'], 'summary': 'เก่า', 'image_url': None, 'published_at': None, 'category': 'amazon', 'impact': 'low'}],
+DATA = {'weekly': {'week_start': '2026-12-14', 'items': 30, 'data': {'headline': 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง', 'trends': ['ต้นทุนสูงขึ้น'], 'competitors': ['คู่แข่งเปิดสาขา'], 'promos': [], 'todo': ['ทบทวนราคาเมนู']}},
+  'promos': [{'id': 81, 'title': 'โปรซื้อ 1 แถม 1 ปีใหม่', 'url': 'https://example.com/pr', 'source': 'P', 'promo_period': '25 ธ.ค. – 5 ม.ค.', 'day': '2026-12-18'}],
+  'recent': [{'id': 91, 'day': '2026-12-17', 'url': 'https://example.com/old', 'title': 'ข่าวเก่าคาเฟ่ อเมซอน', 'source': 'Old', 'sources': ['Old'], 'summary': 'เก่า', 'image_url': None, 'published_at': None, 'category': 'amazon', 'impact': 'low'}],
   'day': '2026-12-19', 'days': [{'day': '2026-12-19', 'n': 4}],
   'runs': [{'id': 1, 'slot': 'am', 'started_at': '2026-12-18T23:03:00Z', 'finished_at': '2026-12-18T23:04:00Z', 'fetched': 90, 'new_count': 4, 'skipped': 14,
             'digest': {'summary': ['เมนูหน้าหนาว 2 เมนู', 'คู่แข่งจัดโปรปีใหม่'], 'todo': ['เตรียมวัตถุดิบ']}, 'hero': {'item_id': None, 'image': '', 'art': 'beans'}, 'error': None}],
@@ -46,7 +48,7 @@ with sync_playwright() as p:
     ok('Owner: เมนู INSIGHT-360 อยู่ในเมนู', pg.locator('a[href="#insight"]').count() >= 1)
     t = pg.inner_text('#ins-root') if pg.locator('#ins-root').count() else ''
     ok('การ์ดสรุปวันนี้ + ควรทำ', 'สรุปวันนี้' in t and 'เมนูหน้าหนาว 2 เมนู' in t and 'เตรียมวัตถุดิบ' in t, t[:300])
-    hs = [x.split()[0] if not x.startswith('คาเฟ่') else 'คาเฟ่' for x in pg.locator('.ins-h').all_inner_texts()]
+    hs = [x.split()[0] if not x.startswith('คาเฟ่') else 'คาเฟ่' for x in pg.locator('.ins-h').all_inner_texts() if 'ปฏิทินโปร' not in x]
     ok('หมวดเรียง (แบบ 1): คาเฟ่ อเมซอน → สินค้า/เมนูใหม่ | โปรโมชั่น → คู่แข่ง → อื่นๆ', hs == ['คาเฟ่', 'สินค้า/เมนูใหม่', 'โปรโมชั่น', 'คู่แข่ง', 'อื่นๆ'], hs)
     ok('รูปปกเป็นภาพประจำหมวด (ไม่มีรูปข่าว) สูง 96px บนมือถือ', pg.locator('.ins-himg svg').count() == 1 and round(pg.locator('.ins-himg').bounding_box()['height']) == 96)
     ok('ข่าวมีรูป: ใส่ <img> + ภาพสำรองด้านหลัง', pg.locator('.ins-bc img[src="https://img.example.com/a.jpg"]').count() == 1)
@@ -57,8 +59,8 @@ with sync_playwright() as p:
     ok('บรรทัดล่าง: ข้ามข่าวซ้ำ 14 ข่าว', 'ข้ามไป ไม่แสดงซ้ำ' in t and '14' in t)
     ok('ส่ง session ทุกคำขอ', ST['hdr'] and all(h == 'tok_owner' for h in ST['hdr']), ST['hdr'][:3])
     pg.locator('[data-a="insHide:14"]').click(); pg.wait_for_timeout(800)
-    ok('ปุ่ม "ไม่เกี่ยว" → ส่งซ่อน + การ์ดหาย', ST['posts'] and ST['posts'][-1] == {'action': 'hide', 'id': 14} and 'ราคาเมล็ดกาแฟ' not in pg.inner_text('#ins-root'), ST['posts'][-1:])
-    ok('แบบ 1: คาเฟ่ อเมซอน/สินค้าใหม่ซ้าย (การ์ดใหญ่) · โปร/คู่แข่ง/อื่นๆ ขวา', pg.locator('.ins-main .ins-bc').count() >= 1 and pg.locator('.ins-side .ins-box').count() == 3)
+    ok('ปุ่ม "ไม่เกี่ยว" → ส่งซ่อน + การ์ดหาย', ST['posts'] and ST['posts'][-1] == {'action': 'hide', 'id': 14} and pg.locator('[data-a="insHide:14"]').count() == 0, ST['posts'][-1:])
+    ok('แบบ 1: คาเฟ่ อเมซอน/สินค้าใหม่ซ้าย (การ์ดใหญ่) · โปร/คู่แข่ง/อื่นๆ ขวา', pg.locator('.ins-main .ins-bc').count() >= 1 and pg.locator('.ins-side .ins-box').count() == 4)
     ok('เมนูย่อย: ข่าววันนี้ · Settings · Google API Key', pg.locator('a[href="#insight/settings"]').count() >= 1 and 'Google API Key' in pg.inner_text('body'))
     pg.screenshot(path='/tmp/insight360_m.png', full_page=True)
     pg.evaluate("location.hash='insight/settings'"); pg.wait_for_timeout(1500)
@@ -72,6 +74,8 @@ with sync_playwright() as p:
     pg.goto(BASE + 'index.html#insight/news'); pg.wait_for_timeout(4500)
     bm, bs = pg.locator('.ins-main').bounding_box(), pg.locator('.ins-side').bounding_box()
     ok('จอคอม: 2 คอลัมน์ ซ้ายกว้างกว่าขวา (ไม่โล่ง)', bm and bs and bs['x'] > bm['x'] + bm['width'] - 5 and bm['width'] > bs['width'] and bm['width'] + bs['width'] > 900, (bm, bs))
+    ok('สรุปประจำสัปดาห์: หัวข้อ + แนวโน้ม + ควรทำ', 'สรุปประจำสัปดาห์' in pg.inner_text('.ins-main') and 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง' in pg.inner_text('.ins-wk') and 'ทบทวนราคาเมนู' in pg.inner_text('.ins-wk'))
+    ok('ปฏิทินโปร 30 วันอยู่คอลัมน์ขวา', 'ปฏิทินโปร 30 วัน' in pg.inner_text('.ins-side') and 'โปรซื้อ 1 แถม 1 ปีใหม่' in pg.inner_text('.ins-side'))
     ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and 'ข่าวก่อนหน้า · 17 ธ.ค.' in pg.inner_text('.ins-main'), pg.inner_text('.ins-main')[:300])
     ok('ไม่มีข่าวเหลือแล้ว = การ์ดภาพ (ไม่ปล่อยว่าง)', pg.locator('.ins-main .ins-fill').count() >= 1)
     ok('ข่าวก่อนหน้าไม่ขึ้นซ้ำในหน้าเดียว', pg.locator('text=ข่าวเก่าคาเฟ่ อเมซอน').count() == 1)
