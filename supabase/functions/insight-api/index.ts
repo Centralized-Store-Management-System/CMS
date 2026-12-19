@@ -79,7 +79,7 @@ async function geminiNews(notes: any) {
     r = await geminiCall(st.gemini_key, m, L.geminiPrompt(bkkDay()), true);
     if (r.ok) { notes.gemini_model = m; break; }
   }
-  if (!r.ok) { notes.gemini = L.scrubKey(r.error, st.gemini_key); return []; }
+  if (!r.ok) { notes.gemini = L.explainGemini(r.error); return []; }
   const items = L.parseGemini(r.data);
   await pool(items.filter((x: any) => L.isRedirect(x.url)), 5, async (x: any) => { const g = await get(x.url, 7000, 20_000); x.url = g.url && !L.isRedirect(g.url) ? g.url : x.url; });
   notes.gemini = items.length;
@@ -257,8 +257,9 @@ Deno.serve(async (req) => {
         if (/API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(err)) break;   // กุญแจผิด ไม่ต้องลองรุ่นอื่น
       }
       if (!ok) {
-        await sql`update private.insight_settings set last_error = ${err}, updated_at = now() where id = 1`;
-        throw new HttpError(400, "ทดสอบกุญแจไม่ผ่าน — " + err);
+        const th = L.explainGemini(err) + " (Google: " + err.slice(0, 120) + ")";
+        await sql`update private.insight_settings set last_error = ${th}, updated_at = now() where id = 1`;
+        throw new HttpError(400, "ทดสอบกุญแจไม่ผ่าน — " + L.explainGemini(err));
       }
       await sql`update private.insight_settings set gemini_key = ${key}, gemini_model = ${ok}, last_error = null, last_ok_at = now(), updated_at = now(), updated_by = 'owner' where id = 1`;
       return reply({ ok: true, data: { gemini: true, model: ok } });
