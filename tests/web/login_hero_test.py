@@ -42,9 +42,9 @@ with sync_playwright() as p:
         # วาดหน้า Sign in ใหม่ (เช่น ออกจากระบบ) → แต่งซ้ำไม่ซ้อน
         pg.evaluate("renderLogin('x')"); pg.wait_for_timeout(200)
         ok(f'{name}: วาดใหม่แต่งครั้งเดียว ไม่ซ้อน', pg.evaluate("document.querySelectorAll('.lh-side').length===1 && document.querySelectorAll('.lh-eye').length===1 && document.querySelectorAll('.lh-sub').length===1"))
-        # หน้าตั้ง PIN ครั้งแรกไม่แต่ง (ไม่มี .login-card)
+        # หน้าตั้ง PIN ครั้งแรก (19 ธ.ค. 2569 · เจ้าของร้าน): กรอบเต็มจอเดียวกัน (LOGIN_HERO.frame · setup-hero.js) แต่ไม่ใช่การ์ดเข้าสู่ระบบ (ไม่มีคำเข้าสู่ระบบ/ปุ่มแสดง PIN)
         pg.evaluate("renderSetup('staff_x','', '')"); pg.wait_for_timeout(200)
-        ok(f'{name}: หน้าตั้ง PIN ครั้งแรกหน้าตาเดิม', pg.locator('.lh-side').count() == 0 and pg.locator('#su-code').count() == 1)
+        ok(f'{name}: หน้าตั้ง PIN ครั้งแรกใช้กรอบเต็มจอเดียวกัน ไม่แต่งเป็นหน้าเข้าสู่ระบบ', pg.locator('section.login.shr > .lh-side').count() == 1 and pg.locator('#su-code').count() == 1 and pg.locator('.shr-card .lh-sub').count() == 0 and pg.locator('.shr-card .lh-eye').count() == 0)
         c.close()
     # 5 แบบที่เจ้าของร้านเลือก (?lh=ชื่อ): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
     for v, vid in [('cup', '1'), ('forest', '21'), ('latte', '11'), ('cart', '18'), ('pastel', '8')]:

@@ -1,15 +1,15 @@
 /* setup-hero.js — หน้าตั้ง PIN ครั้งแรก (พนักงาน / Controller ใหม่) · เจ้าของร้านเลือก 19 ธ.ค. 2569
  *  รุ่น 2 (19 ธ.ค. 2569 ค่ำ · เจ้าของร้าน): ทุกอุปกรณ์ใช้ขั้นตอนเดียวกัน — ต่างกันแค่การจัดวาง
- *    คอม (เมาส์ + จอกว้าง ≥ 900) = ภาพครึ่งจอซ้าย + การ์ดขวา · มือถือ / ไอแพด = การ์ดรูปด้านบน + การ์ดฟอร์มด้านล่าง
+ *    รุ่น 3 (19 ธ.ค. 2569 ค่ำ · เจ้าของร้าน "เต็มจอเหมือนหน้า log in"): ใช้กรอบเต็มจอของหน้าเข้าสู่ระบบ (LOGIN_HERO.frame) · ภาพ 5 แบบชุดเดียวกัน
  *    ขั้น 1 ยืนยันตัวตน (ชื่อผู้ใช้ + รหัสเปิดใช้งาน 6 ช่อง) → ขั้น 2 ตั้ง PIN 6 ช่อง + ใส่อีกครั้ง 6 ช่อง + ติ๊กกติกาทันที → ขั้น 3 พร้อมใช้
  *    ช่องตัวเลขเป็นกล่อง 6 ช่อง (พิมพ์ / วาง / เติมรหัสจาก SMS ได้ · มือถือขึ้นแป้นตัวเลขของเครื่อง) · ใส่ครบแล้วข้ามช่องให้เอง
- *    ป้ายบนภาพ = "Log in & Password Management" ทุกแอป · ภาพเลือกได้ที่ Owner App › Theme › Set PIN Screen (แบบเดียว / สุ่ม / วันละแบบ)
+ *    ป้ายบนภาพ = "Log in & Password Management" ทุกแอป · ภาพเลือกได้ที่ Owner App › Theme › Set PIN Screen (แบบเดียว / สุ่ม / วันละแบบ / ตามช่วงเวลา)
  *  แต่งอย่างเดียว: ห่อ renderSetup / doSetup เดิมใน app.js — ช่อง #su-code #su-setup #su-pin #su-pin2 และปุ่ม data-a="doSetup" ยังเป็นตัวเดิม
  *  (การตรวจรหัส · ตั้ง PIN · กติกาเลขเรียง/ซ้ำ ตัดสินที่เซิร์ฟเวอร์เหมือนเดิม) · รูปวาดเอง ไม่ใช่โลโก้ของใคร */
 (function () {
   'use strict';
   if (typeof renderSetup !== 'function' || typeof doSetup !== 'function') return;
-  const CSS = 'css/setup-hero.css?v=2.1.0';
+  const CSS = 'css/setup-hero.css?v=3.0.0';
   if (!document.querySelector('link[data-setup-hero]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; l.dataset.setupHero = '1'; document.head.appendChild(l); }
 
   const BADGE = 'Log in & Password Management';
@@ -22,24 +22,26 @@
     ['ยินดีต้อนรับ มาเริ่มต้นด้วยกัน', 'PIN นี้มีแค่คุณที่รู้'],
     ['เริ่มวันใหม่ไปด้วยกัน', 'ตั้งครั้งเดียว ใช้ได้ทั้งหลังร้านและลงเวลา'],
   ];
-  // ภาพ: js/setup-art.js (ใช้ร่วมกับ Owner App › Theme › Set PIN Screen) · ค่าที่ Owner ตั้ง = theme-api key setup_screen
-  const ART = window.SETUP_ART || {};
+  // ภาพ: ชุดเดียวกับหน้าเข้าสู่ระบบ (js/login-hero.js · 5 แบบ) · ค่าที่ Owner ตั้ง = theme-api key setup_screen (Owner App › Theme › Set PIN Screen)
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const LH = () => window.LOGIN_HERO || null;
   const CFG_KEY = 'amz.setup.screen.v1';
   const cfgCached = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { return null; } };
   const themeUrl = () => (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=setup_screen') : '';
+  const forcedKey = () => { const m = /[?&]shr=([a-z]+)\b/.exec(location.search); return m && LH() && LH().DESIGNS.some(d => d.key === m[1]) ? m[1] : null; };   // ดูตัวอย่าง ?shr=forest
+  const keyOf = cfg => forcedKey() || (LH() ? LH().pick(cfg) : 'cup');
   /** อ่านค่าที่ Owner ตั้ง (เบื้องหลัง) → เปลี่ยนภาพทันทีถ้าต่างจากที่แสดง + จำไว้ใช้ครั้งหน้า */
-  function loadCfg(wrap) {
-    const u = themeUrl(); if (!u) return;
+  function loadCfg(sec) {
+    const u = themeUrl(); if (!u || forcedKey()) return;
     fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(p => {
       if (!p || !p.ok || !p.config) return;
+      const prev = JSON.stringify(cfgCached());
       try { localStorage.setItem(CFG_KEY, JSON.stringify(p.config)); } catch (e) { /* */ }
-      const k = window.setupArtPick(p.config);
-      const hero = wrap.querySelector('.shr-hero');
-      if (hero && hero.dataset.art !== k && !(p.config.mode === 'random' && (p.config.pool || []).includes(hero.dataset.art))) setArt(hero, k);
+      if (prev === JSON.stringify(p.config) || !LH()) return;
+      const k = keyOf(p.config);
+      if (sec.isConnected && sec.dataset.shrKey !== k) { LH().setArtKey(sec, k); sec.dataset.shrKey = k; }
     }).catch(() => { /* ใช้ภาพเดิม */ });
   }
-  function setArt(hero, k) { const old = hero.querySelector('.shr-art'); if (old) old.remove(); hero.insertAdjacentHTML('afterbegin', window.setupArtSvg(k, '', hero.closest('.shr-pc') ? 'tall' : 'wide')); hero.dataset.art = k; if (window.setupArtStyle) hero.setAttribute('style', window.setupArtStyle(k)); }
   const wide = () => matchMedia('(pointer:fine)').matches && innerWidth >= 900;
   const esc2 = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -48,7 +50,7 @@
     const seq = '0123456789', rev = '9876543210';
     return { six: /^\d{6}$/.test(p), plain: /^\d{6}$/.test(p) && !/^(\d)\1{5}$/.test(p) && !seq.includes(p) && !rev.includes(p), same: /^\d{6}$/.test(p) && p === p2 };
   }
-  window.SETUP_HERO = { pinRules, WELCOME, BADGE };
+  window.SETUP_HERO = { pinRules, WELCOME, BADGE, keyOf };
 
   /** กล่องตัวเลข 6 ช่อง: ใช้ช่องเดิม (โปร่งใส ทับกล่อง) → พิมพ์ / วาง / เติมรหัสอัตโนมัติ / แป้นตัวเลขของเครื่องใช้ได้ครบ */
   function boxes(input, secret) {
@@ -79,16 +81,25 @@
     const sec = document.querySelector('#root > section.login');
     if (!sec || sec.dataset.shr) return;
     sec.dataset.shr = '1';
-    const w = pick(WELCOME), art = window.setupArtPick ? window.setupArtPick(cfgCached()) : 'cup', pc = wide();
-    const wrap = document.createElement('div');
-    wrap.className = 'shr ' + (pc ? 'shr-pc' : 'shr-mob');
-    wrap.innerHTML = `<div class="shr-hero" data-art="${art}" style="${window.setupArtStyle ? window.setupArtStyle(art) : ''}">${window.setupArtSvg ? window.setupArtSvg(art, '', pc ? 'tall' : 'wide') : ''}<div class="shr-hw"><span class="shr-badge">${esc2(BADGE)}</span><b>${esc2(w[0])}</b><small>${esc2(w[1])}</small></div></div>`
-      + `<div class="shr-body"><ol class="shr-steps"><li data-s="1">ยืนยันตัวตน</li><li data-s="2">ตั้ง PIN</li><li data-s="3">พร้อมใช้</li></ol></div>`;
-    sec.parentNode.insertBefore(wrap, sec);
-    wrap.querySelector('.shr-body').appendChild(sec);
-    sec.classList.add('shr-card');
-    build(sec, wrap);
-    loadCfg(wrap);
+    // กรอบเต็มจอแบบหน้าเข้าสู่ระบบ: ย้ายเนื้อหาเดิมทั้งหมดเข้าการ์ด แล้วให้ login-hero วาดฝั่งภาพ
+    const card = document.createElement('div');
+    card.className = 'login-card shr-card';
+    while (sec.firstChild) card.appendChild(sec.firstChild);
+    sec.appendChild(card);
+    const w = pick(WELCOME), k = keyOf(cfgCached());
+    sec.dataset.shrKey = k;
+    sec.classList.add('shr');
+    if (LH() && LH().frame) LH().frame(sec, card, {
+      key: k, eyebrow: BADGE, title: w[0], sub: w[1],
+      lead: 'ตั้ง PIN ครั้งเดียว ใช้เข้าระบบได้ทุกแอป<br>ทั้งหลังร้าน ลงเวลา และแอปบนมือถือ',
+      chips: [['check', 'ยืนยันตัวตน'], ['clock', 'ตั้ง PIN 6 หลัก'], ['chart', 'พร้อมใช้งาน']],
+      help: 'รหัสเปิดใช้งานหมดอายุหรือหาย ติดต่อ HR / Owner เพื่อออกรหัสใหม่',
+    });
+    const steps = document.createElement('ol'); steps.className = 'shr-steps';
+    steps.innerHTML = '<li data-s="1">ยืนยันตัวตน</li><li data-s="2">ตั้ง PIN</li><li data-s="3">พร้อมใช้</li>';
+    const h2 = card.querySelector('h2'); if (h2) h2.before(steps);
+    build(card, sec);
+    loadCfg(sec);
   };
 
   function build(sec, wrap) {
@@ -161,6 +172,18 @@
     }).observe(err, { childList: true, characterData: true, subtree: true });
     go.addEventListener('click', () => { go.dataset.shrBusy = '1'; setStep(3); }, true);
     show(code.value && /^\d{6}$/.test(setup.value) ? 2 : 1);
+  }
+
+  // ดูตัวอย่างจาก Owner App › Theme › Set PIN Screen: index.html?shr=<แบบ> (ยังไม่เข้าระบบ) → เปิดหน้าตั้ง PIN ให้เลย
+  if (forcedKey()) {
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > 50) return clearInterval(t);
+      const sec = document.querySelector('#root > section.login');
+      if (!sec || (typeof S === 'object' && S.token)) return;
+      clearInterval(t);
+      if (!sec.dataset.shr) renderSetup('', '', '');
+    }, 100);
   }
 
   /* ---------- สำเร็จ: หน้าพร้อมใช้งานสั้นๆ ก่อนเข้าระบบ ---------- */

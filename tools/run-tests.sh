@@ -16,7 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
-  tests/web/setup_hero_test.py  # หน้าตั้ง PIN ครั้งแรก: คอมภาพครึ่งจอ+ขั้นตอน · มือถือ/ไอแพดแป้นตัวเลข → setupPin เดิม · คำต้อนรับสุ่ม (19 ธ.ค. 2569)
+  tests/web/setup_hero_test.py  # หน้าตั้ง PIN ครั้งแรก: เต็มจอแบบหน้าเข้าสู่ระบบ · กล่องตัวเลข 6 ช่อง → setupPin เดิม · Theme Set PIN Screen · ?shr= ดูตัวอย่าง (19 ธ.ค. 2569)
   tests/web/insight360_ui_test.py  # INSIGHT-360: การ์ดรายวัน · หมวดตามลำดับ · ข่าวภายนอกไม่รันเป็นโค้ด · ไม่เกี่ยว = ซ่อน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/_guard/guard_test.py  # ชุดทดสอบต้องไม่ยิงเข้า Supabase จริง (ตัวกันทำงาน · ของจำลองของชุดทดสอบยังมาก่อน)
   tests/web/claude_connect_test.py  # CMS Connect Claude: สวิตช์ + บันทึกรายวัน + ตัวจดฐานข้อมูล · Owner เท่านั้น (18 ธ.ค. 2569)
@@ -86,7 +86,8 @@ PY_TESTS=(
   tests/finance/adjust_ui_test.py  # หน้าจอขอลบ/แก้ไขค่าใช้จ่าย: Controller ขอ · Owner อนุมัติ/ไม่อนุมัติ · Staff ไม่เห็น (19 ธ.ค. 2569)
   tests/web/owner_session_test.py  # ทางเข้า–ออก Owner จุดเดียว: เมนู 2 ปุ่มหลังเข้า/ออก · ปุ่มเมนูหลัก · ล้างข้อมูลหลังออก · ไม่ใช้งาน 30 นาทีออกเอง · ไฟล์เก่าไม่กลับมา (18 ธ.ค. 2569)
   tests/web/owner_nav_fold_test.py  # เมนูซ้ายแอป Owner ย่อ/ขยายเป็นกลุ่ม · จำในเครื่อง · กลุ่มของหน้าปัจจุบันไม่ถูกซ่อน · มือถือไม่ยุ่ง (18 ธ.ค. 2569)
-  tests/web/owner_setup_screen_test.py  # Owner App › Theme › Set PIN Screen: 4 ภาพ · 3 โหมด · บันทึก theme-api setup_screen · เฉพาะ Owner (19 ธ.ค. 2569)
+  tests/web/hr_issue_code_test.py  # HR ออกรหัสเปิดใช้งานใหม่ เลือกพนักงาน (HR › Employees · 19 ธ.ค. 2569)
+  tests/web/owner_setup_screen_test.py  # Owner App › Theme › Set PIN Screen: 5 ภาพ · 4 โหมด · บันทึก theme-api setup_screen · เฉพาะ Owner (19 ธ.ค. 2569)
   tests/web/owner_login_screen_test.py  # Owner App › Theme › Log in Screen: 5 แบบ · 4 โหมด · บันทึก · หน้าเข้าสู่ระบบเปลี่ยนตาม · รายชื่อแบบตรง 3 ที่ (18 ธ.ค. 2569)
   tests/web/login_hero_test.py  # หน้าเข้าสู่ระบบหลักแบบใหม่: แต่งอย่างเดียว id/ปุ่มเดิมครบ · ทุกขนาดจอ · ปุ่ม Owner ปลดล็อกยังอยู่ (18 ธ.ค. 2569)
   tests/web/owner_pc_lock_test.py  # Owner บน PC: ออกจากระบบ → รหัส 6 หลัก → เมนู · หมดเวลา 30 นาที/ออกอัตโนมัติ → แบบเดิม · ลืมรหัส · มือถือไม่เกี่ยว (18 ธ.ค. 2569 · ต้องมี mock_auth :8797)
@@ -95,7 +96,7 @@ PY_TESTS=(
 )
 NODE_TESTS=(
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
-  tests/web/setup_screen_config_test.mjs  # Set PIN Screen: ตรวจค่าที่บันทึก · รายชื่อภาพตรงกับ setup-art.js · วันละแบบ (19 ธ.ค. 2569)
+  tests/web/setup_screen_config_test.mjs  # Set PIN Screen: กติกาเดียวกับ Log in Screen แต่เก็บแยก key · หน้าเข้าสู่ระบบไม่แต่งซ้ำ (19 ธ.ค. 2569)
   tests/web/login_screen_config_test.mjs  # Log in Screen: ตรวจค่าที่บันทึก (แบบ/โหมด/สุ่ม ≥ 2/ช่วงเวลา) · ค่าผิดตอนอ่านใช้ค่าเริ่ม (18 ธ.ค. 2569)
   tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
   tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)
@@ -124,6 +125,7 @@ NODE_TESTS=(
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs
   tests/server/owner_name_line_test.mjs  # การ์ด LINE แสดงชื่อเจ้าของร้านแทนคำว่า Owner (19 ธ.ค. 2569)
+  tests/finance/hr_ctrl_pnl_test.mjs  # HR Controller ดูกำไรขาดทุนได้ทุกหน้า (finance-api pnl-view.ts · 19 ธ.ค. 2569)
   tests/server/gas_overlay_test.mjs  # HR Controller เห็นเงินเดือนทุกคน: โค้ดเสริมเซิร์ฟเวอร์ backoffice gas-overlay.ts + ธง salaryAll (19 ธ.ค. 2569)
   tests/finance/adjust_test.mjs  # ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว: Finance Controller ขอ → Owner อนุมัติ · ลงเดือนเดิม · งบที่ปิดแล้วอัปเดต + แถวปรับปรุงพร้อมเหตุผล (19 ธ.ค. 2569)
   tests/finance/finance-calculations.test.cjs

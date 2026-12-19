@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T11:17:46.043Z",
+ "generated_at": "2026-12-19T11:44:16.747Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,8 +82,8 @@
   "scripts": 195,
   "functions": 25,
   "tables": 101,
-  "edges": 579,
-  "errors": 0,
+  "edges": 578,
+  "errors": 3,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -100,8 +100,8 @@
   },
   {
    "id": "fn:backoffice",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "backoffice",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -144,8 +144,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -385,8 +385,8 @@
   },
   {
    "id": "owner.html",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "page",
    "label": "owner.html",
    "layer": "หน้าเว็บ / แอป"
@@ -725,6 +725,14 @@
    "issues": 1,
    "kind": "script",
    "label": "js/hr-documents.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/hr-issue-code.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/hr-issue-code.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1233,8 +1241,8 @@
   },
   {
    "id": "js/owner-setup-screen.js",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "js/owner-setup-screen.js",
    "layer": "ไฟล์โปรแกรม"
@@ -1469,14 +1477,6 @@
    "issues": 0,
    "kind": "script",
    "label": "js/schedule-central.js",
-   "layer": "ไฟล์โปรแกรม"
-  },
-  {
-   "id": "js/setup-art.js",
-   "status": "ok",
-   "issues": 0,
-   "kind": "script",
-   "label": "js/setup-art.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1817,8 +1817,8 @@
   },
   {
    "id": "supabase/functions/backoffice/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/backoffice/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -1833,8 +1833,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -3017,7 +3017,7 @@
    "from": "index.html",
    "to": "js/login-hero.js",
    "kind": "script",
-   "note": "v=1.2.1"
+   "note": "v=1.3.0"
   },
   {
    "from": "index.html",
@@ -3285,15 +3285,9 @@
   },
   {
    "from": "index.html",
-   "to": "js/setup-art.js",
-   "kind": "script",
-   "note": "v=1.0.0"
-  },
-  {
-   "from": "index.html",
    "to": "js/setup-hero.js",
    "kind": "script",
-   "note": "v=2.1.0"
+   "note": "v=3.0.0"
   },
   {
    "from": "index.html",
@@ -3480,6 +3474,12 @@
    "to": "js/hr-access.js",
    "kind": "script",
    "note": "v=1.0.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/hr-issue-code.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3882,12 +3882,6 @@
    "to": "js/owner-login-screen.js",
    "kind": "script",
    "note": "v=1.0.1"
-  },
-  {
-   "from": "owner.html",
-   "to": "js/setup-art.js",
-   "kind": "script",
-   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -5889,6 +5883,48 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|backoffice",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:backoffice",
+    "supabase/functions/backoffice/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/backoffice/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 27 เมื่อ 2026-12-19) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/backoffice/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 65 เมื่อ 2026-12-19) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
+  {
+   "key": "version-stale|owner.html|js/owner-setup-screen.js",
+   "code": "version-stale",
+   "level": "error",
+   "at": [
+    "owner.html",
+    "js/owner-setup-screen.js"
+   ],
+   "title": "แก้ไฟล์แล้วไม่ได้เปลี่ยนเลขเวอร์ชัน",
+   "detail": "js/owner-setup-screen.js เปลี่ยนไปจาก origin/main แต่ owner.html ยังโหลด ?v=1.0.0 เท่าเดิม · เครื่องผู้ใช้จะยังใช้ไฟล์เก่า",
+   "fix": "เพิ่มเลข ?v= ของ js/owner-setup-screen.js ใน owner.html",
+   "where": "owner.html",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",
