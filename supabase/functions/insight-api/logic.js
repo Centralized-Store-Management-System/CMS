@@ -155,6 +155,14 @@ export const AI_RULES = [
 export const GEMINI_RE = /^[A-Za-z0-9_.\-]{30,200}$/;   // กุญแจ Google มีหลายรูปแบบ (AIza… / แบบใหม่) — ตรวจจริงด้วยการเรียกทดสอบ
 /** รุ่นที่ลองตามลำดับ (บางบัญชี/บางช่วงเวลา รุ่นแรกใช้ไม่ได้) */
 export const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"];
+/** แปลข้อความผิดพลาดของ Google เป็นภาษาไทยที่เจ้าของร้านเข้าใจ (ข้อความเดิมต่อท้ายไว้ตรวจ) */
+export function explainGemini(msg) {
+  const m = String(msg || "");
+  if (/429|quota|RESOURCE_EXHAUSTED/i.test(m)) return "กุญแจถูกต้อง แต่แผนฟรีของ Google ไม่ให้ Gemini ค้น Google ผ่านระบบภายนอก (ต้องเปิดการชำระเงินใน Google AI Studio) — ระบบยังดึงข่าวจาก Bing / Google News ตามปกติ";
+  if (/API key not valid|API_KEY_INVALID|401|403|PERMISSION_DENIED/i.test(m)) return "กุญแจไม่ถูกต้องหรือถูกปิดใช้ — สร้างกุญแจใหม่ที่ Google AI Studio แล้วลองอีกครั้ง";
+  if (/404|not found/i.test(m)) return "Google ไม่มีรุ่น Gemini ที่ระบบเลือกให้บัญชีนี้";
+  return "เชื่อมต่อ Google ไม่สำเร็จ";
+}
 /** ตัดกุญแจออกจากข้อความผิดพลาดก่อนเก็บ/แสดง */
 export const scrubKey = (msg, key) => String(msg || "").split(String(key || "\u0000")).join("***").slice(0, 240);
 export const geminiKeyOk = (k) => GEMINI_RE.test(String(k || "").trim());
