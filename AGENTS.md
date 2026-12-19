@@ -104,6 +104,12 @@
 - **อนุมัติ / ไม่อนุมัติ งานของ Claude** (19 ธ.ค. 2569 · เจ้าของร้าน): รายการ `pending_approval` มีปุ่มในหน้า CMS Connect Claude → `ai-agent-api` action `decide` (Owner · ไม่อนุมัติต้องมีเหตุผล · หมายเหตุใช้สั่งรายละเอียด เช่น รหัสบัญชี) → status `approved` / `rejected` + `decision_note` · จดรายการ source `owner` · **Claude ทำเฉพาะงานที่ `approved` แล้ว (อ่าน `decision_note` ก่อน) จากนั้นจดผลเป็นรายการใหม่ · `rejected` = ห้ามทำ**
 - **ตัวจดอัตโนมัติ** event trigger `ai_ddl_audit` จดทุกการเปลี่ยนโครงสร้างฐานข้อมูล (public · private · finance · backoffice) ไม่พึ่ง Claude · ขณะปิด = `while_off` + IT Monitor `AI_WHILE_OFF` · ห้ามถอดตัวจดนี้
 
+## INSIGHT-360 (ข่าวประจำวัน · 19 ธ.ค. 2569 · เจ้าของร้าน)
+- เมนูหลังร้าน **INSIGHT-360** (Owner เท่านั้น · สิทธิ์ `insight360` ที่ไม่มีใครมี) ต่อจาก Order System · `js/insight-360.js` + `css/insight-360.css` · Edge Function `insight-api` · schema `insight` (ผ่านฟังก์ชันเท่านั้น)
+- ดึงข่าว Bing News + Google News (คำค้นใน `insight-api/logic.js` `QUERIES` + `must` กันข่าวไม่ตรงเรื่อง) วันละ 2 รอบ pg_cron `insight-am` / `insight-pm` (06:03 / 18:03) กุญแจ `private.insight_cron` (ห้ามแสดง)
+- **ข่าวเดิมไม่ขึ้นซ้ำ**: `url_hash` unique + หัวข่าวคล้าย (`SIMILAR`) + AI `same_as` → ผูก `cluster_of` · ไม่เกิน `PER_SOURCE` ข่าว/สำนัก/รอบ · ส่ง AI (Cloudflare) เฉพาะหัวข่าวสาธารณะ ห้ามส่งข้อมูลร้าน
+- รูปปกสุ่มเปลี่ยนรายวัน (`pickHero` · รูปข่าว / ภาพประจำหมวด 8 แบบ — ชื่อต้องตรงกันใน logic.js `ART` กับ insight-360.js) · หมวดบนจอใช้คำ "คาเฟ่ อเมซอน" (กติกาไม่ใช้ชื่อ Café Amazon บนหน้าเว็บ)
+
 ## แจ้งเตือนบนหน้าจอล็อก (Web Push · 16 ธ.ค. 2569 · เจ้าของร้าน)
 - **ไม่มีปุ่มกระดิ่งลอย** (บังเมนู) — หลังร้าน: My Account › "แจ้งเตือนบนอุปกรณ์นี้" + ตัวเลขที่ปุ่มบัญชี · แอปลงเวลา: ปุ่ม "การแจ้งเตือน" ใต้ Staff Request · แอป Owner (IT) ไม่โหลด (`js/notifications.js`)
 - ใครได้อะไร: ผู้บริหาร = คำขอรออนุมัติ (Staff Request · ขอเบิก/เดินทาง → Owner · เคลียร์ → Finance Controller · ตรวจผ่าน → Owner ปิดงาน) · พนักงาน = อนุมัติ/ไม่อนุมัติ/ส่งกลับ/ปิดงาน + **ค่าใช้จ่ายเกินกำหนดเคลียร์** (อนุมัติแล้ว 7 วันยังไม่ส่งเคลียร์ · เตือนวันละครั้ง 09:07 · `cms_notify_settings.clear_overdue_days`)

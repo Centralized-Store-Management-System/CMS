@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T04:40:20.759Z",
+ "generated_at": "2026-12-19T07:45:26.345Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 190,
-  "functions": 24,
+  "scripts": 192,
+  "functions": 25,
   "tables": 101,
-  "edges": 570,
+  "edges": 573,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -204,6 +204,15 @@
    "label": "iam-sync-worker",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/iam-sync-worker/index.ts"
+  },
+  {
+   "id": "fn:insight-api",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "insight-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/insight-api/index.ts"
   },
   {
    "id": "fn:it-ai-ops",
@@ -732,6 +741,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/hrsync.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/insight-360.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/insight-360.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1852,6 +1869,14 @@
    "issues": 0,
    "kind": "script",
    "label": "supabase/functions/iam-sync-worker/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "supabase/functions/insight-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/insight-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3344,6 +3369,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/insight-360.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/order-embed-keep.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -4499,6 +4530,11 @@
    "kind": "source"
   },
   {
+   "from": "fn:insight-api",
+   "to": "supabase/functions/insight-api/index.ts",
+   "kind": "source"
+  },
+  {
    "from": "fn:it-ai-ops",
    "to": "supabase/functions/it-ai-ops/index.ts",
    "kind": "source"
@@ -5586,6 +5622,11 @@
   {
    "from": "js/hr-position-perms.js",
    "to": "fn:finance",
+   "kind": "call"
+  },
+  {
+   "from": "js/insight-360.js",
+   "to": "fn:insight-api",
    "kind": "call"
   },
   {
