@@ -18,7 +18,7 @@ function permOptsFor() {
 // เซิร์ฟเวอร์ยังเป็นรุ่นเก่า (ไม่มี settings.ctrlPrefix) = fv_ แบบเดิม · ไม่ตัดคำนำหน้าอื่นออกจากชื่อเดิม
 const FREE_UNAME = r => r === 'verifier';
 const ctrlPre = empId => { const e = empId && empById(empId); return /(^|[^a-z])hr([^a-z]|$)|human|บุคคล/i.test(String((e && e.position) || '')) ? 'h_' : 'f_'; };
-const unamePre = (r, empId) => window.UNAME ? UNAME.prefixFor(r, empId) : FREE_UNAME(r) ? (S.settings && S.settings.ctrlPrefix ? ctrlPre(empId) : (UPREFIX[r] || 'fv_')) : (UPREFIX[r] || '');   // กติกาเต็มอยู่ที่ js/username-prefix.js
+const unamePre = (r, empId) => typeof UNAME === 'object' ? UNAME.prefixFor(r, empId) : FREE_UNAME(r) ? (S.settings && S.settings.ctrlPrefix ? ctrlPre(empId) : (UPREFIX[r] || 'fv_')) : (UPREFIX[r] || '');   // กติกาเต็มอยู่ที่ js/username-prefix.js
 let USER_ORIG = null;   // บัญชีที่กำลังแก้ {username, role} — ป้ายคำนำหน้าแสดงชื่อเดิมถ้าไม่ได้แก้ (username-prefix.js)
 const F_USER = (isNew, role, empId) => [
   { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: unamePre(role, empId), ph: FREE_UNAME(role) ? 'เช่น pae' : 'เช่น somchaij', help: (FREE_UNAME(role) ? 'Controller: ระบบเติมคำนำหน้าตามตำแหน่ง (Finance Controller = f_ · HR Controller = h_) พิมพ์ส่วนต่อท้ายเอง (a-z 0-9 . _ - รวมยาวไม่เกิน 20 ตัว)' : 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)') + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
