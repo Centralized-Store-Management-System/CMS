@@ -13,7 +13,7 @@ keys = lambda src: re.findall(r"key: '([a-z]+)'", src)
 hero, page = open('js/login-hero.js', encoding='utf-8').read(), open('js/owner-login-screen.js', encoding='utf-8').read()
 cfg = open('supabase/functions/theme-api/login-screen.js', encoding='utf-8').read()
 srv = re.findall(r'"([a-z]+)"', re.search(r'KEYS = \[([^\]]+)\]', cfg).group(1))
-ok('รายชื่อแบบตรงกัน 3 ที่ (หน้าเข้าสู่ระบบ · หน้าตั้งค่า · เซิร์ฟเวอร์)', keys(hero) == keys(page) == srv == ['cup', 'forest', 'latte', 'cart', 'pastel'], (keys(hero), keys(page), srv))
+ok('รายชื่อแบบตรงกัน 3 ที่ (หน้าเข้าสู่ระบบ · หน้าตั้งค่า · เซิร์ฟเวอร์)', keys(hero) == keys(page) == srv == ['cup', 'forest', 'latte', 'cart', 'pastel', 'beans', 'matcha', 'night', 'sunrise', 'bakery', 'drip', 'frappe'], (keys(hero), keys(page), srv))
 ok('ภาพตัวอย่างครบทุกแบบ (assets/login/*.jpg)', all(os.path.exists(f'assets/login/{k}.jpg') for k in srv))
 own = open('js/owner.js', encoding='utf-8').read()
 ok('เมนู Theme › Log in Screen + เฉพาะ Owner (OC_OWNER_ONLY)', "[null, 'Theme']" in own and "['loginscreen', 'Log in Screen'" in own and re.search(r"OC_OWNER_ONLY = \[[^\]]*'loginscreen'", own))
@@ -21,7 +21,7 @@ ok('owner.html โหลด owner-login-screen.js', 'js/owner-login-screen.js?v=
 mig = open('supabase/migrations/20261218100000_theme_settings.sql', encoding='utf-8').read()
 ok('ตาราง Theme กลาง (เผื่อระบบอื่น): RLS เปิด + ปิดสิทธิ์ anon/authenticated', mig.count('enable row level security') == 2 and 'revoke all on public.theme_settings from anon, authenticated' in mig and 'key text primary key' in mig)
 
-STATE = {'config': {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'forest', 'latte', 'cart', 'pastel'], 'time': {s: 'cup' for s in ['morning', 'afternoon', 'evening', 'night']}}, 'version': 1, 'posts': [], 'hdr': []}
+STATE = {'config': {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'forest', 'latte', 'cart', 'pastel', 'beans', 'matcha', 'night', 'sunrise', 'bakery', 'drip', 'frappe'], 'time': {s: 'cup' for s in ['morning', 'afternoon', 'evening', 'night']}}, 'version': 1, 'posts': [], 'hdr': []}
 def api(route):
     rq = route.request
     STATE['hdr'].append(rq.headers.get('x-cms-session'))
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     c, pg = ctx(b, 'tok_owner'); pg.goto(BASE + 'owner.html#loginscreen'); pg.wait_for_timeout(4000)
     if pg.locator('.oc-land [data-land=it]').count(): pg.click('.oc-land [data-land=it]'); pg.wait_for_timeout(1500); pg.evaluate("location.hash='#loginscreen'"); pg.wait_for_timeout(300); pg.evaluate("ocGo('loginscreen')"); pg.wait_for_timeout(1500)
     ok('เมนูซ้ายมีกลุ่ม Theme › Log in Screen', pg.locator('.oc-navgroup', has_text='Theme').count() == 1 and pg.locator('[data-oc=loginscreen]').count() == 1)
-    ok('หน้า Log in Screen แสดง 5 แบบ + 4 โหมด', pg.locator('.ols-card').count() == 5 and pg.locator('[data-ols-mode]').count() == 4, pg.locator('#oc-main').inner_text()[:200])
+    ok('หน้า Log in Screen แสดง 12 แบบ + 4 โหมด', pg.locator('.ols-card').count() == 12 and pg.locator('[data-ols-mode]').count() == 4, pg.locator('#oc-main').inner_text()[:200])
     ok('ปุ่มบันทึกปิดอยู่จนกว่าจะแก้', pg.locator('[data-ols-save]').is_disabled())
     pg.click('.ols-card:has(input[value=cart])'); pg.wait_for_timeout(200)
     ok('เลือก Coffee Cart → ปุ่มบันทึกเปิด', pg.locator('.ols-card.on input[value=cart]').count() == 1 and not pg.locator('[data-ols-save]').is_disabled())
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     ok('บันทึก → ส่ง config + session Owner', STATE['posts'] and STATE['posts'][-1]['config']['design'] == 'cart' and STATE['posts'][-1]['config']['mode'] == 'fixed' and 'tok_owner' in STATE['hdr'], STATE['posts'][-1:])
     ok('เครื่องนี้จำค่าใหม่ทันที', json.loads(pg.evaluate("localStorage.getItem('amz.login.screen.v1')") or '{}').get('design') == 'cart')
     pg.click('[data-ols-mode][value=random]'); pg.wait_for_timeout(200)
-    for k in ['forest', 'latte', 'cart', 'pastel']: pg.click(f'.ols-card:has(input[value={k}])'); pg.wait_for_timeout(80)
+    for k in ['forest', 'latte', 'cart', 'pastel', 'beans', 'matcha', 'night', 'sunrise', 'bakery', 'drip', 'frappe']: pg.click(f'.ols-card:has(input[value={k}])'); pg.wait_for_timeout(80)
     ok('โหมดสุ่มเหลือแบบเดียว → บันทึกไม่ได้ (ต้อง ≥ 2)', pg.locator('[data-ols-pool]:checked').count() == 1)
     pg.click('[data-ols-save]'); pg.wait_for_timeout(300)
     ok('…ขึ้นข้อความเตือน ไม่ส่งเซิร์ฟเวอร์', len(STATE['posts']) == 1 and 'อย่างน้อย 2' in pg.locator('#ols-msg').inner_text())

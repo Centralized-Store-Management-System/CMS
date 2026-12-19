@@ -9,7 +9,7 @@ ok('ทะเบียน: setup_screen อ่านได้โดยไม่�
 ok('แยกจาก login_screen (เก็บคนละแถว)', isKey('login_screen') && 'setup_screen' !== 'login_screen' && THEMES.setup_screen.label === 'Set PIN Screen');
 ok('บันทึก: แบบแปลก / สุ่มน้อยกว่า 2 = ปฏิเสธ', throws(() => THEMES.setup_screen.clean({ mode: 'fixed', design: 'x' }, true)) && throws(() => THEMES.setup_screen.clean({ mode: 'random', design: 'cup', pool: ['cup'] }, true)));
 const pg = fs.readFileSync(new URL('../../js/owner-setup-screen.js', import.meta.url), 'utf8');
-ok('หน้าตั้งค่าใช้รายชื่อแบบชุดเดียวกับ Log in Screen + บันทึก key setup_screen', /OLS\.designs/.test(pg) && /key: 'setup_screen'/.test(pg) && /\?key=setup_screen&admin=1/.test(pg) && KEYS.length === 5);
+ok('หน้าตั้งค่าใช้รายชื่อแบบชุดเดียวกับ Log in Screen + บันทึก key setup_screen', /OLS\.designs/.test(pg) && /key: 'setup_screen'/.test(pg) && /\?key=setup_screen&admin=1/.test(pg) && KEYS.length === 12);
 const lh = fs.readFileSync(new URL('../../js/login-hero.js', import.meta.url), 'utf8');
 ok('หน้าเข้าสู่ระบบไม่ไปแต่งหน้าตั้ง PIN (มีกรอบของตัวเอง)', /if \(sec\.dataset\.shr\) return;/.test(lh) && /section\.login\.lh:not\(\[data-shr\]\)/.test(lh) && /LOGIN_HERO\.frame = frame/.test(lh));
 console.log(`ผ่าน ${pass} / ${pass + fail}`);

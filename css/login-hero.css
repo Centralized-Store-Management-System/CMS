@@ -154,3 +154,27 @@ body:has(.login.lh) #root{max-width:none;padding:0;margin:0}
 .login.lh .lh-i5 img{width:32px;height:32px;border-radius:8px}
 .login.lh .lh-i5::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:#E7B873;border:2px solid #F6EFE4}
 @media (max-width:959px){.login.lh .lh-install{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}}
+
+/* ===== 31–37: แบบเพิ่ม (19 ธ.ค. 2569 · เจ้าของร้าน) — สีพื้นฝั่งภาพ + ปุ่มของแต่ละแบบ (ใช้ทั้งหน้าเข้าสู่ระบบและหน้าตั้ง PIN) ===== */
+.login.lh[data-lh="31"]{--lh-g1:#3A2112;--lh-g2:#6B4026;--lh-g3:#8A5A36;--lh-accent:#E7B873}
+.login.lh[data-lh="31"] .lh-side{background:radial-gradient(120% 90% at 0% 0%,#8A5A36 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#24130A 0%,transparent 60%),linear-gradient(160deg,#5A341E,#2E190D)}
+.login.lh[data-lh="32"]{--lh-g1:#3F6B2A;--lh-g2:#5E8A2E;--lh-g3:#8DBB52;--lh-accent:#F2E6B8}
+.login.lh[data-lh="32"] .lh-side{background:radial-gradient(120% 90% at 0% 0%,#8DBB52 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#22401A 0%,transparent 60%),linear-gradient(160deg,#4E7A2C,#2C4A1C)}
+.login.lh[data-lh="33"]{--lh-g1:#1B2140;--lh-g2:#2D3566;--lh-g3:#46508A;--lh-accent:#F2D58C}
+.login.lh[data-lh="33"] .lh-side{background:radial-gradient(120% 90% at 100% 0%,#46508A 0%,transparent 55%),radial-gradient(90% 80% at 0% 100%,#0D1022 0%,transparent 60%),linear-gradient(170deg,#232A52,#12162E)}
+.login.lh[data-lh="34"]{--lh-g1:#A8501F;--lh-g2:#D06A2E;--lh-g3:#F2A65A;--lh-accent:#FFE7A8}
+.login.lh[data-lh="34"] .lh-side{background:linear-gradient(180deg,#F4A660 0%,#E98547 45%,#B5542A 100%)}
+.login.lh[data-lh="35"]{--lh-g1:#7A4A2A;--lh-g2:#A0643A;--lh-g3:#C98A52;--lh-accent:#C98A52;--lh-bg:#FBF6EE}
+.login.lh[data-lh="35"] .lh-side{background:radial-gradient(110% 80% at 0% 0%,#FFF8EC 0%,transparent 60%),linear-gradient(160deg,#F7EBD9,#EAD7BC);color:#3A2414}
+.login.lh[data-lh="35"] .lh-eyebrow{color:#8A5A36}
+.login.lh[data-lh="35"] .lh-hello{color:#3A2414}
+.login.lh[data-lh="35"] .lh-date,.login.lh[data-lh="35"] .lh-time small{color:#6F5440}
+.login.lh[data-lh="35"] .lh-time{color:#7A4A2A}
+.login.lh[data-lh="35"] .lh-lead{color:#5A4030}
+.login.lh[data-lh="35"] .lh-chips li{background:rgba(255,255,255,.65);border-color:rgba(122,74,42,.18);color:#3A2414}
+.login.lh[data-lh="35"] .lh-chips svg{color:#B8692C}
+.login.lh[data-lh="36"]{--lh-g1:#2E4A52;--lh-g2:#3F6670;--lh-g3:#6E959C;--lh-accent:#E7B873}
+.login.lh[data-lh="36"] .lh-side{background:radial-gradient(120% 90% at 0% 0%,#6E959C 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#1C2F34 0%,transparent 60%),linear-gradient(160deg,#3F6670,#22383E)}
+.login.lh[data-lh="37"]{--lh-g1:#7A3245;--lh-g2:#A8475F;--lh-g3:#D77E93;--lh-accent:#FFD9E0}
+.login.lh[data-lh="37"] .lh-side{background:radial-gradient(120% 90% at 0% 0%,#E59AAB 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#4A1C28 0%,transparent 60%),linear-gradient(160deg,#B65C73,#6E2C3E)}
+.login.lh[data-lh="34"] .lh-eyebrow,.login.lh[data-lh="37"] .lh-eyebrow{color:rgba(255,255,255,.9)}

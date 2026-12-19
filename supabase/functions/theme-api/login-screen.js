@@ -1,6 +1,6 @@
 // Theme › Log in Screen — ตรวจ/ทำความสะอาดค่าภาพหน้าเข้าสู่ระบบ · ใช้ทั้งฟังก์ชัน theme-api (Deno) และชุดทดสอบ (Node) จึงเป็น .js ล้วน
 // รายชื่อแบบต้องตรงกับ js/login-hero.js (DESIGNS) และ js/owner-login-screen.js (ชุดทดสอบตรวจให้)
-export const KEYS = ["cup", "forest", "latte", "cart", "pastel"];
+export const KEYS = ["cup", "forest", "latte", "cart", "pastel", "beans", "matcha", "night", "sunrise", "bakery", "drip", "frappe"];   // 7 แบบหลังเพิ่ม 19 ธ.ค. 2569
 export const MODES = ["fixed", "random", "daily", "time"];
 export const SLOTS = ["morning", "afternoon", "evening", "night"];
 /** @typedef {{ mode: string, design: string, pool: string[], time: Record<string, string> }} Config */
