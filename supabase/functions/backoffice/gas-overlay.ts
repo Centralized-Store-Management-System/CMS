@@ -38,3 +38,44 @@ export const GAS_OVERLAY = String.raw`
   }
 })();
 `;
+
+// 2) HR ออกรหัสเปิดใช้งานใหม่ เลือกพนักงานได้เอง (19 ธ.ค. 2569 · เจ้าของร้าน · HR › Employees › ปุ่ม "ออกรหัสเปิดใช้งาน")
+//    เดิม 62_HrAccess: HR ออกรหัสได้เฉพาะคนที่ยังไม่เคยตั้ง PIN · คนลืม PIN ต้องให้ Owner/Admin รีเซ็ตที่หน้า Users
+//    ใหม่: op hrEmpAccess + reissue:1 → ตั้ง PIN แล้วก็ออกรหัสใหม่ได้ (PIN เดิมใช้ไม่ได้ทันที · ส่งเข้า LINE ถ้าผูกไว้ · บันทึก log)
+//    ขอบเขต: HR = Staff / Manager ในสาขาที่ดูแล · HR Controller = Staff / Manager / HR ทุกสาขา · ห้าม Owner / Controller / IT-Admin / บัญชีตัวเอง
+//    ยังไม่ตั้ง PIN = ทางเดิมของ 62_HrAccess ทุกอย่าง
+export const GAS_OVERLAY_HR_CODE = String.raw`
+;(function () {
+  if (typeof hrEmpAccess_ !== "function" || typeof prepareSetup_ !== "function") return;
+  var acc0 = hrEmpAccess_;
+  hrEmpAccess_ = function (sess, p) {
+    if (!p || !p.reissue) return acc0(sess, p);
+    requirePerm_(sess, ["users", "hr"]);
+    var emp = byId_(readTable_("employees"))[p.empId];
+    if (!emp) fail_("ไม่พบพนักงาน");
+    var u = usersAll_().filter(function (x) { return x.empId === emp.id; })[0] || null;
+    if (!u || !u.pinHash) return acc0(sess, p);
+    if (u.status === "disabled") fail_("บัญชี " + u.username + " ถูกปิดใช้งาน เปิดใช้งานที่หน้า Users ก่อน");
+    if (u.id === sess.uid || (sess.empId && emp.id === sess.empId)) fail_("ออกรหัสให้บัญชีตัวเองไม่ได้ ใช้ \"เปลี่ยน PIN\" ที่บัญชีของฉัน");
+    var role = normRole_(u.role);
+    if (role === "owner" || role === "verifier" || role === "admin") fail_("ออกรหัสให้บัญชี Owner / Controller / IT ได้เฉพาะ Owner ที่หน้า Users", "PERM");
+    if (!can_(sess, ["users"])) {
+      var ctrl = sess.role === "verifier";
+      var okRole = ctrl ? ["staff", "manager", "hr"] : ["staff", "manager"];
+      if (okRole.indexOf(role) < 0) fail_("HR ออกรหัสใหม่ได้เฉพาะ " + (ctrl ? "Staff / Manager / HR" : "Staff / Manager"), "PERM");
+      if (!ctrl && !inScope_(sess, emp.branch)) fail_("พนักงานคนนี้อยู่นอกสาขาที่คุณดูแล", "PERM");
+    }
+    var r = { id: u.id }, code = prepareSetup_(r);
+    upsertMany_("users", [r]);
+    var line = false;
+    if (u.lineUserId || emp.lineUserId) {
+      try {
+        var res = linePush_(u.lineUserId || emp.lineUserId, [{ type: "text", text: "🔑 รหัสเปิดใช้งานใหม่ของ " + u.username + ": " + code + "\nPIN เดิมใช้ไม่ได้แล้ว เปิดระบบ กด \"เข้าใช้งานครั้งแรก\" ใส่ชื่อผู้ใช้ + รหัสนี้ แล้วตั้ง PIN 6 หลักใหม่ (หมดอายุใน " + SETUP_DAYS + " วัน)" }]);
+        line = !!(res && res.ok);
+      } catch (e) { line = false; }
+    }
+    log_(sess, "ออกรหัสเปิดใช้งานใหม่ (HR)", "users", u.username + (line ? " (ส่งรหัสทาง LINE)" : ""));
+    return { id: u.id, empId: emp.id, username: u.username, name: u.name || emp.nickname || emp.firstName || emp.code, setupCode: code, days: SETUP_DAYS, sentLine: line, created: false, reissued: true };
+  };
+})();
+`;

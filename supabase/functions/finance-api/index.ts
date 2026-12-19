@@ -41,6 +41,7 @@ const VERSION = "1.16.0";
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
 
+import { PNL_VIEW_READS } from "./pnl-view.ts";
 const READ: Record<string, Reader> = {
   company: A.getCompany, accounts: A.listAccounts, partners: A.listPartners, users: A.listUsers, "cms-users": A.cmsUsers,
   approvals: A.approvalsQueue, audit: A.listAudit,
@@ -130,6 +131,8 @@ Deno.serve(async (req: Request) => {
         viewer: ["accounts", "expense-receipt.vendors", "expense-receipt.dup", "travel.people", "travel.people", "partners", "documents", "document", "expense-clearances", "expense-clearance-files", "expense-clearance-file-url", "expense-flow", "expense-flow-item", "wht-certificates", "wht-certificate", "wht-certificate-draft"], // HR Controller: อ่านเฉพาะข้อมูลที่ใช้ในคำขอ/เคลียร์ของตนเอง
         // verifier (Finance Controller · 15 ธ.ค. 2569): ดูได้ทุกหน้าเหมือน Owner — ไม่จำกัดการอ่านแล้ว (เขียน/อนุมัติยังจำกัดตาม limitedWrites)
       };
+      // HR Controller (บทบาท Finance viewer + กลุ่มระบบ verifier) ดูกำไรขาดทุนได้ทุกหน้า (19 ธ.ค. 2569 · เจ้าของร้าน · อ่านอย่างเดียว · เมนูยังต้องเปิดใน Executive Access)
+      if (user.role === "viewer" && user.cmsRole === "verifier") limitedReads.viewer = limitedReads.viewer.concat(PNL_VIEW_READS);
       const allowedReads = limitedReads[user.role];
       if (allowedReads && !allowedReads.includes(action)) throw new HttpError(403, "บทบาทนี้ไม่มีสิทธิ์ดูข้อมูลส่วนนี้");
       if (action === "approvals" && !capabilities(user).approve) throw new HttpError(403, "เฉพาะ Owner หรือผู้อนุมัติเท่านั้น");

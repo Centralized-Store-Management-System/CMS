@@ -39,14 +39,17 @@ with sync_playwright() as p:
         name = dev or 'คอม'
         CALLS.clear()
         c, pg = page(p, b, dev, 'index.html?app=hr')
-        lay = '.shr.shr-pc' if dev is None else '.shr.shr-mob'
-        ok(f'{name}: จัดวางถูกแบบ', pg.locator(lay + ' .shr-hero svg').count() == 1)
-        hb, bb = pg.locator('.shr-hero').bounding_box(), pg.locator('.shr-body').bounding_box()
-        ok(f'{name}: ' + ('ภาพซ้าย การ์ดขวา' if dev is None else 'การ์ดรูปอยู่บนการ์ดฟอร์ม'), (hb['x'] < bb['x']) if dev is None else (hb['y'] < bb['y'] and abs(hb['width'] - bb['width']) < 2), (hb, bb))
-        w = pg.inner_text('.shr-hw')
+        ok(f'{name}: เต็มจอแบบหน้าเข้าสู่ระบบ (ภาพ + การ์ด)', pg.locator('#root section.login.lh.shr > .lh-side').count() == 1 and pg.locator('#root section.login.lh.shr > .lh-main > .login-card.shr-card').count() == 1)
+        cb = pg.locator('.shr-card').bounding_box(); vw = pg.viewport_size['width']
+        ok(f'{name}: การ์ดอยู่ในจอทั้งใบ', cb and cb['x'] >= 0 and cb['x'] + cb['width'] <= vw + 1, cb)
+        if dev is None:
+            sb = pg.locator('.lh-side').bounding_box()
+            ok('คอม: ภาพซ้ายเต็มความสูง การ์ดขวา', sb['x'] < cb['x'] and sb['height'] >= 800, (sb, cb))
+        w = pg.inner_text('.lh-side')
         ok(f'{name}: ป้าย Log in & Password Management (ไม่ใช่ชื่อ Portal)', 'Log in & Password Management' in w and 'Portal' not in w, w)
-        ok(f'{name}: ภาพเต็มกรอบตามค่าเริ่ม (Coffee Cup)', pg.locator('.shr-hero').get_attribute('data-art') == 'cup' and (pg.locator('.shr-hero svg > rect[width="1120"]').count() == 1 or (dev is None and 'background' in (pg.locator('.shr-hero').get_attribute('style') or ''))))
-        ok(f'{name}: คำต้อนรับมาจากรายการสุ่ม', any(x in w for x in pg.evaluate('SETUP_HERO.WELCOME.map(x => x[0])')))
+        ok(f'{name}: ภาพค่าเริ่ม Coffee Cup (ชุดเดียวกับหน้าเข้าสู่ระบบ)', pg.locator('section.login.shr').get_attribute('data-shr-key') == 'cup' and pg.locator('section.login.shr').get_attribute('data-lh') == '1')
+        ok(f'{name}: หน้าเข้าสู่ระบบไม่มาแต่งซ้ำ (ไม่มีนาฬิกา/คำเข้าสู่ระบบ)', pg.locator('.shr-card .lh-sub').count() == 0 and 'เข้าสู่ระบบด้วยชื่อผู้ใช้' not in pg.inner_text('.shr-card'))
+        ok(f'{name}: คำต้อนรับมาจากรายการสุ่ม', any(x in pg.inner_text('.lh-hello') for x in pg.evaluate('SETUP_HERO.WELCOME.map(x => x[0])')))
         ok(f'{name}: ขั้น 1 ยืนยันตัวตน · รหัสเปิดใช้งาน 6 ช่อง · ยังไม่เห็นช่อง PIN', pg.inner_text('.shr-card h2') == 'ยืนยันตัวตน' and pg.locator('#su-setup').evaluate('i => i.parentNode.querySelectorAll("span").length') == 6 and not pg.locator('.shr-otp:has(#su-pin)').is_visible())
         ok(f'{name}: ยังไม่ครบ = ปุ่มถัดไปกดไม่ได้', pg.locator('[data-shr="next"]').is_disabled())
         pg.locator('#su-setup').focus(); pg.keyboard.type('12a3123')
@@ -70,14 +73,22 @@ with sync_playwright() as p:
         ok(f'{name}: ส่ง setupPin ด้วยค่าเดิม', CALLS and CALLS[-1].get('pin') == '482916' and CALLS[-1].get('pin2') == '482916' and CALLS[-1].get('setup') == '123123' and CALLS[-1].get('code') == 'h_tester', CALLS[-1:])
         ok(f'{name}: หน้า "พร้อมใช้งานแล้ว"', pg.locator('.shr-done').count() == 1 and 'พร้อมใช้งานแล้ว' in pg.inner_text('.shr-done'))
         c.close()
-    # Owner ตั้งภาพที่ Theme › Set PIN Screen → หน้าตั้ง PIN เปลี่ยนตาม (และจำไว้ใช้ครั้งหน้า)
-    THEME['config'] = {'mode': 'fixed', 'design': 'latte', 'pool': ['cup', 'beans', 'leaf', 'latte']}
-    c, pg = page(p, b); pg.wait_for_timeout(600)
-    ok('Theme: แบบเดียว = Latte Art → เปลี่ยนภาพตาม + จำค่าไว้', pg.locator('.shr-hero').get_attribute('data-art') == 'latte' and 'latte' in (pg.evaluate("localStorage.getItem('amz.setup.screen.v1')") or ''))
-    ok('Theme: วันละแบบ เลือกจากรายการเดียวกันทั้งวัน', pg.evaluate("[1,2,3].map(() => setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3))).join()") == pg.evaluate("Array(3).fill(setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3))).join()") and pg.evaluate("setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3)) !== setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,20,3))"))
-    ok('Theme: สุ่ม = เฉพาะแบบที่ติ๊ก', all(pg.evaluate("setupArtPick({mode:'random',pool:['beans','leaf']})") in ('beans', 'leaf') for _ in range(8)))
+    # Owner ตั้งภาพที่ Theme › Set PIN Screen → หน้าตั้ง PIN เปลี่ยนตาม (และจำไว้ใช้ครั้งหน้า) · แยกจากหน้าเข้าสู่ระบบ
+    THEME['config'] = {'mode': 'fixed', 'design': 'forest', 'pool': ['cup', 'forest', 'latte', 'cart', 'pastel']}
+    c, pg = page(p, b); pg.wait_for_timeout(800)
+    ok('Theme: แบบเดียว = Forest Lines → เปลี่ยนภาพตาม + จำค่าไว้', pg.locator('section.login.shr').get_attribute('data-lh') == '21' and 'forest' in (pg.evaluate("localStorage.getItem('amz.setup.screen.v1')") or ''))
+    pg.evaluate("renderSetup('x', '', '')"); pg.wait_for_timeout(300)
+    ok('Theme: เปิดใหม่ใช้ค่าที่จำไว้ทันที (ไม่กระพริบ)', pg.locator('section.login.shr').get_attribute('data-lh') == '21')
     c.close()
-    THEME['config'] = {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'beans', 'leaf', 'latte']}
+    THEME['config'] = {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'forest', 'latte', 'cart', 'pastel']}
+    # ลิงก์ดูตัวอย่างจากหน้าตั้งค่า ?shr=cart → เปิดหน้าตั้ง PIN ด้วยแบบนั้น
+    c = b.new_context(viewport={'width': 1440, 'height': 900}, service_workers='block')
+    for u in ('**/fonts.g*/**', '**/cdnjs.cloudflare.com/**', '**/cdn.jsdelivr.net/**'): c.route(u, lambda r: r.abort())
+    c.route('https://ytxbnqosenolojifeikf.supabase.co/**', bo); c.route('https://ytxbnqosenolojifeikf.supabase.co/functions/v1/theme-api**', theme)
+    pg = c.new_page(); pg.goto(BASE + 'index.html?shr=cart'); pg.wait_for_timeout(3500)
+    ok('ดูตัวอย่าง ?shr=cart → หน้าตั้ง PIN แบบ Coffee Cart', pg.locator('section.login.shr').get_attribute('data-lh') == '18' and pg.locator('#su-code').count() == 1)
+    pg.screenshot(path='/tmp/setup_cart.png')
+    c.close()
     # เซิร์ฟเวอร์ปฏิเสธ → กลับขั้น 1 พร้อมเหตุ · ย้อนกลับเองได้
     c, pg = page(p, b, 'iPhone 13')
     pg.locator('#su-setup').focus(); pg.keyboard.type('999999'); pg.locator('[data-shr="next"]').click()
@@ -90,7 +101,7 @@ with sync_playwright() as p:
     c.close(); b.close()
 js = open('js/setup-hero.js', encoding='utf-8').read()
 ok('ไม่ใช้ชื่อ Café Amazon บนหน้าเว็บ', not re.search(r'caf[eé]\s*amazon', re.sub(r'/\*.*?\*/|//.*', '', js, flags=re.S), re.I))
-ok('index.html โหลดภาพ + หน้าตั้ง PIN หลัง app.js', re.search(r'js/app\.js\?v=[^"]+"></script>\s*<script src="js/setup-art\.js\?v=[^"]+"></script>\s*<script src="js/setup-hero\.js\?v=', open('index.html', encoding='utf-8').read()) is not None)
+ok('index.html โหลดหน้าตั้ง PIN หลัง app.js', re.search(r'js/app\.js\?v=[^"]+"></script>\s*<script src="js/setup-hero\.js\?v=', open('index.html', encoding='utf-8').read()) is not None)
 ok('ไม่มี error ในหน้า', not ERR, ERR[:3])
 print(f'ผ่าน {sum(R)} / {len(R)}')
 raise SystemExit(0 if all(R) else 1)

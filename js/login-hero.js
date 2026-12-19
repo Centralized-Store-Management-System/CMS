@@ -178,12 +178,36 @@
       try { localStorage.setItem(CACHE, JSON.stringify(p.config)); } catch (e) { /* */ }
       if (prev === JSON.stringify(p.config)) return;
       chosen = pick(p.config);
-      const sec = document.querySelector('#root section.login.lh');
+      const sec = document.querySelector('#root section.login.lh:not([data-shr])');   // หน้าตั้ง PIN ใช้ค่า Theme ของตัวเอง (setup-hero.js)
       const typed = ['#lg-code', '#lg-pin'].some(q => { const el = document.querySelector(q); return el && (el.value && el.value !== el.defaultValue || document.activeElement === el); });
       if (sec && !typed && sec.dataset.lh !== String(idOf(chosen))) setArt(sec, idOf(chosen));
     }).catch(() => { /* เน็ตหลุด: ใช้ค่าที่จำไว้ */ });
   }
   window.LOGIN_HERO = { DESIGNS, clean, pick, slotOf };
+  /** กรอบเต็มจอแบบหน้าเข้าสู่ระบบ ให้หน้าอื่นใช้ (19 ธ.ค. 2569 · หน้าตั้ง PIN ครั้งแรก setup-hero.js)
+   *  o = { key: แบบภาพ (cup/forest/latte/cart/pastel), eyebrow, title, sub, lead (HTML ที่เตรียมแล้ว), chips: [[ไอคอน, ข้อความ]], help } */
+  const esc3 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function frame(sec, card, o) {
+    loadCss();
+    const v = idOf(KEYS.indexOf(o.key) >= 0 ? o.key : DEFAULT);
+    sec.classList.add('lh'); sec.dataset.lh = String(v);
+    if (FULL[v]) { const bg = document.createElement('div'); bg.className = 'lh-bg'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = ART[v]; sec.insertBefore(bg, card); }
+    const side = document.createElement('aside'); side.className = 'lh-side'; side.setAttribute('aria-hidden', 'true');
+    side.innerHTML = (FULL[v] ? '' : ART[v]) +
+      `<div class="lh-top"><span class="lh-eyebrow"><i></i>${esc3(o.eyebrow)}</span><h1 class="lh-hello">${esc3(o.title)}</h1><p class="lh-date">${esc3(o.sub)}</p></div>` +
+      `<div class="lh-bottom"><p class="lh-lead">${o.lead || ''}</p><ul class="lh-chips">${(o.chips || []).map(c => `<li>${ic[c[0]] || ''}${esc3(c[1])}</li>`).join('')}</ul></div>`;
+    const main = document.createElement('div'); main.className = 'lh-main';
+    sec.insertBefore(side, card); sec.insertBefore(main, card); main.appendChild(card);
+    if (o.help) { const help = document.createElement('p'); help.className = 'lh-help'; help.textContent = o.help; main.appendChild(help); }
+    const foot = document.createElement('p'); foot.className = 'lh-foot';
+    foot.textContent = ((card.querySelector('.brand b') || {}).textContent || 'Store Operations & Workforce') + ' · ' + (new Date().getFullYear() + 543);
+    main.appendChild(foot);
+    installBtn(sec);
+    return side;
+  }
+  window.LOGIN_HERO.frame = frame;
+  window.LOGIN_HERO.setArtKey = (sec, k) => setArt(sec, idOf(KEYS.indexOf(k) >= 0 ? k : DEFAULT));
+  window.LOGIN_HERO.idOf = idOf;
   function hello(h) { return h >= 5 && h < 12 ? 'สวัสดีตอนเช้า' : h >= 12 && h < 17 ? 'สวัสดีตอนบ่าย' : h >= 17 && h < 21 ? 'สวัสดีตอนเย็น' : 'สวัสดีตอนค่ำ'; }
   function tick(side) {
     if (!side.isConnected) { clearInterval(timer); timer = 0; return; }
@@ -234,6 +258,7 @@
     const card = document.querySelector('#root section.login > .login-card, #root section.login.lh > .lh-main > .login-card');   // แต่งแล้วการ์ดย้ายเข้า .lh-main
     if (!card) return;
     const sec = card.closest('section.login');
+    if (sec.dataset.shr) return;   // หน้าตั้ง PIN ครั้งแรก: ใช้กรอบ frame() ของตัวเอง (setup-hero.js)
     if (!sec.classList.contains('lh')) {
       loadCss();
       const v = variant();
