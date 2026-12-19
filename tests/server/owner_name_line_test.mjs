@@ -1,6 +1,12 @@
 // การ์ด LINE แสดงชื่อเจ้าของร้านแทนคำว่า "Owner" (19 ธ.ค. 2569 · supabase/functions/backoffice/owner-name-line.ts)
 import { readFileSync } from 'node:fs';
-const { ownerNameLine, relabel, cleanName } = await import('../../supabase/functions/backoffice/owner-name-line.ts');
+// Node 20 (CI) โหลด .ts ไม่ได้ → คัดลอกเป็น .mjs (ไฟล์เขียนเป็น JavaScript ล้วน)
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const tmp = join(mkdtempSync(join(tmpdir(), 'onl-')), 'owner-name-line.mjs');
+writeFileSync(tmp, readFileSync('supabase/functions/backoffice/owner-name-line.ts', 'utf8'));
+const { ownerNameLine, relabel, cleanName } = await import(tmp);
 let ok = 0, bad = 0;
 const t = (n, c, x) => { if (c) { ok++; console.log('✓', n); } else { bad++; console.log('✗', n, x ?? ''); } };
 const card = { to: 'U1', messages: [{ type: 'flex', altText: 'สถานะคำขอ · รอ Owner อนุมัติ', contents: { type: 'bubble', body: { type: 'box', contents: [
