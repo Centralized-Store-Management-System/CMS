@@ -177,12 +177,12 @@
       "in_repo": true
     },
     "insight-api": {
-      "sha256": "ca0edf6d3054cad66cd501b2d594624c0f271a6cfac1877862f49abfb8caed94",
-      "version": 7,
-      "pinned_sha": "69bebfb3acc97bd8e3c9edc5ea5262c0011138b2",
+      "sha256": "9cf93e53066ef59ae423b104a1dfd8ce243eed2e602e4a2fdbd9e04546614526",
+      "version": 8,
+      "pinned_sha": "1dc065052be364ed8faa9acd80b3b5b42de52e3b",
       "deployed_at": "2026-12-19",
       "verified": true,
-      "note": "v7: ข้อผิดพลาด Gemini เป็นภาษาไทย",
+      "note": "v8: สรุปสัปดาห์ · แจ้งเตือนข่าวสำคัญ · ปฏิทินโปร · เรียนรู้จากไม่เกี่ยว",
       "in_repo": true
     }
   }

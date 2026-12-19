@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T08:31:55.897Z",
+ "generated_at": "2026-12-19T08:43:54.142Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3371,7 +3371,7 @@
    "from": "index.html",
    "to": "js/insight-360.js",
    "kind": "script",
-   "note": "v=1.3.0"
+   "note": "v=1.4.0"
   },
   {
    "from": "index.html",
