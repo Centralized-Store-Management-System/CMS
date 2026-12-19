@@ -79,6 +79,7 @@ PY_TESTS=(
   tests/web/controller_app_test.py  # Finance Controller App / HR Controller App: ติดตั้งแยก · ไปหลังร้าน · เฉพาะ Controller (16 ธ.ค. 2569)
   tests/web/portal_title_test.py  # ชื่อแท็บ Owner Portal / Staff Portal + ไม่มีคำว่า Café Amazon บนหน้าเว็บ (15 ธ.ค. 2569)
   tests/web/portal_route_test.py  # ลิงก์เดียว: เข้าระบบแล้วพาไป Portal ของตำแหน่ง (Controller ?app=fin|hr · Staff Portal · Owner) ไม่มีปุ่มระบบ IT · Owner หน้าเลือก จัดการร้าน/ระบบ IT (17 ธ.ค. 2569)
+  tests/server/findings_reversed_test.py  # ข้อตรวจ Finance ไม่เตือน 50 ทวิ ของเอกสารที่กลับรายการแล้ว (19 ธ.ค. 2569)
   tests/web/owner_session_test.py  # ทางเข้า–ออก Owner จุดเดียว: เมนู 2 ปุ่มหลังเข้า/ออก · ปุ่มเมนูหลัก · ล้างข้อมูลหลังออก · ไม่ใช้งาน 30 นาทีออกเอง · ไฟล์เก่าไม่กลับมา (18 ธ.ค. 2569)
   tests/web/owner_nav_fold_test.py  # เมนูซ้ายแอป Owner ย่อ/ขยายเป็นกลุ่ม · จำในเครื่อง · กลุ่มของหน้าปัจจุบันไม่ถูกซ่อน · มือถือไม่ยุ่ง (18 ธ.ค. 2569)
   tests/web/owner_login_screen_test.py  # Owner App › Theme › Log in Screen: 5 แบบ · 4 โหมด · บันทึก · หน้าเข้าสู่ระบบเปลี่ยนตาม · รายชื่อแบบตรง 3 ที่ (18 ธ.ค. 2569)
