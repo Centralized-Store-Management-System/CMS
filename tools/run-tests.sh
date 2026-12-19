@@ -122,6 +122,7 @@ NODE_TESTS=(
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs
   tests/server/owner_name_line_test.mjs  # การ์ด LINE แสดงชื่อเจ้าของร้านแทนคำว่า Owner (19 ธ.ค. 2569)
+  tests/server/gas_overlay_test.mjs  # HR Controller เห็นเงินเดือนทุกคน: โค้ดเสริมเซิร์ฟเวอร์ backoffice gas-overlay.ts + ธง salaryAll (19 ธ.ค. 2569)
   tests/finance/adjust_test.mjs  # ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว: Finance Controller ขอ → Owner อนุมัติ · ลงเดือนเดิม · งบที่ปิดแล้วอัปเดต + แถวปรับปรุงพร้อมเหตุผล (19 ธ.ค. 2569)
   tests/finance/finance-calculations.test.cjs
 )

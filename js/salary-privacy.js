@@ -17,6 +17,7 @@
   const canSee = e => {
     const m = me(); if (!m || !e) return true;
     if (m.role === 'owner' || String(e.id) === self()) return true;
+    if (m.salaryAll === true) return true;   // HR Controller เห็นทุกคน (19 ธ.ค. 2569 · เจ้าของร้าน · เซิร์ฟเวอร์ gas-overlay.ts ส่งธงมา)
     if (typeof window.SALARY_GRANT === 'function' && window.SALARY_GRANT(e)) return true;   // Payroll ดูอย่างเดียว ที่ Owner อนุมัติ (payroll-view.js)
     return group(e) === 'branch' ? m.role === 'hr' : m.salaryBO === true;
   };
@@ -42,7 +43,7 @@
       configurable: true, enumerable: true,
       get() {   // ตรวจซ้ำเมื่อข้อมูล/ผู้ใช้เปลี่ยนเท่านั้น (empById ถูกเรียกถี่)
         if (table === 'employees') rawEmps = Array.isArray(rows) ? rows : [];
-        if (me() && !full() && Array.isArray(rows)) { const k = rows.length + '|' + S.rev + '|' + self() + '|' + (me().salaryBO ? 1 : 0); if (k !== key || rows !== guard.last[table]) { rows.forEach(mask); key = k; guard.last[table] = rows; } }
+        if (me() && !full() && Array.isArray(rows)) { const k = rows.length + '|' + S.rev + '|' + self() + '|' + (me().salaryBO ? 1 : 0) + (me().salaryAll ? 1 : 0); if (k !== key || rows !== guard.last[table]) { rows.forEach(mask); key = k; guard.last[table] = rows; } }
         return rows;
       },
       set(v) { rows = v; key = ''; if (table === 'employees') rawEmps = Array.isArray(v) ? v : []; }

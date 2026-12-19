@@ -18,6 +18,7 @@ import { createDecipheriv } from 'node:crypto';
 import { lineSigOk, parseSecrets, ipHash as ipHashOf, loginFailed, LOGIN_BLOCK } from './security.ts';
 import { directorDeny } from './director-guard.ts';
 import { ownerNameLine } from './owner-name-line.ts';
+import { GAS_OVERLAY } from './gas-overlay.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/backoffice';
@@ -61,7 +62,7 @@ function load() {
     const d = createDecipheriv('aes-256-gcm', codeKey, b.subarray(0, 12));
     d.setAuthTag(b.subarray(12, 28));
     const src = gunzipSync(Buffer.concat([d.update(b.subarray(28)), d.final()])).toString('utf8');
-    rt = createRuntime({ factory: compileGas(src), store, env: ENV });
+    rt = createRuntime({ factory: compileGas(src + '\n' + GAS_OVERLAY), store, env: ENV });   // โค้ดเสริม gas-overlay.ts (19 ธ.ค. 2569)
     etag = res.headers.get('etag') || '';
   })().finally(() => { loading = null; });
   return loading;
