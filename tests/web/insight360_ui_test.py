@@ -9,7 +9,8 @@ SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 BASE = 'http://localhost:8767/'
 ST = {'hdr': [], 'posts': []}
 EVIL = '<img src=x onerror="window.__pwn=1">ข่าวทดสอบ'
-DATA = {'day': '2026-12-19', 'days': [{'day': '2026-12-19', 'n': 4}],
+DATA = {'recent': [{'id': 91, 'day': '2026-12-17', 'url': 'https://example.com/old', 'title': 'ข่าวเก่าคาเฟ่ อเมซอน', 'source': 'Old', 'sources': ['Old'], 'summary': 'เก่า', 'image_url': None, 'published_at': None, 'category': 'amazon', 'impact': 'low'}],
+  'day': '2026-12-19', 'days': [{'day': '2026-12-19', 'n': 4}],
   'runs': [{'id': 1, 'slot': 'am', 'started_at': '2026-12-18T23:03:00Z', 'finished_at': '2026-12-18T23:04:00Z', 'fetched': 90, 'new_count': 4, 'skipped': 14,
             'digest': {'summary': ['เมนูหน้าหนาว 2 เมนู', 'คู่แข่งจัดโปรปีใหม่'], 'todo': ['เตรียมวัตถุดิบ']}, 'hero': {'item_id': None, 'image': '', 'art': 'beans'}, 'error': None}],
   'items': [
@@ -71,6 +72,9 @@ with sync_playwright() as p:
     pg.goto(BASE + 'index.html#insight/news'); pg.wait_for_timeout(4500)
     bm, bs = pg.locator('.ins-main').bounding_box(), pg.locator('.ins-side').bounding_box()
     ok('จอคอม: 2 คอลัมน์ ซ้ายกว้างกว่าขวา (ไม่โล่ง)', bm and bs and bs['x'] > bm['x'] + bm['width'] - 5 and bm['width'] > bs['width'] and bm['width'] + bs['width'] > 900, (bm, bs))
+    ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and 'ข่าวก่อนหน้า · 17 ธ.ค.' in pg.inner_text('.ins-main'), pg.inner_text('.ins-main')[:300])
+    ok('ไม่มีข่าวเหลือแล้ว = การ์ดภาพ (ไม่ปล่อยว่าง)', pg.locator('.ins-main .ins-fill').count() >= 1)
+    ok('ข่าวก่อนหน้าไม่ขึ้นซ้ำในหน้าเดียว', pg.locator('text=ข่าวเก่าคาเฟ่ อเมซอน').count() == 1)
     pg.screenshot(path='/tmp/insight360_pc.png', full_page=True)
     c.close()
     c, pg = ctx(b, 'tok_hr')

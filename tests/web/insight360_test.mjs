@@ -74,6 +74,7 @@ const fn = readFileSync('supabase/functions/insight-api/index.ts', 'utf8');
 t('ฟังก์ชัน: ดูข่าว/ซ่อน/สั่งดึง ต้องเป็น Owner', /await owner\(req\);[\s\S]*action === "day"/.test(fn) && fn.includes('d.role !== "owner"'));
 t('ฟังก์ชัน: รอบอัตโนมัติตรวจกุญแจจากฐานข้อมูล', fn.includes('private.insight_cron') && fn.includes('cron !== k.key'));
 t('ฟังก์ชัน: ข่าวที่เคยเห็นแล้วไม่บันทึกซ้ำ (url_hash + on conflict)', fn.includes('url_hash = any(') && fn.includes('on conflict (url_hash) do nothing'));
+t('ฟังก์ชัน: ส่งข่าว 7 วันก่อนไว้เติมช่องว่าง (ไม่นับเป็นข่าวใหม่)', fn.includes('r.day < $1::date and r.day >= $1::date - 7') && fn.includes('recent };'));
 t('ฟังก์ชัน: กดดึงเองได้ไม่เกิน 1 ครั้ง / 10 นาที', fn.includes("interval '10 minutes'"));
 const mig = readFileSync('supabase/migrations/20261219_insight360.sql', 'utf8');
 const migG = readFileSync('supabase/migrations/20261219_insight360_gemini.sql', 'utf8');

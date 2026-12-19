@@ -73,6 +73,28 @@
       <h4>${esc(it.title)}</h4>${it.summary ? `<p>${esc(it.summary)}</p>` : ''}${it.promo_period ? `<p class="ins-per">ช่วงโปร: ${esc(it.promo_period)}</p>` : ''}
       <div class="ins-mt"><span>${esc(it.source || '')}${n > 1 ? ` · ${n} แหล่งข่าว` : ''}${it.published_at ? ' · ' + hhmm(it.published_at) : ''}</span><span class="ins-acts">${okUrl(it.url) ? `<a class="ins-go" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">อ่านข่าว ↗</a>` : ''}<button type="button" class="ins-hide" data-a="insHide:${Number(it.id)}" title="ซ่อนข่าวนี้ (ไม่เกี่ยว)">ไม่เกี่ยว</button></span></div></div></article>`;
   }
+  /* เติมช่องว่าง (19 ธ.ค. 2569 · เจ้าของร้าน): มีข่าว 7 วันก่อน = สลับมาใส่ (ป้าย "ข่าวก่อนหน้า") · ไม่มี = การ์ดภาพ
+   * สุ่มแบบคงที่ตามวัน → เปิดซ้ำได้ชุดเดิม วันใหม่ได้ชุดใหม่ · ข่าวเดียวกันไม่ขึ้นซ้ำในหน้าเดียว */
+  const seedOf = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const cols = () => window.innerWidth >= 1700 ? 3 : window.innerWidth >= 900 ? 2 : 1;
+  const FILL_NOTE = ['รอบดึงข่าวถัดไป 06:00 และ 18:00', 'ค้นข่าวเก่าได้ที่ช่องค้นหาด้านบน', 'กด "ไม่เกี่ยว" เพื่อซ่อนข่าวที่ไม่ต้องการ', 'ข่าวซ้ำจากหลายสำนักรวมเป็นการ์ดเดียว'];
+  function takeRecent(pool, used, k, n) {
+    const same = pool.filter(i => !used.has(i.id) && (i.category || 'other') === k), rest = pool.filter(i => !used.has(i.id) && (i.category || 'other') !== k);
+    const rot = l => { if (!l.length) return l; const o = seedOf(I.day + k) % l.length; return l.slice(o).concat(l.slice(0, o)); };
+    const out = rot(same).concat(k === 'amazon' || k === 'product' ? rot(rest) : []).slice(0, n);
+    out.forEach(i => used.add(i.id)); return out;
+  }
+  function artCard(k, i, small) {
+    const keys = Object.keys(ART), a = keys[(seedOf(I.day + k) + i) % keys.length];
+    const note = FILL_NOTE[(seedOf(I.day + k) + i) % FILL_NOTE.length];
+    return small ? `<div class="ins-fill-s">${art(a, 'ins-fill-art')}<span>${esc(note)}</span></div>`
+      : `<article class="ins-bc ins-fill">${img('', a, 'ins-bimg')}<div class="ins-bd"><p class="ins-sub">${k === 'amazon' || k === 'product' ? 'ยังไม่มีข่าวใหม่เพิ่ม' : 'ยังไม่มีข่าว'}</p><p>${esc(note)}</p></div></article>`;
+  }
+  function oldCard(it, small) {
+    const tag = `<span class="ins-tg old">ข่าวก่อนหน้า · ${esc(thShort(it.day))}</span>`;
+    return small ? mini(it).replace('<div class="ins-bd">', '<div class="ins-bd">' + tag) : big(it).replace('<span class="ins-tg new">ใหม่</span>', tag).replace('class="ins-bc"', 'class="ins-bc ins-old"');
+  }
+  const thShort = d => { try { return new Date(d + 'T00:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (_) { return d || ''; } };
   function mini(it) {
     const cat = it.category || 'other';
     return `<article class="ins-mini">${img(it.image_url, CAT_ART[cat], 'ins-mth')}<div class="ins-bd">${IMPACT[it.impact] ? `<span class="ins-tg ${it.impact}">${IMPACT[it.impact]}</span>` : ''}
@@ -107,8 +129,19 @@
     const of = k => items.filter(i => (i.category || 'other') === k);
     const head = (k, label, icn, n) => `<h3 class="ins-h ins-${k}">${ic(icn)}${esc(label)} <span>${n}</span></h3>`;
     const MAIN = CAT.filter(c => c[0] === 'amazon' || c[0] === 'product'), SIDE = CAT.filter(c => c[0] !== 'amazon' && c[0] !== 'product');
-    const main = MAIN.map(([k, label, icn]) => { const l = of(k); return head(k, label, icn, l.length) + (l.length ? `<div class="ins-big">${l.map(big).join('')}</div>` : '<p class="ins-none">ยังไม่มีข่าวใหม่</p>'); }).join('');
-    const side = SIDE.map(([k, label, icn]) => { const l = of(k); return `<section class="ins-box">${head(k, label, icn, l.length)}${l.length ? l.map(mini).join('') : `<p class="ins-none">${k === 'promo' ? 'ยังไม่มีโปรใหม่วันนี้' : 'ยังไม่มีข่าวใหม่'}</p>`}</section>`; }).join('');
+    const used = new Set(items.map(i => i.id)), pool = d.recent || [];
+    const main = MAIN.map(([k, label, icn]) => {
+      const l = of(k), c = cols(), gap = l.length ? (c - l.length % c) % c : c;
+      const fill = takeRecent(pool, used, k, gap);
+      const cards = l.map(big).concat(fill.map(x => oldCard(x)));
+      for (let i = cards.length; i < (l.length ? l.length + gap : c); i++) cards.push(artCard(k, i));
+      return head(k, label, icn, l.length) + `<div class="ins-big">${cards.join('')}</div>`;
+    }).join('');
+    const side = SIDE.map(([k, label, icn]) => {
+      const l = of(k), fill = l.length ? [] : takeRecent(pool, used, k, 2);
+      const body = l.length ? l.map(mini).join('') : fill.length ? fill.map(x => oldCard(x, true)).join('') : artCard(k, 0, true);
+      return `<section class="ins-box">${head(k, label, icn, l.length)}${body}</section>`;
+    }).join('');
     const skipped = d.runs.reduce((a, r) => a + (r.skipped || 0), 0);
     return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${main}</div><aside class="ins-side">${side}</aside></div>` +
       `<p class="ins-foot">ข่าวที่เคยแสดงแล้ว / ซ้ำกัน ${skipped.toLocaleString('th-TH')} ข่าว ถูกข้ามไป ไม่แสดงซ้ำ</p>`;
@@ -161,5 +194,6 @@
     e.preventDefault(); I.q = f.q.value.trim(); if (!I.q) return;
     try { I.found = (await call({ action: 'search', q: I.q })).items; paint(); } catch (x) { toast(x.message); }
   });
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (document.getElementById('ins-root') && I.data) paint(); }, 250); });
   window.INSIGHT360 = { isOwner, art, ART };
 })();
