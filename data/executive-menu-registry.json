@@ -1,6 +1,6 @@
 {
  "note": "สร้างโดย tools/exec-menu-registry.mjs — ห้ามแก้มือ",
- "version": "f4a315271f6f4026",
+ "version": "7ee0555050dea3f6",
  "items": [
   {
    "key": "cms.today",
@@ -569,6 +569,19 @@
     "pnl"
    ],
    "protected": true,
+   "critical": []
+  },
+  {
+   "key": "cms.insight",
+   "parent": null,
+   "level": 1,
+   "label": "INSIGHT-360",
+   "module": "insight-360.js",
+   "route": "#insight",
+   "perms": [
+    "insight360"
+   ],
+   "protected": false,
    "critical": []
   },
   {

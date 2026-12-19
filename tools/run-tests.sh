@@ -91,6 +91,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/web/login_screen_config_test.mjs  # Log in Screen: ตรวจค่าที่บันทึก (แบบ/โหมด/สุ่ม ≥ 2/ช่วงเวลา) · ค่าผิดตอนอ่านใช้ค่าเริ่ม (18 ธ.ค. 2569)
   tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
   tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)

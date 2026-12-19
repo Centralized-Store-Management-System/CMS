@@ -1,0 +1,49 @@
+/* INSIGHT-360 — การ์ดข่าวประจำวัน (js/insight-360.js) · ใช้เฉพาะในหน้านี้ (.ins) ไม่แตะ CSS ส่วนกลาง */
+.ins{max-width:760px;margin:0 auto;padding:4px 2px 24px}
+.ins-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.ins-date{font-size:16px;font-weight:600}
+.ins-sub{font-size:12px;color:#6b7a70}
+.ins-nav{display:flex;gap:6px}
+.ins-nav button,.ins-search button{border:1px solid #d6e3da;background:#fff;border-radius:9px;padding:6px 11px;font:inherit;font-size:13px;color:#1d5c3b;cursor:pointer}
+.ins-nav button[disabled]{opacity:.4;cursor:default}
+.ins-search{display:flex;gap:6px;margin-bottom:12px}
+.ins-search input{flex:1;min-width:0;border:1px solid #d6e3da;border-radius:9px;padding:7px 10px;font:inherit;font-size:13px}
+.ins-ph{position:relative;display:block;overflow:hidden;background:#085041}
+.ins-ph .ins-art,.ins-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ins-hero{background:#fff;border:1px solid #dce7df;border-radius:14px;overflow:hidden;margin-bottom:6px}
+.ins-himg{height:96px}
+.ins-hbd{padding:11px 14px 12px}
+.ins-hbd h3{margin:4px 0 0;font-size:15px;line-height:1.5}
+.ins-sum{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
+.ins-todo{margin:8px 0 0;padding-top:8px;border-top:1px solid #edf2ee;font-size:13px;color:#43584b}
+.ins-tgs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.ins-tgs:empty{display:none}
+.ins-tg{font-size:11px;padding:2px 8px;border-radius:7px;background:#eef3ef;color:#43584b}
+.ins-tg.new{background:#e6f1fb;color:#0c447c}
+.ins-tg.sum{background:#eaf3de;color:#27500a}
+.ins-tg.high{background:#fcebeb;color:#791f1f}
+.ins-tg.mid{background:#faeeda;color:#633806}
+.ins-h{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:16px 0 8px}
+.ins-h span{font-weight:400;color:#8a978f;font-size:12px}
+.ins-i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ins-amazon .ins-i{color:#1d9e75}.ins-promo .ins-i{color:#ba7517}.ins-product .ins-i{color:#534ab7}.ins-competitor .ins-i{color:#185fa5}.ins-other .ins-i{color:#5e5e5e}
+.ins-card{background:#fff;border:1px solid #dce7df;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.ins-row{display:flex;gap:10px;padding:10px}
+.ins-th{width:84px;height:84px;flex:none;border-radius:9px}
+.ins-bd{min-width:0;flex:1}
+.ins-bd h4,.ins-pbd h4{margin:0;font-size:14px;font-weight:600;line-height:1.45}
+.ins-bd p{margin:3px 0 0;font-size:13px;color:#55665b;line-height:1.5}
+.ins-per{color:#854f0b!important;font-size:12px!important}
+.ins-mt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#8a978f}
+.ins-acts{display:flex;gap:8px;align-items:center;flex:none}
+.ins-go{color:#185fa5;text-decoration:none;font-size:12px}
+.ins-hide{border:0;background:none;color:#a0aba4;font:inherit;font-size:12px;cursor:pointer;padding:0}
+.ins-hide:hover{color:#a32d2d}
+.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ins-pc{background:#fff;border:1px solid #dce7df;border-radius:12px;overflow:hidden}
+.ins-pimg{height:84px}
+.ins-pbd{padding:8px 10px}
+.ins-pbd .ins-per{margin:2px 0 4px}
+.ins-empty{text-align:center;color:#8a978f;padding:28px 0;font-size:14px}
+.ins-foot{text-align:center;font-size:12px;color:#a0aba4;margin-top:14px}
+@media(min-width:760px){.ins-himg{height:120px}.ins-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
