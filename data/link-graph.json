@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T07:35:06.992Z",
+ "generated_at": "2026-12-19T07:45:26.345Z",
  "rules": [
   {
    "code": "script-missing",
@@ -84,7 +84,7 @@
   "tables": 101,
   "edges": 573,
   "errors": 0,
-  "warns": 2,
+  "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -207,8 +207,8 @@
   },
   {
    "id": "fn:insight-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "insight-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -5831,19 +5831,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-unregistered|insight-api",
-   "code": "fn-unregistered",
-   "level": "warn",
-   "at": [
-    "fn:insight-api"
-   ],
-   "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน insight-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp insight-api",
-   "where": "supabase/functions/insight-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",

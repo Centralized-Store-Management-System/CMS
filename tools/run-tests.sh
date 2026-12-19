@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/insight360_ui_test.py  # INSIGHT-360: การ์ดรายวัน · หมวดตามลำดับ · ข่าวภายนอกไม่รันเป็นโค้ด · ไม่เกี่ยว = ซ่อน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/_guard/guard_test.py  # ชุดทดสอบต้องไม่ยิงเข้า Supabase จริง (ตัวกันทำงาน · ของจำลองของชุดทดสอบยังมาก่อน)
   tests/web/claude_connect_test.py  # CMS Connect Claude: สวิตช์ + บันทึกรายวัน + ตัวจดฐานข้อมูล · Owner เท่านั้น (18 ธ.ค. 2569)
   tests/server/cron_prune_test.py  # ประวัติงานตั้งเวลาถูกลบเป็นรอบ ไม่โตไม่หยุด (18 ธ.ค. 2569)
