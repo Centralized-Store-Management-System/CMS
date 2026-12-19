@@ -168,12 +168,12 @@
       "note": "deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
     },
     "ai-agent-api": {
-      "sha256": "4c222dbc12caaa4873d0495d4d7f623b97a435f8c2155165f723d8c0301283cc",
-      "version": 2,
-      "pinned_sha": "8423fa347362a52f75ef526598fd681ea1a57dfd",
-      "deployed_at": "2026-12-18",
+      "sha256": "d3b496d96eb2293bc3c120896b4e85b3979a271ccdc3511b0c7f06608e2f5c11",
+      "version": 3,
+      "pinned_sha": "d2b476b835060a4449a700873afb9908158fc208",
+      "deployed_at": "2026-12-19",
       "verified": true,
-      "note": "v2: CMS Connect Claude — status (สาธารณะ) · admin · toggle (Owner) · ปักใหม่หลัง rebase (โค้ดเดิม)",
+      "note": "v3: + decide (อนุมัติ / ไม่อนุมัติ งานของ Claude · Owner)",
       "in_repo": true
     }
   }
