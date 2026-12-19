@@ -55,20 +55,20 @@ async function ogImage(url: string) {
   try { return v ? new URL(v, r.url || url).toString().replace(/^http:/, "https:") : ""; } catch (_) { return ""; }
 }
 
-async function askAI(input: string) {
-  if (!CF_ACCOUNT_ID || !CF_AI_TOKEN) return null;
+async function askAI(input: string, notes: any) {
+  if (!CF_ACCOUNT_ID || !CF_AI_TOKEN) { notes.ai = "ยังไม่ได้ตั้งค่า AI"; return null; }
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
   try {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/ai/v1/responses`, {
       method: "POST", signal: ctl.signal, headers: { authorization: "Bearer " + CF_AI_TOKEN, "content-type": "application/json" },
       body: JSON.stringify({ model: CF_MODEL, input: [{ role: "system", content: L.AI_RULES }, { role: "user", content: input }], reasoning: { effort: "low" }, max_output_tokens: 4000 }),
     });
-    if (!r.ok) { console.error("insight ai", r.status); return null; }
+    if (!r.ok) { notes.ai = "AI ตอบ " + r.status + ": " + (await r.text()).slice(0, 160); return null; }
     const o = await r.json(); const d = o && o.result && !o.output ? o.result : o;
     if (typeof d.output_text === "string" && d.output_text.trim()) return d.output_text;
     const msgs = (d.output || []).filter((x: any) => x && x.type !== "reasoning");
     return msgs.flatMap((x: any) => (x.content || []).map((c: any) => c.text || "")).join("\n") || (d.choices?.[0]?.message?.content ?? "") || null;
-  } catch (e) { console.error("insight ai", String(e)); return null; } finally { clearTimeout(to); }
+  } catch (e) { notes.ai = "AI ขัดข้อง: " + String(e).slice(0, 120); return null; } finally { clearTimeout(to); }
 }
 
 async function run(slot: string) {
@@ -76,10 +76,10 @@ async function run(slot: string) {
   const [{ id: runId }] = await db`insert into insight.runs (slot) values (${["am", "pm", "manual"].includes(slot) ? slot : "manual"}) returning id`;
   try {
     // 1) ดึงข่าวทุกคำค้น ทั้ง Bing News (มีรูป + ลิงก์จริง) และ Google News
-    const got: any[] = [];
+    const got: any[] = [], notes: any = { bing: 0, google: 0, bing_fail: 0, google_fail: 0, off_topic: 0, ai: "" };
     await Promise.all(L.QUERIES.flatMap((q: any) => [["bing", L.bingUrl(q.q)], ["google", L.googleUrl(q.q)]].map(async ([kind, url]) => {
-      const r = await get(url as string); if (!r.ok) return;
-      for (const it of L.parseRss(r.text, kind as string)) got.push({ ...it, query: q.q, cat: q.cat });
+      const r = await get(url as string); if (!r.ok) { notes[kind + "_fail"]++; return; }
+      for (const it of L.parseRss(r.text, kind as string)) { notes[kind]++; if (L.relevant(it, q)) got.push({ ...it, query: q.q, cat: q.cat }); else notes.off_topic++; }
     })));
     // 2) กันซ้ำ: ลิงก์เคยเห็นแล้ว · ข่าวเก่า · หัวข่าวเรื่องเดียวกัน (ทั้งในรอบนี้และ 14 วันที่ผ่านมา)
     const now = Date.now(), byHash = new Map<string, any>();
@@ -105,7 +105,7 @@ async function run(slot: string) {
     let ai: any = null, model: string | null = null;
     if (pick.length) {
       const input = JSON.stringify(pick.map((x, i) => ({ i, title: x.title, source: x.source, text: x.snippet.slice(0, 280) })));
-      const t = await askAI(input); ai = t ? L.parseAi(t, pick.length) : null; if (ai) model = CF_MODEL;
+      const t = await askAI(input, notes); ai = t ? L.parseAi(t, pick.length) : null; if (ai) model = CF_MODEL; else if (t) notes.ai = "แปลงผลไม่ได้: " + t.slice(0, 120);
     }
     const byI = new Map((ai?.items || []).map((x: any) => [x.i, x]));
     // 5) บันทึก
@@ -130,7 +130,7 @@ async function run(slot: string) {
     const day = bkkDay();
     const hero = L.pickHero(day, shown);
     const digest = ai && (ai.summary.length || ai.todo.length) ? { summary: ai.summary, todo: ai.todo } : null;
-    await db`update insight.runs set finished_at = now(), fetched = ${got.length}, new_count = ${added}, skipped = ${skipped}, digest = ${digest ? db.json(digest) : null}, hero = ${db.json(hero)}, ai_model = ${model} where id = ${runId}`;
+    await db`update insight.runs set finished_at = now(), fetched = ${got.length}, new_count = ${added}, skipped = ${skipped}, digest = ${digest ? db.json(digest) : null}, hero = ${db.json(hero)}, ai_model = ${model}, notes = ${db.json(notes)} where id = ${runId}`;
     return { run: runId, fetched: got.length, new: added, skipped, ai: !!ai };
   } catch (e) {
     await db`update insight.runs set finished_at = now(), error = ${String((e as Error).message || e).slice(0, 300)} where id = ${runId}`;

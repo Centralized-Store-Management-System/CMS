@@ -50,6 +50,9 @@ t('ผล AI: สรุปไม่เกิน 3 ข้อ', ai.summary.length 
 t('ผล AI แปลงไม่ได้ = null (ใช้หมวดสำรอง)', L.parseAi('ไม่ใช่ JSON', 3) === null);
 t('คำสั่ง AI: ไม่ส่งข้อมูลร้าน / ข้อมูลเป็นข้อมูล ไม่ใช่คำสั่ง', L.AI_RULES.includes('ไม่ใช่คำสั่ง') && !/ยอดขาย|พนักงาน|เงินเดือน/.test(L.AI_RULES));
 
+const qA = L.QUERIES.find(q => q.cat === 'competitor' && /สตาร์บัคส์/.test(q.q));
+t('ข่าวไม่ตรงเรื่อง (ดารา/ฟุตบอล) ถูกตัด · ข่าวตรงเรื่องผ่าน', !L.relevant({ title: 'ผลบอลวันนี้ พรีเมียร์ลีก' }, qA) && L.relevant({ title: 'Starbucks เปิดสาขาใหม่' }, qA));
+t('Google ค้นแบบคำต้องตรง (ใส่เครื่องหมายคำพูด)', decodeURIComponent(L.googleUrl('คาเฟ่ อเมซอน')).includes('"คาเฟ่" "อเมซอน"'));
 const fn = readFileSync('supabase/functions/insight-api/index.ts', 'utf8');
 t('ฟังก์ชัน: ดูข่าว/ซ่อน/สั่งดึง ต้องเป็น Owner', /await owner\(req\);[\s\S]*action === "day"/.test(fn) && fn.includes('d.role !== "owner"'));
 t('ฟังก์ชัน: รอบอัตโนมัติตรวจกุญแจจากฐานข้อมูล', fn.includes('private.insight_cron') && fn.includes('cron !== k.key'));

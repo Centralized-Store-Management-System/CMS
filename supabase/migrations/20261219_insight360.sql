@@ -62,3 +62,6 @@ revoke all on function private.insight_tick(text) from public, anon, authenticat
 select cron.unschedule(jobid) from cron.job where jobname in ('insight-am', 'insight-pm');
 select cron.schedule('insight-am', '3 23 * * *', $$select private.insight_tick('am')$$);
 select cron.schedule('insight-pm', '3 11 * * *', $$select private.insight_tick('pm')$$);
+
+-- สถิติรอบ (แหล่งข่าว · ข่าวไม่ตรงเรื่อง · สถานะ AI) ไว้ตรวจปัญหา
+alter table insight.runs add column if not exists notes jsonb;

@@ -3,22 +3,24 @@
 
 /** คำค้นข่าว (ภาษาไทย ประเทศไทย) — หมวดตั้งต้น ถ้า AI จัดหมวดไม่ได้ */
 export const QUERIES = [
-  { q: "คาเฟ่ อเมซอน", cat: "amazon" },
-  { q: "Cafe Amazon", cat: "amazon" },
-  { q: "คาเฟ่อเมซอน เมนูใหม่", cat: "product" },
-  { q: "คาเฟ่อเมซอน โปรโมชั่น", cat: "promo" },
-  { q: "สตาร์บัคส์ ประเทศไทย", cat: "competitor" },
-  { q: "กาแฟพันธุ์ไทย", cat: "competitor" },
-  { q: "อินทนิล กาแฟ", cat: "competitor" },
-  { q: "ตลาดกาแฟ ไทย", cat: "other" },
-  { q: "ราคาเมล็ดกาแฟ", cat: "other" },
+  { q: "คาเฟ่ อเมซอน", cat: "amazon", must: /อเมซอน|amazon/i },
+  { q: "Cafe Amazon", cat: "amazon", must: /caf[eé]\s*amazon|คาเฟ่\s*อเมซอน/i },
+  { q: "คาเฟ่ อเมซอน เมนูใหม่", cat: "product", must: /อเมซอน|amazon/i },
+  { q: "คาเฟ่ อเมซอน โปรโมชั่น", cat: "promo", must: /อเมซอน|amazon/i },
+  { q: "สตาร์บัคส์", cat: "competitor", must: /สตาร์บัค|starbucks/i },
+  { q: "กาแฟพันธุ์ไทย", cat: "competitor", must: /พันธุ์ไทย|punthai/i },
+  { q: "กาแฟอินทนิล", cat: "competitor", must: /อินทนิล|inthanin/i },
+  { q: "ร้านกาแฟ ตลาดกาแฟ ไทย", cat: "other", must: /กาแฟ|คาเฟ่|coffee/i },
+  { q: "ราคาเมล็ดกาแฟ", cat: "other", must: /กาแฟ|coffee/i },
 ];
+/** ข่าวเกี่ยวกับคำค้นจริงไหม (Google ค้นแบบหลวม ได้ข่าวดารา/ฟุตบอลติดมา) */
+export const relevant = (it, q) => !q.must || q.must.test(String(it.title || "") + " " + String(it.snippet || ""));
 export const CATS = ["amazon", "product", "promo", "competitor", "other"];
 export const MAX_AGE_DAYS = 3;          // ข่าวเก่ากว่านี้ไม่เอา
 export const SIMILAR = 0.6;             // หัวข่าวเหมือนกันเกินนี้ = ข่าวเดียวกัน
 
 export const bingUrl = (q) => "https://www.bing.com/news/search?format=rss&setlang=th-TH&cc=TH&q=" + encodeURIComponent(q);
-export const googleUrl = (q) => "https://news.google.com/rss/search?hl=th&gl=TH&ceid=TH:th&q=" + encodeURIComponent(q + " when:3d");
+export const googleUrl = (q) => "https://news.google.com/rss/search?hl=th&gl=TH&ceid=TH:th&q=" + encodeURIComponent(q.split(" ").map((w) => '"' + w + '"').join(" ") + " when:3d");
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 export function decode(s) {
