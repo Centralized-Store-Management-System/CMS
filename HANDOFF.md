@@ -3,7 +3,7 @@
 ## รอบประจำวัน 19 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ผลงานเมื่อวาน (#278) ได้ผลจริง: คำขอจากชุดทดสอบที่หลุดเข้าเซิร์ฟเวอร์จริง ~1,500 ครั้ง/ชม. → ~0 ตั้งแต่ 17:00 UTC 18 ธ.ค.
 - PR #283 `fix/positions-no-retry-403`: `js/positions-sync.js` 1.1.3 — บัญชีที่ได้ 403/401 จาก hr-position-api ไม่ลองใหม่ทุก 5 นาที (เดิมยิง + วาดหน้าใหม่ทั้งคืน) · ชุดทดสอบ `tests/hr/positions_forbidden_test.py`
-- PR #282 (draft · **รออนุมัติ**) `perf/findings-every-5min`: migration `20261219_iam_findings_cadence.sql` ข้อตรวจทุก ~5 นาที (ซิงก์สิทธิ์ยังทุกนาที) — **ยังไม่ได้ apply** เพราะเครื่องมือฐานข้อมูลถามยืนยันแต่รอบอัตโนมัติไม่มีคนกด · apply แล้วค่อย merge · วัด `private.iam_cycle_log` ต่อชั่วโมง (เดิม ~17)
+- PR #282 `perf/findings-every-5min`: migration `20261219_iam_findings_cadence.sql` ข้อตรวจทุก ~5 นาที (ซิงก์สิทธิ์ยังทุกนาที) — รอบอัตโนมัติ apply เองไม่ได้ (เครื่องมือฐานข้อมูลถามยืนยัน ไม่มีคนกด) · **เจ้าของอนุมัติ → apply 01:05 UTC + merged 01:09 UTC** · รอบหน้าวัด `private.iam_cycle_log` ต่อชั่วโมง (เดิม ~17 ครั้ง/ชม.)
 - **สำรองฐานข้อมูลรายวัน (`db-backup.yml`) ล้มทุกวันตั้งแต่ 11 ธ.ค.** — ยังไม่ได้ตั้ง secrets 4 ตัว (BACKUP_DB_URL · BACKUP_PASSPHRASE · BACKUP_REPO · BACKUP_TOKEN) · ต้องให้เจ้าของตั้งเอง
 - link-check ในเครื่อง (clone นี้) ขึ้น pin-stale ของ backoffice ที่ CI ไม่ขึ้น — อย่า commit `data/link-graph.json` ที่มี pin-stale จากเครื่อง ให้แก้เฉพาะส่วนที่เปลี่ยน
 
