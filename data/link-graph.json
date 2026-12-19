@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T10:46:38.657Z",
+ "generated_at": "2026-12-19T10:47:11.840Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 25,
   "tables": 101,
   "edges": 574,
-  "errors": 1,
+  "errors": 0,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -100,8 +100,8 @@
   },
   {
    "id": "fn:backoffice",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "backoffice",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1801,8 +1801,8 @@
   },
   {
    "id": "supabase/functions/backoffice/index.ts",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "supabase/functions/backoffice/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -5845,20 +5845,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-drift|backoffice",
-   "code": "fn-drift",
-   "level": "error",
-   "at": [
-    "fn:backoffice",
-    "supabase/functions/backoffice/index.ts"
-   ],
-   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
-   "detail": "supabase/functions/backoffice/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 25 เมื่อ 2026-12-19) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
-   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
-   "where": "supabase/functions/backoffice/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
