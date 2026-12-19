@@ -60,12 +60,23 @@ t('Google News: อ่านลิงก์จริงจากคำตอบ 
 t('Google News: คำขอมีรหัส/ts/sg', /garturlreq.*ID1.*,123,.*SG/.test(decodeURIComponent(L.googleDecodeBody('ID1', '123', 'SG'))));
 const ai2 = L.parseAi('{"items":[{"i":0,"category":"competitor"},{"i":1,"category":"competitor","same_as":0},{"i":2,"same_as":5}]}', 3);
 t('AI รวมข่าวเหตุการณ์เดียวกันที่หัวข่าวต่างกัน (same_as ชี้ข่าวก่อนหน้าเท่านั้น)', ai2.items[1].same_as === 0 && ai2.items[2].same_as === null && ai2.items[0].same_as === null);
+t('Gemini: รูปแบบกุญแจ', L.geminiKeyOk('AIza' + 'x'.repeat(35)) && !L.geminiKeyOk('abc') && !L.geminiKeyOk('AIza short'));
+const gem = { candidates: [{ content: { parts: [{ text: '```json\n[{"title":"Café Amazon เปิดเมนูใหม่","url":"","source":"ไทยรัฐ","date":"2026-12-19","category":"product","summary":"ก"},{"title":"สตาร์บัคส์ลดราคา","url":"https://news.example/b","source":"X","category":"zzz"},{"title":"","url":"https://x"},{"title":"ไม่มีลิงก์เลย","source":"none"}]\n```' }] },
+  groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA', title: 'thairath.co.th ไทยรัฐ' } }] } }] };
+const gi = L.parseGemini(gem);
+t('Gemini: อ่านข่าว JSON · ไม่มีลิงก์ใช้ลิงก์อ้างอิงของ Google · หัวข่าวว่างทิ้ง', gi.length === 2 && L.isRedirect(gi[0].url) && gi[1].url === 'https://news.example/b', gi.map(x => x.url));
+t('Gemini: หมวดไม่รู้จัก = null (ให้ระบบจัดเอง) · วันที่อ่านได้', gi[1].cat === null && gi[0].cat === 'product' && gi[0].published.startsWith('2026-12-19'));
+t('Gemini: คำตอบเสีย = ไม่มีข่าว ไม่ล้ม', L.parseGemini({}).length === 0 && L.parseGemini({ candidates: [{ content: { parts: [{ text: 'ขอโทษ' }] } }] }).length === 0);
+t('Gemini: คำสั่งห้ามแต่งข่าว + มีวันที่', L.geminiPrompt('2026-12-19').includes('ห้ามแต่ง') && L.geminiPrompt('2026-12-19').includes('2026-12-19'));
 const fn = readFileSync('supabase/functions/insight-api/index.ts', 'utf8');
 t('ฟังก์ชัน: ดูข่าว/ซ่อน/สั่งดึง ต้องเป็น Owner', /await owner\(req\);[\s\S]*action === "day"/.test(fn) && fn.includes('d.role !== "owner"'));
 t('ฟังก์ชัน: รอบอัตโนมัติตรวจกุญแจจากฐานข้อมูล', fn.includes('private.insight_cron') && fn.includes('cron !== k.key'));
 t('ฟังก์ชัน: ข่าวที่เคยเห็นแล้วไม่บันทึกซ้ำ (url_hash + on conflict)', fn.includes('url_hash = any(') && fn.includes('on conflict (url_hash) do nothing'));
 t('ฟังก์ชัน: กดดึงเองได้ไม่เกิน 1 ครั้ง / 10 นาที', fn.includes("interval '10 minutes'"));
 const mig = readFileSync('supabase/migrations/20261219_insight360.sql', 'utf8');
+const migG = readFileSync('supabase/migrations/20261219_insight360_gemini.sql', 'utf8');
+t('กุญแจ Gemini: เก็บใน private ปิดสิทธิ์ · ไม่ส่งกลับหน้าเว็บ (ส่งแค่ เชื่อม/ไม่เชื่อม)', /revoke all on private.insight_settings from public, anon, authenticated/.test(migG) && fn.includes('gemini_key is not null as gemini') && !/reply\([^)]*gemini_key/.test(fn));
+t('กุญแจ Gemini: ทดสอบก่อนบันทึก · ส่งทาง header ไม่ใส่ในลิงก์', fn.includes('ทดสอบกุญแจไม่ผ่าน') && fn.includes('"x-goog-api-key": key') && !fn.includes('?key='));
 t('ฐานข้อมูล: schema insight ปิดสิทธิ์คนนอก · url_hash unique', /revoke all on schema insight from public, anon, authenticated/.test(mig) && /url_hash text not null unique/.test(mig));
 t('ฐานข้อมูล: ดึงข่าว 06:03 / 18:03 เวลาไทย', mig.includes("'3 23 * * *'") && mig.includes("'3 11 * * *'"));
 

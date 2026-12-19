@@ -177,12 +177,12 @@
       "in_repo": true
     },
     "insight-api": {
-      "sha256": "56e9072e70218f9e1fbcf324f2dc2ac5d7c1af3b564f4f4df480c8bef4598ddd",
-      "version": 3,
-      "pinned_sha": "48f98cebd157b55cc8b5f52233a86399ec97dc1e",
+      "sha256": "8ee97c261cc4b0fdc2ac7ac82355333f46a1956fb2dcf113570b0e767cadd083",
+      "version": 4,
+      "pinned_sha": "1f4ad46640bb178283ac00def357b06cbe7a5b93",
       "deployed_at": "2026-12-19",
       "verified": true,
-      "note": "v3: INSIGHT-360 ข่าวประจำวัน · รอบจริงผ่าน (Bing+Google · AI Cloudflare · กันซ้ำ)",
+      "note": "v4: + เชื่อม Gemini (ค้น Google) ด้วยกุญแจของเจ้าของร้าน · settings ไม่มี session = 401",
       "in_repo": true
     }
   }

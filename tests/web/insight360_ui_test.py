@@ -21,7 +21,11 @@ def api(route):
     rq = route.request; ST['hdr'].append(rq.headers.get('x-cms-session'))
     H = {'access-control-allow-origin': '*'}
     if rq.method == 'OPTIONS': return route.fulfill(status=204, headers={**H, 'access-control-allow-headers': '*'})
-    if rq.method == 'POST': ST['posts'].append(json.loads(rq.post_data or '{}')); return route.fulfill(status=200, headers=H, content_type='application/json', body='{"ok":true}')
+    if rq.method == 'POST':
+        b = json.loads(rq.post_data or '{}'); ST['posts'].append(b)
+        if b.get('action') == 'gemini' and b.get('key'): ST['gem'] = True
+        return route.fulfill(status=200, headers=H, content_type='application/json', body='{"ok":true,"data":{}}')
+    if 'action=settings' in rq.url: return route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': {'gemini': ST.get('gem', False), 'last': 5 if ST.get('gem') else None}}))
     route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': DATA}))
 def ctx(b, tok):
     c = b.new_context(viewport={'width': 390, 'height': 900}, service_workers='block')
@@ -53,6 +57,11 @@ with sync_playwright() as p:
     ok('ส่ง session ทุกคำขอ', ST['hdr'] and all(h == 'tok_owner' for h in ST['hdr']), ST['hdr'][:3])
     pg.locator('[data-a="insHide:14"]').click(); pg.wait_for_timeout(800)
     ok('ปุ่ม "ไม่เกี่ยว" → ส่งซ่อน + การ์ดหาย', ST['posts'] and ST['posts'][-1] == {'action': 'hide', 'id': 14} and 'ราคาเมล็ดกาแฟ' not in pg.inner_text('#ins-root'), ST['posts'][-1:])
+    pg.locator('[data-a="insGem"]').click(); pg.wait_for_timeout(300)
+    ok('แผง Gemini: ยังไม่เชื่อม + วิธีขอกุญแจ', 'ยังไม่เชื่อม' in pg.inner_text('.ins-gem') and 'aistudio.google.com' in pg.inner_text('.ins-gem'))
+    pg.fill('[data-ins-gem] input', 'AIza' + 'k' * 35); pg.locator('[data-ins-gem] button[type=submit]').click(); pg.wait_for_timeout(1200)
+    ok('บันทึกกุญแจ → ส่งไปเซิร์ฟเวอร์ · ช่องล้าง · ขึ้นเชื่อมแล้ว', ST['posts'][-1] == {'action': 'gemini', 'key': 'AIza' + 'k' * 35} and 'เชื่อมแล้ว' in pg.inner_text('.ins-gem') and pg.input_value('[data-ins-gem] input') == '', pg.inner_text('.ins-gem'))
+    ok('กุญแจไม่แสดงบนหน้า', ('k' * 35) not in pg.content())
     pg.screenshot(path='/tmp/insight360.png', full_page=True)
     c.close()
     c, pg = ctx(b, 'tok_hr')
