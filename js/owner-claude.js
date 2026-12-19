@@ -6,9 +6,9 @@
 const CLA = { day: '', data: null, busy: false };
 const CLA_URL = String(window.AMZ_API || '').replace(/\/backoffice[^/]*$/, '') + '/ai-agent-api';
 const CLA_REPO = 'https://github.com/Centralized-Store-Management-System/CMS/pull/';
-const CLA_SRC = { claude: ['Claude', 'cla-s-claude'], ddl: ['ฐานข้อมูล (จดอัตโนมัติ)', 'cla-s-ddl'], deploy: ['Deploy', 'cla-s-deploy'], switch: ['สวิตช์', 'cla-s-switch'] };
+const CLA_SRC = { owner: ['Owner', 'cla-s-switch'], claude: ['Claude', 'cla-s-claude'], ddl: ['ฐานข้อมูล (จดอัตโนมัติ)', 'cla-s-ddl'], deploy: ['Deploy', 'cla-s-deploy'], switch: ['สวิตช์', 'cla-s-switch'] };
 const CLA_KIND = { analyze: 'วิเคราะห์ / ตรวจสอบ', fix: 'แก้ปัญหา', feature: 'เพิ่มความสามารถ', test: 'ทดสอบ', deploy: 'ขึ้นระบบจริง', migration: 'เปลี่ยนฐานข้อมูล', data: 'แก้ข้อมูล', approval: 'ขออนุมัติ', note: 'บันทึก', switch: 'เปิด/ปิด' };
-const CLA_STATUS = { done: ['เสร็จ', 'ok'], in_progress: ['กำลังทำ', 'warn'], pending_approval: ['รออนุมัติ', 'warn'], failed: ['ไม่สำเร็จ', 'bad'], blocked: ['ติดขัด', 'bad'] };
+const CLA_STATUS = { done: ['เสร็จ', 'ok'], in_progress: ['กำลังทำ', 'warn'], pending_approval: ['รออนุมัติ', 'warn'], approved: ['อนุมัติแล้ว · รอ Claude ทำ', 'ok'], rejected: ['ไม่อนุมัติ', 'bad'], failed: ['ไม่สำเร็จ', 'bad'], blocked: ['ติดขัด', 'bad'] };
 
 async function claCall(action, body, q) {
   const r = await fetch(CLA_URL + '?action=' + action + (q || ''), body
@@ -36,7 +36,8 @@ function claCss() {
 .cla-list time{font-variant-numeric:tabular-nums;color:var(--muted,#666);font-size:13px}.cla-list .t{font-weight:600}.cla-list .d{white-space:pre-wrap;font-size:13px;color:var(--muted,#555);margin-top:2px}
 .cla-tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin-right:4px;background:#eee}
 .cla-s-claude{background:#e8eefc;color:#1e3a8a}.cla-s-ddl{background:#f3e8ff;color:#5b21b6}.cla-s-deploy{background:#e0f2f1;color:#00695c}.cla-s-switch{background:#fff3e0;color:#8a4b00}
-.cla-off{background:#ffebee;color:#b71c1c;font-weight:700}`;
+.cla-off{background:#ffebee;color:#b71c1c;font-weight:700}
+.cla-act{margin-top:8px;display:flex;gap:8px}.cla-act .ok{background:#2e7d32;color:#fff;border:0}.cla-pend{border:1px solid #f0b429}`;
   document.head.appendChild(s);
 }
 async function ocClaudeLoad(day) {
@@ -58,7 +59,10 @@ function claItem(x) {
   const src = CLA_SRC[x.source] || [x.source, ''], st = CLA_STATUS[x.status] || [x.status, ''];
   return `<li><time>${esc(claTime(x.at))}</time><div><div><span class="cla-tag ${src[1]}">${esc(src[0])}</span><span class="cla-tag">${esc(CLA_KIND[x.kind] || x.kind)}</span>`
     + (x.status !== 'done' ? `<span class="badge ${st[1]}">${esc(st[0])}</span> ` : '') + (x.while_off ? '<span class="cla-tag cla-off">ทำขณะปิด</span>' : '')
-    + `</div><div class="t">${esc(x.title)}${claRef(x.ref)}</div>${x.detail ? `<div class="d">${esc(x.detail)}</div>` : ''}</div></li>`;
+    + `</div><div class="t">${esc(x.title)}${claRef(x.ref)}</div>${x.detail ? `<div class="d">${esc(x.detail)}</div>` : ''}`
+    + (x.decision_note ? `<div class="d"><b>หมายเหตุของคุณ:</b> ${esc(x.decision_note)}</div>` : '')
+    + (x.status === 'pending_approval' && x.source !== 'ddl' ? `<div class="cla-act"><button class="btn sm ok" data-cla-ok="${x.id}">✓ อนุมัติ</button> <button class="btn sm ghost ff-rej" data-cla-no="${x.id}">✕ ไม่อนุมัติ</button></div>` : '')
+    + `</div></li>`;
 }
 function claPage() {
   const d = CLA.data, s = d.state || {}, on = !!s.enabled;
@@ -76,7 +80,8 @@ function claPage() {
     <div><b>ปิด (OFF)</b><br>พักสิทธิ์ชั่วคราว: Claude ดูได้อย่างเดียว ห้ามแก้ ห้ามขึ้นระบบ และ GitHub จะไม่ยอมให้รวมงานของ Claude จนกว่าจะเปิดใหม่ · ถ้ามีการเปลี่ยนฐานข้อมูลขณะปิด หน้านี้และ IT Monitor จะขึ้นเตือนสีแดง</div>
     <div><b>ตัดสิทธิ์ถาวร</b><br>ถอดการเชื่อมต่อ Supabase / GitHub ในหน้าตั้งค่าของ Claude (นอกระบบนี้) · สวิตช์นี้เหมาะกับการพักชั่วคราว</div>
   </div>
-  ${d.pending && d.pending.length ? `<div class="card"><h3>รอคุณอนุมัติ (${d.pending.length})</h3><ul class="cla-list">${d.pending.map(claItem).join('')}</ul></div>` : ''}
+  ${d.pending && d.pending.length ? `<div class="card cla-pend"><h3>รอคุณอนุมัติ (${d.pending.length})</h3><p class="muted" style="font-size:13px">กด "อนุมัติ" แล้ว Claude จะทำให้ในรอบทำงานถัดไป (ทุกเช้า 07:13 น.) · ใส่หมายเหตุได้ เช่น เลือกรหัสบัญชี · "ไม่อนุมัติ" ต้องใส่เหตุผล และ Claude จะไม่ทำ</p><ul class="cla-list">${d.pending.map(claItem).join('')}</ul></div>` : ''}
+  ${d.decided && d.decided.length ? `<details class="card"><summary><b>ตัดสินใจแล้ว 14 วันล่าสุด (${d.decided.length})</b></summary><ul class="cla-list">${d.decided.map(claItem).join('')}</ul></details>` : ''}
   <h3>บันทึกรายวัน</h3>
   <div class="cla-days">${days || '<span class="muted">ยังไม่มีบันทึก</span>'}</div>
   <div class="cla-stats"><span>ทั้งหมด ${today.n}</span><span>งานของ Claude ${today.claude}</span><span>เปลี่ยนฐานข้อมูล ${today.ddl}</span><span>Deploy ${today.deploy}</span><span>รออนุมัติ ${today.pending}</span>${off ? `<span class="cla-off">ทำขณะปิด ${off}</span>` : ''}</div>
@@ -97,5 +102,19 @@ function claWire() {
     catch (e) { alert(e.message); sw.disabled = false; }
     finally { CLA.busy = false; }
   };
+  document.querySelectorAll('[data-cla-ok],[data-cla-no]').forEach(b => {
+    b.onclick = async () => {
+      if (CLA.busy) return;
+      const ok = !!b.dataset.claOk, id = Number(b.dataset.claOk || b.dataset.claNo);
+      const item = (CLA.data.pending || []).find(x => x.id === id) || {};
+      const note = prompt((ok ? 'อนุมัติ: ' : 'ไม่อนุมัติ: ') + (item.title || '') + (ok ? '\n\nหมายเหตุถึง Claude (ไม่บังคับ เช่น ให้ใช้รหัสบัญชีไหน)' : '\n\nเหตุผลที่ไม่อนุมัติ'));
+      if (note === null) return;
+      if (!ok && !note.trim()) { alert('กรุณาระบุเหตุผลที่ไม่อนุมัติ'); return; }
+      CLA.busy = true; b.disabled = true;
+      try { await claCall('decide', { id, decision: ok ? 'approved' : 'rejected', note: note.trim() }); await ocClaudeLoad(); }
+      catch (e) { alert(e.message); b.disabled = false; }
+      finally { CLA.busy = false; }
+    };
+  });
   document.querySelectorAll('.cla-days [data-day]').forEach(b => { b.onclick = () => ocClaudeLoad(b.dataset.day); });
 }

@@ -21,6 +21,9 @@ ok('API: ปิดต้องมีเหตุผล · จดการเป�
 ok('เมนู Connections › CMS Connect Claude เฉพาะ Owner', "['claude', 'CMS Connect Claude'" in own and re.search(r"OC_OWNER_ONLY = \[[^\]]*'claude'", own))
 ok('owner.html โหลด owner-claude.js', 'js/owner-claude.js?v=' in rd('owner.html'))
 ok('GitHub: ล้ม PR ที่มีงานของ Claude ขณะปิด', 'ai-agent-api?action=status' in wf and 'Claude-Session' in wf and 'exit 1' in wf)
+dec = rd('supabase/migrations/20261219_ai_agent_decide.sql')
+ok('อนุมัติ/ไม่อนุมัติ: สถานะ approved / rejected + ผู้ตัดสิน + หมายเหตุ', "'approved', 'rejected'" in dec and 'decided_by' in dec and 'decision_note' in dec and "'owner'" in dec)
+ok('API decide: Owner · เฉพาะรายการรออนุมัติของ Claude · ไม่อนุมัติต้องมีเหตุผล · จดเป็นรายการ owner', 'action === "decide"' in fn and 'รายการนี้ตัดสินใจไปแล้ว' in fn and 'กรุณาระบุเหตุผลที่ไม่อนุมัติ' in fn and "values ('owner', 'approval'" in fn)
 ok('AGENTS.md: กติกาตรวจสวิตช์ก่อนเขียน + จดงาน', 'private.ai_agent_enabled()' in agents and 'private.ai_log(' in agents)
 
 ST = {'enabled': True, 'posts': [], 'hdr': []}
@@ -33,12 +36,17 @@ def api(route):
     H = {'access-control-allow-origin': '*'}
     if rq.method == 'OPTIONS': return route.fulfill(status=204, headers={**H, 'access-control-allow-headers': '*'})
     if rq.method == 'POST':
-        b = json.loads(rq.post_data or '{}'); ST['posts'].append(b); ST['enabled'] = b['enabled']
+        b = json.loads(rq.post_data or '{}'); ST['posts'].append(b)
+        if b.get('action') == 'decide':
+            ITEMS[2]['status'] = b['decision']; ITEMS[2]['decision_note'] = b.get('note')
+            return route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': {'id': b['id'], 'status': b['decision']}}))
+        ST['enabled'] = b['enabled']
         return route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': {'enabled': ST['enabled']}}))
     day = (re.search(r'day=([\d-]+)', rq.url) or [None, '2026-12-18'])[1]
     data = {'state': {'enabled': ST['enabled'], 'reason': None if ST['enabled'] else 'พักก่อน', 'changed_by': 'Owner', 'changed_at': '2026-12-18T14:00:00Z'}, 'day': day,
             'days': [{'day': '2026-12-18', 'n': 3, 'claude': 2, 'ddl': 1, 'deploy': 0, 'switch': 0, 'pending': 1, 'while_off': 1}, {'day': '2026-12-17', 'n': 0, 'claude': 0, 'ddl': 0, 'deploy': 0, 'switch': 0, 'pending': 0, 'while_off': 0}],
-            'items': ITEMS if day == '2026-12-18' else [], 'pending': [ITEMS[2]]}
+            'items': ITEMS if day == '2026-12-18' else [], 'pending': [x for x in ITEMS if x['status'] == 'pending_approval'],
+            'decided': [x for x in ITEMS if x['status'] in ('approved', 'rejected')]}
     route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': data}))
 def ctx(b, tok):
     c = b.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
@@ -63,14 +71,28 @@ with sync_playwright() as p:
     ok('สถานะเปิด + คำอธิบาย เปิด / ปิด / ตัดสิทธิ์ถาวร', 'เปิดอยู่' in t and 'เปิด (ON)' in t and 'ปิด (OFF)' in t and 'ตัดสิทธิ์ถาวร' in t, t[:300])
     ok('บันทึกวันนี้: 3 รายการ แยกแหล่ง Claude / ฐานข้อมูล (จดอัตโนมัติ) + ลิงก์งาน #278', pg.locator('.cla-list li').count() >= 3 and 'ฐานข้อมูล (จดอัตโนมัติ)' in t and pg.locator('a[href$="/pull/278"]').count() == 1)
     ok('รายการที่เกิดขณะปิด ติดป้าย "ทำขณะปิด" + รออนุมัติแสดงแยก', 'ทำขณะปิด' in t and 'รอคุณอนุมัติ (1)' in t)
+    ok('งานรออนุมัติมีปุ่ม อนุมัติ / ไม่อนุมัติ (เฉพาะกล่องรออนุมัติ + รายการวันนี้)', pg.locator('[data-cla-ok="1"]').count() >= 1 and pg.locator('[data-cla-no="1"]').count() >= 1 and pg.locator('[data-cla-ok="3"]').count() == 0)
+    ANS = ['  ']
+    def dlg(d): d.accept(ANS.pop(0)) if d.type == 'prompt' and ANS else d.accept()
+    pg.on('dialog', dlg)
+    pg.locator('.cla-pend [data-cla-no="1"]').click(); pg.wait_for_timeout(600)
+    ok('ไม่อนุมัติโดยไม่ใส่เหตุผล → ไม่ส่ง', not [x for x in ST['posts'] if x.get('action') == 'decide'])
+    ANS.append('ใช้รหัส 5302 ค่าโทรศัพท์')
+    pg.locator('.cla-pend [data-cla-ok="1"]').click(); pg.wait_for_timeout(1200)
+    pg.remove_listener('dialog', dlg)
+    dz = [x for x in ST['posts'] if x.get('action') == 'decide']
+    ok('อนุมัติพร้อมหมายเหตุ → ส่ง decide approved + หมายเหตุ', dz and dz[-1] == {'action': 'decide', 'id': 1, 'decision': 'approved', 'note': 'ใช้รหัส 5302 ค่าโทรศัพท์'}, dz[-1:])
+    t2 = pg.inner_text('#oc-main')
+    ok('หลังอนุมัติ: กล่องรออนุมัติหาย · ย้ายไป "ตัดสินใจแล้ว" + หมายเหตุ', 'รอคุณอนุมัติ' not in t2 and 'ตัดสินใจแล้ว' in t2 and pg.locator('.cla-list .badge', has_text='อนุมัติแล้ว').count() >= 1, t2[:600])
+    ST['posts'].clear()
     pg.on('dialog', lambda d: d.accept('') if d.type == 'prompt' else d.accept())
     pg.click('#cla-sw'); pg.wait_for_timeout(500)
-    ok('ปิดโดยไม่ใส่เหตุผล → ไม่ส่ง', len(ST['posts']) == 0)
-    pg.remove_listener('dialog', pg.listeners('dialog')[0]) if hasattr(pg, 'listeners') else None
+    ok('ปิดโดยไม่ใส่เหตุผล → ไม่ส่ง', not [x for x in ST['posts'] if x.get('action') == 'toggle'])
     c.close()
     c, pg = ctx(b, 'tok_owner'); open_claude(pg)
     pg.on('dialog', lambda d: d.accept('ตรวจงานก่อน') if d.type == 'prompt' else d.accept())
     pg.click('#cla-sw'); pg.wait_for_timeout(1200)
+    ITEMS[2]['status'] = 'pending_approval'
     ok('ปิดพร้อมเหตุผล → ส่ง toggle enabled=false + session Owner', ST['posts'] and ST['posts'][-1] == {'action': 'toggle', 'enabled': False, 'reason': 'ตรวจงานก่อน'} and 'tok_owner' in ST['hdr'], ST['posts'][-1:])
     ok('หน้าแสดงสถานะปิด', 'ปิดอยู่' in pg.inner_text('#oc-main') and pg.locator('#cla-sw.on').count() == 0)
     pg.click('#cla-sw'); pg.wait_for_timeout(1200)

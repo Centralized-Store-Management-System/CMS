@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T16:56:25.244Z",
+ "generated_at": "2026-12-19T00:12:21.233Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,8 +82,8 @@
   "scripts": 189,
   "functions": 24,
   "tables": 100,
-  "edges": 565,
-  "errors": 0,
+  "edges": 569,
+  "errors": 1,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -91,8 +91,8 @@
  "nodes": [
   {
    "id": "fn:ai-agent-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "ai-agent-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1752,8 +1752,8 @@
   },
   {
    "id": "supabase/functions/ai-agent-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/ai-agent-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -3792,7 +3792,7 @@
    "from": "owner.html",
    "to": "js/owner-claude.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3934,12 +3934,32 @@
   },
   {
    "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
    "to": "tbl:public.ai_agent_state",
    "kind": "sql"
   },
   {
    "from": "fn:ai-agent-api",
    "to": "tbl:public.ai_agent_state",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
    "kind": "sql"
   },
   {
@@ -5749,6 +5769,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|ai-agent-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:ai-agent-api",
+    "supabase/functions/ai-agent-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/ai-agent-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 2 เมื่อ 2026-12-18) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/ai-agent-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",
