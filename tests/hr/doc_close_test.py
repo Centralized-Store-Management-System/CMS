@@ -23,7 +23,11 @@ with sync_playwright() as p:
     ok('หนังสือรับรอง: มีปุ่ม "ปิด ✕"', w.locator('[data-doc-close].doc-close-x').count() == 1 and 'ปิด' in w.inner_text('.doc-close-x'))
     ok('ปุ่มปิดซ่อนตอนพิมพ์', 'display:none' in w.evaluate("[...document.querySelectorAll('style[data-doc-close]')].map(s=>s.textContent).join('')").replace(' ', ''))
     w.emulate_media(media='print'); ok('ตอนพิมพ์มองไม่เห็นปุ่มปิด', not w.locator('.doc-close-x').is_visible()); w.emulate_media(media='screen')
-    w.click('.doc-close-x'); pg.wait_for_timeout(800)
+    # ปุ่มปิดหน้าต่างตัวเอง → Playwright อาจโยน TargetClosedError ระหว่างรอหลังคลิก (ทดสอบล้มสุ่ม 19 ธ.ค. 2569) · ผลจริงตรวจด้วย __w.closed
+    try: w.click('.doc-close-x', no_wait_after=True)
+    except Exception as e:
+        if 'closed' not in str(e): raise
+    pg.wait_for_timeout(800)
     ok('กด "ปิด" → หน้าต่างปิด', pg.evaluate("__w.closed"))
     # เอกสารภาษาอังกฤษ
     w = popup(pg, "window.__w=window.open(''); __w.document.write('<html lang=\"en\"><body><p>Salary certificate</p></body></html>'); __w.document.close()")
