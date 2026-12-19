@@ -17,7 +17,7 @@ DATA = {'official': {'news': [{'ext': 'news:m', 'kind': 'promo', 'title': 'ใ�
   'recent': [{'id': 91, 'day': '2026-12-17', 'url': 'https://example.com/old', 'title': 'ข่าวเก่าคาเฟ่ อเมซอน', 'source': 'Old', 'sources': ['Old'], 'summary': 'เก่า', 'image_url': None, 'published_at': None, 'category': 'amazon', 'impact': 'low'}],
   'day': '2026-12-19', 'days': [{'day': '2026-12-19', 'n': 4}],
   'runs': [{'id': 1, 'slot': 'am', 'started_at': '2026-12-18T23:03:00Z', 'finished_at': '2026-12-18T23:04:00Z', 'fetched': 90, 'new_count': 4, 'skipped': 14,
-            'digest': {'summary': ['เมนูหน้าหนาว 2 เมนู', 'คู่แข่งจัดโปรปีใหม่'], 'todo': ['เตรียมวัตถุดิบ']}, 'hero': {'item_id': None, 'image': '', 'art': 'beans'}, 'error': None}],
+            'digest': {'summary': ['เมนูหน้าหนาว 2 เมนู (high impact)', 'คู่แข่งจัดโปรปีใหม่'], 'todo': ['เตรียมวัตถุดิบ']}, 'hero': {'item_id': None, 'image': '', 'art': 'beans'}, 'error': None}],
   'items': [
     {'id': 11, 'url': 'https://example.com/a', 'title': 'เปิดตัวเมนูหน้าหนาว', 'source': 'ข่าวไทย', 'sources': ['ข่าวไทย', 'B', 'C'], 'summary': 'เริ่มขายสัปดาห์หน้า', 'image_url': 'https://img.example.com/a.jpg', 'published_at': '2026-12-18T22:40:00Z', 'category': 'amazon', 'impact': 'high'},
     {'id': 12, 'url': 'https://example.com/p', 'title': 'ซื้อ 1 แถม 1', 'source': 'X', 'sources': ['X'], 'summary': '', 'image_url': None, 'published_at': None, 'category': 'promo', 'impact': 'mid', 'promo_period': '25 ธ.ค. – 5 ม.ค.'},
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     if not pg.locator('#ins-root').count(): pg.evaluate("location.hash='insight'"); pg.wait_for_timeout(2500)
     ok('Owner: เมนู INSIGHT-360 อยู่ในเมนู', pg.locator('a[href="#insight"]').count() >= 1)
     t = pg.inner_text('#ins-root') if pg.locator('#ins-root').count() else ''
-    ok('การ์ดสรุปวันนี้ + ควรทำ', 'สรุปวันนี้' in t and 'เมนูหน้าหนาว 2 เมนู' in t and 'เตรียมวัตถุดิบ' in t, t[:300])
+    ok('การ์ดสรุปวันนี้ + ควรทำ (ตัดคำอังกฤษ)', 'สรุปวันนี้' in t and 'เมนูหน้าหนาว 2 เมนู' in t and 'impact' not in t and 'เตรียมวัตถุดิบ' in t, t[:300])
     hs = [x.split()[0] if not x.startswith('คาเฟ่') else 'คาเฟ่' for x in pg.locator('.ins-h').all_inner_texts() if 'ปฏิทินโปร' not in x and 'เว็บไซต์ทางการ' not in x]
     ok('หมวดเรียง (แบบ 1): คาเฟ่ อเมซอน → สินค้า/เมนูใหม่ | โปรโมชั่น → คู่แข่ง → อื่นๆ', hs == ['คาเฟ่', 'สินค้า/เมนูใหม่', 'โปรโมชั่น', 'คู่แข่ง', 'อื่นๆ'], hs)
     ok('รูปปกเป็นภาพประจำหมวด (ไม่มีรูปข่าว) สูง 96px บนมือถือ', pg.locator('.ins-himg svg').count() == 1 and round(pg.locator('.ins-himg').bounding_box()['height']) == 96)
@@ -75,6 +75,8 @@ with sync_playwright() as p:
     ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and 'ข่าวก่อนหน้า · 17 ธ.ค.' in pg.inner_text('.ins-main'), pg.inner_text('.ins-main')[:300])
     ok('ไม่มีข่าวเหลือแล้ว = การ์ดภาพ (ไม่ปล่อยว่าง)', pg.locator('.ins-main .ins-fill').count() >= 1)
     ok('ข่าวก่อนหน้าไม่ขึ้นซ้ำในหน้าเดียว', pg.locator('text=ข่าวเก่าคาเฟ่ อเมซอน').count() == 1)
+    hb, ib = pg.locator('#view > .mhead').bounding_box(), pg.locator('#ins-root').bounding_box()
+    ok('ขอบเนื้อหาตรงกับการ์ดหัวเมนู (เหมือนเมนูอื่น)', hb and ib and abs(hb['x'] - ib['x']) <= 2 and abs(hb['width'] - ib['width']) <= 4, (hb, ib))
     pg.screenshot(path='/tmp/insight360_pc.png', full_page=True)
     c.close()
     c, pg = ctx(b, 'tok_hr')

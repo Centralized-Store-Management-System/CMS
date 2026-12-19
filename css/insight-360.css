@@ -1,5 +1,5 @@
 /* INSIGHT-360 — การ์ดข่าวประจำวัน (js/insight-360.js) · ใช้เฉพาะในหน้านี้ (.ins) ไม่แตะ CSS ส่วนกลาง */
-.ins{max-width:1280px;margin:0 auto;padding:4px 2px 24px}
+.ins{max-width:none;margin:0;padding:4px 0 24px}   /* ขอบซ้าย–ขวาตรงกับการ์ดหัวเมนู (.mhead) เหมือนเมนูอื่น · 19 ธ.ค. 2569 */
 .ins-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .ins-date{font-size:16px;font-weight:600}
 .ins-sub{font-size:12px;color:#6b7a70}
