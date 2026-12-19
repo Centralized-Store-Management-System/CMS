@@ -20,16 +20,21 @@ function filters(url: URL, u: User) {
 
 /** รายการระดับบรรทัด (ใช้ทั้งสรุปและหน้าต่างรายละเอียด) */
 async function lines(sql: Tx, u: User, f: ReturnType<typeof filters>, code: string | null) {
-  const posted = await sql`select 'posted' as state, je.journal_date as date, je.journal_number as ref_no, coalesce(jsd.document_number, '') as document_number, jsd.id as document_id,
-      coalesce(jsd.branch_code, je.branch_code, '') as branch_code, coalesce(jsd.department, je.department, '') as department,
+  // รายการปรับปรุง (ลบ/แก้ไข · adjust.ts · 19 ธ.ค. 2569): ยังแสดงรายการเดิม + แถวติดลบพร้อมเหตุผล · สมุดรายวัน 'adjust' ใช้สาขาของตัวเอง
+  const posted = await sql`select 'posted' as state, je.journal_date as date, je.journal_number as ref_no, coalesce(jsd.document_number, adj.adj_doc, '') as document_number, coalesce(jsd.id, adj.document_id) as document_id,
+      case when je.source_type = 'adjust' then coalesce(je.branch_code, '') else coalesce(jsd.branch_code, je.branch_code, '') end as branch_code,
+      case when je.source_type = 'adjust' then coalesce(je.department, '') else coalesce(jsd.department, je.department, '') end as department,
       a.account_code, a.account_name, coalesce(a.pnl_group, '') as pnl_group, coalesce(nullif(jl.description, ''), je.description) as description,
-      coalesce(jsd.expense_kind, 'general') as kind, jsd.travel->>'destination' as travel_dest, round(jl.debit - jl.credit, 2) as amount
+      coalesce(jsd.expense_kind, adj.adj_kind_doc, 'general') as kind, jsd.travel->>'destination' as travel_dest, round(jl.debit - jl.credit, 2) as amount,
+      adj.adj_id, adj.adj_kind, adj.adj_reason
     from finance.journal_lines jl join finance.journal_entries je on je.id = jl.journal_entry_id
     join finance.chart_of_accounts a on a.id = jl.account_id and a.account_type = 'expense'
     left join finance.payments jsp on jsp.id = je.source_payment_id
     left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
       -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
       (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
+    left join lateral (select ea.id::text as adj_id, ea.kind as adj_kind, ea.reason as adj_reason, ad.document_number as adj_doc, ad.id as document_id, ad.expense_kind as adj_kind_doc
+      from finance.expense_adjustments ea join finance.documents ad on ad.id = ea.document_id where je.id = any(ea.journal_ids) limit 1) adj on true
     where je.company_id = ${u.companyId}::uuid and je.status = any(${POSTED}) and je.journal_date >= ${f.from}::date and je.journal_date < ${f.to}::date
       and (${code}::text is null or a.account_code = ${code}) and jl.debit - jl.credit <> 0`;
   // นับเฉพาะปิดงาน ลงบัญชีแล้ว (เจ้าของร้าน 17 ธ.ค. 2569) — เอกสารที่อนุมัติแต่ยังไม่ปิดงานไม่นับ (ฐานเดียวกับ Monthly P&L)

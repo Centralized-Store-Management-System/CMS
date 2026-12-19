@@ -80,7 +80,7 @@ export async function nextDocNumber(tx: Tx, u: User, type: string, d: string) {
   return s.prefix + "-" + key + "-" + String(s.n).padStart(4, "0");
 }
 
-async function nextJournalNumber(tx: Tx, u: User, d: string) {
+export async function nextJournalNumber(tx: Tx, u: User, d: string) {
   const key = d.slice(0, 7);
   const [s] = await tx`insert into finance.journal_sequences (company_id, prefix, period_key, next_number, padding)
       values (${u.companyId}::uuid, 'JV', ${key}, 2, 5)

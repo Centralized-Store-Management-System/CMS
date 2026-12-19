@@ -86,6 +86,7 @@
             : btn('je-rejectfinal', r.id, 'ไม่อนุมัติ', 'fm-btn-ghost ff-rej', r) + ' ' + btn('je-reject', r.id, 'ส่งกลับ', '', r) + ' ' + btn('je-post', r.id, r.source_type === 'payroll' ? 'อนุมัติเงินเดือน' : 'ลงบัญชี', 'fm-btn-primary', r) + (r.source_type === 'payroll' ? ' <span class="fm-badge ok">Finance ตรวจแล้ว</span>' : '') }], q.journals, { empty: 'ไม่มีรายการ' }), q.journals.length) +
         sect('แบบภาษี รอตรวจ', table([{ h: 'แบบ', f: r => esc(L.form[r.form_code]) }, { h: 'งวด', f: r => esc(F.monthName(r.tax_period)) }, { h: 'กำหนดยื่น', f: r => thDate(r.due_date) }, { h: 'ยอด', num: 1, f: r => money(r.return_amount) },
           { h: '', cls: 'acts', f: r => `<button class="fm-btn fm-btn-sm" data-go="#filings">เปิด</button>` }], q.filings, { empty: 'ไม่มีรายการ' }), q.filings.length);
+      F.load('adjust').then(() => F.adjust && F.adjust.queue(el)).catch(() => {});   // คำขอลบ/แก้ไขค่าใช้จ่าย (19 ธ.ค. 2569)
       el.onclick = async e => {
         const b = e.target.closest('[data-act]'); if (!b) return;
         const id = b.dataset.id, a = b.dataset.act;

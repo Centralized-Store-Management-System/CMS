@@ -35,10 +35,13 @@ const range = (m: string) => ({ from: m + "-01", to: addMonth(m, 1) + "-01" });
  *  ค่าใช้จ่าย = เดบิต − เครดิต · รายได้อื่น (rev_other) = เครดิต − เดบิต */
 async function financeRows(sql: Tx, u: User, m: string) {
   const { from, to } = range(m);
-  const jrows = await sql`select coalesce(jsd.branch_code, je.branch_code, '') as branch_code, coalesce(jsd.department, je.department, '') as department,
-      coalesce(jsd.department_no, je.department_no, '') as department_no,
+  // รายการปรับปรุง (ลบ/แก้ไขค่าใช้จ่าย · adjust.ts · 19 ธ.ค. 2569): แยกแถวพร้อมเลขที่เอกสาร + เหตุผล · สมุดรายวัน 'adjust' ใช้สาขา/แผนกของตัวเอง (ไม่ผูกเอกสาร)
+  const jrows = await sql`select case when je.source_type = 'adjust' then coalesce(je.branch_code, '') else coalesce(jsd.branch_code, je.branch_code, '') end as branch_code,
+      case when je.source_type = 'adjust' then coalesce(je.department, '') else coalesce(jsd.department, je.department, '') end as department,
+      case when je.source_type = 'adjust' then coalesce(je.department_no, '') else coalesce(jsd.department_no, je.department_no, '') end as department_no,
       a.account_code, a.account_name, coalesce(a.pnl_group, '') as pnl_group, a.account_type,
       case when je.status = any(${POSTED}) then 'posted' else 'pending' end as state, je.source_type,
+      adj.adj_id, adj.adj_kind, adj.adj_reason, adj.adj_doc,
       round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) as amount, count(distinct je.id)::int as n
     from finance.journal_lines jl
     join finance.journal_entries je on je.id = jl.journal_entry_id
@@ -47,9 +50,11 @@ async function financeRows(sql: Tx, u: User, m: string) {
     left join finance.documents jsd on jsd.id = coalesce(je.source_document_id, jsp.document_id,
       -- กลับรายการ: ใช้เอกสารของรายการเดิม (สาขา/แผนกเดียวกัน) ไม่งั้นยอดติดลบไปตกที่ Back Office (บั๊ก 17 ธ.ค. 2569)
       (select coalesce(o.source_document_id, op.document_id) from finance.journal_entries o left join finance.payments op on op.id = o.source_payment_id where o.id = je.reversal_of))
+    left join lateral (select ea.id::text as adj_id, ea.kind as adj_kind, ea.reason as adj_reason, ad.document_number as adj_doc
+      from finance.expense_adjustments ea join finance.documents ad on ad.id = ea.document_id where je.id = any(ea.journal_ids) limit 1) adj on true
     where je.company_id = ${u.companyId}::uuid and je.journal_date >= ${from}::date and je.journal_date < ${to}::date
       and (je.status = any(${POSTED}) or (je.status in ('draft', 'pending_review') and je.source_document_id is null and je.source_payment_id is null))
-    group by 1, 2, 3, 4, 5, 6, 7, 8, 9 having round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) <> 0`;
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 having round(sum(case when a.account_type = 'expense' then jl.debit - jl.credit else jl.credit - jl.debit end), 2) <> 0`;
   // เอกสารที่ยังไม่ลงบัญชี: ยอดตามเอกสาร (ไม่ได้จด VAT = VAT เป็นต้นทุนด้วย)
   const open = await sql`select coalesce(d.branch_code, '') as branch_code, coalesce(d.department, '') as department, coalesce(d.department_no, '') as department_no,
       coalesce(a.account_code, '') as account_code, coalesce(a.account_name, 'ยังไม่ระบุหมวด') as account_name, coalesce(a.pnl_group, '') as pnl_group, 'expense' as account_type,

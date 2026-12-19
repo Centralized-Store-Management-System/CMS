@@ -20,7 +20,7 @@
   const GROUP_OF = { salary: 'salary', welfare: 'salary', occupancy: 'occupancy', cogs: 'cogs', cogs_extra: 'cogs', franchise: 'franchise', selling: 'selling', operating: 'operating', amort: 'amort' };
   const NO_DEPT = 'ไม่ระบุแผนก', BO = '';
   const unitName = b => b ? branchName(b) : 'Back Office';
-  const SRC = { sales: 'ปิดยอดรายวัน', fin: 'ลงบัญชีแล้ว', finOk: 'อนุมัติแล้ว', est: 'ประมาณการ · ยังไม่เข้า Finance', pend: 'รออนุมัติ', bo: 'Back Office' };
+  const SRC = { sales: 'ปิดยอดรายวัน', fin: 'ลงบัญชีแล้ว', adj: 'ปรับปรุง (ลบ/แก้ไข)', finOk: 'อนุมัติแล้ว', est: 'ประมาณการ · ยังไม่เข้า Finance', pend: 'รออนุมัติ', bo: 'Back Office' };
   const P = { data: {}, loading: {}, err: {}, full: false, open: null, unit: '' };
   if (!document.querySelector('link[href*="css/pnl-month.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/pnl-month.css?v=1.3.0'; document.head.appendChild(l); }
   const tok = () => String(S.token || '');
@@ -62,6 +62,9 @@
   }
   // นับเข้า P&L เฉพาะ 'ปิดงาน ลงบัญชีแล้ว' ทุกเดือน (เจ้าของร้าน 17 ธ.ค. 2569) · อนุมัติแล้วแต่ยังไม่ปิดงาน = รอปิดงาน ไม่หัก
   const deducted = (d, r) => r.state === 'posted';
+  // รายการปรับปรุง (ลบ/แก้ไขค่าใช้จ่าย · 19 ธ.ค. 2569): แยกแถวของตัวเอง ป้าย "ลบรายการ/แก้ไข เลขที่: เหตุผล" · รายการเดิมยังแสดงตามปกติ
+  const adjKey = r => r.adj_id ? '|adj:' + r.adj_id + ':' + (num(r.amount) < 0 ? '-' : '+') : '';
+  const adjLabel = r => (r.adj_kind === 'delete' ? 'ลบรายการ ' : num(r.amount) < 0 ? 'แก้ไข (ยอดเดิม) ' : 'แก้ไข (ยอดใหม่) ') + (r.adj_doc || '') + (r.adj_reason ? ': ' + r.adj_reason : '');
   const finFor = (d, b) => (d.finance || []).filter(r => r.branch_code === b && deducted(d, r));
   const signed = r => r.account_type === 'revenue' ? -num(r.amount) : num(r.amount);
   function revenueNet(d, b) {
@@ -76,13 +79,13 @@
     add(L, 'rev', '4020', 'ยอดขายเดลิเวอรี่' + (d.vat_registered ? ' (หลังหัก VAT)' : ''), rv.delivery, 'sales');
     const by = {};
     finFor(d, b).forEach(r => {
-      const k = r.account_code + '|' + r.account_type;
-      const x = by[k] = by[k] || { code: r.account_code, name: r.account_name, grp: r.pnl_group, rev: r.account_type === 'revenue', amount: 0, ok: false };
+      const k = r.account_code + '|' + r.account_type + adjKey(r);
+      const x = by[k] = by[k] || { code: r.account_code, name: r.account_name + (r.adj_id ? ' · ' + adjLabel(r) : ''), grp: r.pnl_group, rev: r.account_type === 'revenue', amount: 0, ok: false, adj: !!r.adj_id };
       x.amount += num(r.amount); if (r.state === 'approved') x.ok = true;
     });
     Object.values(by).sort((a, c) => a.code.localeCompare(c.code)).forEach(x => {
-      if (x.rev) return add(L, 'rev', x.code, x.name, x.amount, x.ok ? 'finOk' : 'fin');
-      add(L, GROUP_OF[x.grp] || 'operating', x.code, x.name + (x.code === '5900' || !x.code ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.ok ? 'finOk' : 'fin');
+      if (x.rev) return add(L, 'rev', x.code, x.name, x.amount, x.adj ? 'adj' : x.ok ? 'finOk' : 'fin');
+      add(L, GROUP_OF[x.grp] || 'operating', x.code, x.name + (!x.adj && (x.code === '5900' || !x.code) ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.adj ? 'adj' : x.ok ? 'finOk' : 'fin');
     });
     // ยังไม่เข้า Finance → ประมาณการ (ไม่หัก)
     if (d.payroll && ['not_sent', 'returned'].includes(d.payroll.sent)) add(L, 'salary', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', salaryOf(ctx.pay.rows, b), 'est', { est: true });
@@ -102,13 +105,13 @@
   function boStatement(m, d, ctx) {
     const L = [], by = {};
     finFor(d, BO).forEach(r => {
-      const dp = deptLabel(d, r.department_no), k = dp + '|' + r.account_code + '|' + r.account_type;
-      const x = by[k] = by[k] || { dept: dp, code: r.account_code, name: r.account_name, grp: r.pnl_group, rev: r.account_type === 'revenue', amount: 0, ok: false };
+      const dp = deptLabel(d, r.department_no), k = dp + '|' + r.account_code + '|' + r.account_type + adjKey(r);
+      const x = by[k] = by[k] || { dept: dp, code: r.account_code, name: r.account_name + (r.adj_id ? ' · ' + adjLabel(r) : ''), grp: r.pnl_group, rev: r.account_type === 'revenue', amount: 0, ok: false, adj: !!r.adj_id };
       x.amount += num(r.amount); if (r.state === 'approved') x.ok = true;
     });
     Object.values(by).sort((a, c) => (a.dept + a.code).localeCompare(c.dept + c.code)).forEach(x => {
-      if (x.rev) return add(L, 'rev', x.code, x.name, x.amount, x.ok ? 'finOk' : 'fin', { dept: x.dept });
-      add(L, 'bo', x.code, x.name + (x.code === '5900' || !x.code ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.ok ? 'finOk' : 'fin', { dept: x.dept, cat: GROUP_OF[x.grp] || 'operating' });
+      if (x.rev) return add(L, 'rev', x.code, x.name, x.amount, x.adj ? 'adj' : x.ok ? 'finOk' : 'fin', { dept: x.dept });
+      add(L, 'bo', x.code, x.name + (!x.adj && (x.code === '5900' || !x.code) ? ' ⚠ ยังไม่ระบุหมวด' : ''), x.amount, x.adj ? 'adj' : x.ok ? 'finOk' : 'fin', { dept: x.dept, cat: GROUP_OF[x.grp] || 'operating' });
     });
     if (d.payroll && ['not_sent', 'returned'].includes(d.payroll.sent))
       Object.entries(salaryByDept(ctx.pay.rows, d.depts || {})).forEach(([no, v]) => { const dp = deptLabel(d, no === NO_DEPT ? '' : no); add(L, 'bo', '51xx', 'เงินเดือนประมาณการจาก HR (ยังไม่ส่ง Finance)', v, 'est', { est: true, dept: dp, cat: 'salary' }); });

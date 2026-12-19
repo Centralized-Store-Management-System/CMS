@@ -29,13 +29,14 @@ import * as FA from "./assets.ts";
 import * as PR from "./payroll.ts";
 import * as PP from "./payroll-pay.ts";
 import * as ME from "./monthend.ts";
+import * as ADJ from "./adjust.ts";
 
 const ORIGINS = new Set([
   "https://centralized-store-management.github.io",
   "https://centralized-store-management-system.github.io",
   ...String(Deno.env.get("FINANCE_TEST_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
-const VERSION = "1.15.8";
+const VERSION = "1.16.0";
 
 type Reader = (url: URL, u: User) => Promise<unknown>;
 type Writer = (body: Record<string, unknown>, u: User, rid: string, idem: string) => Promise<unknown>;
@@ -51,11 +52,13 @@ const READ: Record<string, Reader> = {
   "expense-clearances": C.listClearances, "expense-clearance-files": C.listClearanceFiles, "expense-clearance-file-url": C.clearanceFileUrl,
   journals: J.listJournals, journal: J.getJournal, periods: J.listPeriods,
   "tax-report": T.taxReport, filings: T.listFilings,
+  "adjust.list": ADJ.listAdjust,
   "pnl-month": PL.pnlMonth, recurring: PL.recurringOf, "cost-insights": CI.costInsights, "cost-insights.item": CI.costInsightItem,
   assets: FA.listAssets, asset: FA.getAsset,
   summary: R.summary, "trial-balance": R.trialBalance, "profit-loss": R.profitLoss, "balance-sheet": R.balanceSheet, ledger: R.ledger, aging: R.aging,
 };
 const WRITE: Record<string, Writer> = {
+  "adjust.request": ADJ.requestAdjust, "adjust.decide": ADJ.decideAdjust, "adjust.cancel": ADJ.cancelAdjust,   // ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว (19 ธ.ค. 2569)
   "company.update": A.updateCompany, "setup.defaults": A.setupDefaults, "account.save": A.saveAccount, "partner.save": A.savePartner,
   "user.set": A.setUser, "company.purge-test-data": A.purgeTestData, "company.go-live": A.goLive,
   "document.create": D.createDocument, "document.update": D.updateDocument, "document.submit": D.submitDocument, "document.return": D.returnDocument,

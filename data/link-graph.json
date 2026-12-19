@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T02:45:01.476Z",
+ "generated_at": "2026-12-19T04:40:20.759Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,9 +79,9 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 189,
+  "scripts": 190,
   "functions": 24,
-  "tables": 100,
+  "tables": 101,
   "edges": 570,
   "errors": 0,
   "warns": 1,
@@ -1567,6 +1567,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-adjust.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-adjust.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-branch.js",
    "status": "ok",
    "issues": 0,
@@ -2100,6 +2108,14 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.documents",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.expense_adjustments",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.expense_adjustments",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -3126,7 +3142,7 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.4.3"
+   "note": "v=1.5.0"
   },
   {
    "from": "index.html",
@@ -3462,7 +3478,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.38"
+   "note": "v=1.9.39"
   },
   {
    "from": "index.html",
@@ -3618,7 +3634,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.7.9"
+   "note": "v=1.8.0"
   },
   {
    "from": "owner.html",
