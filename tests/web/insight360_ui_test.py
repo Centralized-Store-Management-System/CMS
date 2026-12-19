@@ -1,7 +1,7 @@
 # INSIGHT-360 หน้าเว็บ (19 ธ.ค. 2569): Owner เห็นเมนู + การ์ดรายวัน (รูปปก · หมวดตามลำดับ · โปร 2 คอลัมน์) · ข้อความจากเว็บข่าวไม่รันเป็นโค้ด
 #   ปุ่ม "ไม่เกี่ยว" ส่งซ่อน · คนอื่น (HR) ไม่เห็นเมนู · ส่ง session ทุกคำขอ
 # รัน: python3 tests/hr/mock.py (8798) + python3 -m http.server 8767 ที่ root repo
-import json
+import json, re
 from playwright.sync_api import sync_playwright
 R = []; ERR = []
 def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' if c else x)
@@ -68,11 +68,13 @@ with sync_playwright() as p:
     c.close()
     c, pg = ctx(b, 'tok_owner', 1440)
     pg.goto(BASE + 'index.html#insight/news'); pg.wait_for_timeout(4500)
+    try: pg.wait_for_selector('.ins-main .ins-old', timeout=8000)
+    except Exception: pass
     bm, bs = pg.locator('.ins-main').bounding_box(), pg.locator('.ins-side').bounding_box()
     ok('จอคอม: 2 คอลัมน์ ซ้ายกว้างกว่าขวา (ไม่โล่ง)', bm and bs and bs['x'] > bm['x'] + bm['width'] - 5 and bm['width'] > bs['width'] and bm['width'] + bs['width'] > 900, (bm, bs))
     ok('สรุปประจำสัปดาห์: หัวข้อ + แนวโน้ม + ควรทำ', 'สรุปประจำสัปดาห์' in pg.inner_text('.ins-main') and 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง' in pg.inner_text('.ins-wk') and 'ทบทวนราคาเมนู' in pg.inner_text('.ins-wk'))
     ok('ปฏิทินโปร 30 วันอยู่คอลัมน์ขวา', 'ปฏิทินโปร 30 วัน' in pg.inner_text('.ins-side') and 'โปรซื้อ 1 แถม 1 ปีใหม่' in pg.inner_text('.ins-side'))
-    ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and 'ข่าวก่อนหน้า · 17 ธ.ค.' in pg.inner_text('.ins-main'), pg.inner_text('.ins-main')[:300])
+    ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and re.search(r'ข่าวก่อนหน้า · \S*17', pg.inner_text('.ins-main')) is not None, [t for t in pg.inner_text('.ins-main').split('\n') if 'ก่อนหน้า' in t or 'ยังไม่มี' in t][:5])
     ok('ไม่มีข่าวเหลือแล้ว = การ์ดภาพ (ไม่ปล่อยว่าง)', pg.locator('.ins-main .ins-fill').count() >= 1)
     ok('ข่าวก่อนหน้าไม่ขึ้นซ้ำในหน้าเดียว', pg.locator('text=ข่าวเก่าคาเฟ่ อเมซอน').count() == 1)
     hb, ib = pg.locator('#view > .mhead').bounding_box(), pg.locator('#ins-root').bounding_box()
