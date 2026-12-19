@@ -175,10 +175,16 @@ export function officialNews(pp) {
   if (!pp) return [];
   const cats = new Map((pp.newsCategories || []).map((c) => [Number(c.article_category_id), String(c.title || "")]));
   const hl = (pp.newsHighlight && pp.newsHighlight.highlight_content) || [];
-  const seen = new Set(), out = [];
+  // newsAllList ให้ categoryId = 0 · newsList มีหมวดจริง → รวมตาม slug แล้วใช้หมวดที่ไม่ใช่ 0
+  const by = new Map();
   for (const n of [...(pp.newsAllList || []), ...(pp.newsList || []), ...hl]) {
-    if (!n || !n.slug || !n.title || seen.has(n.slug)) continue;
-    seen.add(n.slug);
+    if (!n || !n.slug || !n.title) continue;
+    const o = by.get(n.slug);
+    if (!o) by.set(n.slug, { ...n });
+    else if (!Number(o.categoryId) && Number(n.categoryId)) o.categoryId = n.categoryId;
+  }
+  const out = [];
+  for (const n of by.values()) {
     const cat = cats.get(Number(n.categoryId)) || "";
     const isPromo = /โปรโม/.test(cat);
     const isMenu = /เมนู|ใหม่!|new menu/i.test(String(n.title));

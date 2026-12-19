@@ -84,7 +84,7 @@ async function officialSite(notes: any) {
   for (const o of all) {
     const [r] = await db`insert into insight.official (ext, kind, title, url, image_url, snippet, published_at, category, label)
       values (${o.ext}, ${o.kind}, ${o.title}, ${o.url}, ${o.image || null}, ${o.snippet || null}, ${o.published}, ${o.category}, ${o.label || null})
-      on conflict (ext) do update set title = excluded.title, url = excluded.url, image_url = coalesce(excluded.image_url, insight.official.image_url),
+      on conflict (ext) do update set kind = excluded.kind, category = excluded.category, title = excluded.title, url = excluded.url, image_url = coalesce(excluded.image_url, insight.official.image_url),
         snippet = excluded.snippet, published_at = coalesce(excluded.published_at, insight.official.published_at), label = excluded.label, last_seen = now()
       returning (xmax = 0) as inserted`;
     if (r?.inserted && before > 0) fresh.push(o);   // รอบแรก = เก็บของเดิมเฉยๆ ไม่นับเป็นข่าวใหม่

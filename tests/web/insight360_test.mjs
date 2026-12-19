@@ -72,15 +72,15 @@ t('แจ้งเตือน: ไม่มีหัวข่าว/ชื่�
 const NEWS_HTML = '<html><script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({ props: { pageProps: {
   cloudfrontEndpoint: 'https://www.cafe-amazon.com/static',
   newsCategories: [{ title: 'โปรโมชัน', article_category_id: 28 }, { title: 'ข่าวสาร', article_category_id: 30 }],
-  newsAllList: [{ slug: 'Iced-Premium-Matcha', title: 'ใหม่! พรีเมียมมัทฉะ', categoryId: 28, image: '/images/a.png', content: '<p>มัทฉะ <b>แท้</b></p>', published_at: '2025-11-09T17:00:00.000Z' },
+  newsAllList: [{ slug: 'Iced-Premium-Matcha', title: 'ใหม่! พรีเมียมมัทฉะ', categoryId: 0, image: '/images/a.png', content: '<p>มัทฉะ <b>แท้</b></p>', published_at: '2025-11-09T17:00:00.000Z' },
     { slug: 'LEED&TREES', title: 'อาคารสีเขียว', categoryId: 30, image: 'https://cdn.x/b.jpg', content: '' }],
-  newsList: [{ slug: 'LEED&TREES', title: 'ซ้ำ', categoryId: 30 }],
+  newsList: [{ slug: 'LEED&TREES', title: 'ซ้ำ', categoryId: 30 }, { slug: 'Iced-Premium-Matcha', title: 'ใหม่! พรีเมียมมัทฉะ', categoryId: 28 }],
   productMenu: [{ category_name: 'เครื่องดื่ม', sub_categories: [{ category_name: 'กาแฟ', products: [{ product_id: 255, name: 'เอสเปรสโซ', name_secondary: 'Espresso', option: 'ร้อน', image: '/images/e.jpg' }, { name: 'ไม่มีรหัส' }] }] }],
   cafeAtHomeList: [{ slug: 'Capsule-Indonesia', title: 'Coffee Capsule Indonesia', image: '/images/c.png', content: '<p>สูตร</p>' }] } } }) + '</script></html>';
 const pp = L.nextData(NEWS_HTML);
 const on = L.officialNews(pp);
 t('เว็บทางการ: อ่านข้อมูลในหน้า (__NEXT_DATA__) · ข่าวซ้ำในหลายรายการนับครั้งเดียว', pp && on.length === 2, on.length);
-t('เว็บทางการ: โปรโมชัน = promo · ลิงก์ /news-update/slug (เข้ารหัส &)', on[0].category === 'promo' && on[0].kind === 'promo' && on[1].url === 'https://www.cafe-amazon.com/news-update/LEED%26TREES');
+t('เว็บทางการ: หมวดจริงจาก newsList (newsAllList ให้ 0) · โปรโมชัน = promo · ลิงก์ /news-update/slug (เข้ารหัส &)', on[0].category === 'promo' && on[0].kind === 'promo' && on[1].url === 'https://www.cafe-amazon.com/news-update/LEED%26TREES');
 t('เว็บทางการ: รูปใต้ /static · รูปเต็มลิงก์ใช้ตามเดิม · ตัดแท็ก', on[0].image === 'https://www.cafe-amazon.com/static/images/a.png' && on[1].image === 'https://cdn.x/b.jpg' && on[0].snippet === 'มัทฉะ แท้');
 const op = L.officialProducts(pp), oh = L.officialHome(pp);
 t('เว็บทางการ: ผลิตภัณฑ์ทุกหมวดย่อย (ไม่มีรหัสทิ้ง) · Café at Home', op.length === 1 && op[0].ext === 'product:255' && op[0].title === 'เอสเปรสโซ (Espresso)' && op[0].snippet.includes('กาแฟ') && oh.length === 1 && oh[0].url.endsWith('/cafe-at-home/Capsule-Indonesia'));
