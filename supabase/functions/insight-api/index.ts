@@ -74,8 +74,12 @@ async function realUrl(url: string) {
 async function geminiNews(notes: any) {
   const [st] = await sql!`select gemini_key, gemini_model from private.insight_settings where id = 1`;
   if (!st || !st.gemini_key) return [];
-  const r = await geminiCall(st.gemini_key, st.gemini_model, L.geminiPrompt(bkkDay()), true);
-  if (!r.ok) { notes.gemini = r.error; return []; }
+  let r: any = { ok: false, error: "" };
+  for (const m of [st.gemini_model, ...L.GEMINI_MODELS.filter((x: string) => x !== st.gemini_model)]) {   // รุ่นที่ตั้งไว้ใช้ไม่ได้ → ลองรุ่นถัดไป
+    r = await geminiCall(st.gemini_key, m, L.geminiPrompt(bkkDay()), true);
+    if (r.ok) { notes.gemini_model = m; break; }
+  }
+  if (!r.ok) { notes.gemini = L.scrubKey(r.error, st.gemini_key); return []; }
   const items = L.parseGemini(r.data);
   await pool(items.filter((x: any) => L.isRedirect(x.url)), 5, async (x: any) => { const g = await get(x.url, 7000, 20_000); x.url = g.url && !L.isRedirect(g.url) ? g.url : x.url; });
   notes.gemini = items.length;
@@ -233,19 +237,27 @@ Deno.serve(async (req) => {
       await sql`update insight.items set hidden = true where id = ${id}`; return reply({ ok: true });
     }
     if (action === "settings") {
-      const [st] = await sql`select gemini_key is not null as gemini, gemini_model, updated_at, updated_by from private.insight_settings where id = 1`;
+      const [st] = await sql`select gemini_key is not null as gemini, gemini_model, updated_at, updated_by, last_error, last_ok_at from private.insight_settings where id = 1`;
       const [last] = await sql`select notes->'gemini' as gemini from insight.runs where notes ? 'gemini' order by id desc limit 1`;
-      return reply({ ok: true, data: { gemini: !!st?.gemini, model: st?.gemini_model, updated_at: st?.updated_at, updated_by: st?.updated_by, last: last?.gemini ?? null } });
+      return reply({ ok: true, data: { gemini: !!st?.gemini, model: st?.gemini_model, updated_at: st?.updated_at, updated_by: st?.updated_by, last_error: st?.last_error || null, last_ok_at: st?.last_ok_at || null, last: last?.gemini ?? null } });
     }
     if (action === "gemini" && req.method === "POST") {
-      if (body.clear) { await sql`update private.insight_settings set gemini_key = null, updated_at = now(), updated_by = 'owner' where id = 1`; return reply({ ok: true, data: { gemini: false } }); }
-      const key = String(body.key || "").trim();
-      if (!L.geminiKeyOk(key)) throw new HttpError(400, "กุญแจไม่ถูกรูปแบบ (ขึ้นต้นด้วย AIza)");
-      const [st] = await sql`select gemini_model from private.insight_settings where id = 1`;
-      const t = await geminiCall(key, st?.gemini_model || "gemini-2.5-flash", "ตอบคำว่า ok", false);
-      if (!t.ok) throw new HttpError(400, "ทดสอบกุญแจไม่ผ่าน — " + t.error);
-      await sql`update private.insight_settings set gemini_key = ${key}, updated_at = now(), updated_by = 'owner' where id = 1`;
-      return reply({ ok: true, data: { gemini: true } });
+      if (body.clear) { await sql`update private.insight_settings set gemini_key = null, last_error = null, updated_at = now(), updated_by = 'owner' where id = 1`; return reply({ ok: true, data: { gemini: false } }); }
+      const key = String(body.key || "").trim().replace(/^["']|["']$/g, "");
+      if (!L.geminiKeyOk(key)) throw new HttpError(400, "กุญแจไม่ถูกรูปแบบ — คัดลอกมาให้ครบทั้งชุด ไม่มีช่องว่าง");
+      let ok = "", err = "";
+      for (const m of L.GEMINI_MODELS) {   // ลองทีละรุ่น ใช้รุ่นแรกที่ตอบได้ (ทดสอบแบบค้น Google ด้วย)
+        const t = await geminiCall(key, m, "ค้นหาข่าวกาแฟล่าสุด 1 ข่าว ตอบสั้นๆ", true);
+        if (t.ok) { ok = m; break; }
+        err = L.scrubKey(t.error, key);
+        if (/API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(err)) break;   // กุญแจผิด ไม่ต้องลองรุ่นอื่น
+      }
+      if (!ok) {
+        await sql`update private.insight_settings set last_error = ${err}, updated_at = now() where id = 1`;
+        throw new HttpError(400, "ทดสอบกุญแจไม่ผ่าน — " + err);
+      }
+      await sql`update private.insight_settings set gemini_key = ${key}, gemini_model = ${ok}, last_error = null, last_ok_at = now(), updated_at = now(), updated_by = 'owner' where id = 1`;
+      return reply({ ok: true, data: { gemini: true, model: ok } });
     }
     if (action === "run" && req.method === "POST") {
       const [r] = await sql`select count(*)::int n from insight.runs where started_at > now() - interval '10 minutes'`;

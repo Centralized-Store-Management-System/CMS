@@ -60,7 +60,9 @@ t('Google News: อ่านลิงก์จริงจากคำตอบ 
 t('Google News: คำขอมีรหัส/ts/sg', /garturlreq.*ID1.*,123,.*SG/.test(decodeURIComponent(L.googleDecodeBody('ID1', '123', 'SG'))));
 const ai2 = L.parseAi('{"items":[{"i":0,"category":"competitor"},{"i":1,"category":"competitor","same_as":0},{"i":2,"same_as":5}]}', 3);
 t('AI รวมข่าวเหตุการณ์เดียวกันที่หัวข่าวต่างกัน (same_as ชี้ข่าวก่อนหน้าเท่านั้น)', ai2.items[1].same_as === 0 && ai2.items[2].same_as === null && ai2.items[0].same_as === null);
-t('Gemini: รูปแบบกุญแจ', L.geminiKeyOk('AIza' + 'x'.repeat(35)) && !L.geminiKeyOk('abc') && !L.geminiKeyOk('AIza short'));
+t('Gemini: รูปแบบกุญแจ (รับแบบเก่า/ใหม่ · ปฏิเสธสั้น/มีวรรค)', L.geminiKeyOk('AIza' + 'x'.repeat(35)) && L.geminiKeyOk('AQ.' + 'Ab_9'.repeat(12)) && !L.geminiKeyOk('abc') && !L.geminiKeyOk('AIza short key with spaces here ok'));
+t('Gemini: ลองหลายรุ่น · ตัดกุญแจออกจากข้อความผิดพลาด', L.GEMINI_MODELS.length >= 3 && L.scrubKey('bad key SECRET123 here', 'SECRET123') === 'bad key *** here');
+t('ผล AI: ตัดคำอังกฤษ (mid impact) ออก · คำสั่งให้เขียนไทยล้วน', L.parseAi('{"items":[],"summary":["Café Amazon เปิดเมนูใหม่ (mid impact)."]}', 0).summary[0] === 'Café Amazon เปิดเมนูใหม่.' && L.AI_RULES.includes('ภาษาไทยล้วน'));
 const gem = { candidates: [{ content: { parts: [{ text: '```json\n[{"title":"Café Amazon เปิดเมนูใหม่","url":"","source":"ไทยรัฐ","date":"2026-12-19","category":"product","summary":"ก"},{"title":"สตาร์บัคส์ลดราคา","url":"https://news.example/b","source":"X","category":"zzz"},{"title":"","url":"https://x"},{"title":"ไม่มีลิงก์เลย","source":"none"}]\n```' }] },
   groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA', title: 'thairath.co.th ไทยรัฐ' } }] } }] };
 const gi = L.parseGemini(gem);
@@ -76,6 +78,7 @@ t('ฟังก์ชัน: กดดึงเองได้ไม่เกิ
 const mig = readFileSync('supabase/migrations/20261219_insight360.sql', 'utf8');
 const migG = readFileSync('supabase/migrations/20261219_insight360_gemini.sql', 'utf8');
 t('กุญแจ Gemini: เก็บใน private ปิดสิทธิ์ · ไม่ส่งกลับหน้าเว็บ (ส่งแค่ เชื่อม/ไม่เชื่อม)', /revoke all on private.insight_settings from public, anon, authenticated/.test(migG) && fn.includes('gemini_key is not null as gemini') && !/reply\([^)]*gemini_key/.test(fn));
+t('กุญแจ Gemini: เก็บผลทดสอบที่ผิด (ไม่มีกุญแจ) ให้หน้า Settings', fn.includes('last_error = ${err}') && fn.includes('L.scrubKey(t.error, key)'));
 t('กุญแจ Gemini: ทดสอบก่อนบันทึก · ส่งทาง header ไม่ใส่ในลิงก์', fn.includes('ทดสอบกุญแจไม่ผ่าน') && fn.includes('"x-goog-api-key": key') && !fn.includes('?key='));
 t('ฐานข้อมูล: schema insight ปิดสิทธิ์คนนอก · url_hash unique', /revoke all on schema insight from public, anon, authenticated/.test(mig) && /url_hash text not null unique/.test(mig));
 t('ฐานข้อมูล: ดึงข่าว 06:03 / 18:03 เวลาไทย', mig.includes("'3 23 * * *'") && mig.includes("'3 11 * * *'"));
@@ -87,9 +90,9 @@ t('หน้าเว็บ: ลิงก์/รูปรับเฉพาะ h
 t('หน้าเว็บ: รูปเสีย = ภาพประจำหมวด', js.includes('onerror="this.remove()"') && js.includes("art(fallback, 'ins-art')"));
 t('หน้าเว็บ: ภาพประจำหมวดตรงกับเซิร์ฟเวอร์', L.ART.every(k => new RegExp('\\b' + k + ': \\[').test(js)));
 const css = readFileSync('css/insight-360.css', 'utf8');
-t('รูปปกเล็กลง (มือถือ 96px)', /\.ins-himg\{height:96px\}/.test(css));
+t('รูปปกเล็กลง (มือถือ 96px) · จอคอม 2 คอลัมน์', /\.ins-himg\{height:96px\}/.test(css) && /grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/.test(css));
 const html = readFileSync('index.html', 'utf8');
 t('index.html โหลด js + css (มีเลขเวอร์ชัน)', /js\/insight-360\.js\?v=/.test(html) && /css\/insight-360\.css\?v=/.test(html));
-t('ไม่ใช้ชื่อ Café Amazon บนชื่อเมนู', /label: 'INSIGHT-360'/.test(js));
+t('ไม่ใช้ชื่อ Café Amazon บนชื่อเมนู · มีเมนูย่อย Settings · Google API Key', /label: 'INSIGHT-360'/.test(js) && js.includes("label: 'Settings · Google API Key'"));
 console.log(`ผ่าน ${ok} / ${ok + bad}`);
 if (bad) process.exit(1);

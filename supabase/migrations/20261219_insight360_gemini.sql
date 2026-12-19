@@ -9,3 +9,6 @@ create table if not exists private.insight_settings (
 );
 insert into private.insight_settings (id) values (1) on conflict do nothing;
 revoke all on private.insight_settings from public, anon, authenticated;
+
+-- ผลทดสอบกุญแจล่าสุด (ข้อความผิดพลาดของ Google · ไม่มีกุญแจ) ให้หน้า Settings แสดง
+alter table private.insight_settings add column if not exists last_error text, add column if not exists last_ok_at timestamptz;
