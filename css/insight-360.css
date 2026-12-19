@@ -1,5 +1,5 @@
 /* INSIGHT-360 — การ์ดข่าวประจำวัน (js/insight-360.js) · ใช้เฉพาะในหน้านี้ (.ins) ไม่แตะ CSS ส่วนกลาง */
-.ins{max-width:760px;margin:0 auto;padding:4px 2px 24px}
+.ins{max-width:1280px;margin:0 auto;padding:4px 2px 24px}
 .ins-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .ins-date{font-size:16px;font-weight:600}
 .ins-sub{font-size:12px;color:#6b7a70}
@@ -46,12 +46,45 @@
 .ins-pbd .ins-per{margin:2px 0 4px}
 .ins-empty{text-align:center;color:#8a978f;padding:28px 0;font-size:14px}
 .ins-foot{text-align:center;font-size:12px;color:#a0aba4;margin-top:14px}
-@media(min-width:760px){.ins-himg{height:120px}.ins-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.ins-gem{margin-top:18px;background:#fff;border:1px solid #dce7df;border-radius:12px}
-.ins-gem-h{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:10px 12px;font:inherit;font-size:13px;color:#43584b;cursor:pointer;text-align:left}
-.ins-gem-h span{margin-left:auto;color:#a0aba4}
-.ins-gem-b{padding:0 12px 12px;font-size:13px;color:#55665b}
-.ins-gem-b p{margin:0 0 8px;line-height:1.5}
-.ins-gem-b form{display:flex;gap:6px}
-.ins-gem-b input{flex:1;min-width:0;border:1px solid #d6e3da;border-radius:9px;padding:7px 10px;font:inherit;font-size:13px}
-.ins-gem-b button{border:1px solid #d6e3da;background:#eff7f1;border-radius:9px;padding:6px 11px;font:inherit;font-size:13px;color:#1d5c3b;cursor:pointer}
+
+/* แบบ 1 หนังสือพิมพ์ (19 ธ.ค. 2569 · เจ้าของร้านเลือก): ซ้าย = สรุป + คาเฟ่ อเมซอน + สินค้าใหม่ (การ์ดรูปใหญ่) · ขวา = โปรโมชั่น · คู่แข่ง · อื่นๆ (แบบย่อ) */
+.ins-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ins-main,.ins-side{min-width:0}
+.ins-big{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ins-bc{background:#fff;border:1px solid #dce7df;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ins-bimg{height:150px}
+.ins-bc .ins-bd{padding:10px 12px 11px;display:flex;flex-direction:column;flex:1}
+.ins-bc h4{font-size:15px}
+.ins-bc .ins-mt{margin-top:auto;padding-top:8px}
+.ins-box{background:#fff;border:1px solid #dce7df;border-radius:12px;padding:4px 12px 8px;margin-bottom:12px}
+.ins-box .ins-h{margin:10px 0 6px}
+.ins-mini{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eef3ef}
+.ins-mini:first-of-type{border-top:0}
+.ins-mth{width:60px;height:60px;flex:none;border-radius:8px}
+.ins-mini h4{font-size:13px}
+.ins-mini h4 a{color:inherit;text-decoration:none}
+.ins-mini h4 a:hover{text-decoration:underline}
+.ins-mini .ins-mt{margin-top:3px}
+.ins-none{color:#a0aba4;font-size:13px;margin:2px 0 8px}
+.ins-hero{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){
+  .ins-cols{grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);align-items:start}
+  .ins-big{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ins-hero{grid-template-columns:42% minmax(0,1fr)}
+  .ins-hero .ins-himg{height:auto;min-height:170px}
+  .ins-side{position:sticky;top:12px}
+}
+@media(min-width:1400px){.ins-big{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Settings › Google API Key */
+.ins-set{max-width:720px}
+.ins-st{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #dce7df;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.ins-st .ins-i{width:24px;height:24px;flex:none;margin-top:2px}
+.ins-st.on .ins-i{color:#1d9e75}.ins-st.off .ins-i{color:#a0aba4}
+.ins-st b{font-size:15px}
+.ins-st p{margin:4px 0 0;font-size:13px;color:#55665b}
+.ins-keyf{background:#fff;border:1px solid #dce7df;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.ins-keyf label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.ins-keyf>div{display:flex;gap:8px;flex-wrap:wrap}
+.ins-keyf input{flex:1;min-width:220px;border:1px solid #d6e3da;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+.ins-keyf .ins-sub{margin:8px 0 0}
+.ins-how{font-size:13px;color:#55665b;line-height:1.8;padding-left:20px}

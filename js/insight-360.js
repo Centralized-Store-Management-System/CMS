@@ -41,7 +41,7 @@
     ? `<span class="${cls} ins-ph">${art(fallback, 'ins-art')}<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`
     : `<span class="${cls} ins-ph">${art(fallback, 'ins-art')}</span>`;
 
-  const I = { day: '', data: null, q: '', found: null, busy: false, err: '', set: null, setOpen: false };
+  const I = { day: '', data: null, q: '', found: null, busy: false, err: '', set: null };
   const bkk = (d = new Date()) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
   const thDay = d => { try { return new Date(d + 'T00:00:00+07:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } };
   const hhmm = t => { try { return new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }); } catch (_) { return ''; } };
@@ -55,7 +55,6 @@
   async function load(day) {
     I.day = day || I.day || bkk(); I.busy = true; I.err = ''; paint();
     try { I.data = await call({ action: 'day', day: I.day }); } catch (e) { I.err = e.message; I.data = null; }
-    if (!I.set) try { I.set = await call({ action: 'settings' }); } catch (_) { /* แผงตั้งค่าไม่ขึ้นก็ได้ */ }
     I.busy = false; paint();
   }
 
@@ -67,6 +66,18 @@
     return `<article class="ins-card"><div class="ins-row">${img(it.image_url, CAT_ART[cat], 'ins-th')}
       <div class="ins-bd"><div class="ins-tgs">${tags}</div><h4>${esc(it.title)}</h4>${it.summary ? `<p>${esc(it.summary)}</p>` : ''}${it.promo_period ? `<p class="ins-per">ช่วงโปร: ${esc(it.promo_period)}</p>` : ''}
       <div class="ins-mt"><span>${meta}</span><span class="ins-acts">${link}<button type="button" class="ins-hide" data-a="insHide:${Number(it.id)}" title="ซ่อนข่าวนี้ (ไม่เกี่ยว)">ไม่เกี่ยว</button></span></div></div></div></article>`;
+  }
+  function big(it) {
+    const cat = it.category || 'other', n = (it.sources || []).length;
+    return `<article class="ins-bc">${img(it.image_url, CAT_ART[cat], 'ins-bimg')}<div class="ins-bd"><div class="ins-tgs"><span class="ins-tg new">ใหม่</span>${IMPACT[it.impact] ? `<span class="ins-tg ${it.impact}">${IMPACT[it.impact]}</span>` : ''}</div>
+      <h4>${esc(it.title)}</h4>${it.summary ? `<p>${esc(it.summary)}</p>` : ''}${it.promo_period ? `<p class="ins-per">ช่วงโปร: ${esc(it.promo_period)}</p>` : ''}
+      <div class="ins-mt"><span>${esc(it.source || '')}${n > 1 ? ` · ${n} แหล่งข่าว` : ''}${it.published_at ? ' · ' + hhmm(it.published_at) : ''}</span><span class="ins-acts">${okUrl(it.url) ? `<a class="ins-go" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">อ่านข่าว ↗</a>` : ''}<button type="button" class="ins-hide" data-a="insHide:${Number(it.id)}" title="ซ่อนข่าวนี้ (ไม่เกี่ยว)">ไม่เกี่ยว</button></span></div></div></article>`;
+  }
+  function mini(it) {
+    const cat = it.category || 'other';
+    return `<article class="ins-mini">${img(it.image_url, CAT_ART[cat], 'ins-mth')}<div class="ins-bd">${IMPACT[it.impact] ? `<span class="ins-tg ${it.impact}">${IMPACT[it.impact]}</span>` : ''}
+      <h4>${okUrl(it.url) ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>` : esc(it.title)}</h4>
+      ${it.promo_period ? `<p class="ins-per">ช่วงโปร: ${esc(it.promo_period)}</p>` : ''}<div class="ins-mt"><span>${esc(it.source || '')}${it.published_at ? ' · ' + hhmm(it.published_at) : ''}</span><button type="button" class="ins-hide" data-a="insHide:${Number(it.id)}" title="ซ่อนข่าวนี้ (ไม่เกี่ยว)">ไม่เกี่ยว</button></div></div></article>`;
   }
   function promoCard(it) {
     return `<article class="ins-pc">${img(it.image_url, 'tag', 'ins-pimg')}<div class="ins-pbd"><h4>${esc(it.title)}</h4><p class="ins-per">${esc(it.promo_period || it.source || '')}</p>
@@ -91,27 +102,32 @@
     if (I.busy && !I.data) return hdr + '<p class="ins-empty">กำลังโหลดข่าว…</p>';
     if (I.err) return hdr + `<p class="note bad">${esc(I.err)}</p>`;
     const d = I.data || { runs: [], items: [] };
-    if (!d.runs.length) return hdr + `<p class="ins-empty">ยังไม่มีรอบดึงข่าวของวันนี้ (ระบบดึงเอง 06:00 และ 18:00)</p>${I.day === bkk() ? '<p style="text-align:center"><button type="button" class="btn" data-a="insRun">ดึงข่าวตอนนี้</button></p>' : ''}` + gemPanel();
+    if (!d.runs.length) return hdr + `<p class="ins-empty">ยังไม่มีรอบดึงข่าวของวันนี้ (ระบบดึงเอง 06:00 และ 18:00)</p>${I.day === bkk() ? '<p style="text-align:center"><button type="button" class="btn" data-a="insRun">ดึงข่าวตอนนี้</button></p>' : ''}`;
     const items = d.items || [];
-    let h = hdr + hero(d);
-    for (const [k, label, icn] of CAT) {
-      const list = items.filter(i => (i.category || 'other') === k);
-      h += `<h3 class="ins-h ins-${k}">${ic(icn)}${esc(label)} <span>${list.length}</span></h3>`;
-      if (!list.length) continue;
-      h += k === 'promo' ? `<div class="ins-grid">${list.map(promoCard).join('')}</div>` : list.map(i => card(i)).join('');
-    }
+    const of = k => items.filter(i => (i.category || 'other') === k);
+    const head = (k, label, icn, n) => `<h3 class="ins-h ins-${k}">${ic(icn)}${esc(label)} <span>${n}</span></h3>`;
+    const MAIN = CAT.filter(c => c[0] === 'amazon' || c[0] === 'product'), SIDE = CAT.filter(c => c[0] !== 'amazon' && c[0] !== 'product');
+    const main = MAIN.map(([k, label, icn]) => { const l = of(k); return head(k, label, icn, l.length) + (l.length ? `<div class="ins-big">${l.map(big).join('')}</div>` : '<p class="ins-none">ยังไม่มีข่าวใหม่</p>'); }).join('');
+    const side = SIDE.map(([k, label, icn]) => { const l = of(k); return `<section class="ins-box">${head(k, label, icn, l.length)}${l.length ? l.map(mini).join('') : `<p class="ins-none">${k === 'promo' ? 'ยังไม่มีโปรใหม่วันนี้' : 'ยังไม่มีข่าวใหม่'}</p>`}</section>`; }).join('');
     const skipped = d.runs.reduce((a, r) => a + (r.skipped || 0), 0);
-    return h + `<p class="ins-foot">ข่าวที่เคยแสดงแล้ว / ซ้ำกัน ${skipped.toLocaleString('th-TH')} ข่าว ถูกข้ามไป ไม่แสดงซ้ำ</p>` + gemPanel();
+    return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${main}</div><aside class="ins-side">${side}</aside></div>` +
+      `<p class="ins-foot">ข่าวที่เคยแสดงแล้ว / ซ้ำกัน ${skipped.toLocaleString('th-TH')} ข่าว ถูกข้ามไป ไม่แสดงซ้ำ</p>`;
   }
-  /* แผงเชื่อม Gemini (ค้น Google ช่วยหาข่าว) — กุญแจส่งไปเซิร์ฟเวอร์ครั้งเดียว ไม่แสดงกลับ */
-  function gemPanel() {
-    const st = I.set; if (!st) return '';
-    const last = st.last == null ? '' : typeof st.last === 'number' ? `รอบล่าสุดได้ข่าวจาก Gemini ${st.last} ข่าว` : `รอบล่าสุดมีปัญหา: ${esc(st.last)}`;
-    return `<section class="ins-gem"><button type="button" class="ins-gem-h" data-a="insGem">${ic('spark')} Gemini ช่วยหาข่าว · <b>${st.gemini ? 'เชื่อมแล้ว' : 'ยังไม่เชื่อม'}</b> <span>${I.setOpen ? '▴' : '▾'}</span></button>
-      ${I.setOpen ? `<div class="ins-gem-b"><p>ใส่กุญแจ Gemini API (ฟรี) จาก Google AI Studio แล้ว Gemini จะค้น Google หาข่าวให้ทุกรอบ เพิ่มจากแหล่งข่าวเดิม${st.gemini ? '' : ' · วิธีขอ: aistudio.google.com › Get API key › Create API key'}</p>
-      ${last ? `<p class="ins-sub">${last}</p>` : ''}
-      <form data-ins-gem><input type="password" name="k" autocomplete="off" placeholder="${st.gemini ? 'ใส่กุญแจใหม่เพื่อเปลี่ยน' : 'AIza…'}" aria-label="กุญแจ Gemini"><button type="submit">บันทึก</button>${st.gemini ? '<button type="button" data-a="insGemOff">เลิกเชื่อม</button>' : ''}</form></div>` : ''}</section>`;
+  /* Settings › Google API Key (Gemini ค้น Google ช่วยหาข่าว) — กุญแจส่งไปเซิร์ฟเวอร์ครั้งเดียว ไม่แสดงกลับ */
+  function settingsBody() {
+    const st = I.set;
+    if (!st) return '<p class="ins-empty">กำลังโหลด…</p>';
+    const when = t => { try { return new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }); } catch (_) { return ''; } };
+    const last = st.last == null ? '' : typeof st.last === 'number' ? `รอบดึงข่าวล่าสุด: ได้ข่าวจาก Gemini ${st.last} ข่าว` : `รอบดึงข่าวล่าสุดมีปัญหา: ${esc(st.last)}`;
+    return `<section class="ins-set"><div class="ins-st ${st.gemini ? 'on' : 'off'}">${ic('spark')}<div><b>${st.gemini ? 'เชื่อม Google Gemini แล้ว' : 'ยังไม่ได้เชื่อม Google Gemini'}</b>
+        <p>${st.gemini ? `รุ่น ${esc(st.model || '')}${st.last_ok_at ? ' · ทดสอบผ่านเมื่อ ' + esc(when(st.last_ok_at)) : ''}` : 'ใส่กุญแจด้านล่าง แล้ว Gemini จะค้น Google หาข่าวเพิ่มให้ทุกรอบ (06:00 และ 18:00)'}</p>${last ? `<p>${last}</p>` : ''}</div></div>
+      ${st.last_error ? `<p class="note bad">ทดสอบกุญแจครั้งล่าสุดไม่ผ่าน: ${esc(st.last_error)}</p>` : ''}
+      <form class="ins-keyf" data-ins-gem><label>Google API Key (Gemini)</label><div><input type="password" name="k" autocomplete="off" placeholder="${st.gemini ? 'วางกุญแจใหม่เพื่อเปลี่ยน' : 'วางกุญแจที่คัดลอกมา'}"><button type="submit" class="btn primary">ทดสอบและบันทึก</button>${st.gemini ? '<button type="button" class="btn" data-a="insGemOff">เลิกเชื่อม</button>' : ''}</div>
+        <p class="ins-sub">กุญแจเก็บที่เซิร์ฟเวอร์ ไม่แสดงบนหน้าจออีก · ระบบทดสอบกับ Google ก่อนบันทึก</p></form>
+      <ol class="ins-how"><li>เปิด aistudio.google.com แล้วเข้าด้วยบัญชี Google</li><li>กด Get API key › Create API key</li><li>คัดลอกกุญแจ แล้ววางในช่องด้านบน กด "ทดสอบและบันทึก"</li></ol></section>`;
   }
+  const settingsView = () => { setTimeout(async () => { try { I.set = await call({ action: 'settings' }); } catch (e) { I.set = null; toast(e.message); } const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); }, 0); return `<div id="ins-set-root" class="ins">${settingsBody()}</div>`; };
+  const repaintSet = () => { const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); else paint(); };
   function runLine(d) {
     const r = d.runs || []; if (!r.length) return '';
     const n = r.reduce((a, x) => a + (x.new_count || 0), 0), last = r[r.length - 1];
@@ -119,15 +135,15 @@
   }
   const view = () => { setTimeout(() => (I.data && I.data.day === I.day ? paint() : load(I.day || bkk())), 0); return '<div id="ins-root" class="ins"><p class="ins-empty">กำลังโหลดข่าว…</p></div>'; };
 
-  defMod({ key: 'insight', mod: 'stock', label: 'INSIGHT-360', icon: 'insight', desc: 'ข่าวร้าน · สินค้า · โปรโมชั่น · คู่แข่ง', perm: ['insight360'], noBranch: true, view, summary: () => 'ข่าวประจำวัน' });
+  defMod({ key: 'insight', mod: 'stock', label: 'INSIGHT-360', icon: 'insight', desc: 'ข่าวร้าน · สินค้า · โปรโมชั่น · คู่แข่ง', perm: ['insight360'], noBranch: true, view, summary: () => 'ข่าวประจำวัน',
+    subs: [{ key: 'news', label: 'ข่าววันนี้', view }, { key: 'settings', label: 'Settings · Google API Key', view: settingsView }] });
   const at = GROUPS.findIndex(g => g[0] === 'Order System');
   GROUPS.splice(at >= 0 ? at + 1 : GROUPS.length, 0, ['INSIGHT-360', ['insight']]);
   NAV_ORDER.splice(0, NAV_ORDER.length, ...GROUPS.flatMap(g => g[1]));
   Object.assign(ACT, {
     insDay: a => { const n = Number(a); if (!n) return load(bkk()); const d = new Date(I.day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); const s = d.toISOString().slice(0, 10); if (s <= bkk()) { I.found = null; load(s); } },
     insHide: async a => { try { await call({ action: 'hide' }, { action: 'hide', id: Number(a) }); if (I.data) I.data.items = I.data.items.filter(i => i.id !== Number(a)); if (I.found) I.found = I.found.filter(i => i.id !== Number(a)); paint(); } catch (e) { toast(e.message); } },
-    insGem: () => { I.setOpen = !I.setOpen; paint(); },
-    insGemOff: async () => { if (!confirm('เลิกเชื่อม Gemini? (ข่าวจากแหล่งอื่นยังมาเหมือนเดิม)')) return; try { await call({ action: 'gemini' }, { action: 'gemini', clear: true }); I.set = await call({ action: 'settings' }); paint(); } catch (e) { toast(e.message); } },
+    insGemOff: async () => { if (!confirm('เลิกเชื่อม Gemini? (ข่าวจากแหล่งอื่นยังมาเหมือนเดิม)')) return; try { await call({ action: 'gemini' }, { action: 'gemini', clear: true }); I.set = await call({ action: 'settings' }); repaintSet(); } catch (e) { toast(e.message); } },
     insClear: () => { I.found = null; I.q = ''; paint(); },
     insRun: async () => { try { toast('กำลังดึงข่าว อาจใช้เวลา 1–2 นาที'); await call({ action: 'run' }, { action: 'run' }); load(bkk()); } catch (e) { toast(e.message); } },
   });
@@ -135,9 +151,10 @@
     const g = e.target.closest && e.target.closest('[data-ins-gem]');
     if (g) {
       e.preventDefault(); const k = g.k.value.trim(); if (!k) return toast('ใส่กุญแจก่อน');
-      const btn = g.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'กำลังทดสอบ…';
-      try { await call({ action: 'gemini' }, { action: 'gemini', key: k }); g.k.value = ''; I.set = await call({ action: 'settings' }); toast('เชื่อม Gemini แล้ว · รอบดึงข่าวถัดไปจะมีข่าวจาก Gemini'); paint(); }
-      catch (x) { toast(x.message); btn.disabled = false; btn.textContent = 'บันทึก'; }
+      const btn = g.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'กำลังทดสอบกับ Google…';
+      try { await call({ action: 'gemini' }, { action: 'gemini', key: k }); g.k.value = ''; toast('เชื่อม Gemini แล้ว · รอบดึงข่าวถัดไปจะมีข่าวจาก Gemini'); }
+      catch (x) { toast(x.message); }
+      try { I.set = await call({ action: 'settings' }); } catch (_) { /* */ } repaintSet();
       return;
     }
     const f = e.target.closest && e.target.closest('[data-ins-search]'); if (!f) return;

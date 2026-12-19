@@ -128,7 +128,7 @@ export function parseAi(text, n) {
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
   let j; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { return null; }
-  const clip = (v, k) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, k);
+  const clip = (v, k) => String(v ?? "").replace(/\s*\((?:high|mid|medium|low)\s*impact\)/gi, "").replace(/\s+/g, " ").trim().slice(0, k);
   const items = Array.isArray(j.items) ? j.items.map((x) => ({
     i: Number(x.i), category: CATS.includes(x.category) ? x.category : null,
     impact: ["high", "mid", "low"].includes(x.impact) ? x.impact : null,
@@ -146,12 +146,17 @@ export const AI_RULES = [
   "impact = ผลต่อร้าน Café Amazon ของเจ้าของ: high | mid | low · relevant=false ถ้าไม่เกี่ยวกับกาแฟ/ร้านกาแฟเลย (เช่น อเมซอนป่า, Amazon ช้อปปิ้ง)",
   "same_as = เลข i ของข่าวก่อนหน้า (เลขน้อยกว่า) ที่เป็นเหตุการณ์เดียวกัน แม้หัวข่าวต่างกัน · ไม่ซ้ำ = null",
   "summary 1–2 ประโยคสั้น · promo_period = ช่วงเวลาโปร เช่น \"25 ธ.ค. – 5 ม.ค.\" ถ้ามี ไม่มีเว้นว่าง",
+  "เขียนภาษาไทยล้วนทุกช่องข้อความ ห้ามใส่คำอังกฤษกำกับ เช่น (high impact) (mid impact) ห้ามบอกระดับผลกระทบในข้อความ ชื่อแบรนด์ใช้ได้",
   "ภาพรวม: summary 1–3 ข้อสั้นๆ ของข่าวสำคัญรอบนี้ · todo สิ่งที่เจ้าของร้านควรทำ 0–3 ข้อ (ไม่มีก็ว่าง)",
   'ตอบเป็น JSON object เดียว ไม่มีข้อความอื่น: {"items":[{"i":0,"category":"amazon","impact":"high","summary":"…","promo_period":"","relevant":true,"same_as":null}],"summary":["…"],"todo":["…"]}',
 ].join("\n");
 
 /* ---------- Gemini (ค้น Google) · ทางเลือก ใช้เมื่อเจ้าของร้านใส่กุญแจ ---------- */
-export const GEMINI_RE = /^AIza[0-9A-Za-z_-]{30,60}$/;
+export const GEMINI_RE = /^[A-Za-z0-9_.\-]{30,200}$/;   // กุญแจ Google มีหลายรูปแบบ (AIza… / แบบใหม่) — ตรวจจริงด้วยการเรียกทดสอบ
+/** รุ่นที่ลองตามลำดับ (บางบัญชี/บางช่วงเวลา รุ่นแรกใช้ไม่ได้) */
+export const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"];
+/** ตัดกุญแจออกจากข้อความผิดพลาดก่อนเก็บ/แสดง */
+export const scrubKey = (msg, key) => String(msg || "").split(String(key || "\u0000")).join("***").slice(0, 240);
 export const geminiKeyOk = (k) => GEMINI_RE.test(String(k || "").trim());
 /** คำสั่งให้ Gemini ค้นข่าว (วันที่ = วันนี้เวลาไทย) */
 export function geminiPrompt(day) {
@@ -160,7 +165,7 @@ export function geminiPrompt(day) {
     "1) Café Amazon / คาเฟ่ อเมซอน (ข่าว เมนูใหม่ โปรโมชั่น สาขา) 2) คู่แข่ง: Starbucks ไทย, กาแฟพันธุ์ไทย, อินทนิล 3) ตลาดกาแฟไทย ราคาเมล็ดกาแฟ",
     "ตอบเป็น JSON array เท่านั้น ไม่มีข้อความอื่น สูงสุด 15 ข่าว แต่ละข่าว:",
     '{"title":"หัวข่าวภาษาไทย","url":"ลิงก์ต้นฉบับ","source":"ชื่อสำนัก/เว็บ","date":"YYYY-MM-DD","category":"amazon|product|promo|competitor|other","summary":"1 ประโยค"}',
-    "ใส่เฉพาะข่าวที่ค้นเจอจริง ห้ามแต่ง ถ้าไม่แน่ใจลิงก์ให้เว้น url ว่าง",
+    "ใส่เฉพาะข่าวที่ค้นเจอจริง ห้ามแต่ง ถ้าไม่แน่ใจลิงก์ให้เว้น url ว่าง · summary เขียนภาษาไทย",
   ].join("\n");
 }
 /** อ่านคำตอบ Gemini → รายการข่าวแบบเดียวกับ parseRss (ลิงก์จาก JSON ถ้าไม่มี ใช้ลิงก์อ้างอิงของ Google ตามลำดับ) */
