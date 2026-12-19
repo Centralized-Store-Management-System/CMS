@@ -333,7 +333,7 @@
     const card = document.querySelector('#root section.login > .login-card, #root section.login.lh > .lh-main > .login-card');   // แต่งแล้วการ์ดย้ายเข้า .lh-main
     if (!card) return;
     const sec = card.closest('section.login');
-    if (sec.dataset.shr) return;   // หน้าตั้ง PIN ครั้งแรก: ใช้กรอบ frame() ของตัวเอง (setup-hero.js)
+    if (sec.dataset.shr) { installBtn(sec); return; }   // หน้าตั้ง PIN ครั้งแรก: ใช้กรอบ frame() ของตัวเอง (setup-hero.js) · ปุ่มติดตั้งแอปที่มาทีหลัง = ไอคอนมุมขวาบนเหมือนหน้าเข้าสู่ระบบ
     if (!sec.classList.contains('lh')) {
       loadCss();
       const v = variant();

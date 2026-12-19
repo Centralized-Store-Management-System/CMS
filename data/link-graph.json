@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T11:58:26.825Z",
+ "generated_at": "2026-12-19T12:28:50.467Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 195,
+  "scripts": 197,
   "functions": 25,
   "tables": 101,
-  "edges": 578,
+  "edges": 596,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -701,6 +701,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/fold.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/font-standard.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/font-standard.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1373,6 +1381,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/positions-sync.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/pwa-icon.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/pwa-icon.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2787,6 +2803,12 @@
  "edges": [
   {
    "from": "apply.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "apply.html",
    "to": "js/config.js",
    "kind": "script",
    "note": "v=4.6.1"
@@ -2798,10 +2820,22 @@
    "note": "v=1.0.0"
   },
   {
+   "from": "apps.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "clock.html",
    "to": "js/app-scope.js",
    "kind": "script",
    "note": "v=1.0.7"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "clock.html",
@@ -2862,6 +2896,12 @@
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "clock.html",
@@ -2985,9 +3025,21 @@
   },
   {
    "from": "finance-controller.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "finance-controller.html",
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "finance-controller.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "finance-controller.html",
@@ -2997,9 +3049,21 @@
   },
   {
    "from": "hr-controller.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "hr-controller.html",
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "hr-controller.html",
@@ -3017,7 +3081,13 @@
    "from": "index.html",
    "to": "js/login-hero.js",
    "kind": "script",
-   "note": "v=1.4.0"
+   "note": "v=1.4.1"
+  },
+  {
+   "from": "index.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3072,6 +3142,12 @@
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "index.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3686,8 +3762,26 @@
    "note": "v=2.0.0"
   },
   {
+   "from": "line.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "modules/finance/finance-uat.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "modules/finance/finance-uat.html",
    "to": "modules/finance/js/finance-uat.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "modules/finance/finance.html",
+   "to": "js/font-standard.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -3708,6 +3802,12 @@
    "to": "js/app-scope.js",
    "kind": "script",
    "note": "v=1.0.7"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3774,6 +3874,12 @@
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -3974,10 +4080,28 @@
    "note": "v=1.1.1"
   },
   {
+   "from": "register.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
    "from": "staff-portal.html",
    "to": "js/pwa.js",
    "kind": "script",
    "note": "v=4.5.4"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/pwa-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "staff-portal.html",
