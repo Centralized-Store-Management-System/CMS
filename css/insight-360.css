@@ -75,19 +75,6 @@
   .ins-side{position:sticky;top:12px}
 }
 @media(min-width:1700px){.ins-big{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* Settings › Google API Key */
-.ins-set{max-width:720px}
-.ins-st{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #dce7df;border-radius:12px;padding:14px 16px;margin-bottom:12px}
-.ins-st .ins-i{width:24px;height:24px;flex:none;margin-top:2px}
-.ins-st.on .ins-i{color:#1d9e75}.ins-st.off .ins-i{color:#a0aba4}
-.ins-st b{font-size:15px}
-.ins-st p{margin:4px 0 0;font-size:13px;color:#55665b}
-.ins-keyf{background:#fff;border:1px solid #dce7df;border-radius:12px;padding:14px 16px;margin-bottom:12px}
-.ins-keyf label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
-.ins-keyf>div{display:flex;gap:8px;flex-wrap:wrap}
-.ins-keyf input{flex:1;min-width:220px;border:1px solid #d6e3da;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
-.ins-keyf .ins-sub{margin:8px 0 0}
-.ins-how{font-size:13px;color:#55665b;line-height:1.8;padding-left:20px}
 /* เติมช่องว่าง: ข่าวก่อนหน้า (จางลงเล็กน้อย) · การ์ดภาพเมื่อไม่มีข่าว */
 .ins-tg.old{background:#efefef;color:#444}
 .ins-old .ins-bimg,.ins-old h4{opacity:.92}
@@ -116,3 +103,10 @@
 .ins-cal a{color:inherit;text-decoration:none}
 .ins-cal a:hover{text-decoration:underline}
 .ins-cal small{display:block;color:#854f0b;font-size:12px}
+/* เว็บไซต์ทางการ */
+.ins-off{border-color:#9fe1cb}
+.ins-off-h{margin:10px 0 6px;font-size:12px;color:#1d5c3b}
+.ins-npg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ins-np{display:block;text-decoration:none;color:inherit;font-size:11.5px;line-height:1.35}
+.ins-npimg{height:64px;border-radius:8px;margin-bottom:3px}
+.ins-off-f{margin:8px 0 2px;font-size:11.5px;color:#8a978f}
