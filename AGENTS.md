@@ -101,6 +101,7 @@
 - **เปิด = Claude ทำงานเต็มรูปแบบ · ปิด = พักสิทธิ์ชั่วคราว** — **Claude ต้องรัน `select private.ai_agent_enabled()` ก่อนเริ่มงานและก่อนเขียน/แก้/deploy/merge ทุกครั้ง** · ได้ false = อ่านอย่างเดียว หยุดทุกการเปลี่ยนแปลง แจ้งเจ้าของ
   GitHub Actions `ai-switch` ล้ม PR ที่มีงานของ Claude ขณะปิด · ตัดสิทธิ์ถาวร = ถอดการเชื่อมต่อใน Claude (นอกระบบ)
 - **Claude จดงานทุกชิ้นที่สำคัญ**: `select private.ai_log(kind, title, detail, ref, status)` — kind = analyze · fix · feature · test · deploy · migration · data · approval · note · status = done · in_progress · pending_approval · failed · blocked · ref = เลข PR / ชื่อฟังก์ชัน · ภาษาไทยที่เจ้าของอ่านเข้าใจ ไม่มีความลับ/ข้อมูลส่วนตัว
+- **อนุมัติ / ไม่อนุมัติ งานของ Claude** (19 ธ.ค. 2569 · เจ้าของร้าน): รายการ `pending_approval` มีปุ่มในหน้า CMS Connect Claude → `ai-agent-api` action `decide` (Owner · ไม่อนุมัติต้องมีเหตุผล · หมายเหตุใช้สั่งรายละเอียด เช่น รหัสบัญชี) → status `approved` / `rejected` + `decision_note` · จดรายการ source `owner` · **Claude ทำเฉพาะงานที่ `approved` แล้ว (อ่าน `decision_note` ก่อน) จากนั้นจดผลเป็นรายการใหม่ · `rejected` = ห้ามทำ**
 - **ตัวจดอัตโนมัติ** event trigger `ai_ddl_audit` จดทุกการเปลี่ยนโครงสร้างฐานข้อมูล (public · private · finance · backoffice) ไม่พึ่ง Claude · ขณะปิด = `while_off` + IT Monitor `AI_WHILE_OFF` · ห้ามถอดตัวจดนี้
 
 ## แจ้งเตือนบนหน้าจอล็อก (Web Push · 16 ธ.ค. 2569 · เจ้าของร้าน)

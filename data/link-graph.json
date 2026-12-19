@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T16:56:25.244Z",
+ "generated_at": "2026-12-19T00:12:58.669Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 189,
   "functions": 24,
   "tables": 100,
-  "edges": 565,
+  "edges": 569,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -3792,7 +3792,7 @@
    "from": "owner.html",
    "to": "js/owner-claude.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -3934,12 +3934,32 @@
   },
   {
    "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
    "to": "tbl:public.ai_agent_state",
    "kind": "sql"
   },
   {
    "from": "fn:ai-agent-api",
    "to": "tbl:public.ai_agent_state",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:ai-agent-api",
+   "to": "tbl:public.ai_agent_activity",
    "kind": "sql"
   },
   {
