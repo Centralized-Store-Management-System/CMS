@@ -161,11 +161,11 @@
     },
     "theme-api": {
       "sha256": "1df94f9f826c6e8f9024b5202775c4cbf8868481cf30af963e5689305026a237",
-      "version": 1,
-      "deployed_at": "2026-12-18",
+      "version": 2,
+      "deployed_at": "2026-12-19",
       "verified": true,
-      "pinned_sha": "a6b28b8edd4ecec29974209f96f953babc641050",
-      "note": "deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
+      "pinned_sha": "26116fb16643346f1dcf9d9f7db3c0ccd70aa635",
+      "note": "v2: เพิ่ม key setup_screen (หน้าตั้ง PIN ครั้งแรก) · ทดสอบ GET setup_screen/login_screen 200 · deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
     },
     "ai-agent-api": {
       "sha256": "d3b496d96eb2293bc3c120896b4e85b3979a271ccdc3511b0c7f06608e2f5c11",
