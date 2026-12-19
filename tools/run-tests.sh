@@ -116,6 +116,7 @@ NODE_TESTS=(
   tests/finance/expflow_scope_test.mjs  # เบิก–เคลียร์: ใครเห็นอะไร = docScope · Manager สาขาไม่เห็นใบ Back Office ของ Owner (บั๊ก 12 ธ.ค. 2569)
   tests/server/store_lock_test.mjs
   tests/server/session_refresh_test.mjs
+  tests/server/owner_name_line_test.mjs  # การ์ด LINE แสดงชื่อเจ้าของร้านแทนคำว่า Owner (19 ธ.ค. 2569)
   tests/finance/finance-calculations.test.cjs
 )
 fail=0; summary=()

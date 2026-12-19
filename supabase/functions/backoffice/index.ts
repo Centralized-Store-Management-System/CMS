@@ -17,6 +17,7 @@ import { Buffer } from 'node:buffer';
 import { createDecipheriv } from 'node:crypto';
 import { lineSigOk, parseSecrets, ipHash as ipHashOf, loginFailed, LOGIN_BLOCK } from './security.ts';
 import { directorDeny } from './director-guard.ts';
+import { ownerNameLine } from './owner-name-line.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/backoffice';
@@ -29,6 +30,12 @@ const store = pgStore({
   resendKey: Deno.env.get('RESEND_API_KEY') || '',
   mailFrom: Deno.env.get('MAIL_FROM') || 'onboarding@resend.dev'
 });
+// การ์ด LINE แสดงชื่อเจ้าของร้านแทนคำว่า "Owner" (19 ธ.ค. 2569 · owner-name-line.ts) — ห่อ fetch ของ store (sendLine เรียกผ่านตัวนี้)
+{
+  const rawFetch = store.fetch.bind(store);
+  const relabelOwner = ownerNameLine(async () => (await store.sql`select v from backoffice.kv where ns = 'props' and k = 'OWNER_PROFILE' limit 1`)[0]?.v);
+  store.fetch = async (url: string, opts: any) => rawFetch(url, await relabelOwner(url, opts));
+}
 const OL = orderLink({ sql: store.sql, supabaseUrl: SUPABASE_URL, serviceKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')! });
 const ENV = { execUrl: FUNCTION_URL, supa: { functionUrl: FUNCTION_URL, pageUrl: PAGE_URL, publicBase: SUPABASE_URL + '/storage/v1/object/public/backoffice-public' } };
 
