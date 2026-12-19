@@ -3,9 +3,11 @@
 //   public: true  = หน้าที่ยังไม่เข้าระบบอ่านได้ (เช่นหน้าเข้าสู่ระบบ) · ห้ามใส่ค่าลับ / นโยบายความปลอดภัยใน key แบบนี้
 //   clean(input, strict) → ค่าที่ผ่านการตรวจ · strict = true โยน Error เมื่อค่าผิด (ตอนบันทึก) · false ใช้ค่าเริ่ม (ตอนอ่าน)
 import { cleanConfig as cleanLoginScreen, DEFAULT_CONFIG as LOGIN_SCREEN_DEFAULT } from "./login-screen.js";
+import { cleanConfig as cleanMascot, DEFAULT_CONFIG as MASCOT_DEFAULT } from "./login-mascot.js";
 
 export const THEMES = {
   login_screen: { public: true, clean: cleanLoginScreen, defaults: LOGIN_SCREEN_DEFAULT, label: "Log in Screen" },
+  login_mascot: { public: true, clean: cleanMascot, defaults: MASCOT_DEFAULT, label: "Mascot" },   // ตัวการ์ตูนบนการ์ดหน้าเข้าสู่ระบบ (19 ธ.ค. 2569 · เปิด/ปิด · ขนาด · ทักทาย)
   setup_screen: { public: true, clean: cleanLoginScreen, defaults: LOGIN_SCREEN_DEFAULT, label: "Set PIN Screen" },   // หน้าตั้ง PIN ครั้งแรก (19 ธ.ค. 2569 · ภาพ 5 แบบ + โหมดเดียวกับ Log in Screen)
 };
 export const isKey = (k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(THEMES, k);

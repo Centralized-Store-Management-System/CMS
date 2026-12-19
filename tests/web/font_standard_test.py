@@ -57,4 +57,4 @@ with sync_playwright() as p:
     ok('แอปลงเวลา: ปุ่มติดตั้งสูงบรรทัดเดียว + มีชื่ออ่านหน้าจอ', h and h[0] <= 44 and h[1], h); c.close()
     b.close()
 ok('ไม่มี error ในหน้าเว็บ', not ERR, ERR[:5])
-print(f'\n{sum(R)}/{len(R)} ผ่าน'); raise SystemExit(0 if all(R) else 1)
+print(f'ผ่าน {sum(R)} / {len(R)}'); raise SystemExit(0 if all(R) else 1)

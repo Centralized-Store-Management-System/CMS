@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/login_mascot_test.py  # ตัวการ์ตูนบนช่อง Username มุมขวา: ไม่ทับข้อความ/ช่องกรอกทุกจอ · ดีใจ/ส่ายตัว · ภาพนิ่งเมื่อลดการเคลื่อนไหว · Theme › Mascot (19 ธ.ค. 2569)
   tests/web/font_standard_test.py  # ตัวหนังสือชุดเดียว Anuphan/Prompt ทุกหน้าจอ + ปุ่มติดตั้งแอปเป็นไอคอน ไม่มีตัวหนังสือ (19 ธ.ค. 2569)
   tests/web/setup_hero_test.py  # หน้าตั้ง PIN ครั้งแรก: เต็มจอแบบหน้าเข้าสู่ระบบ · กล่องตัวเลข 6 ช่อง → setupPin เดิม · Theme Set PIN Screen · ?shr= ดูตัวอย่าง (19 ธ.ค. 2569)
   tests/web/insight360_ui_test.py  # INSIGHT-360: การ์ดรายวัน · หมวดตามลำดับ · ข่าวภายนอกไม่รันเป็นโค้ด · ไม่เกี่ยว = ซ่อน · Owner เท่านั้น (19 ธ.ค. 2569)
@@ -97,6 +98,7 @@ PY_TESTS=(
 )
 NODE_TESTS=(
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
+  tests/web/login_mascot_config_test.mjs  # Theme › Mascot: ตรวจค่า key login_mascot ที่เซิร์ฟเวอร์ (19 ธ.ค. 2569)
   tests/web/setup_screen_config_test.mjs  # Set PIN Screen: กติกาเดียวกับ Log in Screen แต่เก็บแยก key · หน้าเข้าสู่ระบบไม่แต่งซ้ำ (19 ธ.ค. 2569)
   tests/web/login_screen_config_test.mjs  # Log in Screen: ตรวจค่าที่บันทึก (แบบ/โหมด/สุ่ม ≥ 2/ช่วงเวลา) · ค่าผิดตอนอ่านใช้ค่าเริ่ม (18 ธ.ค. 2569)
   tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
