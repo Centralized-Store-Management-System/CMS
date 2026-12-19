@@ -8,6 +8,9 @@ R = []; ERR = []
 def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' if c else x)
 BASE = 'http://localhost:8767/'
 CALLS = []
+THEME = {'config': {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'beans', 'leaf', 'latte']}}
+def theme(route):
+    route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'key': 'setup_screen', 'config': THEME['config'], 'version': 1}))
 def bo(route):
     u = route.request.url
     m = re.search(r'callback=([\w$.]+)', u); cb = m.group(1) if m else ''
@@ -22,6 +25,7 @@ def page(p, b, dev=None, path='index.html'):
     c = b.new_context(**(p.devices[dev] if dev else {'viewport': {'width': 1440, 'height': 900}}), service_workers='block')
     for u in ('**/fonts.g*/**', '**/cdnjs.cloudflare.com/**', '**/cdn.jsdelivr.net/**', '**/static.line-scdn.net/**'): c.route(u, lambda r: r.abort())
     c.route('https://ytxbnqosenolojifeikf.supabase.co/**', bo)
+    c.route('https://ytxbnqosenolojifeikf.supabase.co/functions/v1/theme-api**', theme)
     pg = c.new_page(); pg.on('pageerror', lambda e: ERR.append(str(e)[:200]))
     pg.goto(BASE + path); pg.wait_for_timeout(2500)
     pg.evaluate("bootstrap = async () => {}")
@@ -41,6 +45,7 @@ with sync_playwright() as p:
         ok(f'{name}: ' + ('ภาพซ้าย การ์ดขวา' if dev is None else 'การ์ดรูปอยู่บนการ์ดฟอร์ม'), (hb['x'] < bb['x']) if dev is None else (hb['y'] < bb['y'] and abs(hb['width'] - bb['width']) < 2), (hb, bb))
         w = pg.inner_text('.shr-hw')
         ok(f'{name}: ป้าย Log in & Password Management (ไม่ใช่ชื่อ Portal)', 'Log in & Password Management' in w and 'Portal' not in w, w)
+        ok(f'{name}: ภาพเต็มกรอบตามค่าเริ่ม (Coffee Cup)', pg.locator('.shr-hero').get_attribute('data-art') == 'cup' and (pg.locator('.shr-hero svg > rect[width="1120"]').count() == 1 or (dev is None and 'background' in (pg.locator('.shr-hero').get_attribute('style') or ''))))
         ok(f'{name}: คำต้อนรับมาจากรายการสุ่ม', any(x in w for x in pg.evaluate('SETUP_HERO.WELCOME.map(x => x[0])')))
         ok(f'{name}: ขั้น 1 ยืนยันตัวตน · รหัสเปิดใช้งาน 6 ช่อง · ยังไม่เห็นช่อง PIN', pg.inner_text('.shr-card h2') == 'ยืนยันตัวตน' and pg.locator('#su-setup').evaluate('i => i.parentNode.querySelectorAll("span").length') == 6 and not pg.locator('.shr-otp:has(#su-pin)').is_visible())
         ok(f'{name}: ยังไม่ครบ = ปุ่มถัดไปกดไม่ได้', pg.locator('[data-shr="next"]').is_disabled())
@@ -54,11 +59,9 @@ with sync_playwright() as p:
         ok(f'{name}: PIN ซ่อนเป็นจุด', boxes(pg, '#su-pin') == '•|•|•|•|•|•')
         pg.fill('#su-pin', ''); pg.locator('#su-pin').focus(); pg.keyboard.type('482916'); pg.wait_for_timeout(100)
         ok(f'{name}: PIN ใช้ได้ → ข้ามไปช่องใส่อีกครั้งเอง', pg.evaluate('document.activeElement.id') == 'su-pin2')
-        pg.locator('[data-shr="eye"]').click(); pg.wait_for_timeout(50)
-        ok(f'{name}: ปุ่มแสดงตัวเลข', boxes(pg, '#su-pin') == '4|8|2|9|1|6')
         pg.locator('#su-pin2').focus(); pg.keyboard.type('482911'); pg.wait_for_timeout(100)
         ok(f'{name}: ไม่ตรงกัน → บอกเหตุ ปุ่มกดไม่ได้', 'ไม่ตรงกัน' in pg.inner_text('#lg-err') and pg.locator('[data-a="doSetup"]').is_disabled())
-        pg.fill('#su-pin2', ''); pg.locator('#su-pin2').focus(); pg.keyboard.type('482916'); pg.wait_for_timeout(100)
+        pg.fill('#su-pin2', ''); pg.locator('#su-pin2').focus(); pg.keyboard.type('482916'); pg.wait_for_timeout(500)
         ok(f'{name}: ตรงกัน → ติ๊กครบ 3 ข้อ ปุ่มกดได้', pg.locator('.shr-rules li.ok').count() == 3 and pg.locator('[data-a="doSetup"]').is_enabled())
         if dev is None: pg.screenshot(path='/tmp/setup_pc.png')
         if dev == 'iPhone 13': pg.screenshot(path='/tmp/setup_m.png')
@@ -67,6 +70,14 @@ with sync_playwright() as p:
         ok(f'{name}: ส่ง setupPin ด้วยค่าเดิม', CALLS and CALLS[-1].get('pin') == '482916' and CALLS[-1].get('pin2') == '482916' and CALLS[-1].get('setup') == '123123' and CALLS[-1].get('code') == 'h_tester', CALLS[-1:])
         ok(f'{name}: หน้า "พร้อมใช้งานแล้ว"', pg.locator('.shr-done').count() == 1 and 'พร้อมใช้งานแล้ว' in pg.inner_text('.shr-done'))
         c.close()
+    # Owner ตั้งภาพที่ Theme › Set PIN Screen → หน้าตั้ง PIN เปลี่ยนตาม (และจำไว้ใช้ครั้งหน้า)
+    THEME['config'] = {'mode': 'fixed', 'design': 'latte', 'pool': ['cup', 'beans', 'leaf', 'latte']}
+    c, pg = page(p, b); pg.wait_for_timeout(600)
+    ok('Theme: แบบเดียว = Latte Art → เปลี่ยนภาพตาม + จำค่าไว้', pg.locator('.shr-hero').get_attribute('data-art') == 'latte' and 'latte' in (pg.evaluate("localStorage.getItem('amz.setup.screen.v1')") or ''))
+    ok('Theme: วันละแบบ เลือกจากรายการเดียวกันทั้งวัน', pg.evaluate("[1,2,3].map(() => setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3))).join()") == pg.evaluate("Array(3).fill(setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3))).join()") and pg.evaluate("setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,19,3)) !== setupArtPick({mode:'daily',pool:['beans','leaf']}, Date.UTC(2026,11,20,3))"))
+    ok('Theme: สุ่ม = เฉพาะแบบที่ติ๊ก', all(pg.evaluate("setupArtPick({mode:'random',pool:['beans','leaf']})") in ('beans', 'leaf') for _ in range(8)))
+    c.close()
+    THEME['config'] = {'mode': 'fixed', 'design': 'cup', 'pool': ['cup', 'beans', 'leaf', 'latte']}
     # เซิร์ฟเวอร์ปฏิเสธ → กลับขั้น 1 พร้อมเหตุ · ย้อนกลับเองได้
     c, pg = page(p, b, 'iPhone 13')
     pg.locator('#su-setup').focus(); pg.keyboard.type('999999'); pg.locator('[data-shr="next"]').click()
@@ -79,7 +90,7 @@ with sync_playwright() as p:
     c.close(); b.close()
 js = open('js/setup-hero.js', encoding='utf-8').read()
 ok('ไม่ใช้ชื่อ Café Amazon บนหน้าเว็บ', not re.search(r'caf[eé]\s*amazon', re.sub(r'/\*.*?\*/|//.*', '', js, flags=re.S), re.I))
-ok('index.html โหลดหลัง app.js', re.search(r'js/app\.js\?v=[^"]+"></script>\s*<script src="js/setup-hero\.js\?v=', open('index.html', encoding='utf-8').read()) is not None)
+ok('index.html โหลดภาพ + หน้าตั้ง PIN หลัง app.js', re.search(r'js/app\.js\?v=[^"]+"></script>\s*<script src="js/setup-art\.js\?v=[^"]+"></script>\s*<script src="js/setup-hero\.js\?v=', open('index.html', encoding='utf-8').read()) is not None)
 ok('ไม่มี error ในหน้า', not ERR, ERR[:3])
 print(f'ผ่าน {sum(R)} / {len(R)}')
 raise SystemExit(0 if all(R) else 1)

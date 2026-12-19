@@ -86,6 +86,7 @@ PY_TESTS=(
   tests/finance/adjust_ui_test.py  # หน้าจอขอลบ/แก้ไขค่าใช้จ่าย: Controller ขอ · Owner อนุมัติ/ไม่อนุมัติ · Staff ไม่เห็น (19 ธ.ค. 2569)
   tests/web/owner_session_test.py  # ทางเข้า–ออก Owner จุดเดียว: เมนู 2 ปุ่มหลังเข้า/ออก · ปุ่มเมนูหลัก · ล้างข้อมูลหลังออก · ไม่ใช้งาน 30 นาทีออกเอง · ไฟล์เก่าไม่กลับมา (18 ธ.ค. 2569)
   tests/web/owner_nav_fold_test.py  # เมนูซ้ายแอป Owner ย่อ/ขยายเป็นกลุ่ม · จำในเครื่อง · กลุ่มของหน้าปัจจุบันไม่ถูกซ่อน · มือถือไม่ยุ่ง (18 ธ.ค. 2569)
+  tests/web/owner_setup_screen_test.py  # Owner App › Theme › Set PIN Screen: 4 ภาพ · 3 โหมด · บันทึก theme-api setup_screen · เฉพาะ Owner (19 ธ.ค. 2569)
   tests/web/owner_login_screen_test.py  # Owner App › Theme › Log in Screen: 5 แบบ · 4 โหมด · บันทึก · หน้าเข้าสู่ระบบเปลี่ยนตาม · รายชื่อแบบตรง 3 ที่ (18 ธ.ค. 2569)
   tests/web/login_hero_test.py  # หน้าเข้าสู่ระบบหลักแบบใหม่: แต่งอย่างเดียว id/ปุ่มเดิมครบ · ทุกขนาดจอ · ปุ่ม Owner ปลดล็อกยังอยู่ (18 ธ.ค. 2569)
   tests/web/owner_pc_lock_test.py  # Owner บน PC: ออกจากระบบ → รหัส 6 หลัก → เมนู · หมดเวลา 30 นาที/ออกอัตโนมัติ → แบบเดิม · ลืมรหัส · มือถือไม่เกี่ยว (18 ธ.ค. 2569 · ต้องมี mock_auth :8797)
@@ -94,6 +95,7 @@ PY_TESTS=(
 )
 NODE_TESTS=(
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
+  tests/web/setup_screen_config_test.mjs  # Set PIN Screen: ตรวจค่าที่บันทึก · รายชื่อภาพตรงกับ setup-art.js · วันละแบบ (19 ธ.ค. 2569)
   tests/web/login_screen_config_test.mjs  # Log in Screen: ตรวจค่าที่บันทึก (แบบ/โหมด/สุ่ม ≥ 2/ช่วงเวลา) · ค่าผิดตอนอ่านใช้ค่าเริ่ม (18 ธ.ค. 2569)
   tests/finance/refund_report_test.mjs  # เคลียร์ที่มีเงินคืน: Statement / Export แสดง จ่ายจริง · เงินคืน · ค่าใช้จ่ายจริง (= P&L) · ยกเลิกไม่รวมยอด (17 ธ.ค. 2569)
   tests/finance/fin_ts_test.mjs  # finance-api ทุกไฟล์โหลดได้ + เงินเดือนเข้า Finance แยกสาขา เดบิต=เครดิต (12 ธ.ค. 2569)
