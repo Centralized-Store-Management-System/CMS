@@ -1,6 +1,7 @@
-# หน้าตั้ง PIN ครั้งแรก (19 ธ.ค. 2569 · js/setup-hero.js): คอม = ภาพครึ่งจอ + ขั้นตอน 1-2-3 + ติ๊กกติกา PIN
-#   มือถือ/ไอแพด = การ์ดรูปบน + แป้นตัวเลข → ส่ง setupPin ด้วยช่องเดิม · คำต้อนรับสุ่ม · ป้าย Portal ตาม ?app=
-# รัน: python3 -m http.server 8767 ที่ root repo (ไม่ต้องใช้ mock หลังร้าน — จำลอง setupPin เอง)
+# หน้าตั้ง PIN ครั้งแรก (js/setup-hero.js รุ่น 2 · 19 ธ.ค. 2569): ทุกอุปกรณ์ขั้นตอนเดียวกัน
+#   ขั้น 1 ชื่อผู้ใช้ + รหัสเปิดใช้งาน 6 ช่อง → ขั้น 2 PIN 6 ช่อง + ใส่อีกครั้ง + ติ๊กกติกา → ส่ง setupPin ด้วยช่องเดิม → พร้อมใช้งาน
+#   คอม = ภาพซ้าย การ์ดขวา · มือถือ/ไอแพด = การ์ดรูปบน · ป้าย "Log in & Password Management" · คำต้อนรับสุ่ม
+# รัน: python3 -m http.server 8767 ที่ root repo (จำลอง setupPin เอง)
 import json, re
 from playwright.sync_api import sync_playwright
 R = []; ERR = []
@@ -11,8 +12,7 @@ def bo(route):
     u = route.request.url
     m = re.search(r'callback=([\w$.]+)', u); cb = m.group(1) if m else ''
     q = dict(x.split('=', 1) for x in u.split('?', 1)[1].split('&') if '=' in x) if '?' in u else {}
-    act = q.get('action', '')
-    if act == 'setupPin':
+    if q.get('action') == 'setupPin':
         CALLS.append(q)
         body = {'ok': False, 'error': 'รหัสเปิดใช้งานหมดอายุ'} if q.get('setup') == '999999' else {'ok': True, 'data': {'token': 't1', 'role': 'staff', 'perms': [], 'name': 'ทดสอบ'}}
     else:
@@ -24,60 +24,58 @@ def page(p, b, dev=None, path='index.html'):
     c.route('https://ytxbnqosenolojifeikf.supabase.co/**', bo)
     pg = c.new_page(); pg.on('pageerror', lambda e: ERR.append(str(e)[:200]))
     pg.goto(BASE + path); pg.wait_for_timeout(2500)
+    pg.evaluate("bootstrap = async () => {}")
     pg.evaluate("renderSetup('h_tester', '', '')"); pg.wait_for_timeout(400)
     return c, pg
+def boxes(pg, sel): return pg.eval_on_selector(sel, 'i => [...i.parentNode.querySelectorAll("span")].map(s => s.textContent).join("|")')
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    # ---------- คอม ----------
-    c, pg = page(p, b, path='index.html?app=hr')
-    ok('คอม: แบบ 1 ภาพครึ่งจอ + การ์ดฟอร์ม', pg.locator('.shr.shr-pc .shr-hero svg').count() == 1 and pg.locator('.shr-pc .shr-body #su-code').count() == 1)
-    hb, bb = pg.locator('.shr-hero').bounding_box(), pg.locator('.shr-body').bounding_box()
-    ok('คอม: ภาพอยู่ซ้าย ฟอร์มอยู่ขวา', hb['x'] < bb['x'] and hb['width'] > 500, (hb, bb))
-    w = pg.inner_text('.shr-hw')
-    from_list = pg.evaluate('SETUP_HERO.WELCOME.map(x => x[0])')
-    ok('คำต้อนรับมาจากรายการสุ่ม (6 แบบ)', len(from_list) == 6 and any(x in w for x in from_list), w)
-    ok('ป้าย Portal ตามแอป (?app=hr)', 'HR Controller Portal' in w)
-    ok('ขั้นตอน 1-2-3 · เริ่มที่ขั้น 1', pg.locator('.shr-steps li').count() == 3 and pg.locator('.shr-steps li.on').get_attribute('data-s') == '1')
-    pg.fill('#su-setup', '123123'); pg.wait_for_timeout(100)
-    ok('กรอกชื่อ + รหัสเปิดใช้งานครบ → ขั้น 2', pg.locator('.shr-steps li.on').get_attribute('data-s') == '2')
-    pg.fill('#su-pin', '123456'); pg.wait_for_timeout(100)
-    ok('PIN เลขเรียง: ติ๊ก "ครบ 6 หลัก" แต่ไม่ติ๊ก "ไม่ใช่เลขเรียง"', pg.locator('.shr-rules li[data-r=six].ok').count() == 1 and pg.locator('.shr-rules li[data-r=plain].ok').count() == 0)
-    pg.fill('#su-pin', '482916'); pg.fill('#su-pin2', '482916'); pg.wait_for_timeout(100)
-    ok('PIN ดี + ตรงกัน: ติ๊กครบ 3 ข้อ', pg.locator('.shr-rules li.ok').count() == 3)
-    ok('ช่อง/ปุ่มเดิมยังอยู่ (ไม่แตะการเข้าระบบ)', all(pg.locator(s).count() == 1 for s in ('#su-code', '#su-setup', '#su-pin', '#su-pin2', '[data-a="doSetup"]', '[data-a="backLogin"]')))
-    c.close()
-    # ---------- มือถือ ----------
-    for dev in ('iPhone 13', 'iPad (gen 7)'):
+    for dev in (None, 'iPhone 13', 'iPad (gen 7)'):
+        name = dev or 'คอม'
         CALLS.clear()
-        c, pg = page(p, b, dev)
-        pg.evaluate("bootstrap = async () => {}")   # ไม่ต้องโหลดข้อมูลหลังร้านจริงในชุดทดสอบนี้
-        ok(f'{dev}: แบบ 3 การ์ดรูปบน + ป้าย Staff Portal', pg.locator('.shr.shr-mob .shr-hero svg').count() == 1 and 'Staff Portal' in pg.inner_text('.shr-hw'))
-        ok(f'{dev}: ขั้น 1 เห็นชื่อผู้ใช้/รหัสเปิดใช้งาน · ซ่อนช่อง PIN', pg.locator('#su-code').is_visible() and not pg.locator('#su-pin').is_visible())
-        pg.tap('[data-shr="next"]'); pg.wait_for_timeout(150)
-        ok(f'{dev}: ยังไม่กรอกรหัส → ไม่ไปต่อ + บอกเหตุ', not pg.locator('.shr-pad').is_visible() and 'รหัสเปิดใช้งาน' in pg.inner_text('#lg-err'))
-        pg.fill('#su-setup', '123123'); pg.tap('[data-shr="next"]'); pg.wait_for_timeout(150)
-        ok(f'{dev}: ขั้น 2 แป้นตัวเลข 10 ปุ่ม + ลบ', pg.locator('.shr-pad').is_visible() and pg.locator('.shr-keys [data-k]').count() == 11)
-        for k in '111111': pg.tap(f'.shr-keys [data-k="{k}"]')
-        pg.wait_for_timeout(150)
-        ok(f'{dev}: เลขซ้ำ → ไม่รับ ล้างให้ใหม่', pg.input_value('#su-pin') == '' and 'เลขเรียง' in pg.inner_text('#lg-err'))
-        for k in '482916': pg.tap(f'.shr-keys [data-k="{k}"]')
-        pg.wait_for_timeout(300)
-        ok(f'{dev}: ใส่ซ้ำ', 'อีกครั้ง' in pg.inner_text('.shr-padt'))
-        for k in '482916': pg.tap(f'.shr-keys [data-k="{k}"]')
-        pg.wait_for_timeout(1200)
-        ok(f'{dev}: ครบ → ส่ง setupPin ด้วยค่าเดิม', CALLS and CALLS[-1].get('pin') == '482916' and CALLS[-1].get('pin2') == '482916' and CALLS[-1].get('setup') == '123123', CALLS[-1:])
-        ok(f'{dev}: หน้า "พร้อมใช้งานแล้ว"', pg.locator('.shr-done').count() == 1 and 'พร้อมใช้งานแล้ว' in pg.inner_text('.shr-done'))
+        c, pg = page(p, b, dev, 'index.html?app=hr')
+        lay = '.shr.shr-pc' if dev is None else '.shr.shr-mob'
+        ok(f'{name}: จัดวางถูกแบบ', pg.locator(lay + ' .shr-hero svg').count() == 1)
+        hb, bb = pg.locator('.shr-hero').bounding_box(), pg.locator('.shr-body').bounding_box()
+        ok(f'{name}: ' + ('ภาพซ้าย การ์ดขวา' if dev is None else 'การ์ดรูปอยู่บนการ์ดฟอร์ม'), (hb['x'] < bb['x']) if dev is None else (hb['y'] < bb['y'] and abs(hb['width'] - bb['width']) < 2), (hb, bb))
+        w = pg.inner_text('.shr-hw')
+        ok(f'{name}: ป้าย Log in & Password Management (ไม่ใช่ชื่อ Portal)', 'Log in & Password Management' in w and 'Portal' not in w, w)
+        ok(f'{name}: คำต้อนรับมาจากรายการสุ่ม', any(x in w for x in pg.evaluate('SETUP_HERO.WELCOME.map(x => x[0])')))
+        ok(f'{name}: ขั้น 1 ยืนยันตัวตน · รหัสเปิดใช้งาน 6 ช่อง · ยังไม่เห็นช่อง PIN', pg.inner_text('.shr-card h2') == 'ยืนยันตัวตน' and pg.locator('#su-setup').evaluate('i => i.parentNode.querySelectorAll("span").length') == 6 and not pg.locator('.shr-otp:has(#su-pin)').is_visible())
+        ok(f'{name}: ยังไม่ครบ = ปุ่มถัดไปกดไม่ได้', pg.locator('[data-shr="next"]').is_disabled())
+        pg.locator('#su-setup').focus(); pg.keyboard.type('12a3123')
+        ok(f'{name}: พิมพ์รหัส → กล่องแสดงเลข (ตัดตัวอักษรทิ้ง)', boxes(pg, '#su-setup') == '1|2|3|1|2|3', boxes(pg, '#su-setup'))
+        pg.locator('[data-shr="next"]').click(); pg.wait_for_timeout(200)
+        ok(f'{name}: ขั้น 2 ตั้ง PIN 6 หลักของคุณ · ขั้น 1 ติ๊กถูก', pg.inner_text('.shr-card h2') == 'ตั้ง PIN 6 หลักของคุณ' and pg.locator('.shr-steps li[data-s="1"].done').count() == 1 and pg.locator('.shr-steps li[data-s="2"].on').count() == 1)
+        ok(f'{name}: PIN ใหม่ + ใส่อีกครั้ง อย่างละ 6 ช่อง · ปุ่มยังกดไม่ได้', pg.locator('.shr-otp:has(#su-pin) span').count() == 6 and pg.locator('.shr-otp:has(#su-pin2) span').count() == 6 and pg.locator('[data-a="doSetup"]').is_disabled())
+        pg.locator('#su-pin').focus(); pg.keyboard.type('111111'); pg.wait_for_timeout(100)
+        ok(f'{name}: เลขซ้ำ → ติ๊กครบ 6 หลัก แต่ไม่ผ่านเลขเรียง/ซ้ำ + บอกเหตุ', pg.locator('.shr-rules li[data-r=six].ok').count() == 1 and pg.locator('.shr-rules li[data-r=plain].ok').count() == 0 and 'เลขเรียง' in pg.inner_text('#lg-err'))
+        ok(f'{name}: PIN ซ่อนเป็นจุด', boxes(pg, '#su-pin') == '•|•|•|•|•|•')
+        pg.fill('#su-pin', ''); pg.locator('#su-pin').focus(); pg.keyboard.type('482916'); pg.wait_for_timeout(100)
+        ok(f'{name}: PIN ใช้ได้ → ข้ามไปช่องใส่อีกครั้งเอง', pg.evaluate('document.activeElement.id') == 'su-pin2')
+        pg.locator('[data-shr="eye"]').click(); pg.wait_for_timeout(50)
+        ok(f'{name}: ปุ่มแสดงตัวเลข', boxes(pg, '#su-pin') == '4|8|2|9|1|6')
+        pg.locator('#su-pin2').focus(); pg.keyboard.type('482911'); pg.wait_for_timeout(100)
+        ok(f'{name}: ไม่ตรงกัน → บอกเหตุ ปุ่มกดไม่ได้', 'ไม่ตรงกัน' in pg.inner_text('#lg-err') and pg.locator('[data-a="doSetup"]').is_disabled())
+        pg.fill('#su-pin2', ''); pg.locator('#su-pin2').focus(); pg.keyboard.type('482916'); pg.wait_for_timeout(100)
+        ok(f'{name}: ตรงกัน → ติ๊กครบ 3 ข้อ ปุ่มกดได้', pg.locator('.shr-rules li.ok').count() == 3 and pg.locator('[data-a="doSetup"]').is_enabled())
+        if dev is None: pg.screenshot(path='/tmp/setup_pc.png')
         if dev == 'iPhone 13': pg.screenshot(path='/tmp/setup_m.png')
+        if dev == 'iPad (gen 7)': pg.screenshot(path='/tmp/setup_ipad.png')
+        pg.locator('[data-a="doSetup"]').click(); pg.wait_for_timeout(1200)
+        ok(f'{name}: ส่ง setupPin ด้วยค่าเดิม', CALLS and CALLS[-1].get('pin') == '482916' and CALLS[-1].get('pin2') == '482916' and CALLS[-1].get('setup') == '123123' and CALLS[-1].get('code') == 'h_tester', CALLS[-1:])
+        ok(f'{name}: หน้า "พร้อมใช้งานแล้ว"', pg.locator('.shr-done').count() == 1 and 'พร้อมใช้งานแล้ว' in pg.inner_text('.shr-done'))
         c.close()
-    # เซิร์ฟเวอร์ปฏิเสธ → กลับขั้น 1
+    # เซิร์ฟเวอร์ปฏิเสธ → กลับขั้น 1 พร้อมเหตุ · ย้อนกลับเองได้
     c, pg = page(p, b, 'iPhone 13')
-    pg.fill('#su-setup', '999999'); pg.tap('[data-shr="next"]')
-    for k in '482916': pg.tap(f'.shr-keys [data-k="{k}"]')
-    pg.wait_for_timeout(300)
-    for k in '482916': pg.tap(f'.shr-keys [data-k="{k}"]')
-    pg.wait_for_timeout(1500)
-    ok('รหัสหมดอายุ → แจ้งเหตุ + กลับขั้นกรอกรหัส', 'หมดอายุ' in pg.inner_text('#lg-err') and pg.locator('#su-setup').is_visible(), pg.inner_text('#lg-err'))
+    pg.locator('#su-setup').focus(); pg.keyboard.type('999999'); pg.locator('[data-shr="next"]').click()
+    pg.locator('#su-pin').focus(); pg.keyboard.type('482916'); pg.keyboard.type('482916'); pg.wait_for_timeout(100)
+    pg.locator('[data-a="doSetup"]').click(); pg.wait_for_timeout(1500)
+    ok('รหัสหมดอายุ → แจ้งเหตุ + กลับขั้นยืนยันตัวตน + ล้างรหัส', 'หมดอายุ' in pg.inner_text('#lg-err') and pg.inner_text('.shr-card h2') == 'ยืนยันตัวตน' and pg.input_value('#su-setup') == '', pg.inner_text('#lg-err'))
+    pg.locator('#su-setup').focus(); pg.keyboard.type('123123'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.locator('[data-shr="prev"]').click(); pg.wait_for_timeout(100)
+    ok('Enter ไปขั้น 2 · ปุ่ม ‹ แก้ชื่อผู้ใช้ กลับขั้น 1', pg.inner_text('.shr-card h2') == 'ยืนยันตัวตน')
     c.close(); b.close()
 js = open('js/setup-hero.js', encoding='utf-8').read()
 ok('ไม่ใช้ชื่อ Café Amazon บนหน้าเว็บ', not re.search(r'caf[eé]\s*amazon', re.sub(r'/\*.*?\*/|//.*', '', js, flags=re.S), re.I))

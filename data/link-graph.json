@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T10:54:38.177Z",
+ "generated_at": "2026-12-19T11:05:53.648Z",
  "rules": [
   {
    "code": "script-missing",
@@ -3271,7 +3271,7 @@
    "from": "index.html",
    "to": "js/setup-hero.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=2.0.0"
   },
   {
    "from": "index.html",

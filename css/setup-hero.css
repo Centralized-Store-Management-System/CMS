@@ -1,62 +1,91 @@
-/* setup-hero.css — หน้าตั้ง PIN ครั้งแรก (js/setup-hero.js · 19 ธ.ค. 2569) · ใช้เฉพาะหน้านี้ (.shr) ไม่แตะหน้าอื่น
+/* setup-hero.css — หน้าตั้ง PIN ครั้งแรก (js/setup-hero.js · รุ่น 2 · 19 ธ.ค. 2569) · ใช้เฉพาะหน้านี้ (.shr) ไม่แตะหน้าอื่น
  * ทับสไตล์ .login ของ Theme ต่างๆ เฉพาะในกรอบ .shr (บาง Theme ใช้ !important จึงต้องใช้ตาม) */
-.shr{min-height:100vh;box-sizing:border-box;background:#f4f8f5;font-family:inherit}
-.shr .login.shr-card{max-width:none!important;margin:0!important;padding:0!important;background:none!important;min-height:0!important;border-radius:0!important;display:block!important;box-shadow:none!important}
+.shr{min-height:100vh;box-sizing:border-box;background:#f4f8f5;font-family:inherit;color:#13241b}
+.shr .login.shr-card{max-width:none!important;margin:0!important;padding:0!important;background:none!important;min-height:0!important;border-radius:0!important;display:block!important;box-shadow:none!important;border:0!important}
 .shr .shr-card .brand{display:none}
-.shr .shr-card h2{font-size:20px;margin:4px 0 4px}
+.shr .shr-card h2{font-size:20px;font-weight:600;margin:2px 0 2px}
+.shr-sub{font-size:13.5px;color:#6b7a70;margin:0 0 16px;line-height:1.5}
+.shr-hide{display:none!important}
+.shr .help{display:none}
+
+/* ภาพ + คำต้อนรับ */
 .shr-hero{position:relative;overflow:hidden;color:#fff}
 .shr-art{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shr-hw{position:relative;z-index:2;display:flex;flex-direction:column;gap:4px}
 .shr-hw b{font-size:24px;line-height:1.3;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}
-.shr-mob .shr-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.38),rgba(0,0,0,0) 62%);z-index:1}
-.shr-mob .shr-hw{max-width:62%}
-@media (max-width:480px){.shr-mob .shr-hw b{font-size:18px}}
-.shr-hw small{font-size:14px;opacity:.85}
-.shr-badge{align-self:flex-start;font-size:12px;background:#FAEEDA;color:#633806;padding:3px 10px;border-radius:8px;margin-bottom:4px}
-.shr-steps{list-style:none;display:flex;gap:14px;margin:0 0 14px;padding:0;font-size:13px;color:#8a978f;flex-wrap:wrap}
+.shr-hw small{font-size:14px;opacity:.88}
+.shr-badge{align-self:flex-start;font-size:12px;font-weight:500;background:#FAEEDA;color:#633806;padding:3px 10px;border-radius:8px;margin-bottom:4px;letter-spacing:.1px}
+
+/* ขั้นตอน 1-2-3 */
+.shr-steps{list-style:none;display:flex;gap:14px;margin:0 0 16px;padding:0;font-size:13px;color:#8a978f;flex-wrap:wrap;counter-reset:shr}
 .shr-steps li{display:flex;align-items:center;gap:6px;counter-increment:shr}
-.shr-steps li::before{content:counter(shr);width:22px;height:22px;border-radius:50%;border:1px solid #c9d6cd;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
-.shr-steps{counter-reset:shr}
+.shr-steps li::before{content:counter(shr);width:22px;height:22px;border-radius:50%;border:1px solid #c9d6cd;display:inline-flex;align-items:center;justify-content:center;font-size:12px;box-sizing:border-box}
 .shr-steps li.on{color:#0f3d2a;font-weight:600}
 .shr-steps li.on::before{background:#0F6E56;border-color:#0F6E56;color:#fff}
-.shr-steps li.done::before{content:"✓";background:#E1F5EE;border-color:#9FE1CB;color:#0F6E56}
-.shr-rules{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;color:#a0aba4;line-height:1.7}
-.shr-rules li::before{content:"○ ";}
+.shr-steps li.done{color:#0f3d2a}
+.shr-steps li.done::before{content:"✓";background:#fff;border:2px solid #0F6E56;color:#0F6E56;font-weight:700}
+
+/* ฟอร์ม */
+.shr .shr-card .form{display:flex!important;flex-direction:column;gap:14px;margin:0 0 16px}
+.shr .shr-card .field{margin:0!important;width:100%!important;max-width:none!important}
+.shr .shr-card .field label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#4c5d52;margin-bottom:6px}
+.shr .shr-card #su-code{width:100%;box-sizing:border-box;height:46px;border:1px solid #cfdad2;border-radius:10px;padding:0 14px;font-size:16px;background:#fff}
+.shr .shr-card #su-code:focus{outline:none;border-color:#0F6E56;box-shadow:0 0 0 3px rgba(15,110,86,.15)}
+.shr-eye{border:0;background:none;color:#0F6E56;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 4px}
+
+/* กล่องตัวเลข 6 ช่อง */
+.shr-otp{position:relative;display:flex;gap:8px}
+.shr-otp span{width:44px;height:48px;border:1px solid #cfd8d2;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:#13241b;transition:border-color .15s,box-shadow .15s;box-sizing:border-box}
+.shr-otp.secret span.f{font-size:26px}
+.shr-otp span.cur{border-color:#0F6E56;box-shadow:0 0 0 3px rgba(15,110,86,.15)}
+.shr-otp-in{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;border:0!important;padding:0!important;margin:0!important;font-size:16px!important;color:transparent!important;caret-color:transparent;background:none!important;cursor:text;z-index:1}
+.shr-otp.shake{animation:shr-shake .4s}
+@keyframes shr-shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* กติกา PIN */
+.shr-rules{list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0 0;padding:0;font-size:12.5px;color:#9aa59e}
+.shr-rules li::before{content:"○ "}
+.shr-rules li+li::after{content:""}
 .shr-rules li.ok{color:#0F6E56}
-.shr-rules li.ok::before{content:"✓ ";}
-.shr .help{display:none}
+.shr-rules li.ok::before{content:"✓ "}
 
-/* คอม: แบบ 1 · ภาพครึ่งจอ + การ์ดฟอร์ม */
-.shr-pc{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr)}
-.shr-pc .shr-hero{display:flex;align-items:flex-end;padding:48px}
+/* ปุ่ม */
+.shr .shr-card .actions{display:flex!important;flex-direction:column;gap:8px;margin:0}
+.shr .shr-card .actions .btn{width:100%;justify-content:center}
+.shr .shr-card .actions .btn.primary{height:48px;border-radius:10px;background:#0F6E56;border-color:#0F6E56;font-size:16px;font-weight:600}
+.shr .shr-card .actions .btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.shr .shr-link{background:none!important;border:0!important;color:#0F6E56!important;font-size:13.5px;height:auto;padding:6px 0}
+.shr .shr-card .err{min-height:0;margin:8px 0 0;font-size:13px}
+.shr .shr-card .note{font-size:12px;color:#8a978f;margin:12px 0 0;line-height:1.55}
+
+/* คอม: การ์ดเดียวกลางจอ — ภาพซ้าย (มุมโค้งซ้าย) + ฟอร์มขวา */
+.shr.shr-pc{min-height:0}
+.shr-pc{display:grid;grid-template-columns:minmax(0,45%) minmax(0,55%);width:min(980px,calc(100vw - 64px));min-height:0;margin:0 auto;position:relative;top:50vh;transform:translateY(-50%);background:#fff;border:1px solid #e1e9e3;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(15,61,42,.08)}
+body:has(.shr-pc){background:#f4f8f5}
+.shr-pc .shr-hero{display:flex;align-items:flex-end;padding:30px 30px 28px;min-height:440px}
 .shr-pc .shr-hero::before,.shr-pc .shr-hero::after{content:"";position:absolute;border-radius:50%;background:var(--shr-c)}
-.shr-pc .shr-hero::before{width:46vh;height:46vh;right:-12vh;top:-12vh}
-.shr-pc .shr-hero::after{width:30vh;height:30vh;left:-10vh;bottom:18vh;opacity:.7}
-.shr-pc .shr-art{z-index:1;inset:8% 6% 30% 6%;width:88%;height:62%}
-.shr-pc .shr-hw b{font-size:32px}
-.shr-pc .shr-body{display:flex;flex-direction:column;justify-content:center;padding:48px 7vw;max-width:640px;box-sizing:border-box}
-.shr-pc .shr-card .form{grid-template-columns:1fr 1fr}
+.shr-pc .shr-hero::before{width:300px;height:300px;right:-80px;top:-90px}
+.shr-pc .shr-hero::after{width:190px;height:190px;left:-70px;bottom:60px;opacity:.75}
+.shr-pc .shr-art{z-index:1;inset:6% 4% 34% 4%;width:92%;height:60%}
+.shr-pc .shr-hw b{font-size:26px}
+.shr-pc .shr-body{padding:30px 34px 26px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+@media (max-height:600px){.shr-pc{top:0;transform:none;margin:24px auto}}
 
-/* มือถือ / ไอแพด: แบบ 3 · การ์ดรูปบน + แป้นตัวเลข */
+/* มือถือ / ไอแพด: การ์ดรูปบน (รูปชิดขวา ข้อความซ้าย) + การ์ดฟอร์ม */
 .shr-mob{display:flex;flex-direction:column;align-items:center;padding:16px 14px 28px}
-.shr-mob .shr-hero{width:100%;max-width:520px;height:150px;border-radius:18px 18px 0 0;display:flex;align-items:flex-end;padding:16px 18px;box-sizing:border-box}
+.shr-mob .shr-hero{width:100%;max-width:480px;height:168px;border-radius:18px 18px 0 0;display:flex;align-items:flex-end;padding:16px 18px;box-sizing:border-box}
+.shr-mob .shr-hero::before,.shr-mob .shr-hero::after{content:"";position:absolute;border-radius:50%;background:var(--shr-c)}
+.shr-mob .shr-hero::before{width:170px;height:170px;right:-50px;top:-60px}
+.shr-mob .shr-hero::after{width:90px;height:90px;left:-34px;bottom:-30px;opacity:.7}
+.shr-mob .shr-art{z-index:1;left:auto;right:0;top:4px;width:56%;height:62%}
+.shr-mob .shr-hw{max-width:100%}
 .shr-mob .shr-hw b{font-size:20px}
-.shr-mob .shr-body{width:100%;max-width:520px;background:#fff;border:1px solid #dce7df;border-top:0;border-radius:0 0 18px 18px;padding:16px 18px 20px;box-sizing:border-box}
-.shr-mob .shr-card .form{grid-template-columns:1fr}
-.shr-mob .shr-card .actions{display:flex;flex-direction:column;gap:8px}
-.shr-mob .shr-card .actions .btn{width:100%}
-.shr-hide{display:none!important}
-.shr-pad{text-align:center;padding:4px 0 6px}
-.shr-padt{font-size:17px;font-weight:600;margin:0 0 12px}
-.shr-dots{display:flex;justify-content:center;gap:12px;margin-bottom:18px}
-.shr-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid #9fb0a5;display:block}
-.shr-dots i.f{background:#0F6E56;border-color:#0F6E56}
-.shr-keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px;justify-content:center}
-.shr-keys button{width:72px;height:72px;border-radius:50%;border:0;background:#eef3ef;font:500 24px/1 inherit;color:#0f3d2a;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.shr-keys button:active{background:#d6e6db}
-.shr-keys button[data-k="del"]{background:none;font-size:22px}
-.shr-padh{font-size:12px;color:#8a978f;margin:14px 0 0}
-@media (min-width:700px){.shr-mob{padding-top:6vh}.shr-mob .shr-hero{height:190px}.shr-mob .shr-hw b{font-size:24px}}
+.shr-mob .shr-badge{font-size:11px}
+.shr-mob .shr-body{width:100%;max-width:480px;background:#fff;border:1px solid #dce7df;border-top:0;border-radius:0 0 18px 18px;padding:18px 18px 22px;box-sizing:border-box}
+.shr-mob .shr-otp{justify-content:space-between;gap:6px}
+.shr-mob .shr-otp span{flex:1;width:auto;max-width:52px;height:52px}
+@media (max-width:380px){.shr-mob .shr-otp span{height:46px}.shr-mob .shr-hw b{font-size:18px}}
+@media (min-width:700px){.shr-mob{padding-top:6vh}.shr-mob .shr-hero{height:200px}.shr-mob .shr-hw b{font-size:24px}.shr-mob .shr-body{padding:24px 26px 26px}}
 
 /* สำเร็จ */
 .shr-done{position:fixed;inset:0;z-index:9999;background:rgba(8,80,65,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;transition:opacity .35s}
