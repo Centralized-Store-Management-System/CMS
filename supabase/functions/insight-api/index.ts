@@ -4,6 +4,7 @@
 // - GET  ?action=search&q=…             (Owner) ค้นข่าวเก่า
 // - POST {action:"hide", id}            (Owner) ปุ่ม "ไม่เกี่ยว"
 // - POST {action:"run"}                 (Owner) สั่งดึงข่าวทันที (ไม่เกิน 1 ครั้ง / 10 นาที)
+// - GET  ?action=settings · POST {action:"gemini", key|clear}  (Owner) เชื่อม Gemini (ค้น Google) — กุญแจไม่ส่งกลับหน้าเว็บ
 // ส่ง AI เฉพาะหัวข่าว/ย่อหน้าแรกของข่าวสาธารณะ ไม่มีข้อมูลร้าน · ข้อมูลอยู่ schema insight (ผ่านฟังก์ชันนี้เท่านั้น)
 import postgres from "npm:postgres@3.4.5";
 import * as L from "./logic.js";
@@ -69,6 +70,29 @@ async function realUrl(url: string) {
     return u || url;
   } catch (_) { return url; } finally { clearTimeout(to); }
 }
+/** ให้ Gemini ค้น Google หาข่าว (ถ้าเจ้าของร้านใส่กุญแจไว้) */
+async function geminiNews(notes: any) {
+  const [st] = await sql!`select gemini_key, gemini_model from private.insight_settings where id = 1`;
+  if (!st || !st.gemini_key) return [];
+  const r = await geminiCall(st.gemini_key, st.gemini_model, L.geminiPrompt(bkkDay()), true);
+  if (!r.ok) { notes.gemini = r.error; return []; }
+  const items = L.parseGemini(r.data);
+  await pool(items.filter((x: any) => L.isRedirect(x.url)), 5, async (x: any) => { const g = await get(x.url, 7000, 20_000); x.url = g.url && !L.isRedirect(g.url) ? g.url : x.url; });
+  notes.gemini = items.length;
+  return items.filter((x: any) => !L.isRedirect(x.url));
+}
+async function geminiCall(key: string, model: string, text: string, search: boolean) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: "POST", signal: ctl.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], ...(search ? { tools: [{ google_search: {} }] } : {}) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, error: "Gemini ตอบ " + r.status + ": " + String((j as any)?.error?.message || "").slice(0, 160) };
+    return { ok: true, data: j };
+  } catch (e) { return { ok: false, error: "Gemini ขัดข้อง: " + String(e).slice(0, 100) }; } finally { clearTimeout(to); }
+}
+
 async function pool<T>(list: T[], n: number, fn: (x: T) => Promise<void>) {
   const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift() as T); }));
 }
@@ -99,6 +123,7 @@ async function run(slot: string) {
       const r = await get(url as string); if (!r.ok) { notes[kind + "_fail"]++; return; }
       for (const it of L.parseRss(r.text, kind as string)) { notes[kind]++; if (L.relevant(it, q)) got.push({ ...it, query: q.q, cat: q.cat }); else notes.off_topic++; }
     })));
+    for (const it of await geminiNews(notes)) got.push({ ...it, query: "Gemini", cat: it.cat || L.guessCategory(it.title, "other") });   // Gemini ค้น Google (ถ้าเชื่อมไว้)
     // 2) กันซ้ำ: ลิงก์เคยเห็นแล้ว · ข่าวเก่า · หัวข่าวเรื่องเดียวกัน (ทั้งในรอบนี้และ 14 วันที่ผ่านมา)
     const now = Date.now(), byHash = new Map<string, any>();
     for (const it of got) { if (L.tooOld(it.published, now)) continue; const h = L.normUrl(it.url); if (!byHash.has(h)) byHash.set(h, { ...it, hash: h, norm: L.normTitle(it.title) }); }
@@ -206,6 +231,21 @@ Deno.serve(async (req) => {
     if (action === "hide" && req.method === "POST") {
       const id = Number(body.id); if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "ไม่พบข่าว");
       await sql`update insight.items set hidden = true where id = ${id}`; return reply({ ok: true });
+    }
+    if (action === "settings") {
+      const [st] = await sql`select gemini_key is not null as gemini, gemini_model, updated_at, updated_by from private.insight_settings where id = 1`;
+      const [last] = await sql`select notes->'gemini' as gemini from insight.runs where notes ? 'gemini' order by id desc limit 1`;
+      return reply({ ok: true, data: { gemini: !!st?.gemini, model: st?.gemini_model, updated_at: st?.updated_at, updated_by: st?.updated_by, last: last?.gemini ?? null } });
+    }
+    if (action === "gemini" && req.method === "POST") {
+      if (body.clear) { await sql`update private.insight_settings set gemini_key = null, updated_at = now(), updated_by = 'owner' where id = 1`; return reply({ ok: true, data: { gemini: false } }); }
+      const key = String(body.key || "").trim();
+      if (!L.geminiKeyOk(key)) throw new HttpError(400, "กุญแจไม่ถูกรูปแบบ (ขึ้นต้นด้วย AIza)");
+      const [st] = await sql`select gemini_model from private.insight_settings where id = 1`;
+      const t = await geminiCall(key, st?.gemini_model || "gemini-2.5-flash", "ตอบคำว่า ok", false);
+      if (!t.ok) throw new HttpError(400, "ทดสอบกุญแจไม่ผ่าน — " + t.error);
+      await sql`update private.insight_settings set gemini_key = ${key}, updated_at = now(), updated_by = 'owner' where id = 1`;
+      return reply({ ok: true, data: { gemini: true } });
     }
     if (action === "run" && req.method === "POST") {
       const [r] = await sql`select count(*)::int n from insight.runs where started_at > now() - interval '10 minutes'`;

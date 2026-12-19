@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T07:45:26.345Z",
+ "generated_at": "2026-12-19T07:50:29.121Z",
  "rules": [
   {
    "code": "script-missing",
@@ -83,7 +83,7 @@
   "functions": 25,
   "tables": 101,
   "edges": 573,
-  "errors": 0,
+  "errors": 1,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -207,8 +207,8 @@
   },
   {
    "id": "fn:insight-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "insight-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1873,8 +1873,8 @@
   },
   {
    "id": "supabase/functions/insight-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/insight-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -3371,7 +3371,7 @@
    "from": "index.html",
    "to": "js/insight-360.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -5831,6 +5831,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|insight-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:insight-api",
+    "supabase/functions/insight-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/insight-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 3 เมื่อ 2026-12-19) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/insight-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

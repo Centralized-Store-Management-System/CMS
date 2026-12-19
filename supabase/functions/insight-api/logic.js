@@ -149,3 +149,41 @@ export const AI_RULES = [
   "ภาพรวม: summary 1–3 ข้อสั้นๆ ของข่าวสำคัญรอบนี้ · todo สิ่งที่เจ้าของร้านควรทำ 0–3 ข้อ (ไม่มีก็ว่าง)",
   'ตอบเป็น JSON object เดียว ไม่มีข้อความอื่น: {"items":[{"i":0,"category":"amazon","impact":"high","summary":"…","promo_period":"","relevant":true,"same_as":null}],"summary":["…"],"todo":["…"]}',
 ].join("\n");
+
+/* ---------- Gemini (ค้น Google) · ทางเลือก ใช้เมื่อเจ้าของร้านใส่กุญแจ ---------- */
+export const GEMINI_RE = /^AIza[0-9A-Za-z_-]{30,60}$/;
+export const geminiKeyOk = (k) => GEMINI_RE.test(String(k || "").trim());
+/** คำสั่งให้ Gemini ค้นข่าว (วันที่ = วันนี้เวลาไทย) */
+export function geminiPrompt(day) {
+  return [
+    "ค้นข่าวและประกาศล่าสุด (ภายใน 3 วันก่อน " + day + ") ในประเทศไทย เกี่ยวกับ:",
+    "1) Café Amazon / คาเฟ่ อเมซอน (ข่าว เมนูใหม่ โปรโมชั่น สาขา) 2) คู่แข่ง: Starbucks ไทย, กาแฟพันธุ์ไทย, อินทนิล 3) ตลาดกาแฟไทย ราคาเมล็ดกาแฟ",
+    "ตอบเป็น JSON array เท่านั้น ไม่มีข้อความอื่น สูงสุด 15 ข่าว แต่ละข่าว:",
+    '{"title":"หัวข่าวภาษาไทย","url":"ลิงก์ต้นฉบับ","source":"ชื่อสำนัก/เว็บ","date":"YYYY-MM-DD","category":"amazon|product|promo|competitor|other","summary":"1 ประโยค"}',
+    "ใส่เฉพาะข่าวที่ค้นเจอจริง ห้ามแต่ง ถ้าไม่แน่ใจลิงก์ให้เว้น url ว่าง",
+  ].join("\n");
+}
+/** อ่านคำตอบ Gemini → รายการข่าวแบบเดียวกับ parseRss (ลิงก์จาก JSON ถ้าไม่มี ใช้ลิงก์อ้างอิงของ Google ตามลำดับ) */
+export function parseGemini(res) {
+  const c = res && res.candidates && res.candidates[0];
+  if (!c) return [];
+  const text = ((c.content && c.content.parts) || []).map((p) => p.text || "").join("\n").replace(/```(?:json)?/g, "");
+  const chunks = ((c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map((g) => g.web || {}).filter((w) => /^https:\/\//.test(w.uri || ""));
+  const a = text.indexOf("["), b = text.lastIndexOf("]");
+  let arr = []; try { arr = a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : []; } catch (_) { arr = []; }
+  const out = [];
+  arr.slice(0, 15).forEach((x, i) => {
+    if (!x || typeof x.title !== "string" || !x.title.trim()) return;
+    let url = typeof x.url === "string" && /^https:\/\//.test(x.url.trim()) ? x.url.trim() : "";
+    const src = String(x.source || "").trim().toLowerCase();
+    const ch = chunks.find((w) => src && String(w.title || "").toLowerCase().includes(src)) || chunks[i];
+    if (!url && ch) url = ch.uri;
+    if (!url) return;
+    const d = Date.parse(String(x.date || ""));
+    out.push({ title: x.title.trim().slice(0, 300), url, source: String(x.source || (ch && ch.title) || "").trim().slice(0, 120), snippet: String(x.summary || "").trim().slice(0, 500),
+      image: "", published: isNaN(d) ? null : new Date(d).toISOString(), cat: CATS.includes(x.category) ? x.category : null });
+  });
+  return out;
+}
+/** ลิงก์อ้างอิงของ Google (grounding-api-redirect) ต้องเปิดตามไปหาลิงก์จริง */
+export const isRedirect = (u) => /vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/.test(String(u || ""));
