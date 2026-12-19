@@ -177,12 +177,12 @@
       "in_repo": true
     },
     "insight-api": {
-      "sha256": "8ee97c261cc4b0fdc2ac7ac82355333f46a1956fb2dcf113570b0e767cadd083",
-      "version": 4,
-      "pinned_sha": "1f4ad46640bb178283ac00def357b06cbe7a5b93",
+      "sha256": "48018173ced6edccaf9e9194d797ccc92fab021e21aa4049a1b212908742bdb9",
+      "version": 5,
+      "pinned_sha": "f6b98956fcaad89eccf851d11af501586fb03db7",
       "deployed_at": "2026-12-19",
       "verified": true,
-      "note": "v4: + เชื่อม Gemini (ค้น Google) ด้วยกุญแจของเจ้าของร้าน · settings ไม่มี session = 401",
+      "note": "v5: ทดสอบกุญแจ Gemini หลายรุ่น + เก็บข้อความผิดพลาด · AI ไทยล้วน",
       "in_repo": true
     }
   }
