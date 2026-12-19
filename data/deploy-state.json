@@ -76,7 +76,7 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 28,
+      "version": 29,
       "deployed_at": "2026-12-19",
       "verified": true,
       "pinned_commit": "60c04ae23450fa8508491ca403e2c8f8b988d9b6",
@@ -85,9 +85,9 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "v28: HR ออกรหัสเปิดใช้งานใหม่ (GAS_OVERLAY_HR_CODE) · v27: HR Controller เห็นเงินเดือนทุกคน (ธง salaryAll ห่อ route_ ชั้นนอก) (gas-overlay.ts ต่อท้ายโค้ดหลัก · props SALARY_ALL_VIEWERS) · v25: การ์ด LINE แสดงชื่อเจ้าของร้านแทน Owner (owner-name-line.ts · JavaScript ล้วน)",
-      "sha256": "f8318b641b76e97c3e60edb4a897afdc7ebc154086c1e6b33f0493a6291da4d7",
-      "pinned_sha": "c830593932b998533d4f2b0890c3b1af6164b16c"
+      "note": "v29: ชื่อผู้ใช้ห้ามคำนำหน้าซ้อน (GAS_OVERLAY_UNAME · ชื่อเดิมไม่ได้แก้ผ่านเหมือนเดิม · ชื่อฐานตัด f_/h_/fv_) · ทดสอบเรียกจริงตอบ SESSION ปกติ · v28: HR ออกรหัสเปิดใช้งานใหม่ (GAS_OVERLAY_HR_CODE) · v27: HR Controller เห็นเงินเดือนทุกคน (ธง salaryAll ห่อ route_ ชั้นนอก) (gas-overlay.ts ต่อท้ายโค้ดหลัก · props SALARY_ALL_VIEWERS) · v25: การ์ด LINE แสดงชื่อเจ้าของร้านแทน Owner (owner-name-line.ts · JavaScript ล้วน)",
+      "sha256": "7676897b62d4fe49c5705d46699c6dcdd988c8ebfb55b597924c7f0489968bc7",
+      "pinned_sha": "c6a679473f83ffe6a7829811231cf1e523594d7d"
     },
     "staff-request-api": {
       "sha256": "cb215bd491066f8e9dcb4973eebde31ed38017c5578fa3620b1e4841f789f55f",

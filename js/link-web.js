@@ -223,7 +223,7 @@
     async mkuser(b) {
       const e = empById(WB.id); if (!e) throw new Error('ไม่พบพนักงาน');
       if (userOf(e)) throw new Error('พนักงานคนนี้มีบัญชีอยู่แล้ว');
-      const role = e.role || 'staff', pre = (typeof UPREFIX === 'object' && UPREFIX[role]) || '';
+      const role = e.role || 'staff', pre = window.UNAME ? UNAME.prefixFor(role, e.id) : ((typeof UPREFIX === 'object' && UPREFIX[role]) || '');   // Controller = f_ / h_ ตามแผนก (username-prefix.js)
       const seed = String(e.code || e.nickname || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '') || 'user';
       let un = pre + seed, i = 1;
       while (users().some(x => String(x.username).toLowerCase() === un)) un = pre + seed + (++i);

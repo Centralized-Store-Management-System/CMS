@@ -18,7 +18,8 @@ function permOptsFor() {
 // เซิร์ฟเวอร์ยังเป็นรุ่นเก่า (ไม่มี settings.ctrlPrefix) = fv_ แบบเดิม · ไม่ตัดคำนำหน้าอื่นออกจากชื่อเดิม
 const FREE_UNAME = r => r === 'verifier';
 const ctrlPre = empId => { const e = empId && empById(empId); return /(^|[^a-z])hr([^a-z]|$)|human|บุคคล/i.test(String((e && e.position) || '')) ? 'h_' : 'f_'; };
-const unamePre = (r, empId) => FREE_UNAME(r) ? (S.settings && S.settings.ctrlPrefix ? ctrlPre(empId) : (UPREFIX[r] || 'fv_')) : (UPREFIX[r] || '');
+const unamePre = (r, empId) => typeof UNAME === 'object' ? UNAME.prefixFor(r, empId) : FREE_UNAME(r) ? (S.settings && S.settings.ctrlPrefix ? ctrlPre(empId) : (UPREFIX[r] || 'fv_')) : (UPREFIX[r] || '');   // กติกาเต็มอยู่ที่ js/username-prefix.js
+let USER_ORIG = null;   // บัญชีที่กำลังแก้ {username, role} — ป้ายคำนำหน้าแสดงชื่อเดิมถ้าไม่ได้แก้ (username-prefix.js)
 const F_USER = (isNew, role, empId) => [
   { k: 'uname', label: 'ชื่อผู้ใช้ (Username)', half: 1, req: 1, pre: unamePre(role, empId), ph: FREE_UNAME(role) ? 'เช่น pae' : 'เช่น somchaij', help: (FREE_UNAME(role) ? 'Controller: ระบบเติมคำนำหน้าตามตำแหน่ง (Finance Controller = f_ · HR Controller = h_) พิมพ์ส่วนต่อท้ายเอง (a-z 0-9 . _ - รวมยาวไม่เกิน 20 ตัว)' : 'คำนำหน้าเปลี่ยนตาม Role ให้เอง พิมพ์แค่ชื่อต่อท้าย (a-z 0-9 . _ -)') + (isNew ? '' : ' ประวัติเดิมใน log ยังเป็นชื่อเก่า') },
   { k: 'name', label: 'ชื่อที่แสดง', half: 1, req: 1 },
@@ -66,10 +67,14 @@ function openUser(id, empId) {
   if (u.master) return openOwnerProfile(u);
   const canEdit = S.me.role === 'owner' || u.role !== 'owner';
   const pre0 = UPREFIX[u.role] || '', un0 = String(u.username || '');
-  u.uname = un0; if (!FREE_UNAME(u.role)) for (let ch = true; ch;) { ch = false; for (const p of Object.values(UPREFIX)) if (u.uname.toLowerCase().startsWith(p) && u.uname.length > p.length) { u.uname = u.uname.slice(p.length); ch = true; } }   // ตัดคำนำหน้าทุกแบบ (กัน staff_mgr_somchaij)
+  // ช่องกรอกเก็บเฉพาะส่วนต่อท้าย ทุก Role รวม Controller (เดิม Controller ไม่ถูกตัด → ช่องขึ้น h_phithaks ซ้ำกับป้าย h_ · 19 ธ.ค. 2569)
+  USER_ORIG = id ? { username: un0, role: u.role } : null;
+  u.uname = UNAME.split(un0).base;
+  const fields = F_USER(!id, u.role, u.empId), fu = fields.find(f => f.k === 'uname');
+  if (fu) fu.pre = UNAME.shownPrefix(u.role, u.empId, u.uname, USER_ORIG);
   const pinState = u.pending ? (setupExpired(u) ? 'รหัสเปิดใช้งานหมดอายุ กด "รีเซ็ตรหัส" เพื่อออกรหัสใหม่' : 'รอเจ้าตัวตั้ง PIN' + (u.setupExpires ? ' (รหัสเปิดใช้งานหมดอายุ ' + esc(fmtDT(u.setupExpires)) + ')' : '')) : 'เจ้าตัวตั้ง PIN แล้ว' + (u.pinSetAt ? ' เมื่อ ' + esc(u.pinSetAt) : '');
   openForm({
-    title: id ? u.name : 'สร้างบัญชีผู้ใช้', fields: F_USER(!id, u.role, u.empId), data: u, readOnly: !canEdit, live: userLive,
+    title: id ? u.name : 'สร้างบัญชีผู้ใช้', fields, data: u, readOnly: !canEdit, live: userLive,
     sub: id ? `${esc(ROLE_NAME[u.role])}, ${pinState}${u.lastLogin ? ', เข้าระบบล่าสุด ' + esc(u.lastLogin) : ''}` : 'Owner ไม่ต้องตั้ง PIN: บันทึกแล้วระบบออกรหัสเปิดใช้งาน 6 หลัก ยื่นให้เจ้าตัวไปตั้ง PIN 6 หลักของตัวเอง',
     saveLabel: id ? 'บันทึก' : 'สร้าง และออกรหัสเปิดใช้งาน',
     extra: id && canEdit ? [
@@ -83,10 +88,9 @@ function openUser(id, empId) {
       { label: 'ดู Audit log', fn: () => { closeSheet(); S.f.logUser = u.username; location.hash = 'admin/log'; } }] : [],
     onSave: async v => {
       ['pin', 'hasPin', 'lastLogin', 'pending', 'setupCode', 'setupExpires', 'pinSetAt'].forEach(k => delete v[k]);
-      const pre = unamePre(v.role, v.empId), nm = String(v.uname || '').trim().toLowerCase().replace(/\s+/g, '');
-      if (!nm) throw new Error(pre ? 'ใส่ชื่อต่อท้าย ' + pre : 'ใส่ชื่อผู้ใช้');
-      v.username = id && nm === String(u.uname).toLowerCase() && v.role === u.role ? un0.toLowerCase() : (nm.startsWith(pre) ? nm : pre + nm);
+      v.username = UNAME.compose(v.role, v.empId, v.uname, id ? { username: un0, role: u.role } : null);   // เติมคำนำหน้าครั้งเดียว · ไม่ได้แก้ = ชื่อเดิม
       delete v.uname;
+      const dup = v.username !== un0 && UNAME.duplicate(v.username, id); if (dup) throw new Error(dup);
       // ตรวจ org. เหมือนฝั่ง HR — Role/ตำแหน่งระดับบริษัท (Owner · HR · Admin · Final Verifier) ไม่สังกัดสาขา
       if (typeof isCompanyLevel === 'function' && isCompanyLevel(v.empId ? empById(v.empId) : null, v.role)) {
         v.branch = '';
@@ -105,7 +109,12 @@ function openUser(id, empId) {
 /** เติมคำนำหน้าชื่อผู้ใช้ตาม Role อัตโนมัติ และดึงชื่อ/สาขาจากพนักงานที่ผูก */
 function userLive(sh) {
   const q = k => sh.querySelector(`[data-k="${k}"]`), role = q('role'), pre = sh.querySelector('[data-pre="uname"]'), emp = q('empId');
-  if (role && pre) pre.textContent = unamePre(role.value, emp && emp.value);
+  const un = q('uname');
+  if (un) {   // พิมพ์/วางคำนำหน้ามาเอง = ตัดออก (ระบบเติมให้ครั้งเดียวตอนบันทึก)
+    const sp = UNAME.split(un.value);
+    if (sp.all.length) { un.value = sp.base; let n = sh.querySelector('.un-note'); if (!n) { n = document.createElement('p'); n.className = 'help un-note'; un.closest('.inpre, .field').after(n); } n.textContent = 'ไม่ต้องพิมพ์ ' + sp.all.join('') + ' ระบบเติมคำนำหน้าให้เอง'; }
+  }
+  if (role && pre) pre.textContent = UNAME.shownPrefix(role.value, emp && emp.value, un ? un.value : '', USER_ORIG);
   if (emp && emp.value && emp.dataset.last !== emp.value) {
     const first = emp.dataset.last === undefined; emp.dataset.last = emp.value;
     const e = empById(emp.value); if (!e || first) return;
