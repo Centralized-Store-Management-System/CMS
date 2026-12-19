@@ -248,6 +248,8 @@
         <small>${esc(e.actor_name)} · ${esc(thDateTime(e.created_at))}${e.note ? ' · ' + esc(e.note) : ''}</small></div></li>`).join('')}</ol>` : '<p class="fm-muted" style="margin:0">ยังไม่มีประวัติ</p>'}</section>`;
     wire(el, r);
     mountReceipts(el, r);
+    // ลบ / แก้ไขรายการที่ลงบัญชีแล้ว (19 ธ.ค. 2569 · fin-adjust.js)
+    if (['posted', 'reversed'].includes(r.document.status)) F.load('adjust').then(() => F.adjust && F.adjust.mount(el, r.document)).catch(() => {});
   }
 
   // ใบเสร็จหลายใบ (15 ธ.ค. 2569): fin-receipts.js วางตารางใบเสร็จแทนส่วนใบกำกับใบเดียว (เอกสารที่ไม่มีหัก ณ ที่จ่าย)

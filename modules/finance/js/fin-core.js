@@ -98,7 +98,7 @@
     source: { manual: 'บันทึกเอง', document: 'จากเอกสาร', payment: 'รับ/จ่ายเงิน', reversal: 'กลับรายการ', tax: 'ภาษี', opening: 'ยอดยกมา',
       // ที่มาที่ระบบสร้างภายหลัง (18 ธ.ค. 2569: เดิมขึ้นเป็นรหัสอังกฤษ) — เพิ่มที่มาใหม่ต้องเพิ่มชื่อที่นี่ (ตัวกรองสมุดรายวันใช้รายการนี้)
       expense_clearance: 'เคลียร์ค่าใช้จ่าย', sales: 'ยอดขาย', payroll: 'เงินเดือน', payroll_payment: 'จ่ายเงินเดือน', stock: 'วัตถุดิบ / สต็อก',
-      depreciation: 'ค่าเสื่อมราคา', amort: 'ตัดจำหน่าย', asset: 'สินทรัพย์ถาวร' },
+      depreciation: 'ค่าเสื่อมราคา', amort: 'ตัดจำหน่าย', asset: 'สินทรัพย์ถาวร', adjust: 'ปรับปรุง (ลบ/แก้ไขค่าใช้จ่าย)' },
     form: { PP30: 'ภ.พ.30', PND3: 'ภ.ง.ด.3', PND53: 'ภ.ง.ด.53' },
   };
   const badge = s => { const x = L.status[s] || [s, 'n']; return `<span class="fm-badge ${x[1]}">${esc(x[0])}</span>`; };
@@ -161,24 +161,25 @@
   const PAGES = {};
   // แก้ไฟล์ fin-pages-*.js แล้วต้องเพิ่มเลข ?v= ที่นี่ด้วย (ไม่งั้นเบราว์เซอร์ใช้ไฟล์เก่าที่จำไว้) — tests/finance/module_version_test.py ตรวจให้
   const MODULES = {
-    'js/fin-pages-main.js?v=1.3.1': ['dashboard', 'approvals'],
-    'js/fin-pages-docs.js?v=1.4.0': ['income', 'expense', 'document', 'payments'],
+    'js/fin-pages-main.js?v=1.3.2': ['dashboard', 'approvals'],
+    'js/fin-pages-docs.js?v=1.4.1': ['income', 'expense', 'document', 'payments'],
     'js/fin-pages-acct.js?v=1.2.2': ['journals', 'journal', 'accounts', 'periods'],
     'js/fin-pages-tax.js?v=1.3.0': ['vat', 'wht', 'filings'],
     'js/fin-tax-export.js?v=1.0.0': ['taxexport'],
     'js/fin-receipts.js?v=1.0.3': ['receipts'],
     'js/fin-travel.js?v=1.2.0': ['travel'],
-    'js/fin-pages-expcat.js?v=1.0.0': ['expcat'],
+    'js/fin-pages-expcat.js?v=1.1.0': ['expcat'],
     'js/fin-pages-vendors.js?v=1.0.0': ['vendor-dash'],
     'js/fin-pages-reports.js?v=1.0.0': ['trial-balance', 'profit-loss', 'balance-sheet', 'ledger', 'aging'],
     'js/fin-pages-admin.js?v=1.0.4': ['company', 'partners', 'users', 'audit', 'settings'],
     'js/fin-pages-verification.js?v=1.0.2': ['verification'],
-    'js/fin-pages-flow.js?v=1.5.9': ['expflow'],
+    'js/fin-pages-flow.js?v=1.5.10': ['expflow'],
     'js/fin-pages-wht.js?v=1.1.0': ['wht50'],
     'js/fin-pages-export.js?v=1.2.4': ['export'],
     'js/fin-pages-statement.js?v=1.0.4': ['statement'],
     'js/fin-pages-paydocs.js?v=1.2.2': ['paydocs'],
     'js/fin-pages-assets.js?v=1.1.0': ['assets', 'asset'],
+    'js/fin-adjust.js?v=1.0.0': ['adjust'],   // ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว (19 ธ.ค. 2569)
   };
   const loaded = {};
   function loadFor(key) {

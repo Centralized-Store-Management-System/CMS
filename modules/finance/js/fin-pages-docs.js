@@ -237,6 +237,8 @@
         <section class="fm-panel"><div class="fm-panel-head"><h2>บันทึกบัญชีและประวัติ</h2></div>
           ${r.journals.map(j => `<div><a class="fm-link" href="#journal/${j.id}">${esc(j.journal_number)}</a> ${badge(j.status)} <small class="fm-muted">${thDate(j.journal_date)}</small></div>`).join('') || '<small class="fm-muted">ยังไม่ลงบัญชี</small>'}
           <ul style="margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted)">${r.events.map(ev => `<li>${F.thDateTime(ev.created_at)} · ${esc({ submitted: 'ส่งอนุมัติ', approved: 'อนุมัติ', returned: 'ตีกลับ', cancelled: 'ยกเลิก', reversed: 'กลับรายการ', posted: 'ลงบัญชี', rejected: 'ไม่อนุมัติ' }[ev.action] || ev.action)} โดย ${esc(ev.actor_name || ev.actor_ref)}${ev.note ? ' — ' + esc(ev.note) : ''}</li>`).join('')}</ul></section></div>`;
+      // ลบ / แก้ไขรายการค่าใช้จ่ายที่ลงบัญชีแล้ว (19 ธ.ค. 2569 · fin-adjust.js)
+      if (EXPENSE.includes(d.document_type) && ['posted', 'reversed'].includes(d.status)) F.load('adjust').then(() => F.adjust && F.adjust.mount(el, d)).catch(() => {});
       el.querySelector('.fm-head-actions').onclick = async e => {
         const b = e.target.closest('[data-a]'); if (!b) return;
         const a = b.dataset.a;

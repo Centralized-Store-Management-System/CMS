@@ -17,6 +17,7 @@ export const EXEC_MAP: Record<string, string[]> = {
   "expense-clearances": F("expflow", "pay.statement"), "expense-clearance-files": F("expflow", "pay.statement"), "expense-clearance-file-url": F("expflow", "pay.statement"),
   journals: F("ledger.journals", "ledger.paydocs", "dashboard"), journal: F("ledger.journals", "ledger.paydocs", "dashboard"), periods: F("ledger.periods", "ledger.journals"),
   "tax-report": F("tax.vat", "tax.wht", "tax.filings"), filings: F("tax.filings"),
+  "adjust.list": F("expflow", "approvals", "ledger.journals"), "adjust.request": F("expflow", "ledger.journals"), "adjust.cancel": F("expflow", "ledger.journals"), "adjust.decide": F("approvals"),
   "pnl-month": PNL, recurring: ["cms.acct.pnlm"], "cost-insights": ["cms.acct.insights"], "cost-insights.item": ["cms.acct.insights"],
   assets: F("ledger.assets"), asset: F("ledger.assets"),
   summary: F("dashboard"), "trial-balance": F("report.trial-balance"), "profit-loss": F("report.profit-loss", "dashboard"), "balance-sheet": F("report.balance-sheet"),

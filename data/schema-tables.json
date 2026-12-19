@@ -28,6 +28,7 @@
     "finance.document_lines",
     "finance.document_sequences",
     "finance.documents",
+    "finance.expense_adjustments",
     "finance.expense_clearances",
     "finance.expense_receipts",
     "finance.fixed_assets",

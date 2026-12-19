@@ -2,12 +2,12 @@
   "note": "ลายนิ้วมือไฟล์หน้า Finance ที่โหลดผ่าน MODULES ใน fin-core.js — แก้ไฟล์แล้วต้องเพิ่ม ?v= และอัปเดตไฟล์นี้ (python3 tests/finance/module_version_test.py --update)",
   "files": {
     "js/fin-pages-main.js": {
-      "v": "1.3.1",
-      "sha256": "cc16b92b140aaf4ab62c41748ea88a1bc4d09f7e071ee1f54c6caaf9bbe5ff9a"
+      "v": "1.3.2",
+      "sha256": "c66161d6d13b02a779b42d13ab850fe79fdfd59b1fe916f5e6294789dc42d41b"
     },
     "js/fin-pages-docs.js": {
-      "v": "1.4.0",
-      "sha256": "b242b7840ef32efac29e5e861090e1dbf9e60007e0d4fd9c3a59ab027b309429"
+      "v": "1.4.1",
+      "sha256": "360097f1918d1bb05e737034405cdca54fb6a9105f162aea0defb3fba028da10"
     },
     "js/fin-pages-acct.js": {
       "v": "1.2.2",
@@ -30,8 +30,8 @@
       "sha256": "e93a933bb5c97d4aafcc8d23cc6f0650eb7e42d9821279b0123c7b705bf47431"
     },
     "js/fin-pages-expcat.js": {
-      "v": "1.0.0",
-      "sha256": "fc9cf5f2d886124a5995511cbfd9e408bb302bc1aac24666e672a2d0ea21341d"
+      "v": "1.1.0",
+      "sha256": "b4bb77bf2f4272e6dafd35e65a5b329aeff4f839e75ef34d0f840a28afceb6c6"
     },
     "js/fin-pages-vendors.js": {
       "v": "1.0.0",
@@ -50,8 +50,8 @@
       "sha256": "5491a602601514466a986254b9358e453db6d4db36f372325152f8b905d1e07b"
     },
     "js/fin-pages-flow.js": {
-      "v": "1.5.9",
-      "sha256": "28d1816951141b97319bc4fa8098173591ebef59721c5894b2c0728698423f67"
+      "v": "1.5.10",
+      "sha256": "5122d9de20e386ca5812066dc9fcbec57efaab95d72610605b0fda7dbac97e48"
     },
     "js/fin-pages-wht.js": {
       "v": "1.1.0",
@@ -72,6 +72,10 @@
     "js/fin-pages-assets.js": {
       "v": "1.1.0",
       "sha256": "8af53a0435f35e8801d87631ddb26d4adf85baceaea159f5b0e23f805bd9fb12"
+    },
+    "js/fin-adjust.js": {
+      "v": "1.0.0",
+      "sha256": "5c8140fcea72d7acfe6418bb41fd2887cd2e8e3f92eb56631bd45fd9afe66305"
     }
   }
 }

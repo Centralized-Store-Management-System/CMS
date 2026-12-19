@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T02:45:01.476Z",
+ "generated_at": "2026-12-19T04:39:26.925Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,11 +79,11 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 189,
+  "scripts": 190,
   "functions": 24,
-  "tables": 100,
+  "tables": 101,
   "edges": 570,
-  "errors": 0,
+  "errors": 1,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -144,8 +144,8 @@
   },
   {
    "id": "fn:finance-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "finance-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1567,6 +1567,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "modules/finance/js/fin-adjust.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "modules/finance/js/fin-adjust.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "modules/finance/js/fin-branch.js",
    "status": "ok",
    "issues": 0,
@@ -1784,8 +1792,8 @@
   },
   {
    "id": "supabase/functions/finance-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/finance-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2100,6 +2108,14 @@
    "issues": 0,
    "kind": "table",
    "label": "finance.documents",
+   "layer": "ฐานข้อมูล"
+  },
+  {
+   "id": "tbl:finance.expense_adjustments",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "finance.expense_adjustments",
    "layer": "ฐานข้อมูล"
   },
   {
@@ -3126,7 +3142,7 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.4.3"
+   "note": "v=1.5.0"
   },
   {
    "from": "index.html",
@@ -3462,7 +3478,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.38"
+   "note": "v=1.9.39"
   },
   {
    "from": "index.html",
@@ -3618,7 +3634,7 @@
    "from": "modules/finance/finance.html",
    "to": "modules/finance/js/fin-core.js",
    "kind": "script",
-   "note": "v=1.7.9"
+   "note": "v=1.8.0"
   },
   {
    "from": "owner.html",
@@ -5774,6 +5790,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|finance-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:finance-api",
+    "supabase/functions/finance-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/finance-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 64 เมื่อ 2026-12-18) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/finance-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

@@ -72,7 +72,7 @@
       body.innerHTML = `<p class="ec-pop-total">${d.items.length} รายการ · รวม <b>${baht(d.total)}</b>${d.more ? ' (แสดง 500 รายการล่าสุด)' : ''}</p>
         <div class="fm-table-wrap"><table class="fm-table"><thead><tr><th>วันที่</th><th>เอกสาร</th><th>รายการ</th><th>สาขา</th><th>สถานะ</th><th class="num">ยอด</th></tr></thead><tbody>
         ${d.items.map(x => `<tr><td>${esc(F.thDate(F.d10(x.date)))}</td><td>${x.document_id ? `<a href="#expflow/${esc(x.document_id)}" data-close>${esc(x.document_number || x.ref_no)}</a>` : esc(x.ref_no)}${x.kind === 'travel' ? `<span class="sub">✈ ${esc(x.travel_dest || 'เดินทาง')}</span>` : ''}</td>
-          <td>${esc(x.description || '')}</td><td>${esc(F.branch(x.branch_code, x.department))}</td><td><span class="fm-badge ${STATE[x.state][1]}">${STATE[x.state][0]}</span></td><td class="num">${baht(x.amount)}</td></tr>`).join('')}
+          <td>${x.adj_id ? `<b>${x.adj_kind === 'delete' ? 'ลบรายการ' : 'แก้ไขรายการ'}</b> · เหตุผล: ${esc(x.adj_reason || '')}` : esc(x.description || '')}</td><td>${esc(F.branch(x.branch_code, x.department))}</td><td>${x.adj_id ? '<span class="fm-badge warn">ปรับปรุง</span>' : `<span class="fm-badge ${STATE[x.state][1]}">${STATE[x.state][0]}</span>`}</td><td class="num">${baht(x.amount)}</td></tr>`).join('')}
         </tbody></table></div>`;
     } catch (err) { m.el.innerHTML = F.errorBox(err.message || String(err)); }
   }
