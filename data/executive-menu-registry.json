@@ -1,6 +1,6 @@
 {
  "note": "สร้างโดย tools/exec-menu-registry.mjs — ห้ามแก้มือ",
- "version": "53e4abd2705b2de3",
+ "version": "7ee0555050dea3f6",
  "items": [
   {
    "key": "cms.today",
@@ -578,32 +578,6 @@
    "label": "INSIGHT-360",
    "module": "insight-360.js",
    "route": "#insight",
-   "perms": [
-    "insight360"
-   ],
-   "protected": false,
-   "critical": []
-  },
-  {
-   "key": "cms.insight.news",
-   "parent": "cms.insight",
-   "level": 2,
-   "label": "ข่าววันนี้",
-   "module": "insight-360.js",
-   "route": "#insight/news",
-   "perms": [
-    "insight360"
-   ],
-   "protected": false,
-   "critical": []
-  },
-  {
-   "key": "cms.insight.settings",
-   "parent": "cms.insight",
-   "level": 2,
-   "label": "Settings · Google API Key",
-   "module": "insight-360.js",
-   "route": "#insight/settings",
    "perms": [
     "insight360"
    ],

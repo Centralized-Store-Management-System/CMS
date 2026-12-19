@@ -9,7 +9,10 @@ SUPA = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/'
 BASE = 'http://localhost:8767/'
 ST = {'hdr': [], 'posts': []}
 EVIL = '<img src=x onerror="window.__pwn=1">ข่าวทดสอบ'
-DATA = {'weekly': {'week_start': '2026-12-14', 'items': 30, 'data': {'headline': 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง', 'trends': ['ต้นทุนสูงขึ้น'], 'competitors': ['คู่แข่งเปิดสาขา'], 'promos': [], 'todo': ['ทบทวนราคาเมนู']}},
+DATA = {'official': {'news': [{'ext': 'news:m', 'kind': 'promo', 'title': 'ใหม่! พรีเมียมมัทฉะ', 'url': 'https://www.cafe-amazon.com/news-update/m', 'image_url': None, 'published_at': '2025-11-09T17:00:00Z'}],
+    'newProducts': [{'ext': 'product:9', 'title': 'โมจิเผือก', 'url': 'https://www.cafe-amazon.com/products', 'image_url': None, 'first_seen': '2026-12-19T09:00:00Z'}],
+    'counts': [{'kind': 'product', 'n': 120}, {'kind': 'news', 'n': 5}, {'kind': 'promo', 'n': 4}, {'kind': 'home', 'n': 4}]},
+  'weekly': {'week_start': '2026-12-14', 'items': 30, 'data': {'headline': 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง', 'trends': ['ต้นทุนสูงขึ้น'], 'competitors': ['คู่แข่งเปิดสาขา'], 'promos': [], 'todo': ['ทบทวนราคาเมนู']}},
   'promos': [{'id': 81, 'title': 'โปรซื้อ 1 แถม 1 ปีใหม่', 'url': 'https://example.com/pr', 'source': 'P', 'promo_period': '25 ธ.ค. – 5 ม.ค.', 'day': '2026-12-18'}],
   'recent': [{'id': 91, 'day': '2026-12-17', 'url': 'https://example.com/old', 'title': 'ข่าวเก่าคาเฟ่ อเมซอน', 'source': 'Old', 'sources': ['Old'], 'summary': 'เก่า', 'image_url': None, 'published_at': None, 'category': 'amazon', 'impact': 'low'}],
   'day': '2026-12-19', 'days': [{'day': '2026-12-19', 'n': 4}],
@@ -26,9 +29,7 @@ def api(route):
     if rq.method == 'OPTIONS': return route.fulfill(status=204, headers={**H, 'access-control-allow-headers': '*'})
     if rq.method == 'POST':
         b = json.loads(rq.post_data or '{}'); ST['posts'].append(b)
-        if b.get('action') == 'gemini' and b.get('key'): ST['gem'] = True
         return route.fulfill(status=200, headers=H, content_type='application/json', body='{"ok":true,"data":{}}')
-    if 'action=settings' in rq.url: return route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': {'gemini': ST.get('gem', False), 'model': 'gemini-2.5-flash', 'last': 5 if ST.get('gem') else None, 'last_error': None}}))
     route.fulfill(status=200, headers=H, content_type='application/json', body=json.dumps({'ok': True, 'data': DATA}))
 def ctx(b, tok, W=390):
     c = b.new_context(viewport={'width': W, 'height': 900}, service_workers='block')
@@ -48,7 +49,7 @@ with sync_playwright() as p:
     ok('Owner: เมนู INSIGHT-360 อยู่ในเมนู', pg.locator('a[href="#insight"]').count() >= 1)
     t = pg.inner_text('#ins-root') if pg.locator('#ins-root').count() else ''
     ok('การ์ดสรุปวันนี้ + ควรทำ', 'สรุปวันนี้' in t and 'เมนูหน้าหนาว 2 เมนู' in t and 'เตรียมวัตถุดิบ' in t, t[:300])
-    hs = [x.split()[0] if not x.startswith('คาเฟ่') else 'คาเฟ่' for x in pg.locator('.ins-h').all_inner_texts() if 'ปฏิทินโปร' not in x]
+    hs = [x.split()[0] if not x.startswith('คาเฟ่') else 'คาเฟ่' for x in pg.locator('.ins-h').all_inner_texts() if 'ปฏิทินโปร' not in x and 'เว็บไซต์ทางการ' not in x]
     ok('หมวดเรียง (แบบ 1): คาเฟ่ อเมซอน → สินค้า/เมนูใหม่ | โปรโมชั่น → คู่แข่ง → อื่นๆ', hs == ['คาเฟ่', 'สินค้า/เมนูใหม่', 'โปรโมชั่น', 'คู่แข่ง', 'อื่นๆ'], hs)
     ok('รูปปกเป็นภาพประจำหมวด (ไม่มีรูปข่าว) สูง 96px บนมือถือ', pg.locator('.ins-himg svg').count() == 1 and round(pg.locator('.ins-himg').bounding_box()['height']) == 96)
     ok('ข่าวมีรูป: ใส่ <img> + ภาพสำรองด้านหลัง', pg.locator('.ins-bc img[src="https://img.example.com/a.jpg"]').count() == 1)
@@ -60,14 +61,9 @@ with sync_playwright() as p:
     ok('ส่ง session ทุกคำขอ', ST['hdr'] and all(h == 'tok_owner' for h in ST['hdr']), ST['hdr'][:3])
     pg.locator('[data-a="insHide:14"]').click(); pg.wait_for_timeout(800)
     ok('ปุ่ม "ไม่เกี่ยว" → ส่งซ่อน + การ์ดหาย', ST['posts'] and ST['posts'][-1] == {'action': 'hide', 'id': 14} and pg.locator('[data-a="insHide:14"]').count() == 0, ST['posts'][-1:])
-    ok('แบบ 1: คาเฟ่ อเมซอน/สินค้าใหม่ซ้าย (การ์ดใหญ่) · โปร/คู่แข่ง/อื่นๆ ขวา', pg.locator('.ins-main .ins-bc').count() >= 1 and pg.locator('.ins-side .ins-box').count() == 4)
-    ok('เมนูย่อย: ข่าววันนี้ · Settings · Google API Key', pg.locator('a[href="#insight/settings"]').count() >= 1 and 'Google API Key' in pg.inner_text('body'))
-    pg.screenshot(path='/tmp/insight360_m.png', full_page=True)
-    pg.evaluate("location.hash='insight/settings'"); pg.wait_for_timeout(1500)
-    ok('Settings: ยังไม่เชื่อม + วิธีขอกุญแจ', 'ยังไม่ได้เชื่อม' in pg.inner_text('#ins-set-root') and 'aistudio.google.com' in pg.inner_text('#ins-set-root'), pg.inner_text('body')[:300])
-    pg.fill('[data-ins-gem] input', 'AIza' + 'k' * 35); pg.locator('[data-ins-gem] button[type=submit]').click(); pg.wait_for_timeout(1500)
-    ok('บันทึกกุญแจ → ส่งไปเซิร์ฟเวอร์ · ขึ้นเชื่อมแล้ว · ช่องว่าง', ST['posts'][-1] == {'action': 'gemini', 'key': 'AIza' + 'k' * 35} and 'เชื่อม Google Gemini แล้ว' in pg.inner_text('#ins-set-root') and pg.input_value('[data-ins-gem] input') == '', pg.inner_text('#ins-set-root')[:300])
-    ok('กุญแจไม่แสดงบนหน้า', ('k' * 35) not in pg.content())
+    ok('แบบ 1: คาเฟ่ อเมซอน/สินค้าใหม่ซ้าย (การ์ดใหญ่) · โปร/คู่แข่ง/อื่นๆ ขวา', pg.locator('.ins-main .ins-bc').count() >= 1 and pg.locator('.ins-side .ins-box').count() == 5)
+    ok('ไม่มีเมนูตั้งค่ากุญแจ Google แล้ว', 'Google API Key' not in pg.inner_text('body') and pg.locator('a[href="#insight/settings"]').count() == 0)
+    ok('กล่องเว็บไซต์ทางการ: ข่าว/โปร + เมนูใหม่ + จำนวนต่อแท็บ', 'เว็บไซต์ทางการ' in pg.inner_text('.ins-side') and 'พรีเมียมมัทฉะ' in pg.inner_text('.ins-off') and 'เมนู/สินค้าใหม่บนเว็บ' in pg.inner_text('.ins-off') and 'ผลิตภัณฑ์ 120 รายการ' in pg.inner_text('.ins-off'), pg.inner_text('.ins-side')[:300])
     pg.screenshot(path='/tmp/insight360.png', full_page=True)
     c.close()
     c, pg = ctx(b, 'tok_owner', 1440)

@@ -41,7 +41,7 @@
     ? `<span class="${cls} ins-ph">${art(fallback, 'ins-art')}<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`
     : `<span class="${cls} ins-ph">${art(fallback, 'ins-art')}</span>`;
 
-  const I = { day: '', data: null, q: '', found: null, busy: false, err: '', set: null };
+  const I = { day: '', data: null, q: '', found: null, busy: false, err: '' };
   const bkk = (d = new Date()) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
   const thDay = d => { try { return new Date(d + 'T00:00:00+07:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } };
   const hhmm = t => { try { return new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }); } catch (_) { return ''; } };
@@ -143,24 +143,20 @@
       return `<section class="ins-box">${head(k, label, icn, l.length)}${body}</section>`;
     }).join('');
     const skipped = d.runs.reduce((a, r) => a + (r.skipped || 0), 0);
-    return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${weeklyCard(d.weekly)}${main}</div><aside class="ins-side">${side}${promoCal(d.promos)}</aside></div>` +
+    return hdr + `<div class="ins-cols"><div class="ins-main">${hero(d)}${weeklyCard(d.weekly)}${main}</div><aside class="ins-side">${officialBox(d.official)}${side}${promoCal(d.promos)}</aside></div>` +
       `<p class="ins-foot">ข่าวที่เคยแสดงแล้ว / ซ้ำกัน ${skipped.toLocaleString('th-TH')} ข่าว ถูกข้ามไป ไม่แสดงซ้ำ</p>`;
   }
-  /* Settings › Google API Key (Gemini ค้น Google ช่วยหาข่าว) — กุญแจส่งไปเซิร์ฟเวอร์ครั้งเดียว ไม่แสดงกลับ */
-  function settingsBody() {
-    const st = I.set;
-    if (!st) return '<p class="ins-empty">กำลังโหลด…</p>';
-    const when = t => { try { return new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }); } catch (_) { return ''; } };
-    const last = st.last == null ? '' : typeof st.last === 'number' ? `รอบดึงข่าวล่าสุด: ได้ข่าวจาก Gemini ${st.last} ข่าว` : `รอบดึงข่าวล่าสุดมีปัญหา: ${esc(st.last)}`;
-    return `<section class="ins-set"><div class="ins-st ${st.gemini ? 'on' : 'off'}">${ic('spark')}<div><b>${st.gemini ? 'เชื่อม Google Gemini แล้ว' : 'ยังไม่ได้เชื่อม Google Gemini'}</b>
-        <p>${st.gemini ? `รุ่น ${esc(st.model || '')}${st.last_ok_at ? ' · ทดสอบผ่านเมื่อ ' + esc(when(st.last_ok_at)) : ''}` : 'ใส่กุญแจด้านล่าง แล้ว Gemini จะค้น Google หาข่าวเพิ่มให้ทุกรอบ (06:00 และ 18:00)'}</p>${last ? `<p>${last}</p>` : ''}</div></div>
-      ${st.last_error ? `<p class="note bad">ทดสอบกุญแจครั้งล่าสุดไม่ผ่าน: ${esc(st.last_error)}</p>` : ''}
-      <form class="ins-keyf" data-ins-gem><label>Google API Key (Gemini)</label><div><input type="password" name="k" autocomplete="off" placeholder="${st.gemini ? 'วางกุญแจใหม่เพื่อเปลี่ยน' : 'วางกุญแจที่คัดลอกมา'}"><button type="submit" class="btn primary">ทดสอบและบันทึก</button>${st.gemini ? '<button type="button" class="btn" data-a="insGemOff">เลิกเชื่อม</button>' : ''}</div>
-        <p class="ins-sub">กุญแจเก็บที่เซิร์ฟเวอร์ ไม่แสดงบนหน้าจออีก · ระบบทดสอบกับ Google ก่อนบันทึก</p></form>
-      <ol class="ins-how"><li>เปิด aistudio.google.com แล้วเข้าด้วยบัญชี Google</li><li>กด Get API key › Create API key</li><li>คัดลอกกุญแจ แล้ววางในช่องด้านบน กด "ทดสอบและบันทึก"</li></ol></section>`;
+  /* เว็บไซต์ทางการ (อ่านทุกแท็บ) — ข่าว/โปรล่าสุด + เมนูใหม่บนเว็บ */
+  function officialBox(o) {
+    if (!o || (!(o.news || []).length && !(o.newProducts || []).length)) return '';
+    const cnt = Object.fromEntries((o.counts || []).map(c => [c.kind, c.n]));
+    const row = it => `<article class="ins-mini">${img(it.image_url, it.kind === 'promo' ? 'tag' : 'cup', 'ins-mth')}<div class="ins-bd">${it.kind === 'promo' ? '<span class="ins-tg mid">โปรโมชัน</span>' : '<span class="ins-tg new">ข่าวสาร</span>'}
+      <h4>${okUrl(it.url) ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>` : esc(it.title)}</h4><div class="ins-mt"><span>${it.published_at ? esc(thShort(String(it.published_at).slice(0, 10))) : ''}</span></div></div></article>`;
+    const np = (o.newProducts || []).map(p => `<a class="ins-np" href="${esc(okUrl(p.url) || '#')}" target="_blank" rel="noopener noreferrer">${img(p.image_url, 'latte', 'ins-npimg')}<span>${esc(p.title)}</span></a>`).join('');
+    return `<section class="ins-box ins-off"><h3 class="ins-h ins-amazon">${ic('coffee')}เว็บไซต์ทางการ</h3>${(o.news || []).map(row).join('')}
+      ${np ? `<h5 class="ins-off-h">เมนู/สินค้าใหม่บนเว็บ (14 วัน)</h5><div class="ins-npg">${np}</div>` : ''}
+      <p class="ins-off-f">อ่านทุกแท็บ: ข่าวสารและโปรโมชัน ${(cnt.news || 0) + (cnt.promo || 0)} · ผลิตภัณฑ์ ${cnt.product || 0} รายการ · Café at Home ${cnt.home || 0}</p></section>`;
   }
-  const settingsView = () => { setTimeout(async () => { try { I.set = await call({ action: 'settings' }); } catch (e) { I.set = null; toast(e.message); } const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); }, 0); return `<div id="ins-set-root" class="ins">${settingsBody()}</div>`; };
-  const repaintSet = () => { const el = document.getElementById('ins-set-root'); if (el) el.innerHTML = settingsBody(); else paint(); };
   /* สรุปประจำสัปดาห์ (แนวโน้ม + วิเคราะห์ธุรกิจ · ทุกวันจันทร์ 06:33) */
   function weeklyCard(w) {
     if (!w || !w.data) return `<section class="ins-wk ins-wk-empty"><b>${ic('spark')} สรุปประจำสัปดาห์</b><span>ยังไม่มีสรุปของสัปดาห์นี้ (ระบบสรุปเองทุกวันจันทร์ 06:30)</span><button type="button" class="btn" data-a="insWeek">สรุปตอนนี้</button></section>`;
@@ -180,8 +176,7 @@
   }
   const view = () => { setTimeout(() => (I.data && I.data.day === I.day ? paint() : load(I.day || bkk())), 0); return '<div id="ins-root" class="ins"><p class="ins-empty">กำลังโหลดข่าว…</p></div>'; };
 
-  defMod({ key: 'insight', mod: 'stock', label: 'INSIGHT-360', icon: 'insight', desc: 'ข่าวร้าน · สินค้า · โปรโมชั่น · คู่แข่ง', perm: ['insight360'], noBranch: true, view, summary: () => 'ข่าวประจำวัน',
-    subs: [{ key: 'news', label: 'ข่าววันนี้', view }, { key: 'settings', label: 'Settings · Google API Key', view: settingsView }] });
+  defMod({ key: 'insight', mod: 'stock', label: 'INSIGHT-360', icon: 'insight', desc: 'ข่าวร้าน · สินค้า · โปรโมชั่น · คู่แข่ง', perm: ['insight360'], noBranch: true, view, summary: () => 'ข่าวประจำวัน' });
   const at = GROUPS.findIndex(g => g[0] === 'Order System');
   GROUPS.splice(at >= 0 ? at + 1 : GROUPS.length, 0, ['INSIGHT-360', ['insight']]);
   NAV_ORDER.splice(0, NAV_ORDER.length, ...GROUPS.flatMap(g => g[1]));
@@ -189,20 +184,10 @@
     insDay: a => { const n = Number(a); if (!n) return load(bkk()); const d = new Date(I.day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); const s = d.toISOString().slice(0, 10); if (s <= bkk()) { I.found = null; load(s); } },
     insHide: async a => { try { await call({ action: 'hide' }, { action: 'hide', id: Number(a) }); if (I.data) I.data.items = I.data.items.filter(i => i.id !== Number(a)); if (I.found) I.found = I.found.filter(i => i.id !== Number(a)); paint(); toast('ซ่อนแล้ว · ระบบจะจำ และซ่อนข่าวแบบนี้ให้เองในรอบต่อไป'); } catch (e) { toast(e.message); } },
     insWeek: async (a, b) => { try { if (b) { b.disabled = true; b.textContent = 'กำลังสรุป… (ประมาณ 1 นาที)'; } const r = await call({ action: 'weekly' }, { action: 'weekly' }); if (!r.ok) toast('ยังสรุปไม่ได้ — ' + (r.note || 'ข่าวสัปดาห์นี้ยังน้อย')); I.data = null; load(I.day); } catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'สรุปตอนนี้'; } } },
-    insGemOff: async () => { if (!confirm('เลิกเชื่อม Gemini? (ข่าวจากแหล่งอื่นยังมาเหมือนเดิม)')) return; try { await call({ action: 'gemini' }, { action: 'gemini', clear: true }); I.set = await call({ action: 'settings' }); repaintSet(); } catch (e) { toast(e.message); } },
     insClear: () => { I.found = null; I.q = ''; paint(); },
     insRun: async () => { try { toast('กำลังดึงข่าว อาจใช้เวลา 1–2 นาที'); await call({ action: 'run' }, { action: 'run' }); load(bkk()); } catch (e) { toast(e.message); } },
   });
   document.addEventListener('submit', async e => {
-    const g = e.target.closest && e.target.closest('[data-ins-gem]');
-    if (g) {
-      e.preventDefault(); const k = g.k.value.trim(); if (!k) return toast('ใส่กุญแจก่อน');
-      const btn = g.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'กำลังทดสอบกับ Google…';
-      try { await call({ action: 'gemini' }, { action: 'gemini', key: k }); g.k.value = ''; toast('เชื่อม Gemini แล้ว · รอบดึงข่าวถัดไปจะมีข่าวจาก Gemini'); }
-      catch (x) { toast(x.message); }
-      try { I.set = await call({ action: 'settings' }); } catch (_) { /* */ } repaintSet();
-      return;
-    }
     const f = e.target.closest && e.target.closest('[data-ins-search]'); if (!f) return;
     e.preventDefault(); I.q = f.q.value.trim(); if (!I.q) return;
     try { I.found = (await call({ action: 'search', q: I.q })).items; paint(); } catch (x) { toast(x.message); }

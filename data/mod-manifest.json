@@ -1,6 +1,6 @@
 {
  "note": "เมนูของเว็บหลังร้าน (index.html) สำหรับให้แอป Owner ใช้ · สร้างด้วย tools/mod-manifest.mjs · แก้ไฟล์ mod-*.js แล้วต้องสร้างใหม่",
- "generated_at": "2026-12-19T08:46:16.273Z",
+ "generated_at": "2026-12-19T08:55:46.587Z",
  "nav": [
   [
    "",
@@ -209,18 +209,7 @@
     "insight360"
    ],
    "desc": "ข่าวร้าน · สินค้า · โปรโมชั่น · คู่แข่ง",
-   "subs": [
-    {
-     "key": "news",
-     "label": "ข่าววันนี้",
-     "perm": []
-    },
-    {
-     "key": "settings",
-     "label": "Settings · Google API Key",
-     "perm": []
-    }
-   ]
+   "subs": []
   },
   {
    "key": "notify",

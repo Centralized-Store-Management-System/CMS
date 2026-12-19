@@ -151,55 +151,68 @@ export const AI_RULES = [
   'ตอบเป็น JSON object เดียว ไม่มีข้อความอื่น: {"items":[{"i":0,"category":"amazon","impact":"high","summary":"…","promo_period":"","relevant":true,"same_as":null}],"summary":["…"],"todo":["…"]}',
 ].join("\n");
 
-/* ---------- Gemini (ค้น Google) · ทางเลือก ใช้เมื่อเจ้าของร้านใส่กุญแจ ---------- */
-export const GEMINI_RE = /^[A-Za-z0-9_.\-]{30,200}$/;   // กุญแจ Google มีหลายรูปแบบ (AIza… / แบบใหม่) — ตรวจจริงด้วยการเรียกทดสอบ
-/** รุ่นที่ลองตามลำดับ (บางบัญชี/บางช่วงเวลา รุ่นแรกใช้ไม่ได้) */
-export const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"];
-/** แปลข้อความผิดพลาดของ Google เป็นภาษาไทยที่เจ้าของร้านเข้าใจ (ข้อความเดิมต่อท้ายไว้ตรวจ) */
-export function explainGemini(msg) {
-  const m = String(msg || "");
-  if (/429|quota|RESOURCE_EXHAUSTED/i.test(m)) return "กุญแจถูกต้อง แต่แผนฟรีของ Google ไม่ให้ Gemini ค้น Google ผ่านระบบภายนอก (ต้องเปิดการชำระเงินใน Google AI Studio) — ระบบยังดึงข่าวจาก Bing / Google News ตามปกติ";
-  if (/API key not valid|API_KEY_INVALID|401|403|PERMISSION_DENIED/i.test(m)) return "กุญแจไม่ถูกต้องหรือถูกปิดใช้ — สร้างกุญแจใหม่ที่ Google AI Studio แล้วลองอีกครั้ง";
-  if (/404|not found/i.test(m)) return "Google ไม่มีรุ่น Gemini ที่ระบบเลือกให้บัญชีนี้";
-  return "เชื่อมต่อ Google ไม่สำเร็จ";
+/* ---------- เว็บไซต์ทางการ (19 ธ.ค. 2569 · เจ้าของร้าน: "ดึงเรื่องที่เกี่ยวข้อง และดูทุก tab menu") ----------
+ * เว็บเป็น Next.js — ทุกหน้าฝังข้อมูลไว้ใน <script id="__NEXT_DATA__"> (ไม่ต้องเดาจากหน้าตา)
+ * แท็บที่อ่าน: ข่าวสารและโปรโมชัน (/news-update) · ผลิตภัณฑ์ (productMenu ทุกหมวด/หมวดย่อย) · Café at Home (/cafe-at-home) */
+export const OFFICIAL = "https://www.cafe-amazon.com";
+export const OFFICIAL_PAGES = ["/news-update", "/products", "/cafe-at-home"];
+export const OFFICIAL_SOURCE = "เว็บไซต์ทางการ";
+export function nextData(html) {
+  const m = String(html || "").match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return null;
+  try { const j = JSON.parse(m[1]); return (j && j.props && j.props.pageProps) || null; } catch (_) { return null; }
 }
-/** ตัดกุญแจออกจากข้อความผิดพลาดก่อนเก็บ/แสดง */
-export const scrubKey = (msg, key) => String(msg || "").split(String(key || "\u0000")).join("***").slice(0, 240);
-export const geminiKeyOk = (k) => GEMINI_RE.test(String(k || "").trim());
-/** คำสั่งให้ Gemini ค้นข่าว (วันที่ = วันนี้เวลาไทย) */
-export function geminiPrompt(day) {
-  return [
-    "ค้นข่าวและประกาศล่าสุด (ภายใน 3 วันก่อน " + day + ") ในประเทศไทย เกี่ยวกับ:",
-    "1) Café Amazon / คาเฟ่ อเมซอน (ข่าว เมนูใหม่ โปรโมชั่น สาขา) 2) คู่แข่ง: Starbucks ไทย, กาแฟพันธุ์ไทย, อินทนิล 3) ตลาดกาแฟไทย ราคาเมล็ดกาแฟ",
-    "ตอบเป็น JSON array เท่านั้น ไม่มีข้อความอื่น สูงสุด 15 ข่าว แต่ละข่าว:",
-    '{"title":"หัวข่าวภาษาไทย","url":"ลิงก์ต้นฉบับ","source":"ชื่อสำนัก/เว็บ","date":"YYYY-MM-DD","category":"amazon|product|promo|competitor|other","summary":"1 ประโยค"}',
-    "ใส่เฉพาะข่าวที่ค้นเจอจริง ห้ามแต่ง ถ้าไม่แน่ใจลิงก์ให้เว้น url ว่าง · summary เขียนภาษาไทย",
-  ].join("\n");
+/** ที่อยู่รูป: /images/… อยู่ใต้ cloudfrontEndpoint (…/static) */
+export function officialImg(path, cf) {
+  const p = String(path || "").trim();
+  if (/^https:\/\//i.test(p)) return p;
+  if (!p.startsWith("/")) return "";
+  return String(cf || OFFICIAL + "/static").replace(/\/$/, "") + encodeURI(p);
 }
-/** อ่านคำตอบ Gemini → รายการข่าวแบบเดียวกับ parseRss (ลิงก์จาก JSON ถ้าไม่มี ใช้ลิงก์อ้างอิงของ Google ตามลำดับ) */
-export function parseGemini(res) {
-  const c = res && res.candidates && res.candidates[0];
-  if (!c) return [];
-  const text = ((c.content && c.content.parts) || []).map((p) => p.text || "").join("\n").replace(/```(?:json)?/g, "");
-  const chunks = ((c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map((g) => g.web || {}).filter((w) => /^https:\/\//.test(w.uri || ""));
-  const a = text.indexOf("["), b = text.lastIndexOf("]");
-  let arr = []; try { arr = a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : []; } catch (_) { arr = []; }
+const text = (h, n) => stripTags(h).slice(0, n);
+/** ข่าวสาร + โปรโมชัน (newsAllList · newsList · newsHighlight) → รายการ */
+export function officialNews(pp) {
+  if (!pp) return [];
+  const cats = new Map((pp.newsCategories || []).map((c) => [Number(c.article_category_id), String(c.title || "")]));
+  const hl = (pp.newsHighlight && pp.newsHighlight.highlight_content) || [];
+  // newsAllList ให้ categoryId = 0 · newsList มีหมวดจริง → รวมตาม slug แล้วใช้หมวดที่ไม่ใช่ 0
+  const by = new Map();
+  for (const n of [...(pp.newsAllList || []), ...(pp.newsList || []), ...hl]) {
+    if (!n || !n.slug || !n.title) continue;
+    const o = by.get(n.slug);
+    if (!o) by.set(n.slug, { ...n });
+    else if (!Number(o.categoryId) && Number(n.categoryId)) o.categoryId = n.categoryId;
+  }
   const out = [];
-  arr.slice(0, 15).forEach((x, i) => {
-    if (!x || typeof x.title !== "string" || !x.title.trim()) return;
-    let url = typeof x.url === "string" && /^https:\/\//.test(x.url.trim()) ? x.url.trim() : "";
-    const src = String(x.source || "").trim().toLowerCase();
-    const ch = chunks.find((w) => src && String(w.title || "").toLowerCase().includes(src)) || chunks[i];
-    if (!url && ch) url = ch.uri;
-    if (!url) return;
-    const d = Date.parse(String(x.date || ""));
-    out.push({ title: x.title.trim().slice(0, 300), url, source: String(x.source || (ch && ch.title) || "").trim().slice(0, 120), snippet: String(x.summary || "").trim().slice(0, 500),
-      image: "", published: isNaN(d) ? null : new Date(d).toISOString(), cat: CATS.includes(x.category) ? x.category : null });
-  });
+  for (const n of by.values()) {
+    const cat = cats.get(Number(n.categoryId)) || "";
+    const isPromo = /โปรโม/.test(cat);
+    const isMenu = /เมนู|ใหม่!|new menu/i.test(String(n.title));
+    const pd = Date.parse(n.published_at || n.created_at || "");
+    out.push({ ext: "news:" + n.slug, kind: isPromo ? "promo" : "news", title: String(n.title).trim().slice(0, 300),
+      url: OFFICIAL + "/news-update/" + encodeURIComponent(n.slug), image: officialImg(n.image, pp.cloudfrontEndpoint),
+      snippet: text(n.content, 400), published: isNaN(pd) ? null : new Date(pd).toISOString(),
+      category: isPromo ? "promo" : isMenu ? "product" : "amazon", label: cat });
+  }
   return out;
 }
-/** ลิงก์อ้างอิงของ Google (grounding-api-redirect) ต้องเปิดตามไปหาลิงก์จริง */
-export const isRedirect = (u) => /vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/.test(String(u || ""));
+/** ผลิตภัณฑ์: ทุกหมวด › หมวดย่อย › สินค้า (productMenu มีในทุกหน้า) */
+export function officialProducts(pp) {
+  const out = [];
+  for (const c of (pp && pp.productMenu) || []) for (const sc of c.sub_categories || []) for (const p of sc.products || []) {
+    if (!p || p.product_id == null || !p.name) continue;
+    out.push({ ext: "product:" + p.product_id, kind: "product", title: String(p.name).trim() + (p.name_secondary ? " (" + String(p.name_secondary).trim() + ")" : ""),
+      url: OFFICIAL + "/products", image: officialImg(p.image, pp.cloudfrontEndpoint), snippet: [c.category_name, sc.category_name, p.option].filter(Boolean).join(" · "),
+      published: null, category: "product", label: String(c.category_name || "") });
+  }
+  return out;
+}
+/** Café at Home (สูตร/สินค้าชงเองที่บ้าน) */
+export function officialHome(pp) {
+  return ((pp && pp.cafeAtHomeList) || []).filter((h) => h && h.slug && h.title).map((h) => ({
+    ext: "home:" + h.slug, kind: "home", title: String(h.title).trim().slice(0, 300), url: OFFICIAL + "/cafe-at-home/" + encodeURIComponent(h.slug),
+    image: officialImg(h.image, pp.cloudfrontEndpoint), snippet: text(h.content, 300), published: null, category: "product", label: "Café at Home" }));
+}
 
 /* ---------- เรียนรู้จากปุ่ม "ไม่เกี่ยว" ---------- */
 export const LEARN_SIMILAR = 0.5;   // หัวข่าวคล้ายข่าวที่เจ้าของซ่อนเกินนี้ = ซ่อนให้เอง

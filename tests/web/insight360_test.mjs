@@ -60,17 +60,7 @@ t('Google News: อ่านลิงก์จริงจากคำตอบ 
 t('Google News: คำขอมีรหัส/ts/sg', /garturlreq.*ID1.*,123,.*SG/.test(decodeURIComponent(L.googleDecodeBody('ID1', '123', 'SG'))));
 const ai2 = L.parseAi('{"items":[{"i":0,"category":"competitor"},{"i":1,"category":"competitor","same_as":0},{"i":2,"same_as":5}]}', 3);
 t('AI รวมข่าวเหตุการณ์เดียวกันที่หัวข่าวต่างกัน (same_as ชี้ข่าวก่อนหน้าเท่านั้น)', ai2.items[1].same_as === 0 && ai2.items[2].same_as === null && ai2.items[0].same_as === null);
-t('Gemini: รูปแบบกุญแจ (รับแบบเก่า/ใหม่ · ปฏิเสธสั้น/มีวรรค)', L.geminiKeyOk('AIza' + 'x'.repeat(35)) && L.geminiKeyOk('AQ.' + 'Ab_9'.repeat(12)) && !L.geminiKeyOk('abc') && !L.geminiKeyOk('AIza short key with spaces here ok'));
-t('Gemini: แปลข้อผิดพลาดเป็นไทย (โควตา/แผนฟรี · กุญแจผิด)', L.explainGemini('Gemini ตอบ 429: You exceeded your current quota').includes('แผนฟรี') && L.explainGemini('API key not valid').includes('กุญแจไม่ถูกต้อง'));
-t('Gemini: ลองหลายรุ่น · ตัดกุญแจออกจากข้อความผิดพลาด', L.GEMINI_MODELS.length >= 3 && L.scrubKey('bad key SECRET123 here', 'SECRET123') === 'bad key *** here');
 t('ผล AI: ตัดคำอังกฤษ (mid impact) ออก · คำสั่งให้เขียนไทยล้วน', L.parseAi('{"items":[],"summary":["Café Amazon เปิดเมนูใหม่ (mid impact)."]}', 0).summary[0] === 'Café Amazon เปิดเมนูใหม่.' && L.AI_RULES.includes('ภาษาไทยล้วน'));
-const gem = { candidates: [{ content: { parts: [{ text: '```json\n[{"title":"Café Amazon เปิดเมนูใหม่","url":"","source":"ไทยรัฐ","date":"2026-12-19","category":"product","summary":"ก"},{"title":"สตาร์บัคส์ลดราคา","url":"https://news.example/b","source":"X","category":"zzz"},{"title":"","url":"https://x"},{"title":"ไม่มีลิงก์เลย","source":"none"}]\n```' }] },
-  groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA', title: 'thairath.co.th ไทยรัฐ' } }] } }] };
-const gi = L.parseGemini(gem);
-t('Gemini: อ่านข่าว JSON · ไม่มีลิงก์ใช้ลิงก์อ้างอิงของ Google · หัวข่าวว่างทิ้ง', gi.length === 2 && L.isRedirect(gi[0].url) && gi[1].url === 'https://news.example/b', gi.map(x => x.url));
-t('Gemini: หมวดไม่รู้จัก = null (ให้ระบบจัดเอง) · วันที่อ่านได้', gi[1].cat === null && gi[0].cat === 'product' && gi[0].published.startsWith('2026-12-19'));
-t('Gemini: คำตอบเสีย = ไม่มีข่าว ไม่ล้ม', L.parseGemini({}).length === 0 && L.parseGemini({ candidates: [{ content: { parts: [{ text: 'ขอโทษ' }] } }] }).length === 0);
-t('Gemini: คำสั่งห้ามแต่งข่าว + มีวันที่', L.geminiPrompt('2026-12-19').includes('ห้ามแต่ง') && L.geminiPrompt('2026-12-19').includes('2026-12-19'));
 const hT = [L.normTitle('ผลบอลพรีเมียร์ลีกคืนนี้ แมนยู ชนะ')];
 t('เรียนรู้: หัวข่าวคล้ายที่เคยกด "ไม่เกี่ยว" = ซ่อนเอง', L.learnHide({ norm: L.normTitle('ผลบอลพรีเมียร์ลีก คืนนี้ แมนยูชนะขาด'), source: 'A' }, hT, new Set()) === 'title');
 t('เรียนรู้: สำนักที่ถูกซ่อนบ่อย = ซ่อน · ข่าวอื่นไม่โดน', L.learnHide({ norm: 'x', source: ' Spam.com ' }, [], new Set(['spam.com'])) === 'source' && L.learnHide({ norm: L.normTitle('คาเฟ่ อเมซอน เปิดสาขาใหม่'), source: 'B' }, hT, new Set(['spam.com'])) === '');
@@ -79,6 +69,23 @@ t('สรุปสัปดาห์: อ่าน JSON · ตัดคำอั
 t('สรุปสัปดาห์: ผลเสีย = null', L.parseWeekly('ขอโทษ') === null && L.parseWeekly('{}') === null);
 t('สรุปสัปดาห์: วันจันทร์ของสัปดาห์', L.weekStart('2026-12-19') === '2026-12-14' && L.weekStart('2026-12-14') === '2026-12-14' && L.weekStart('2026-12-20') === '2026-12-14');
 t('แจ้งเตือน: ไม่มีหัวข่าว/ชื่อคนบนหน้าจอล็อก', L.alertText(2).body.includes('2 ข่าว') && !/http/.test(L.alertText(2).body));
+const NEWS_HTML = '<html><script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({ props: { pageProps: {
+  cloudfrontEndpoint: 'https://www.cafe-amazon.com/static',
+  newsCategories: [{ title: 'โปรโมชัน', article_category_id: 28 }, { title: 'ข่าวสาร', article_category_id: 30 }],
+  newsAllList: [{ slug: 'Iced-Premium-Matcha', title: 'ใหม่! พรีเมียมมัทฉะ', categoryId: 0, image: '/images/a.png', content: '<p>มัทฉะ <b>แท้</b></p>', published_at: '2025-11-09T17:00:00.000Z' },
+    { slug: 'LEED&TREES', title: 'อาคารสีเขียว', categoryId: 30, image: 'https://cdn.x/b.jpg', content: '' }],
+  newsList: [{ slug: 'LEED&TREES', title: 'ซ้ำ', categoryId: 30 }, { slug: 'Iced-Premium-Matcha', title: 'ใหม่! พรีเมียมมัทฉะ', categoryId: 28 }],
+  productMenu: [{ category_name: 'เครื่องดื่ม', sub_categories: [{ category_name: 'กาแฟ', products: [{ product_id: 255, name: 'เอสเปรสโซ', name_secondary: 'Espresso', option: 'ร้อน', image: '/images/e.jpg' }, { name: 'ไม่มีรหัส' }] }] }],
+  cafeAtHomeList: [{ slug: 'Capsule-Indonesia', title: 'Coffee Capsule Indonesia', image: '/images/c.png', content: '<p>สูตร</p>' }] } } }) + '</script></html>';
+const pp = L.nextData(NEWS_HTML);
+const on = L.officialNews(pp);
+t('เว็บทางการ: อ่านข้อมูลในหน้า (__NEXT_DATA__) · ข่าวซ้ำในหลายรายการนับครั้งเดียว', pp && on.length === 2, on.length);
+t('เว็บทางการ: หมวดจริงจาก newsList (newsAllList ให้ 0) · โปรโมชัน = promo · ลิงก์ /news-update/slug (เข้ารหัส &)', on[0].category === 'promo' && on[0].kind === 'promo' && on[1].url === 'https://www.cafe-amazon.com/news-update/LEED%26TREES');
+t('เว็บทางการ: รูปใต้ /static · รูปเต็มลิงก์ใช้ตามเดิม · ตัดแท็ก', on[0].image === 'https://www.cafe-amazon.com/static/images/a.png' && on[1].image === 'https://cdn.x/b.jpg' && on[0].snippet === 'มัทฉะ แท้');
+const op = L.officialProducts(pp), oh = L.officialHome(pp);
+t('เว็บทางการ: ผลิตภัณฑ์ทุกหมวดย่อย (ไม่มีรหัสทิ้ง) · Café at Home', op.length === 1 && op[0].ext === 'product:255' && op[0].title === 'เอสเปรสโซ (Espresso)' && op[0].snippet.includes('กาแฟ') && oh.length === 1 && oh[0].url.endsWith('/cafe-at-home/Capsule-Indonesia'));
+t('เว็บทางการ: หน้าไม่มีข้อมูล/เสีย = ว่าง ไม่ล้ม', L.nextData('<html></html>') === null && L.officialNews(null).length === 0 && L.officialProducts(null).length === 0);
+t('เว็บทางการ: อ่านครบ 3 แท็บ', L.OFFICIAL_PAGES.join() === '/news-update,/products,/cafe-at-home');
 const fn = readFileSync('supabase/functions/insight-api/index.ts', 'utf8');
 t('ฟังก์ชัน: ดูข่าว/ซ่อน/สั่งดึง ต้องเป็น Owner', /await owner\(req\);[\s\S]*action === "day"/.test(fn) && fn.includes('d.role !== "owner"'));
 t('ฟังก์ชัน: รอบอัตโนมัติตรวจกุญแจจากฐานข้อมูล', fn.includes('private.insight_cron') && fn.includes('cron !== k.key'));
@@ -89,10 +96,6 @@ t('ฟังก์ชัน: กดดึงเองได้ไม่เกิ
 const mig = readFileSync('supabase/migrations/20261219_insight360.sql', 'utf8');
 const migP = readFileSync('supabase/migrations/20261219_insight360_plus.sql', 'utf8');
 t('สรุปสัปดาห์: ตาราง + ตั้งเวลาวันจันทร์ 06:33', migP.includes('create table if not exists insight.weekly') && migP.includes("'33 23 * * 0'"));
-const migG = readFileSync('supabase/migrations/20261219_insight360_gemini.sql', 'utf8');
-t('กุญแจ Gemini: เก็บใน private ปิดสิทธิ์ · ไม่ส่งกลับหน้าเว็บ (ส่งแค่ เชื่อม/ไม่เชื่อม)', /revoke all on private.insight_settings from public, anon, authenticated/.test(migG) && fn.includes('gemini_key is not null as gemini') && !/reply\([^)]*gemini_key/.test(fn));
-t('กุญแจ Gemini: เก็บผลทดสอบที่ผิด (ไม่มีกุญแจ) ให้หน้า Settings', fn.includes('last_error = ${th}') && fn.includes('L.scrubKey(t.error, key)'));
-t('กุญแจ Gemini: ทดสอบก่อนบันทึก · ส่งทาง header ไม่ใส่ในลิงก์', fn.includes('ทดสอบกุญแจไม่ผ่าน') && fn.includes('"x-goog-api-key": key') && !fn.includes('?key='));
 t('ฐานข้อมูล: schema insight ปิดสิทธิ์คนนอก · url_hash unique', /revoke all on schema insight from public, anon, authenticated/.test(mig) && /url_hash text not null unique/.test(mig));
 t('ฐานข้อมูล: ดึงข่าว 06:03 / 18:03 เวลาไทย', mig.includes("'3 23 * * *'") && mig.includes("'3 11 * * *'"));
 
@@ -101,11 +104,13 @@ t('หน้าเว็บ: เมนูใช้สิทธิ์ที่ไ
 t('หน้าเว็บ: ข้อความจากเว็บข่าวผ่าน esc ทุกช่อง', ['it.title', 'it.summary', 'it.source', 'it.promo_period', 'it.url'].every(k => js.includes('esc(' + k)) && !/\$\{it\.(title|summary|source)\}/.test(js));
 t('หน้าเว็บ: ลิงก์/รูปรับเฉพาะ https · เปิดแท็บใหม่แบบ noopener', js.includes("/^https:\\/\\//i") && js.includes('rel="noopener noreferrer"') && js.includes('referrerpolicy="no-referrer"'));
 t('หน้าเว็บ: รูปเสีย = ภาพประจำหมวด', js.includes('onerror="this.remove()"') && js.includes("art(fallback, 'ins-art')"));
+t('ฟังก์ชัน: รอบแรกเก็บของเดิม ไม่นับเป็นข่าวใหม่ · ไม่มี Gemini แล้ว', fn.includes('before > 0') && !/gemini/i.test(fn.replace(/เลิกใช้ Gemini/, '')));
+t('หน้าเว็บ: ไม่มีเมนูตั้งค่ากุญแจ · มีกล่องเว็บไซต์ทางการ', !js.includes('Google API Key') && js.includes('officialBox(d.official)'));
 t('หน้าเว็บ: ภาพประจำหมวดตรงกับเซิร์ฟเวอร์', L.ART.every(k => new RegExp('\\b' + k + ': \\[').test(js)));
 const css = readFileSync('css/insight-360.css', 'utf8');
 t('รูปปกเล็กลง (มือถือ 96px) · จอคอม 2 คอลัมน์', /\.ins-himg\{height:96px\}/.test(css) && /grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/.test(css));
 const html = readFileSync('index.html', 'utf8');
 t('index.html โหลด js + css (มีเลขเวอร์ชัน)', /js\/insight-360\.js\?v=/.test(html) && /css\/insight-360\.css\?v=/.test(html));
-t('ไม่ใช้ชื่อ Café Amazon บนชื่อเมนู · มีเมนูย่อย Settings · Google API Key', /label: 'INSIGHT-360'/.test(js) && js.includes("label: 'Settings · Google API Key'"));
+t('ไม่ใช้ชื่อ Café Amazon บนชื่อเมนู', /label: 'INSIGHT-360'/.test(js));
 console.log(`ผ่าน ${ok} / ${ok + bad}`);
 if (bad) process.exit(1);
