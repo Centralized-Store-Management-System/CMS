@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T13:25:48.517Z",
+ "generated_at": "2026-12-19T15:39:02.685Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 199,
+  "scripts": 200,
   "functions": 25,
   "tables": 101,
-  "edges": 600,
+  "edges": 602,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1605,6 +1605,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/today-verifier.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/username-prefix.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/username-prefix.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3335,9 +3343,15 @@
   },
   {
    "from": "index.html",
+   "to": "js/username-prefix.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/mod-users.js",
    "kind": "script",
-   "note": "v=4.6.4"
+   "note": "v=4.7.0"
   },
   {
    "from": "index.html",
@@ -3439,7 +3453,7 @@
    "from": "index.html",
    "to": "js/hrsync.js",
    "kind": "script",
-   "note": "v=4.5.4"
+   "note": "v=4.5.5"
   },
   {
    "from": "index.html",
@@ -3517,7 +3531,7 @@
    "from": "index.html",
    "to": "js/hr-position-perms.js",
    "kind": "script",
-   "note": "v=1.5.4"
+   "note": "v=1.5.5"
   },
   {
    "from": "index.html",
@@ -4097,9 +4111,15 @@
   },
   {
    "from": "owner.html",
+   "to": "js/username-prefix.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
    "to": "js/link-web.js",
    "kind": "script",
-   "note": "v=2.5.8"
+   "note": "v=2.5.9"
   },
   {
    "from": "owner.html",
