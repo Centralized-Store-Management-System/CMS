@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T11:05:53.648Z",
+ "generated_at": "2026-12-19T11:17:14.318Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 193,
+  "scripts": 195,
   "functions": 25,
   "tables": 101,
-  "edges": 574,
+  "edges": 579,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1232,6 +1232,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/owner-setup-screen.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-setup-screen.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/owner-tabs.js",
    "status": "ok",
    "issues": 0,
@@ -1461,6 +1469,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/schedule-central.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/setup-art.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/setup-art.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3269,9 +3285,15 @@
   },
   {
    "from": "index.html",
+   "to": "js/setup-art.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/setup-hero.js",
    "kind": "script",
-   "note": "v=2.0.0"
+   "note": "v=2.1.0"
   },
   {
    "from": "index.html",
@@ -3817,7 +3839,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.3.9"
+   "note": "v=5.4.0"
   },
   {
    "from": "owner.html",
@@ -3860,6 +3882,18 @@
    "to": "js/owner-login-screen.js",
    "kind": "script",
    "note": "v=1.0.1"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/setup-art.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-setup-screen.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -5749,6 +5783,11 @@
    "kind": "call"
   },
   {
+   "from": "js/owner-setup-screen.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
    "from": "js/owner.js",
    "to": "fn:it-monitor",
    "kind": "call"
@@ -5791,6 +5830,11 @@
   {
    "from": "js/schedule-central.js",
    "to": "fn:backoffice",
+   "kind": "call"
+  },
+  {
+   "from": "js/setup-hero.js",
+   "to": "fn:theme-api",
    "kind": "call"
   },
   {

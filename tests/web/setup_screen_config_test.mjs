@@ -1,0 +1,21 @@
+// Theme › Set PIN Screen (19 ธ.ค. 2569): ตรวจค่าที่บันทึก (theme-api/setup-screen.js) + ทะเบียน + รายชื่อแบบตรงกับ js/setup-art.js
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { cleanConfig, KEYS, DEFAULT_CONFIG } from '../../supabase/functions/theme-api/setup-screen.js';
+import { THEMES, isKey } from '../../supabase/functions/theme-api/registry.js';
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n, x === undefined ? '' : JSON.stringify(x)); } };
+const throws = f => { try { f(); return false; } catch (e) { return true; } };
+const win = {}; vm.runInNewContext(fs.readFileSync(new URL('../../js/setup-art.js', import.meta.url), 'utf8'), { window: win });
+ok('รายชื่อภาพตรงกัน (หน้าจริง · เซิร์ฟเวอร์)', JSON.stringify(Object.keys(win.SETUP_ART)) === JSON.stringify(KEYS), [Object.keys(win.SETUP_ART), KEYS]);
+ok('ทะเบียน: setup_screen อ่านได้โดยไม่เข้าระบบ · ค่าเริ่ม Coffee Cup', isKey('setup_screen') && THEMES.setup_screen.public === true && THEMES.setup_screen.defaults.design === 'cup' && DEFAULT_CONFIG.mode === 'fixed');
+ok('ค่าถูก → ผ่าน', JSON.stringify(cleanConfig({ mode: 'daily', design: 'leaf', pool: ['beans', 'leaf'] }, true)) === JSON.stringify({ mode: 'daily', design: 'leaf', pool: ['beans', 'leaf'] }));
+ok('บันทึก: แบบแปลก / โหมดแปลก / สุ่มน้อยกว่า 2 = ปฏิเสธ', throws(() => cleanConfig({ mode: 'fixed', design: 'x' }, true)) && throws(() => cleanConfig({ mode: 'time', design: 'cup' }, true)) && throws(() => cleanConfig({ mode: 'random', design: 'cup', pool: ['cup'] }, true)) && throws(() => cleanConfig({ mode: 'random', design: 'cup', pool: ['cup', 'x'] }, true)));
+const r = cleanConfig({ mode: 'zzz', design: '<b>', pool: 'x' });
+ok('อ่าน: ค่าผิดใช้ค่าเริ่ม (ไม่ล้ม)', r.mode === 'fixed' && r.design === 'cup' && r.pool.length === 4, r);
+ok('เลือกภาพ: แบบเดียว / ค่าว่าง = cup', win.setupArtPick({ mode: 'fixed', design: 'latte' }) === 'latte' && win.setupArtPick(null) === 'cup');
+const d1 = win.setupArtPick({ mode: 'daily', pool: ['beans', 'leaf'] }, Date.UTC(2026, 11, 19, 3)), d2 = win.setupArtPick({ mode: 'daily', pool: ['beans', 'leaf'] }, Date.UTC(2026, 11, 20, 3));
+ok('วันละแบบ: วันต่างกันได้ภาพต่างกัน (เวลาไทย)', d1 !== d2 && ['beans', 'leaf'].includes(d1));
+ok('ภาพ 3 แบบ (กรอบสูง / กว้าง / ตัวอย่าง) เป็น SVG', ['tall', 'wide', ''].every(s => /^<svg [^>]*viewBox/.test(win.setupArtSvg('cup', 'x', s))) && /background:#085041/.test(win.setupArtStyle('cup')));
+console.log(`ผ่าน ${pass} / ${pass + fail}`);
+process.exit(fail ? 1 : 0);
