@@ -204,7 +204,11 @@ async function dayView(day: string) {
   const ids = runs.map((r: any) => r.id);
   const items = ids.length ? await db.unsafe(`select ${COLS} from insight.items where run_id = any($1) and cluster_of is null and not hidden order by case impact when 'high' then 0 when 'mid' then 1 else 2 end, published_at desc nulls last`, [ids]) : [];
   const days = await db`select day::text, sum(new_count)::int n from insight.runs where day > ${day}::date - 60 and day <= ${day}::date group by day order by day desc`;
-  return { day, runs, items, days };
+  // ข่าว 7 วันก่อนหน้า (ไม่ใช่ข่าวใหม่) ไว้เติมช่องว่างบนหน้าจอ — หน้าเว็บติดป้าย "ข่าวก่อนหน้า" + วันที่
+  const recent = await db.unsafe(`select ${COLS.split(", ").map((c) => "i." + c).join(", ")}, r.day::text as day from insight.items i join insight.runs r on r.id = i.run_id
+    where r.day < $1::date and r.day >= $1::date - 7 and i.cluster_of is null and not i.hidden
+    order by (i.image_url is null), case i.impact when 'high' then 0 when 'mid' then 1 else 2 end, i.published_at desc nulls last limit 40`, [day]);
+  return { day, runs, items, days, recent };
 }
 async function search(q: string) {
   const s = q.trim().slice(0, 80); if (s.length < 2) throw new HttpError(400, "พิมพ์อย่างน้อย 2 ตัวอักษร");

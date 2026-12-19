@@ -177,12 +177,12 @@
       "in_repo": true
     },
     "insight-api": {
-      "sha256": "48018173ced6edccaf9e9194d797ccc92fab021e21aa4049a1b212908742bdb9",
-      "version": 5,
-      "pinned_sha": "f6b98956fcaad89eccf851d11af501586fb03db7",
+      "sha256": "e1e4a498f224a0e0024d6d27b67c4f25f3d9143ddd3be82553583442b9280b70",
+      "version": 6,
+      "pinned_sha": "bf93e854e016fe122b47652e797a046ee26e59af",
       "deployed_at": "2026-12-19",
       "verified": true,
-      "note": "v5: ทดสอบกุญแจ Gemini หลายรุ่น + เก็บข้อความผิดพลาด · AI ไทยล้วน",
+      "note": "v6: ส่งข่าว 7 วันก่อน (recent) ไว้เติมช่องว่าง",
       "in_repo": true
     }
   }
