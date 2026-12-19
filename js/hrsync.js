@@ -20,10 +20,9 @@ function empHistHTML(id) {
           const ch = { id: u.id, branch: e.branch || '', branchAccess: e.branchAccess || '' };
           if (e.role && e.role !== 'owner' && e.role !== u.role) {
             ch.role = e.role; ch.perms = '';
-            const pre = (typeof UPREFIX !== 'undefined' && UPREFIX[e.role]) || '';
-            let base = String(u.username || '').toLowerCase();
-            for (let c = true; c;) { c = false; for (const p of ['owner_', 'admin_', 'hr_', 'mgr_', 'staff_']) if (base.startsWith(p) && base.length > p.length) { base = base.slice(p.length); c = true; } }
-            if (pre && !String(u.username).toLowerCase().startsWith(pre) && !(S.t.users || []).some(x => x.id !== u.id && String(x.username).toLowerCase() === pre + base)) ch.username = pre + base;
+            // ชื่อใหม่ตาม Role (คำนำหน้าเดียว · Controller f_/h_ · ตรงกับเซิร์ฟเวอร์ hrRenameUser_) — js/username-prefix.js
+            const nu = window.UNAME ? UNAME.renameFor(u.username, e.role, e.id) : '';
+            if (nu && !(S.t.users || []).some(x => x.id !== u.id && String(x.username).toLowerCase() === nu)) ch.username = nu;
           }
           if (e.status === 'ลาออก') ch.status = 'disabled'; else if (u.status === 'disabled' && r.status !== undefined) ch.status = 'active';
           DB.local('users', ch);

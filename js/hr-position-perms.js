@@ -115,8 +115,8 @@
         const w = wantUser(v); if (!w) return;
         const isNew = !v.id || !(S.t.users || []).some(x => x.id === v.id);
         if (isNew && w.role !== v.role && typeof UPREFIX === 'object') {   // บัญชีใหม่: คำนำหน้าชื่อผู้ใช้ตาม Role ของตำแหน่ง
-          let n = String(v.username || ''); for (const pre of Object.values(UPREFIX)) if (n.startsWith(pre)) { n = n.slice(pre.length); break; }
-          v.username = (UPREFIX[w.role] || '') + n;
+          v.username = window.UNAME ? UNAME.compose(w.role, v.empId, v.username, null)   // คำนำหน้าเดียวตาม Role ของตำแหน่ง (Controller = f_ / h_) · username-prefix.js
+            : (() => { let n = String(v.username || ''); for (const pre of Object.values(UPREFIX)) if (n.startsWith(pre)) { n = n.slice(pre.length); break; } return (UPREFIX[w.role] || '') + n; })();
         }
         v.role = w.role; v.perms = w.perms;
       });

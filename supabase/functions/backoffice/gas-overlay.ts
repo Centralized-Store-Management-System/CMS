@@ -79,3 +79,38 @@ export const GAS_OVERLAY_HR_CODE = String.raw`
   };
 })();
 `;
+
+// ชื่อผู้ใช้ห้ามมีคำนำหน้าซ้อน (19 ธ.ค. 2569 · เจ้าของร้าน: ช่อง Username ของ HR Controller แสดง h_ ซ้ำกับป้าย h_)
+// โค้ดหลัก checkUserPrefix_ ตรวจแค่ "ขึ้นต้นด้วย" จึงรับ h_h_pae / f_fv_pae / staff_h_pae ได้ → ตรวจเพิ่มเฉพาะชื่อใหม่ / ชื่อที่ถูกเปลี่ยน
+// ชื่อเดิมที่ไม่ได้แก้ผ่านเหมือนเดิมทุกกรณี (ห้ามกระทบการเข้าระบบ · ไม่เปลี่ยนชื่อในฐานข้อมูล) · หน้าเว็บคู่กัน js/username-prefix.js
+// + ชื่อฐาน (hrBaseName_) ตัดคำนำหน้า Controller f_ / h_ / fv_ ด้วย: เดิม Controller ถูกย้ายเป็น Staff → เปลี่ยนชื่ออัตโนมัติเป็น staff_h_xxx (ซ้อน)
+//   ผลข้างเคียงที่ตรวจแล้ว: hrRenameUser_ (ชื่อใหม่ถูกต้อง staff_xxx) · userByAnyPrefix_ (แค่ข้อความแนะนำตอนพิมพ์คำนำหน้าผิด ไม่เข้าระบบแทน) · IT Links (รายงาน)
+export const GAS_OVERLAY_UNAME = String.raw`
+(function () {
+  if (typeof HR_PREFIXES === "object" && HR_PREFIXES && HR_PREFIXES.push) ["fv_", "f_", "h_"].forEach(function (p) { if (HR_PREFIXES.indexOf(p) < 0) HR_PREFIXES.push(p); });
+  if (typeof guardUsers_ !== "function") return;
+  var PRE = ["owner_", "admin_", "staff_", "mgr_", "hr_", "fv_", "f_", "h_"];
+  function nested_(n) {
+    n = String(n || "").toLowerCase();
+    for (var i = 0; i < PRE.length; i++) if (n.indexOf(PRE[i]) === 0) {
+      var rest = n.slice(PRE[i].length);
+      for (var j = 0; j < PRE.length; j++) if (rest.indexOf(PRE[j]) === 0 && rest.length > PRE[j].length) return PRE[i] + PRE[j];
+      return "";
+    }
+    return "";
+  }
+  var guard0 = guardUsers_;
+  guardUsers_ = function (sess, rows) {
+    var old = {};
+    usersAll_().forEach(function (u) { old[u.id] = String(u.username || "").toLowerCase(); });
+    (rows || []).forEach(function (r) {
+      if (r.username === undefined) return;
+      var n = String(r.username).trim().toLowerCase();
+      if (r.id && old[r.id] === n) return;   // ชื่อเดิม ไม่ได้แก้
+      var dup = nested_(n);
+      if (dup) fail_("ชื่อผู้ใช้ " + n + " มีคำนำหน้าซ้อน (" + dup + ") พิมพ์เฉพาะส่วนต่อท้าย ระบบเติมคำนำหน้าให้ครั้งเดียว");
+    });
+    return guard0.apply(this, arguments);
+  };
+})();
+`;

@@ -37,7 +37,7 @@ const gNo = new Function('var PropertiesService = {};' + ov + '\n;return 1;');
 let threw = false; try { gNo(); } catch (e) { threw = true; }
 ok('โค้ดหลักไม่มีกติกาเงินเดือน = ข้ามเงียบ (ระบบไม่ล้ม)', !threw);
 const idx = fs.readFileSync(new URL('../../supabase/functions/backoffice/index.ts', import.meta.url), 'utf8');
-ok('index.ts ต่อท้ายโค้ดเสริมทั้ง 2 ชุดก่อนรัน', idx.includes("compileGas(src + '\\n' + GAS_OVERLAY + '\\n' + GAS_OVERLAY_HR_CODE)"));
+ok('index.ts ต่อท้ายโค้ดเสริมทั้ง 3 ชุดก่อนรัน', idx.includes("compileGas(src + '\\n' + GAS_OVERLAY + '\\n' + GAS_OVERLAY_HR_CODE + '\\n' + GAS_OVERLAY_UNAME)"));
 const sp = fs.readFileSync(new URL('../../js/salary-privacy.js', import.meta.url), 'utf8');
 ok('หน้าเว็บ: ธง salaryAll = เห็นทุกคน', /m\.salaryAll === true\) return true/.test(sp));
 
@@ -67,5 +67,29 @@ ok('HR Controller: ทุกสาขา + ตำแหน่ง HR ได้', 
 ok('HR Controller: Controller อีกฝ่าย = ปฏิเสธ', /Owner/.test(hr.go(CT, {empId: 'e4', reissue: 1}).err || ''));
 ok('ผูก LINE = ส่งรหัสเข้า LINE', hr.go(CT, {empId: 'e6', reissue: 1}).sentLine === true && hr.push.includes('Lx'));
 ok('ไม่มีสิทธิ์ HR = ปฏิเสธ', hr.go({role: 'staff', uid: 'x', perms: []}, {empId: 'e1', reissue: 1}).err === 'PERM');
+
+// ---------- ชื่อผู้ใช้ห้ามคำนำหน้าซ้อน (GAS_OVERLAY_UNAME · 19 ธ.ค. 2569) ----------
+const ovUn = raw('GAS_OVERLAY_UNAME');
+ok('GAS_OVERLAY_UNAME ต่อท้ายโค้ดหลักใน index.ts', ovUn && /GAS_OVERLAY_HR_CODE \+ '\\n' \+ GAS_OVERLAY_UNAME/.test(fs.readFileSync(new URL('../../supabase/functions/backoffice/index.ts', import.meta.url), 'utf8')));
+ok('ไม่แตะการเข้าระบบ / PIN / สิทธิ์', !/userByName_\s*=|checkPin_|hashPin_|permsOf_|session_\s*=|login/i.test(ovUn));
+const unBase = `var HR_PREFIXES=["owner_","admin_","hr_","mgr_","staff_"];
+function hrBaseName_(name){var n=String(name||"").toLowerCase(),changed=true;while(changed){changed=false;HR_PREFIXES.forEach(function(p){if(n.indexOf(p)===0&&n.length>p.length){n=n.slice(p.length);changed=true}})}return n}
+var ROLE_PREFIX={owner:"owner_",admin:"admin_",hr:"hr_",manager:"mgr_",staff:"staff_"};
+var USERS=[{id:"u1",username:"h_phithaks",role:"verifier"},{id:"u2",username:"fv_jannarong",role:"verifier"},{id:"u3",username:"staff_test",role:"staff"},{id:"u4",username:"h_h_legacy",role:"verifier"}];
+function usersAll_(){return USERS}
+function fail_(m){throw new Error(m)}
+var GUARDED=[];function guardUsers_(sess,rows){GUARDED.push(rows.length);return rows}
+function hrRenameUser_(u,role,users){var pre=ROLE_PREFIX[role]||"",cur=String(u.username||"");if(!pre||cur.toLowerCase().indexOf(pre)===0)return"";return pre+hrBaseName_(cur)}
+function userByName_(n){n=String(n).toLowerCase();return USERS.filter(function(u){return u.username.toLowerCase()===n})[0]||null}
+`;
+const un = new Function(unBase + '\n' + ovUn + '\n;return {g: function (rows) { try { guardUsers_({role:"owner"}, rows); return "ok"; } catch (e) { return e.message; } }, ren: hrRenameUser_, base: hrBaseName_, login: userByName_};')();
+ok('สร้างใหม่ h_pae / f_somchai / staff_ann = ผ่าน', un.g([{username: 'h_pae'}]) === 'ok' && un.g([{username: 'f_somchai'}]) === 'ok' && un.g([{username: 'staff_ann'}]) === 'ok');
+ok('สร้างใหม่ h_h_pae / f_fv_x / h_f_x / staff_h_x = ปฏิเสธ', ['h_h_pae', 'f_fv_x', 'h_f_x', 'staff_h_x', 'mgr_staff_y'].every(n => /ซ้อน/.test(un.g([{username: n}]))));
+ok('แก้ชื่อบัญชีเดิมเป็นชื่อซ้อน = ปฏิเสธ', /ซ้อน/.test(un.g([{id: 'u1', username: 'h_h_phithaks'}])));
+ok('บัญชีเดิมไม่ได้แก้ชื่อ = ผ่าน (รวมชื่อเก่า fv_ และชื่อซ้อนที่มีอยู่แล้ว)', un.g([{id: 'u2', username: 'fv_jannarong', name: 'x'}]) === 'ok' && un.g([{id: 'u4', username: 'H_H_legacy'}]) === 'ok' && un.g([{id: 'u1', status: 'active'}]) === 'ok');
+ok('ผ่านการตรวจแล้วส่งต่อกติกาเดิม (ชื่อซ้ำ / คำนำหน้าตาม Role)', un.g([{username: 'h_new'}]) === 'ok');
+ok('ย้าย Controller เป็น Staff → staff_phithaks (ไม่ใช่ staff_h_phithaks)', un.ren({username: 'h_phithaks'}, 'staff') === 'staff_phithaks' && un.ren({username: 'fv_jannarong'}, 'manager') === 'mgr_jannarong');
+ok('ชื่อฐานเดิมไม่เปลี่ยน (staff_mgr_a → a · hr_joy → joy)', un.base('staff_mgr_a') === 'a' && un.base('hr_joy') === 'joy');
+ok('เข้าระบบด้วยชื่อเดิมได้ตามปกติ (h_phithaks · fv_jannarong · ตัวพิมพ์ใหญ่)', un.login('h_phithaks').id === 'u1' && un.login('FV_Jannarong').id === 'u2');
 console.log(`ผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail ? 1 : 0);
