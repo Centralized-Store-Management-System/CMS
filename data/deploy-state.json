@@ -3,12 +3,12 @@
   "note": "ลายเซ็นซอร์ส Edge Function ที่ตรงกับของที่ deploy จริง · อัปเดตทุกครั้งที่ deploy",
   "functions": {
     "finance-api": {
-      "sha256": "87a620652e0dcdd2e7c9725f76e441d72eb128b915bbf1361a787cf8afa33c98",
-      "version": 64,
-      "deployed_at": "2026-12-18",
+      "sha256": "e0acfde8943077356d356e9fe9e815c5ea40b6dceb01386b3399ff74abf25459",
+      "version": 65,
+      "deployed_at": "2026-12-19",
       "verified": true,
-      "pinned_sha": "6c2004e3c6cfa84a494aaf7323607bee3278141f",
-      "note": "v64 (1.15.8): ยอดสมุดรายวันตามกำไรขาดทุน + เงินคืน (je-amounts.ts · PR #269)"
+      "pinned_sha": "6f7d069eb65ca1a8578bc03d16c23a1381a533e6",
+      "note": "v65 (1.16.0): ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว (adjust.ts) + แถวปรับปรุงใน P&L"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
