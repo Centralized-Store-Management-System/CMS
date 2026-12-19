@@ -47,7 +47,7 @@ with sync_playwright() as p:
         ok(f'{name}: หน้าตั้ง PIN ครั้งแรกใช้กรอบเต็มจอเดียวกัน ไม่แต่งเป็นหน้าเข้าสู่ระบบ', pg.locator('section.login.shr > .lh-side').count() == 1 and pg.locator('#su-code').count() == 1 and pg.locator('.shr-card .lh-sub').count() == 0 and pg.locator('.shr-card .lh-eye').count() == 0)
         c.close()
     # 5 แบบที่เจ้าของร้านเลือก (?lh=ชื่อ): ทุกแบบแต่งได้ ไม่ล้น ปุ่ม Sign in อยู่ในจอแรก
-    for v, vid in [('cup', '1'), ('forest', '21'), ('latte', '11'), ('cart', '18'), ('pastel', '8')]:
+    for v, vid in [('cup', '1'), ('forest', '21'), ('latte', '11'), ('cart', '18'), ('pastel', '8'), ('beans', '31'), ('matcha', '32'), ('night', '33'), ('sunrise', '34'), ('bakery', '35'), ('drip', '36'), ('frappe', '37')]:
         for name, vp, mob in [('PC', (1366, 768), False), ('มือถือ', (360, 740), True)]:
             c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, is_mobile=mob, has_touch=mob, service_workers='block')
             pg = c.new_page(); pg.route('**/*supabase.co/**', lambda r: r.abort()); pg.route('**/fonts.g*/**', lambda r: r.abort())
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok('สุ่ม → อยู่ในรายการที่ติ๊ก', t['r0'] == 'latte' and t['r1'] == 'cart', t)
     ok('วันละแบบ → วันถัดไปเปลี่ยน', t['d1'] != t['d2'] and {t['d1'], t['d2']} == {'cup', 'forest'}, t)
     ok('ตามช่วงเวลา เช้า/บ่าย/เย็น/ค่ำ/ตี 3', t['tm'] == ['latte', 'cart', 'pastel', 'forest', 'forest'], t['tm'])
-    ok('ช่วงเวลาไม่ได้ตั้ง → ใช้แบบหลัก · รายการสุ่มว่าง → ทุกแบบ', t['tdef'] == 'cart' and t['pool0'] == 5, t)
+    ok('ช่วงเวลาไม่ได้ตั้ง → ใช้แบบหลัก · รายการสุ่มว่าง → ทุกแบบ', t['tdef'] == 'cart' and t['pool0'] == 12, t)
     c.close()
     b.close()
 print(f'\nผ่าน {sum(R)} / {len(R)}')

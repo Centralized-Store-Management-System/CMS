@@ -9,7 +9,7 @@
  * CSS: css/login-hero.css (โหลดจากไฟล์นี้ เฉพาะหน้า Sign in) */
 (function () {
   'use strict';
-  const CSS = 'css/login-hero.css?v=1.7.1';
+  const CSS = 'css/login-hero.css?v=1.8.0';
   const API = () => (typeof AMZ_API === 'string' && AMZ_API) ? AMZ_API.replace(/\/[^/]*$/, '/theme-api?key=login_screen') : '';   // js/config.js (โหลดทีหลังไฟล์นี้ → อ่านตอนใช้)
   const CACHE = 'amz.login.screen.v1';
   // ชื่อแบบ → เลขภายใน (เลขตรงกับ data-lh ใน CSS) · ลำดับนี้ = ลำดับที่แสดงในหน้าตั้งค่า
@@ -18,7 +18,15 @@
     { key: 'forest', id: 21, name: 'Forest Lines', th: 'เส้นวง + ไอน้ำ' },
     { key: 'latte', id: 11, name: 'Iced Latte', th: 'ลาเต้เย็น' },
     { key: 'cart', id: 18, name: 'Coffee Cart', th: 'รถเข็นกาแฟ' },
-    { key: 'pastel', id: 8, name: 'Pastel', th: 'พาสเทลสดใส' }
+    { key: 'pastel', id: 8, name: 'Pastel', th: 'พาสเทลสดใส' },
+    // เพิ่ม 19 ธ.ค. 2569 (เจ้าของร้าน)
+    { key: 'beans', id: 31, name: 'Roasted Beans', th: 'เมล็ดคั่ว โทนน้ำตาล' },
+    { key: 'matcha', id: 32, name: 'Matcha Latte', th: 'ชาเขียวมัทฉะ' },
+    { key: 'night', id: 33, name: 'Night Café', th: 'คาเฟ่ยามค่ำ พระจันทร์' },
+    { key: 'sunrise', id: 34, name: 'Morning Sunrise', th: 'พระอาทิตย์ยามเช้า' },
+    { key: 'bakery', id: 35, name: 'Bakery Corner', th: 'ครัวซองต์ + กาแฟ (พื้นครีม)' },
+    { key: 'drip', id: 36, name: 'Pour Over', th: 'ดริปกาแฟ โทนเทาฟ้า' },
+    { key: 'frappe', id: 37, name: 'Iced Frappe', th: 'ช็อกโกแลตปั่น วิปครีม' }
   ];
   const DEFAULT = 'cup';
   const FULL = { 8: 1 };   // แบบพื้นหลังเต็มจอ (ลายอยู่หลังทั้งหน้า)
@@ -133,6 +141,73 @@
     '<path d="M250 300h34v-20" stroke="#0E4A35" stroke-width="7" fill="none" stroke-linecap="round"/></g>' +
     '<g transform="translate(560 650)" filter="url(#lhxsh)"><path d="M-26 0L-12-96M26 0L12-96" stroke="#8A5634" stroke-width="6"/><rect x="-24" y="-92" width="48" height="62" rx="4" fill="#1C2A24" stroke="#8A5634" stroke-width="4"/>' + cupIcon(-4, -72, '#F6E3C2') + '<g fill="#F6E3C2" opacity=".75"><rect x="-14" y="-56" width="28" height="3" rx="1.5"/><rect x="-14" y="-48" width="20" height="3" rx="1.5"/><rect x="-14" y="-40" width="24" height="3" rx="1.5"/></g></g>' +
     '');
+
+
+  // ===== 31–37: แบบเพิ่ม (19 ธ.ค. 2569 · เจ้าของร้าน "Theme สร้างเพิ่มหลายแบบ" · ใช้ทั้งหน้าเข้าสู่ระบบและหน้าตั้ง PIN · วาดเอง) =====
+  ART[31] = wrap(   // เมล็ดคั่ว + ที่ตัก (พื้นน้ำตาลเข้ม)
+    '<linearGradient id="lh31s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9B98F"/><stop offset="1" stop-color="#9C7348"/></linearGradient>',
+    '<ellipse cx="430" cy="640" rx="190" ry="34" fill="#140A05" opacity=".55" filter="url(#lhxbl)"/>' +
+    [[330, 600, 10, 1], [380, 612, -30, 1.05], [432, 600, 45, 1], [486, 612, -15, 1.05], [540, 600, 30, .95], [356, 560, 70, .95], [408, 566, -60, 1], [462, 562, 15, 1.05], [516, 566, -40, .95], [384, 522, 20, .95], [438, 520, -25, 1], [492, 524, 55, .95], [412, 482, -10, .9], [466, 484, 35, .9], [440, 446, 0, .85]].map(b => xbean(b[0], b[1], b[2], b[3])).join('') +
+    '<g filter="url(#lhxsh)" transform="rotate(-24 300 330)"><path d="M210 300h150a20 20 0 0 1 20 20v30a90 90 0 0 1-90 90h-10a90 90 0 0 1-90-90v-30a20 20 0 0 1 20-20z" fill="url(#lh31s)"/><rect x="370" y="318" width="150" height="22" rx="11" fill="url(#lh31s)"/></g>' +
+    xbean(280, 330, 30, .8) + xbean(320, 345, -20, .8) + xbean(560, 220, 50, .7));
+  ART[32] = wrap(   // ชาเขียวมัทฉะลาเต้ในถ้วย + แปรงตีชา
+    '<radialGradient id="lh32m" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#CDE7A0"/><stop offset=".6" stop-color="#8DBB52"/><stop offset="1" stop-color="#5E8A2E"/></radialGradient>' +
+    '<radialGradient id="lh32b" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4DDD0"/></radialGradient>',
+    '<ellipse cx="425" cy="620" rx="170" ry="30" fill="#0A2E21" opacity=".5" filter="url(#lhxbl)"/>' +
+    '<g filter="url(#lhxsh)"><path d="M270 430h310q0 190-155 190T270 430z" fill="url(#lh32b)"/></g>' +
+    '<ellipse cx="425" cy="430" rx="155" ry="40" fill="#EDE6DA"/><ellipse cx="425" cy="432" rx="138" ry="32" fill="url(#lh32m)"/>' +
+    '<g fill="none" stroke="#F3F8E6" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M360 430c20-14 50-14 70 0s50 14 70 0"/><path d="M380 446c16-8 34-8 50 0s34 8 50 0"/></g>' +
+    '<g transform="translate(560 300) rotate(28)" filter="url(#lhxsh)"><rect x="-10" y="-150" width="20" height="120" rx="8" fill="#C9A875"/>' + Array.from({ length: 9 }, (_, i) => `<path d="M0 -30C${-36 + i * 9} 10 ${-40 + i * 10} 60 ${-30 + i * 7.5} 90" fill="none" stroke="#E2CDA4" stroke-width="3"/>`).join('') + '</g>' +
+    xleaf(240, 260, -30, .8) + xleaf(480, 700, -10, .7) + steam(425, 360));
+  ART[33] = wrap(   // คาเฟ่ยามค่ำ: พระจันทร์ ดาว ถ้วยกาแฟอุ่น
+    '<radialGradient id="lh33moon" cx="40%" cy="40%" r="60%"><stop offset="0" stop-color="#FFF6D8"/><stop offset="1" stop-color="#F2D58C"/></radialGradient>' +
+    '<radialGradient id="lh33c" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D3E8"/></radialGradient>',
+    '<circle cx="470" cy="190" r="70" fill="url(#lh33moon)"/><circle cx="500" cy="170" r="62" fill="#1B2140"/>' +
+    '<g fill="#FFF6D8">' + [[120, 140, 3], [220, 90, 2], [330, 170, 2.5], [560, 320, 2], [160, 300, 2], [300, 260, 1.8], [560, 90, 2.4], [80, 420, 2]].map(s => `<circle cx="${s[0]}" cy="${s[1]}" r="${s[2]}"/>`).join('') + '</g>' +
+    '<ellipse cx="425" cy="640" rx="150" ry="26" fill="#05070F" opacity=".6" filter="url(#lhxbl)"/>' +
+    '<g filter="url(#lhxsh)"><path d="M330 470h190l-16 150a16 16 0 0 1-16 14H362a16 16 0 0 1-16-14z" fill="url(#lh33c)"/></g>' +
+    '<path d="M516 500c46-6 60 60 4 78" fill="none" stroke="url(#lh33c)" stroke-width="16" stroke-linecap="round"/>' +
+    '<ellipse cx="425" cy="472" rx="95" ry="16" fill="#5A3119"/><path d="M425 462c-12-10-28 0-18 12l18 14 18-14c10-12-6-22-18-12z" fill="#F6E9D6" opacity=".9"/>' +
+    '<rect x="346" y="540" width="158" height="10" fill="#E7B873" opacity=".6"/>' + steam(425, 430));
+  ART[34] = wrap(   // พระอาทิตย์ยามเช้า + เนินเขา + ถ้วย
+    '<linearGradient id="lh34h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A25C"/><stop offset="1" stop-color="#B9622F"/></linearGradient>' +
+    '<radialGradient id="lh34s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFF3D1"/><stop offset=".6" stop-color="#FFD88A"/><stop offset="1" stop-color="#FFD88A" stop-opacity="0"/></radialGradient>',
+    '<circle cx="440" cy="380" r="200" fill="url(#lh34s)"/><circle cx="440" cy="380" r="96" fill="#FFE7A8"/>' +
+    '<path d="M0 520C120 440 240 460 330 500S520 480 600 430V800H0z" fill="#D47A3F" opacity=".75"/><path d="M0 600C150 540 300 580 420 600S560 580 600 560V800H0z" fill="url(#lh34h)"/>' +
+    '<g transform="translate(440 600) scale(1.25)" filter="url(#lhxsh)"><path d="M-70-90h140l-12 84a12 12 0 0 1-12 10h-92a12 12 0 0 1-12-10z" fill="#FFF8EE"/><path d="M68-74c34-2 40 44 2 52" fill="none" stroke="#FFF8EE" stroke-width="12" stroke-linecap="round"/><rect x="-64" y="-60" width="128" height="14" fill="#E2793F"/></g>' +
+    steam(440, 470) + '<g fill="none" stroke="#FFF3D1" stroke-width="4" stroke-linecap="round" opacity=".55"><path d="M440 240v-34M340 280l-24-22M540 280l24-22M300 380h-32M580 380h32"/></g>');
+  ART[35] = wrap(   // มุมเบเกอรี่: ครัวซองต์ + ถ้วยกาแฟ (พื้นครีม)
+    '<linearGradient id="lh35cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B866"/><stop offset="1" stop-color="#B8692C"/></linearGradient>' +
+    '<radialGradient id="lh35c" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9DCC6"/></radialGradient>',
+    '<ellipse cx="420" cy="640" rx="200" ry="30" fill="#6B4A2A" opacity=".28" filter="url(#lhxbl)"/>' +
+    '<g filter="url(#lhxsh)"><circle cx="470" cy="590" r="110" fill="url(#lh35c)"/></g><circle cx="470" cy="580" r="80" fill="url(#lh35c)" stroke="#E2D3BA" stroke-width="3"/><circle cx="470" cy="580" r="64" fill="#7A4A2A"/>' +
+    '<path d="M470 558c-14-14-36 0-22 16l22 18 22-18c14-16-8-30-22-16z" fill="#F6E9D6"/>' +
+    '<g transform="translate(400 470) rotate(-14) scale(.9)" filter="url(#lhxsh)"><path d="M-120 0C-110-50-60-70 0-70S110-50 120 0C80 30-80 30-120 0z" fill="url(#lh35cr)"/>' +
+    [-80, -40, 0, 40, 80].map(x => `<path d="M${x - 14} -58C${x - 6} -30 ${x - 6} 0 ${x - 14} 14" fill="none" stroke="#9A5420" stroke-width="4" stroke-linecap="round" opacity=".5"/>`).join('') + '</g>' +
+    xbean(590, 660, -20, .75) + xbean(250, 470, 35, .7) + '<g transform="translate(560 300)" fill="#E7B873" opacity=".5"><circle r="6"/><circle cx="-40" cy="30" r="4"/><circle cx="30" cy="50" r="3"/></g>');
+  ART[36] = wrap(   // ดริปกาแฟ: กรวยดริป + โถแก้ว + หยดกาแฟ
+    '<linearGradient id="lh36g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient>' +
+    '<linearGradient id="lh36k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5A36"/><stop offset="1" stop-color="#4A2A17"/></linearGradient>',
+    '<ellipse cx="425" cy="660" rx="150" ry="26" fill="#0A2E21" opacity=".55" filter="url(#lhxbl)"/>' +
+    '<path d="M330 470h190l-6 170a18 18 0 0 1-18 18H354a18 18 0 0 1-18-18z" fill="url(#lh36g)" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>' +
+    '<path d="M338 560h174l-4 80a14 14 0 0 1-14 14H356a14 14 0 0 1-14-14z" fill="url(#lh36k)"/>' +
+    '<g filter="url(#lhxsh)"><path d="M310 300h230l-80 150h-70z" fill="#F4EFE6"/><path d="M300 290h250v18H300z" fill="#E2D8C6"/><rect x="380" y="446" width="90" height="26" rx="6" fill="#E2D8C6"/></g>' +
+    '<path d="M330 306h190l-66 124h-58z" fill="#FFFDF8"/><path d="M350 318h150l-50 92h-50z" fill="#6B3F22"/>' +
+    '<g fill="#4A2A17">' + [480, 505, 530].map(y => `<path d="M425 ${y}c-6 8-8 13-8 16a8 8 0 0 0 16 0c0-3-2-8-8-16z"/>`).join('') + '</g>' +
+    '<path d="M560 210c-40 20-60 60-70 90" fill="none" stroke="#C0C7C4" stroke-width="10" stroke-linecap="round"/><path d="M600 150h-70a30 30 0 0 0-30 30v40h120v-40a30 30 0 0 0-20-30z" fill="#C0C7C4" filter="url(#lhxsh)"/>' +
+    xleaf(220, 640, -10, .8) + xbean(570, 690, -30, .8));
+  ART[37] = wrap(   // แฟรปเป้ / ช็อกโกแลตปั่น วิปครีม หลอด (พื้นชมพูโกโก้)
+    '<linearGradient id="lh37f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C99A7A"/><stop offset="1" stop-color="#6E3F28"/></linearGradient>' +
+    '<linearGradient id="lh37g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".3" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>',
+    '<ellipse cx="425" cy="660" rx="130" ry="24" fill="#2A0F14" opacity=".55" filter="url(#lhxbl)"/>' +
+    '<g filter="url(#lhxsh)"><path d="M340 330l20 310a14 14 0 0 0 14 13h102a14 14 0 0 0 14-13l20-310z" fill="url(#lh37f)"/></g>' +
+    '<path d="M352 430c30 14 60-6 90 6s50 4 58-4" fill="none" stroke="#F3E1D4" stroke-width="6" opacity=".7"/>' +
+    '<path d="M340 330l20 310a14 14 0 0 0 14 13h102a14 14 0 0 0 14-13l20-310z" fill="url(#lh37g)" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>' +
+    '<g fill="#FFF8F2" filter="url(#lhxsh)"><ellipse cx="425" cy="320" rx="96" ry="30"/><ellipse cx="425" cy="290" rx="74" ry="30"/><ellipse cx="425" cy="262" rx="50" ry="26"/><ellipse cx="425" cy="240" rx="26" ry="18"/></g>' +
+    '<path d="M380 290c20-10 70-10 90 0" fill="none" stroke="#6E3F28" stroke-width="5" stroke-linecap="round" opacity=".7"/>' +
+    '<circle cx="438" cy="216" r="14" fill="#C8303F"/><path d="M438 202q6-18 18-22" fill="none" stroke="#2F7A3A" stroke-width="3"/>' +
+    '<path d="M470 120L448 300" stroke="#F3E7D4" stroke-width="14" stroke-linecap="round"/><path d="M470 120L448 300" stroke="#E36A7C" stroke-width="14" stroke-dasharray="12 14" opacity=".9"/>' +
+    xbean(560, 700, -30, .8) + xbean(260, 420, 35, .7));
 
   // ===== เลือกแบบ (ฟังก์ชันล้วน · ชุดทดสอบเรียกผ่าน window.LOGIN_HERO) =====
   const KEYS = DESIGNS.map(d => d.key);

@@ -13,6 +13,13 @@ const OLS = {
     { key: 'latte', name: 'Iced Latte', th: 'ลาเต้เย็น' },
     { key: 'cart', name: 'Coffee Cart', th: 'รถเข็นกาแฟ' },
     { key: 'pastel', name: 'Pastel', th: 'พาสเทลสดใส' },
+    { key: 'beans', name: 'Roasted Beans', th: 'เมล็ดคั่ว โทนน้ำตาล' },
+    { key: 'matcha', name: 'Matcha Latte', th: 'ชาเขียวมัทฉะ' },
+    { key: 'night', name: 'Night Café', th: 'คาเฟ่ยามค่ำ พระจันทร์' },
+    { key: 'sunrise', name: 'Morning Sunrise', th: 'พระอาทิตย์ยามเช้า' },
+    { key: 'bakery', name: 'Bakery Corner', th: 'ครัวซองต์ + กาแฟ (พื้นครีม)' },
+    { key: 'drip', name: 'Pour Over', th: 'ดริปกาแฟ โทนเทาฟ้า' },
+    { key: 'frappe', name: 'Iced Frappe', th: 'ช็อกโกแลตปั่น วิปครีม' },
   ],
   modes: [
     ['fixed', 'แบบเดียว', 'ทุกคนเห็นแบบเดียวกันตลอด'],
