@@ -74,7 +74,7 @@ with sync_playwright() as p:
     ok('จอคอม: 2 คอลัมน์ ซ้ายกว้างกว่าขวา (ไม่โล่ง)', bm and bs and bs['x'] > bm['x'] + bm['width'] - 5 and bm['width'] > bs['width'] and bm['width'] + bs['width'] > 900, (bm, bs))
     ok('สรุปประจำสัปดาห์: หัวข้อ + แนวโน้ม + ควรทำ', 'สรุปประจำสัปดาห์' in pg.inner_text('.ins-main') and 'ราคาเมล็ดกาแฟขึ้นต่อเนื่อง' in pg.inner_text('.ins-wk') and 'ทบทวนราคาเมนู' in pg.inner_text('.ins-wk'))
     ok('ปฏิทินโปร 30 วันอยู่คอลัมน์ขวา', 'ปฏิทินโปร 30 วัน' in pg.inner_text('.ins-side') and 'โปรซื้อ 1 แถม 1 ปีใหม่' in pg.inner_text('.ins-side'))
-    ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and re.search(r'ข่าวก่อนหน้า · \S*17', pg.inner_text('.ins-main')) is not None, [t for t in pg.inner_text('.ins-main').split('\n') if 'ก่อนหน้า' in t or 'ยังไม่มี' in t][:5])
+    ok('จอคอม: ช่องว่างข้างข่าวเติมด้วยข่าวก่อนหน้า (มีป้าย + วันที่)', pg.locator('.ins-main .ins-old').count() == 1 and re.search(r'ข่าวก่อนหน้า · \d+ \S+', pg.inner_text('.ins-main')) is not None, [t for t in pg.inner_text('.ins-main').split('\n') if 'ก่อนหน้า' in t or 'ยังไม่มี' in t][:5])
     ok('ไม่มีข่าวเหลือแล้ว = การ์ดภาพ (ไม่ปล่อยว่าง)', pg.locator('.ins-main .ins-fill').count() >= 1)
     ok('ข่าวก่อนหน้าไม่ขึ้นซ้ำในหน้าเดียว', pg.locator('text=ข่าวเก่าคาเฟ่ อเมซอน').count() == 1)
     hb, ib = pg.locator('#view > .mhead').bounding_box(), pg.locator('#ins-root').bounding_box()

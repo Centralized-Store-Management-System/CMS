@@ -11,6 +11,6 @@ ok('บันทึก: แบบแปลก / สุ่มน้อยกว�
 const pg = fs.readFileSync(new URL('../../js/owner-setup-screen.js', import.meta.url), 'utf8');
 ok('หน้าตั้งค่าใช้รายชื่อแบบชุดเดียวกับ Log in Screen + บันทึก key setup_screen', /OLS\.designs/.test(pg) && /key: 'setup_screen'/.test(pg) && /\?key=setup_screen&admin=1/.test(pg) && KEYS.length === 12);
 const lh = fs.readFileSync(new URL('../../js/login-hero.js', import.meta.url), 'utf8');
-ok('หน้าเข้าสู่ระบบไม่ไปแต่งหน้าตั้ง PIN (มีกรอบของตัวเอง)', /if \(sec\.dataset\.shr\) return;/.test(lh) && /section\.login\.lh:not\(\[data-shr\]\)/.test(lh) && /LOGIN_HERO\.frame = frame/.test(lh));
+ok('หน้าเข้าสู่ระบบไม่ไปแต่งหน้าตั้ง PIN (มีกรอบของตัวเอง)', /if \(sec\.dataset\.shr\) \{ installBtn\(sec\); return; \}/.test(lh) && /section\.login\.lh:not\(\[data-shr\]\)/.test(lh) && /LOGIN_HERO\.frame = frame/.test(lh));
 console.log(`ผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail ? 1 : 0);
