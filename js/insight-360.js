@@ -109,7 +109,8 @@
     const runs = d.runs || [], last = runs[runs.length - 1] || {};
     const h = last.hero || {}, items = d.items || [];
     const lead = items.find(i => i.id === h.item_id) || items.find(i => i.impact === 'high') || items[0];
-    const sum = runs.flatMap(r => (r.digest && r.digest.summary) || []).slice(-3), todo = runs.flatMap(r => (r.digest && r.digest.todo) || []).slice(-3);
+    const noEn = t => String(t || '').replace(/\s*\((?:high|mid|medium|low)\s*impact\)/gi, '');   // สรุปของรอบเก่าที่ยังมีคำอังกฤษ
+    const sum = runs.flatMap(r => (r.digest && r.digest.summary) || []).slice(-3).map(noEn), todo = runs.flatMap(r => (r.digest && r.digest.todo) || []).slice(-3).map(noEn);
     if (!lead && !sum.length) return '';
     return `<section class="ins-hero">${img(h.image, h.art || 'cup', 'ins-himg')}<div class="ins-hbd">
       <div class="ins-tgs"><span class="ins-tg sum">สรุปวันนี้</span>${lead && IMPACT[lead.impact] ? `<span class="ins-tg ${lead.impact}">${IMPACT[lead.impact]}</span>` : ''}</div>
