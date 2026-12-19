@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T09:13:08.616Z",
+ "generated_at": "2026-12-19T10:31:26.469Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 192,
+  "scripts": 193,
   "functions": 25,
   "tables": 101,
-  "edges": 573,
+  "edges": 574,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1461,6 +1461,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/schedule-central.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/setup-hero.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/setup-hero.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3258,6 +3266,12 @@
    "to": "js/app.js",
    "kind": "script",
    "note": "v=4.6.3"
+  },
+  {
+   "from": "index.html",
+   "to": "js/setup-hero.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
