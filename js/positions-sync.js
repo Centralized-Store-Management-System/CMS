@@ -28,7 +28,7 @@
     if (!API_POS) throw new Error('ยังไม่ได้ตั้งค่าที่อยู่ API');
     const r = await fetch(API_POS, { headers: { 'content-type': 'application/json', 'x-cms-session': (typeof S !== 'undefined' && S.token) || '' }, cache: 'no-store' });
     const p = await r.json().catch(() => ({}));
-    if (!r.ok || !p.ok) throw new Error(p.error || 'โหลดทะเบียนตำแหน่งไม่สำเร็จ');
+    if (!r.ok || !p.ok) { const e = new Error(p.error || 'โหลดทะเบียนตำแหน่งไม่สำเร็จ'); e.status = r.status; throw e; }
     if (!Array.isArray(p.positions)) throw new Error('Position API ส่งข้อมูลไม่ถูกต้อง');
     return p;
   }
@@ -52,6 +52,9 @@
        * จำไว้ว่า token นี้ลองแล้ว — เดิมไม่จำ ตัวตั้งเวลาด้านล่างจึงลองใหม่ทุก 0.7 วิ + วาดหน้าใหม่ทั้งหน้าทุกครั้ง
        * (บัญชีที่ไม่มีสิทธิ์ HR ได้ 403 ตลอด → หน้าจอกระพริบ รูปโปรไฟล์กระพริบ) · ลองใหม่เมื่อเปิดหน้า HR (posEnsure(true)) หรือ 5 นาทีถัดไป */
       failFor = tok; failAt = Date.now();
+      /* 401/403 = บัญชีนี้ไม่มีสิทธิ์ (ไม่ใช่เน็ตหลุด) → ไม่ลองใหม่ทุก 5 นาทีอีก (19 ธ.ค. 2569)
+       * เดิมยิงซ้ำ + วาดหน้าใหม่ทั้งหน้าทุก 5 นาทีตลอดที่เปิดค้าง · ลองใหม่เมื่อเข้าระบบใหม่ (token เปลี่ยน) หรือ posEnsure(true) */
+      if (e && (e.status === 401 || e.status === 403)) failAt = Infinity;
       setErr(e.message || 'โหลดทะเบียนตำแหน่งไม่สำเร็จ');
       return getPositions();
     }).finally(() => {
@@ -69,7 +72,7 @@
   setInterval(() => {
     if (document.hidden || job) return;
     const tok = (typeof S !== 'undefined' && S.token) || '';
-    if (!tok || tok === doneFor || (tok === failFor && Date.now() - failAt < 300e3)) return;
+    if (!tok || tok === doneFor || (tok === failFor && (failAt === Infinity || Date.now() - failAt < 300e3))) return;
     posEnsure();
   }, 700);
 })();

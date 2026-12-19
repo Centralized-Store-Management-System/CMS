@@ -33,6 +33,7 @@ PY_TESTS=(
   tests/hr/today_exec_test.py       # Today: Manager ไม่เห็น Final / Back Office
   tests/hr/it_groups_test.py        # ระบบ IT: กลุ่มพนักงาน
   tests/hr/flicker_test.py          # หน้าจอ/รูปไม่กระพริบเมื่อไม่มีสิทธิ์ HR
+  tests/hr/positions_forbidden_test.py  # ไม่มีสิทธิ์ HR (403): ไม่ยิงทะเบียนตำแหน่งซ้ำทุก 5 นาที · เซิร์ฟเวอร์ขัดข้องยังลองใหม่ (19 ธ.ค. 2569)
   tests/hr/theme_forest_test.py     # Theme Forest & Roast โหลดเฉพาะ Scope ที่เลือก + ภาพครบ
   tests/staff-request/ui_test.py    # Staff Request: เมนูกดขยาย ใครเห็น Settings ยื่น/อนุมัติ แอปพนักงาน
   tests/security/csp_test.py        # CSP ทุกหน้า: หน้าจอหลักไม่ถูกบล็อก · สคริปต์โดเมนแปลก/object ถูกบล็อก
