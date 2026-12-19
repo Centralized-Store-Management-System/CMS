@@ -55,6 +55,24 @@ async function ogImage(url: string) {
   try { return v ? new URL(v, r.url || url).toString().replace(/^http:/, "https:") : ""; } catch (_) { return ""; }
 }
 
+/** ลิงก์จริงของข่าว Google News (หน้า Google → batchexecute) · ไม่ได้ = ลิงก์เดิม */
+async function realUrl(url: string) {
+  const id = L.googleId(url); if (!id) return url;
+  const pg = await get("https://news.google.com/rss/articles/" + id, 7000, 400_000);
+  const sg = pg.text.match(/data-n-a-sg="([^"]+)"/), ts = pg.text.match(/data-n-a-ts="([^"]+)"/);
+  if (!sg || !ts) return url;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute", { method: "POST", signal: ctl.signal,
+      headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "user-agent": UA }, body: L.googleDecodeBody(id, ts[1], sg[1]) });
+    const u = r.ok ? L.googleDecodeParse(await r.text()) : "";
+    return u || url;
+  } catch (_) { return url; } finally { clearTimeout(to); }
+}
+async function pool<T>(list: T[], n: number, fn: (x: T) => Promise<void>) {
+  const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift() as T); }));
+}
+
 async function askAI(input: string, notes: any) {
   if (!CF_ACCOUNT_ID || !CF_AI_TOKEN) { notes.ai = "ยังไม่ได้ตั้งค่า AI"; return null; }
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
@@ -94,13 +112,21 @@ async function run(slot: string) {
       const old = L.findCluster(it.norm, recent);
       if (old) { dupOf.push({ ...it, lead: old }); skipped++; continue; }
       const mine = L.findCluster(it.norm, fresh.map((f, i) => ({ id: i, title_norm: f.norm })));
-      if (mine !== null) { fresh[mine].sources.add(it.source); if (!fresh[mine].image && it.image) fresh[mine].image = it.image; dupOf.push({ ...it, lead: null, leadObj: fresh[mine] }); continue; }
+      if (mine !== null) {
+        const f = fresh[mine]; f.sources.add(it.source); if (!f.image && it.image) f.image = it.image;
+        if (L.isGoogle(f.url) && !L.isGoogle(it.url)) { f.googleUrl = f.url; f.url = it.url; }   // ใช้ลิงก์จริงแทนลิงก์ Google
+        dupOf.push({ ...it, lead: null, leadObj: f }); continue;
+      }
       fresh.push({ ...it, sources: new Set([it.source].filter(Boolean)) });
     }
     fresh.sort((a, b) => (Date.parse(b.published || "") || 0) - (Date.parse(a.published || "") || 0));
-    const pick = fresh.slice(0, 40);
-    // 3) รูปปกข่าวที่ยังไม่มีรูป (สูงสุด 12 ข่าว)
-    await Promise.all(pick.filter((x) => !x.image).slice(0, 12).map(async (x) => { x.image = await ogImage(x.url); }));
+    const capped = L.capPerSource(fresh), pick = capped.slice(0, 40);
+    const extra = fresh.filter((x) => !pick.includes(x));   // เกินโควตาต่อสำนัก/ต่อรอบ → เก็บแบบซ่อน ไม่ขึ้นการ์ด ไม่กลับมาอีก
+    skipped += fresh.length - capped.length;
+    // 3) ลิงก์จริงของข่าว Google + รูปปกข่าว (og:image)
+    await pool(pick.filter((x) => L.isGoogle(x.url)).slice(0, 30), 6, async (x) => { x.url = await realUrl(x.url); });
+    await pool(pick.filter((x) => !x.image && !L.isGoogle(x.url)).slice(0, 30), 6, async (x) => { x.image = await ogImage(x.url); });
+    notes.images = pick.filter((x) => x.image).length; notes.google_unresolved = pick.filter((x) => L.isGoogle(x.url)).length;
     // 4) AI จัดหมวด + สรุป (ไม่สำเร็จ = จัดหมวดจากคำในหัวข่าว · ย่อหน้าแรกเป็นสรุป)
     let ai: any = null, model: string | null = null;
     if (pick.length) {
@@ -113,6 +139,8 @@ async function run(slot: string) {
     let added = 0;
     for (let i = 0; i < pick.length; i++) {
       const x = pick[i], a: any = byI.get(i) || {};
+      const lead = a.same_as != null ? ids[a.same_as] : null;   // AI บอกว่าเป็นเหตุการณ์เดียวกับข่าวก่อนหน้า
+      if (lead) { dupOf.push({ ...x, lead }); skipped++; continue; }
       const hidden = a.relevant === false;
       const [row] = await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, snippet, image_url, published_at, query, category, impact, summary, promo_period, sources, hidden)
         values (${runId}, ${x.hash}, ${x.url}, ${x.title}, ${x.norm}, ${x.source || null}, ${x.snippet || null}, ${x.image || null}, ${x.published}, ${x.query},
@@ -120,6 +148,8 @@ async function run(slot: string) {
         on conflict (url_hash) do nothing returning id`;
       ids[i] = row?.id; x.id = row?.id; if (row && !hidden) added++;
     }
+    for (const x of extra) await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, published_at, query, category, hidden)
+      values (${runId}, ${x.hash}, ${x.url}, ${x.title}, ${x.norm}, ${x.source || null}, ${x.published}, ${x.query}, ${L.guessCategory(x.title, x.cat)}, true) on conflict (url_hash) do nothing`;
     for (const d of dupOf) {
       const lead = d.lead ?? d.leadObj?.id; if (!lead) continue;
       await db`insert into insight.items (run_id, url_hash, url, title, title_norm, source, published_at, query, category, cluster_of, hidden)

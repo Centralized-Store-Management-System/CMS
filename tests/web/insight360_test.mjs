@@ -53,6 +53,13 @@ t('คำสั่ง AI: ไม่ส่งข้อมูลร้าน / ข
 const qA = L.QUERIES.find(q => q.cat === 'competitor' && /สตาร์บัคส์/.test(q.q));
 t('ข่าวไม่ตรงเรื่อง (ดารา/ฟุตบอล) ถูกตัด · ข่าวตรงเรื่องผ่าน', !L.relevant({ title: 'ผลบอลวันนี้ พรีเมียร์ลีก' }, qA) && L.relevant({ title: 'Starbucks เปิดสาขาใหม่' }, qA));
 t('Google ค้นแบบคำต้องตรง (ใส่เครื่องหมายคำพูด)', decodeURIComponent(L.googleUrl('คาเฟ่ อเมซอน')).includes('"คาเฟ่" "อเมซอน"'));
+t('จำกัดข่าวต่อสำนัก (เว็บลงราคากาแฟทุกวันไม่ท่วม)', L.capPerSource([{ source: 'A' }, { source: 'a' }, { source: 'A' }, { source: 'B' }, { source: '' }, { source: '' }]).length === 5);
+t('Google News: อ่านรหัสข่าว', L.googleId('https://news.google.com/rss/articles/CBMiVkFV_x-1?oc=5') === 'CBMiVkFV_x-1' && L.googleId('https://example.com') === '');
+const gres = ")]}'\n\n" + JSON.stringify([["wrb.fr", "Fbv4je", JSON.stringify(["garturlres", "https://www.prachachat.net/a/1", 1]), null, null, null, "generic"]]);
+t('Google News: อ่านลิงก์จริงจากคำตอบ · อ่านไม่ได้ = ว่าง', L.googleDecodeParse(gres) === 'https://www.prachachat.net/a/1' && L.googleDecodeParse('oops') === '');
+t('Google News: คำขอมีรหัส/ts/sg', /garturlreq.*ID1.*,123,.*SG/.test(decodeURIComponent(L.googleDecodeBody('ID1', '123', 'SG'))));
+const ai2 = L.parseAi('{"items":[{"i":0,"category":"competitor"},{"i":1,"category":"competitor","same_as":0},{"i":2,"same_as":5}]}', 3);
+t('AI รวมข่าวเหตุการณ์เดียวกันที่หัวข่าวต่างกัน (same_as ชี้ข่าวก่อนหน้าเท่านั้น)', ai2.items[1].same_as === 0 && ai2.items[2].same_as === null && ai2.items[0].same_as === null);
 const fn = readFileSync('supabase/functions/insight-api/index.ts', 'utf8');
 t('ฟังก์ชัน: ดูข่าว/ซ่อน/สั่งดึง ต้องเป็น Owner', /await owner\(req\);[\s\S]*action === "day"/.test(fn) && fn.includes('d.role !== "owner"'));
 t('ฟังก์ชัน: รอบอัตโนมัติตรวจกุญแจจากฐานข้อมูล', fn.includes('private.insight_cron') && fn.includes('cron !== k.key'));
