@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T01:08:39.987Z",
+ "generated_at": "2026-12-19T01:57:54.005Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 189,
   "functions": 24,
   "tables": 100,
-  "edges": 569,
+  "edges": 570,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -3980,6 +3980,11 @@
   {
    "from": "fn:backoffice",
    "to": "tbl:public.security_login_fails",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "tbl:backoffice.kv",
    "kind": "sql"
   },
   {
