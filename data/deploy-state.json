@@ -76,7 +76,7 @@
     },
     "backoffice": {
       "in_repo": true,
-      "version": 25,
+      "version": 26,
       "deployed_at": "2026-12-19",
       "verified": true,
       "pinned_commit": "60c04ae23450fa8508491ca403e2c8f8b988d9b6",
@@ -85,9 +85,9 @@
         "server/store-pg.js",
         "server/order-link.js"
       ],
-      "note": "v25: การ์ด LINE แสดงชื่อเจ้าของร้านแทน Owner (owner-name-line.ts · JavaScript ล้วน)",
-      "sha256": "22257699bf525a13f4e4a0561fb8580611401c96046f869a904ee1384cc7a79e",
-      "pinned_sha": "4aea46f2de2a59f22542cd7d488a378bbc08985f"
+      "note": "v26: HR Controller เห็นเงินเดือนทุกคน (gas-overlay.ts ต่อท้ายโค้ดหลัก · props SALARY_ALL_VIEWERS) · v25: การ์ด LINE แสดงชื่อเจ้าของร้านแทน Owner (owner-name-line.ts · JavaScript ล้วน)",
+      "sha256": "3d8480afee6d28ac6bd54808039548d5ab0eaf7e2bb2c5a236d257ce5d670493",
+      "pinned_sha": "aa30cb9a90804ee6536190d254693aba3fab6c84"
     },
     "staff-request-api": {
       "sha256": "cb215bd491066f8e9dcb4973eebde31ed38017c5578fa3620b1e4841f789f55f",
