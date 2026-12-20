@@ -139,24 +139,37 @@
     L.map(l => l + '.ut-pad-sheet' + PADC[l] + ' button').join(',') + '{color:#1f2d27}',
     B('.ut-pad-sheet', 'border-radius:14px;aspect-ratio:1.45;height:auto!important;min-height:0!important;background:#eef2f0;border:0;box-shadow:none'),
     B('.ut-blur', '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)'),
+    '#owner-lock.ut-ink-d .ol-alt,#applock.ut-ink-d ~ .bio-go,#applock.ut-ink-d .bio-go,#owner-lock.ut-ink-d .bio-go{color:#1f2d27;border-color:rgba(31,45,39,.45);background:rgba(255,255,255,.55)}',
   ].join('\n');
-  function ensureCss() { if (document.getElementById('ut-css')) return; const s = document.createElement('style'); s.id = 'ut-css'; s.textContent = css; document.head.appendChild(s); }
+  // ทุกกฎ !important: Theme ของระบบ (เช่น Forest ใน IT Control Center) ตั้งหน้ารหัสด้วย !important ไว้ (20 ธ.ค. 2569 · เจ้าของร้าน "ไม่เห็นเหมือน")
+  const imp = c => c.replace(/\{([^}]*)\}/g, (m, b) => '{' + b.split(';').filter(x => x.trim()).map(d => /!important/.test(d) ? d : d + '!important').join(';') + '}');
+  function ensureCss() { if (document.getElementById('ut-css')) return; const s = document.createElement('style'); s.id = 'ut-css'; s.textContent = imp(css); document.head.appendChild(s); }
   const GREET = ['อรุณสวัสดิ์', 'สวัสดีตอนกลางวัน', 'สวัสดีตอนบ่าย', 'สวัสดีตอนเย็น', 'สวัสดียามดึก'];
   function apply(lock) {
     const cfg = clean(load(CACHE));
     const app = appOf(lock), r = resolve(cfg, app, new Date()), a = r.a;
     ensureCss();
+    // ยังไม่ได้ตั้ง (ป่าใบไม้ + กระจกฝ้า) = ไม่แต่งทับ → หน้าตาตาม Theme ของระบบเดิม
+    if (r.id === 'forest' && a.pad === 'glass' && a.avatar && !a.blur) {
+      [...lock.classList].forEach(c => { if (/^ut(-|$)/.test(c)) lock.classList.remove(c); });
+      lock.style.removeProperty('background'); lock.querySelectorAll(':scope > .ut-deco').forEach(x => x.remove());
+      if (lock.id === 'applock') try { localStorage.removeItem(LAST); } catch (e) { /* */ }
+      greetHap(lock, a); return;
+    }
     const want = ['ut', 'ut-ink-' + r.ink, 'ut-pad-' + a.pad].concat(r.gold ? ['ut-gold'] : [], a.blur ? ['ut-blur'] : [], a.avatar ? [] : ['ut-noav']);
     [...lock.classList].forEach(c => { if (/^ut(-|$)/.test(c) && !want.includes(c)) lock.classList.remove(c); });
     want.forEach(c => lock.classList.add(c));
-    lock.style.background = r.bg;
+    lock.style.setProperty('background', r.bg, 'important');
     if (!lock.querySelector(':scope > .ut-deco[data-w="' + r.id + '"]') || lock.querySelectorAll(':scope > .ut-deco').length !== r.deco.length) {
       lock.querySelectorAll(':scope > .ut-deco').forEach(x => x.remove());
       r.deco.forEach(st => { const d = document.createElement('div'); d.className = 'ut-deco'; d.dataset.w = r.id; d.setAttribute('aria-hidden', 'true'); d.style.cssText = st; lock.insertBefore(d, lock.firstChild); });
     }
+    greetHap(lock, a);
+    if (lock.id === 'applock') save(LAST, r.bg);
+  }
+  function greetHap(lock, a) {
     if (a.greet) { const hi = lock.querySelector('.al-hi'); if (hi && /^สวัสดี /.test(hi.textContent) && !hi.dataset.ut) { hi.dataset.ut = '1'; hi.textContent = GREET[slotIdx(new Date().getHours())] + ' ' + hi.textContent.replace(/^สวัสดี /, ''); } }
     if (a.haptic && !lock.dataset.utHap && navigator.vibrate) { lock.dataset.utHap = '1'; lock.addEventListener('pointerdown', e => { if (e.target.closest('button')) try { navigator.vibrate(8); } catch (_) { /* */ } }, true); }
-    if (lock.id === 'applock') save(LAST, r.bg);
   }
   let busy = false;
   function scan() {
