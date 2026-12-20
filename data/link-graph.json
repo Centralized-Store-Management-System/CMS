@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T06:13:56.888Z",
+ "generated_at": "2026-12-20T15:14:09.366Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 205,
+  "scripts": 206,
   "functions": 26,
   "tables": 102,
-  "edges": 617,
+  "edges": 619,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -430,6 +430,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/alert.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/app-lock-early.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/app-lock-early.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2920,6 +2928,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/app-lock-early.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/calc.js",
    "kind": "script",
    "note": "v=4.5.4"
@@ -3185,6 +3199,12 @@
   {
    "from": "index.html",
    "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/app-lock-early.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
