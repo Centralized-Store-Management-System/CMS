@@ -21,5 +21,7 @@ ok('หน้าเว็บ Finance (fin-core): HR Controller เปิดภ�
 ok('เมนู Finance ในหลังร้าน (finance-embed): ตรงกับ fin-core', JSON.stringify(ctrlPages(emb)) === JSON.stringify(ctrlPages(core)), [ctrlPages(emb), ctrlPages(core)]);
 ok('เฉพาะ viewer ที่เป็นกลุ่มระบบ verifier (viewer ทั่วไปยังเห็นแค่เบิก–เคลียร์)', /viewer: \['expflow'\]/.test(core) && /viewer: \['expflow'\]/.test(emb));
 ok('หน้าภาพรวมอ่านแค่ summary (อยู่ในรายการที่เซิร์ฟเวอร์เปิด)', /api\.get\('summary'\)/.test(main) && list.includes('summary') && list.includes('profit-loss'));
+const rep = rd('reports.ts'), pv = rd('pnl-view.ts');
+ok('ภาพรวมการเงิน (summary): HR Controller เห็นทั้งบริษัท ไม่ใช่เฉพาะเอกสารตัวเอง (เดิมยอด 0)', /isHrCtrl\(u\) \? \{ kind: "all" \} : await docScope\(sql, u\)/.test(rep) && /u\.role === "viewer" && u\.cmsRole === "verifier"/.test(pv));
 console.log(`ผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail ? 1 : 0);

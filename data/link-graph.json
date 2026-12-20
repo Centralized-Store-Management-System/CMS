@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T05:12:22.386Z",
+ "generated_at": "2026-12-20T06:13:56.888Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 204,
+  "scripts": 205,
   "functions": 26,
   "tables": 102,
-  "edges": 616,
+  "edges": 617,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -694,6 +694,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/fastload.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/fin-boot-hold.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/fin-boot-hold.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3170,6 +3178,12 @@
   },
   {
    "from": "index.html",
+   "to": "js/fin-boot-hold.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "index.html",
    "to": "js/font-standard.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3712,7 +3726,7 @@
    "from": "index.html",
    "to": "js/finance-embed.js",
    "kind": "script",
-   "note": "v=1.9.40"
+   "note": "v=1.9.41"
   },
   {
    "from": "index.html",
