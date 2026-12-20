@@ -137,9 +137,21 @@
     B('.ut-ink-d.ut-pad-pill', 'background:#fff;box-shadow:0 2px 8px rgba(31,45,39,.12)'),
     L.map(l => l + '.ut-pad-sheet' + PADC[l]).join(',') + '{background:rgba(255,255,255,.95);color:#1f2d27;border-radius:26px;padding:16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.18)}',
     L.map(l => l + '.ut-pad-sheet' + PADC[l] + ' button').join(',') + '{color:#1f2d27}',
+    // แผ่นด้านล่าง = ชิดขอบล่าง เต็มความกว้าง มุมบนโค้ง (ตรงกับตัวอย่างในหน้าตั้งค่า · 21 ธ.ค. 2569 · เจ้าของร้าน)
+    K('.ut-pad-sheet', '@{justify-content:flex-start;padding-left:0;padding-right:0;padding-bottom:0}'),
+    K('.ut-pad-sheet', '@:before{display:block;content:"";position:static;inset:auto;background:none;flex:1 1 0;order:-1;width:0;min-height:8px}'),
+    K('.ut-pad-sheet', '@:after{display:block;content:"";position:static;inset:auto;background:none;flex:.6 1 0;order:5;width:0;min-height:12px}'),
+    K('.ut-pad-sheet', '@>.ol-alt,@>.bio-go{order:2}'),
+    L.map(l => l + '.ut-pad-sheet' + PADC[l]).join(',') + '{order:10;align-self:stretch;width:auto;max-width:none;margin:0;box-sizing:border-box;border-radius:26px 26px 0 0;padding:20px max(18px,calc((100% - 380px) / 2)) calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;gap:12px 14px;box-shadow:0 -4px 18px rgba(0,0,0,.06)}',
+    '#owner-lock.ut-pad-sheet .ol-pad button.ol-x,#applock.ut-pad-sheet .al-pad button.al-t,#applock.ut-pad-sheet .al-pad button[data-al]{color:#1f2d27;opacity:1}',
+    '#owner-lock.ut-pad-sheet .ol-pad button.ol-x,#applock.ut-pad-sheet .al-pad button.al-t{height:auto;min-height:0;aspect-ratio:auto;align-self:stretch;padding:0}',
     B('.ut-pad-sheet', 'border-radius:14px;aspect-ratio:1.45;height:auto!important;min-height:0!important;background:#eef2f0;border:0;box-shadow:none'),
     B('.ut-blur', '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)'),
     '#owner-lock.ut-ink-d .ol-alt,#applock.ut-ink-d ~ .bio-go,#applock.ut-ink-d .bio-go,#owner-lock.ut-ink-d .bio-go{color:#1f2d27;border-color:rgba(31,45,39,.45);background:rgba(255,255,255,.55)}',
+    // (ต้องอยู่ท้าย: จอเตี้ย ปุ่มแผ่นด้านล่างเตี้ยลง · ไม่ให้ไอคอน/หัวข้อถูกบีบ)
+    '@media(max-height:700px){' + B('.ut-pad-sheet', 'aspect-ratio:2.1') + '}',
+    K('.ut-pad-sheet', '@>*{flex-shrink:0}'),
+    K('.ut-pad-sheet', '@{overflow-y:auto}'),
   ].join('\n');
   // ทุกกฎ !important: Theme ของระบบ (เช่น Forest ใน IT Control Center) ตั้งหน้ารหัสด้วย !important ไว้ (20 ธ.ค. 2569 · เจ้าของร้าน "ไม่เห็นเหมือน")
   const imp = c => c.replace(/\{([^}]*)\}/g, (m, b) => '{' + b.split(';').filter(x => x.trim()).map(d => /!important/.test(d) ? d : d + '!important').join(';') + '}');
