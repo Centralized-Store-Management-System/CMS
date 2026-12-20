@@ -36,7 +36,7 @@ def api(route):
 def ctx(b, dev=None, tok=None, motion='no-preference', clock=None, geo=False):
     kw = dict(p.devices[dev]) if dev else {'viewport': {'width': 1366, 'height': 820}}
     if geo: kw.update(geolocation={'latitude': 13.7563, 'longitude': 100.5018}, permissions=['geolocation'])
-    c = b.new_context(**kw, service_workers='block', reduced_motion=motion)
+    c = b.new_context(**kw, service_workers='block', reduced_motion=motion, timezone_id='Asia/Bangkok')   # ผู้ใช้อยู่ไทย (CI เป็น UTC)
     c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort()); c.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
     c.route(SUPA + '**', api)
     if clock: c.add_init_script(f"(() => {{ const T = new Date('{clock}').getTime(), D = Date, o = D.now(); class F extends D {{ constructor(...a) {{ if (a.length) super(...a); else super(T + (D.now() - o)); }} static now() {{ return T + (D.now() - o); }} }} window.Date = F; }})()")
