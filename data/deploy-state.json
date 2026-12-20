@@ -4,11 +4,11 @@
   "functions": {
     "finance-api": {
       "sha256": "f3e94f796904ac0a1648fa381faea038415b87dfb5f543896226649560d936f7",
-      "version": 66,
-      "deployed_at": "2026-12-19",
+      "version": 68,
+      "deployed_at": "2026-12-20",
       "verified": true,
-      "pinned_sha": "c830593932b998533d4f2b0890c3b1af6164b16c",
-      "note": "v66: HR Controller ดูกำไรขาดทุนได้ทุกหน้า (pnl-view.ts) · v65 (1.16.0): ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว (adjust.ts) + แถวปรับปรุงใน P&L"
+      "pinned_sha": "452e4869a213bc5e2c9207d2b0303e3bab602cc6",
+      "note": "v68: ภาพรวมการเงิน (summary) HR Controller เห็นทั้งบริษัท อ่านอย่างเดียว · ทดสอบไม่มี session 401 · v66: HR Controller ดูกำไรขาดทุนได้ทุกหน้า (pnl-view.ts) · v65 (1.16.0): ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว (adjust.ts) + แถวปรับปรุงใน P&L"
     },
     "hr-documents": {
       "sha256": "0e17bbd04f24d89026d3e39c7dfdf6263dddb80792444a8475e3c949a0d997d2",
