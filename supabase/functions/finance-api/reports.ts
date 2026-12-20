@@ -4,6 +4,7 @@ import { date, db, fail, num, round2, text, todayBangkok, uuid } from "./util.ts
 import type { User } from "./auth.ts";
 import { REVENUE_DOCS, EXPENSE_DOCS } from "./posting.ts";
 import { docScope, DocScope, jeUnitCols, jeUnitJoin, scopeLabel, scopeWhere } from "./scope.ts";
+import { isHrCtrl } from "./pnl-view.ts";
 import { jeAmountCols } from "./je-amounts.ts";
 import type { Tx } from "./util.ts";
 
@@ -177,7 +178,7 @@ async function scopedSummary(sql: Tx, u: User, scope: DocScope) {
 
 export async function summary(_url: URL, u: User) {
   const sql = db();
-  const scope = await docScope(sql, u);
+  const scope: DocScope = isHrCtrl(u) ? { kind: "all" } : await docScope(sql, u);   // HR Controller: ภาพรวมทั้งบริษัท อ่านอย่างเดียว (20 ธ.ค. 2569)
   if (scope.kind !== "all") return scopedSummary(sql, u, scope);
   const t = todayBangkok(), m0 = t.slice(0, 8) + "01";
   const six = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 6, 1)).toISOString().slice(0, 10);

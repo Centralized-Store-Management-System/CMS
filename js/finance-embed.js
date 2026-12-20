@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   if (typeof defMod !== 'function' || typeof GROUPS === 'undefined' || typeof App !== 'object') return;
-  const V = '1.9.40', BASE = 'modules/finance/';
+  const V = '1.9.41', BASE = 'modules/finance/';
   const API = 'https://ytxbnqosenolojifeikf.supabase.co/functions/v1/finance-api';
   const KEY = 'amz.fin.access', PERM = '__fin';
   if (typeof IC === 'object') IC.fin = '<path d="M4 19.5h16M6 16.5v-6M10 16.5v-9M14 16.5v-4M18 16.5v-7"/><path d="M5 7.5l4-3 4 2.5 6-3"/>';
@@ -100,6 +100,7 @@
       if (r.status === 200 || r.status === 403) {   // 401/5xx = ยังไม่แน่ใจ ไว้ถามใหม่รอบหน้า
         sessionStorage.setItem(KEY, JSON.stringify({ t: tag(), ok: r.ok && !!j.ok, at: Date.now() }));
         if (r.ok && j.ok && S.me && S.me.role !== 'owner') { grant(); App.render(); }
+        if (!(r.ok && j.ok) && window.FIN_HOLD_END) window.FIN_HOLD_END();   // ไม่มีสิทธิ์ Finance = แสดงหน้าปกติ ไม่ค้างวงหมุน
       }
     } catch (_) { /* ออฟไลน์: ลองใหม่ครั้งหน้า */ } finally { busy = false; }
   }
@@ -199,6 +200,8 @@
     const r = r0.apply(this, arguments);
     try { decorate(); check(); } catch (e) { console.warn('finance nav', e); }   // เมนูย่อย Finance พัง ต้องไม่หยุดแถบเมนูทั้งแถบ (11 ธ.ค. 2569)
     sc.forEach(([el, top]) => { if (el && el.isConnected && top && el.scrollTop !== top) el.scrollTop = top; });
+    // เปิด/รีเฟรชที่ #fin: เลิกซ่อนเนื้อหาเมื่อวาด Finance แล้ว หรือรู้แล้วว่าไม่มีสิทธิ์ (js/fin-boot-hold.js · 20 ธ.ค. 2569)
+    if (window.FIN_HOLD_END && ((S.route && S.route.mod === 'fin') || read() === false || location.hash.split('/')[0] !== '#fin')) window.FIN_HOLD_END();
     // เปิดลิงก์ #fin/… ตรงๆ แต่หน้าหลังร้านวาดหน้าอื่นไปก่อน (สิทธิ์/โมดูลยังไม่พร้อม) → วาดใหม่ครั้งเดียวเมื่อพร้อม
     if (!fixing && location.hash.split('/')[0] === '#fin' && S.route && S.route.mod !== 'fin' && typeof allowed === 'function' && allowed(modBy('fin'))) {
       fixing = true; setTimeout(() => { try { App.render(); } finally { fixing = false; } }, 0);

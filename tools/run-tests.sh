@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/fin_boot_hold_test.py  # รีเฟรช (F5) ที่ #fin ไม่เห็นหน้า Today แวบก่อนหน้า Finance · ไม่มีสิทธิ์ = ไม่ค้าง (20 ธ.ค. 2569)
   tests/web/login_weather_test.py  # ลูกเล่นสภาพอากาศ/เทศกาลบนฝั่งภาพหน้าเข้าสู่ระบบ: อยู่ในภาพเท่านั้นทุกจอ · ปุ่มหมุดเล็กจาง · คำทักทายวันละแบบ/AI · Theme › Weather Effects (20 ธ.ค. 2569)
   tests/finance/pnl_no_retry_loop_test.py  # Monthly P&L / Cost Insights ได้ 403/500 ไม่ยิง finance-api วนทุกครั้งที่วาดหน้า · ปุ่มลองใหม่ยังทำงาน (20 ธ.ค. 2569)
   tests/web/username_prefix_test.py  # คำนำหน้าชื่อผู้ใช้ครั้งเดียว: Create/Edit/Duplicate · Controller f_/h_ ตามแผนก · ชื่อเดิม (fv_) ไม่ถูกเปลี่ยน (19 ธ.ค. 2569)
