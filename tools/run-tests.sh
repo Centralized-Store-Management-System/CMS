@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/unlock_theme_test.py  # Theme หน้าปลดล็อกแอปบนมือถือ/iPad: วอลเปเปอร์+ปุ่มรหัสตามแอป · รูปของร้านตามอุปกรณ์ · Owner App › Theme › Unlock Screen (20 ธ.ค. 2569)
   tests/web/app_lock_early_test.py  # แอปพนักงานที่ติดตั้ง: ไม่เห็นหน้าเข้าสู่ระบบแวบก่อนหน้าใส่รหัส 6 หลัก (clock + index · 20 ธ.ค. 2569)
   tests/web/fin_boot_hold_test.py  # รีเฟรช (F5) ที่ #fin ไม่เห็นหน้า Today แวบก่อนหน้า Finance · ไม่มีสิทธิ์ = ไม่ค้าง (20 ธ.ค. 2569)
   tests/web/login_weather_test.py  # ลูกเล่นสภาพอากาศ/เทศกาลบนฝั่งภาพหน้าเข้าสู่ระบบ: อยู่ในภาพเท่านั้นทุกจอ · ปุ่มหมุดเล็กจาง · คำทักทายวันละแบบ/AI · Theme › Weather Effects (20 ธ.ค. 2569)
@@ -103,6 +104,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/web/unlock_screen_config_test.mjs  # Unlock Screen: ตรวจค่า key unlock_screen · รหัสวอลเปเปอร์ตรงหน้าเว็บ · อัปโหลดเฉพาะ theme-assets/unlock/ (20 ธ.ค. 2569)
   tests/web/login_weather_config_test.mjs  # Weather Effects: ตรวจค่า key login_weather + เทศกาล/ช่วงเวลา/อากาศกรมอุตุฯ/คำ AI ของ wx-api (20 ธ.ค. 2569)
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/web/login_mascot_config_test.mjs  # Theme › Mascot: ตรวจค่า key login_mascot ที่เซิร์ฟเวอร์ (19 ธ.ค. 2569)

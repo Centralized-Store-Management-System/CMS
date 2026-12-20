@@ -160,12 +160,12 @@
       "note": "v1: Executive Access API — my / admin / save · ซิงก์ทะเบียนเมนู (PR #252)"
     },
     "theme-api": {
-      "sha256": "2bff585778aa904e6878da67873bc34af760dac14dbfce9bd392d6aaf225d3b2",
-      "version": 7,
+      "sha256": "a86a4073c8c567c15cbe6f63490a29df8478a21f61fb2a1e00a73e18f02d6972",
+      "version": 9,
       "deployed_at": "2026-12-20",
       "verified": true,
-      "pinned_sha": "6c08881ab9cd9005bbfa9384620281cb9175c3c0",
-      "note": "v7: เพิ่ม key login_weather (ลูกเล่นสภาพอากาศหน้าเข้าสู่ระบบ) · ทดสอบ GET login_weather 200 (ค่าเริ่ม) · v6: คลัง Mascot 20 แบบ (action upload → bucket theme-assets · assets.ts · เก็บกวาดไฟล์ไม่ใช้) · ทดสอบ GET login_mascot/login_screen 200 · upload ไม่มี session 401 · v5: เพิ่ม key login_mascot (ตัวการ์ตูนหน้าเข้าสู่ระบบ · on/size/react) · ทดสอบ GET login_mascot/login_screen 200 · v4: ภาพ 12 แบบ (เพิ่ม beans matcha night sunrise bakery drip frappe) · v3: setup_screen ใช้กติกา/ภาพเดียวกับ login_screen · v2: เพิ่ม key setup_screen (หน้าตั้ง PIN ครั้งแรก) · ทดสอบ GET setup_screen/login_screen 200 · deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
+      "pinned_sha": "df6131a55d7ab789e877bd77db647bde291c636a",
+      "note": "v9: เพิ่ม key unlock_screen + อัปโหลดวอลเปเปอร์ (theme-assets/unlock/) · ทดสอบ GET unlock_screen 200 · login_mascot 200 · upload ไม่มี session 401 · v7: เพิ่ม key login_weather (ลูกเล่นสภาพอากาศหน้าเข้าสู่ระบบ) · ทดสอบ GET login_weather 200 (ค่าเริ่ม) · v6: คลัง Mascot 20 แบบ (action upload → bucket theme-assets · assets.ts · เก็บกวาดไฟล์ไม่ใช้) · ทดสอบ GET login_mascot/login_screen 200 · upload ไม่มี session 401 · v5: เพิ่ม key login_mascot (ตัวการ์ตูนหน้าเข้าสู่ระบบ · on/size/react) · ทดสอบ GET login_mascot/login_screen 200 · v4: ภาพ 12 แบบ (เพิ่ม beans matcha night sunrise bakery drip frappe) · v3: setup_screen ใช้กติกา/ภาพเดียวกับ login_screen · v2: เพิ่ม key setup_screen (หน้าตั้ง PIN ครั้งแรก) · ทดสอบ GET setup_screen/login_screen 200 · deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
     },
     "ai-agent-api": {
       "sha256": "d3b496d96eb2293bc3c120896b4e85b3979a271ccdc3511b0c7f06608e2f5c11",

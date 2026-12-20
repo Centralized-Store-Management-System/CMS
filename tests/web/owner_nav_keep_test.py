@@ -31,7 +31,7 @@ with sync_playwright() as p:
     go(pg, 'mascot'); s1 = pg.evaluate(ST)
     ok('มือถือ: กด Mascot (ท้ายแถบ) = หน้า Mascot + เมนูยังอยู่ในจอ ไม่ดีดกลับต้นแถบ', s1['view'] == 'mascot' and s1['left'] > 200 and s1['inX'], s1)
     go(pg, 'loginscreen'); s2 = pg.evaluate(ST)
-    ok('มือถือ: กดเมนูข้างกันต่อ = แถบอยู่ที่เดิม', s2['view'] == 'loginscreen' and s2['inX'] and abs(s2['left'] - s1['left']) < 260, (s1, s2))
+    ok('มือถือ: กดเมนูข้างกันต่อ = แถบไม่ดีดกลับต้นแถบ (เลื่อนแค่ให้เมนูที่กดอยู่ในจอ)', s2['view'] == 'loginscreen' and s2['inX'] and s2['left'] > 200, (s1, s2))   # เมนู Theme ยาวขึ้น (Weather · Unlock) ระยะเลื่อนจึงต่างกันได้
     pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(1800); s3 = pg.evaluate(ST)
     ok('มือถือ: ไปหน้าต้นแถบ (Home) = เลื่อนให้ Home อยู่ในจอ', s3['view'] == 'home' and s3['inX'], s3)
     c.close()
