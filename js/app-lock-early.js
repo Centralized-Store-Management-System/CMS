@@ -17,6 +17,8 @@
     var el = document.createElement('div');
     el.id = 'applock-early'; el.setAttribute('aria-busy', 'true'); el.setAttribute('aria-label', 'กำลังเปิดแอป');
     el.style.cssText = 'position:fixed;inset:0;z-index:9998;background:radial-gradient(ellipse at 82% 68%,rgba(77,174,112,.32),transparent 34%),linear-gradient(160deg,#17694A 0%,#0E4A35 48%,#093B2C 100%)';
+    var last = localStorage.getItem('amz.unlock.last');   // วอลเปเปอร์ที่หน้าปลดล็อกใช้ครั้งล่าสุด (unlock-theme.js) → ไม่เห็นสีเขียวแวบก่อนเปลี่ยน
+    if (last && last.length < 4000 && !/[;{}<>]/.test(last)) el.style.background = last;
     document.body.appendChild(el);
     var gone = false, obs = null;
     var end = function () { if (gone) return; gone = true; if (obs) obs.disconnect(); if (el.parentNode) el.parentNode.removeChild(el); };

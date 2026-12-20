@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T15:14:09.366Z",
+ "generated_at": "2026-12-20T16:32:51.723Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,11 +79,11 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 206,
+  "scripts": 208,
   "functions": 26,
   "tables": 102,
-  "edges": 619,
-  "errors": 0,
+  "edges": 625,
+  "errors": 1,
   "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
@@ -296,8 +296,8 @@
   },
   {
    "id": "fn:theme-api",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "fn",
    "label": "theme-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -1321,6 +1321,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/owner-unlock.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-unlock.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/owner-weather.js",
    "status": "ok",
    "issues": 0,
@@ -1654,6 +1662,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/today-verifier.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/unlock-theme.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/unlock-theme.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2058,8 +2074,8 @@
   },
   {
    "id": "supabase/functions/theme-api/index.ts",
-   "status": "ok",
-   "issues": 0,
+   "status": "bad",
+   "issues": 1,
    "kind": "script",
    "label": "supabase/functions/theme-api/index.ts",
    "layer": "ไฟล์โปรแกรม"
@@ -2930,6 +2946,12 @@
    "from": "clock.html",
    "to": "js/app-lock-early.js",
    "kind": "script",
+   "note": "v=1.1.0"
+  },
+  {
+   "from": "clock.html",
+   "to": "js/unlock-theme.js",
+   "kind": "script",
    "note": "v=1.0.0"
   },
   {
@@ -3205,6 +3227,12 @@
   {
    "from": "index.html",
    "to": "js/app-lock-early.js",
+   "kind": "script",
+   "note": "v=1.1.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/unlock-theme.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -4026,6 +4054,12 @@
   },
   {
    "from": "owner.html",
+   "to": "js/unlock-theme.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
    "to": "js/owner-pwa-lock.js",
    "kind": "script",
    "note": "v=2.3.1"
@@ -4070,7 +4104,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.6.0"
+   "note": "v=5.7.0"
   },
   {
    "from": "owner.html",
@@ -4129,6 +4163,12 @@
   {
    "from": "owner.html",
    "to": "js/owner-weather.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-unlock.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -6110,6 +6150,11 @@
    "kind": "call"
   },
   {
+   "from": "js/owner-unlock.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
    "from": "js/owner-weather.js",
    "to": "fn:theme-api",
    "kind": "call"
@@ -6180,6 +6225,11 @@
    "kind": "call"
   },
   {
+   "from": "js/unlock-theme.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
    "from": "js/work-inbox.js",
    "to": "fn:finance-api",
    "kind": "call"
@@ -6221,6 +6271,20 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-drift|theme-api",
+   "code": "fn-drift",
+   "level": "error",
+   "at": [
+    "fn:theme-api",
+    "supabase/functions/theme-api/index.ts"
+   ],
+   "title": "ซอร์สใน repo ไม่ตรงกับที่ deploy จริง",
+   "detail": "supabase/functions/theme-api/index.ts เปลี่ยนไปจากตอนที่บันทึกไว้ (deployed version 7 เมื่อ 2026-12-20) · ของที่รันอยู่จริงอาจเป็นคนละรุ่น",
+   "fix": "deploy ฟังก์ชันนี้ใหม่ แล้วอัปเดตลายเซ็นใน data/deploy-state.json",
+   "where": "supabase/functions/theme-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

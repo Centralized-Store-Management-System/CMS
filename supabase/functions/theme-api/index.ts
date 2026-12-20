@@ -3,11 +3,12 @@
 // GET  ?key=<k>&admin=1       Owner (x-cms-session) → ค่า + ผู้แก้ล่าสุด + ประวัติ 20 รายการ
 // POST {key, config}          Owner → ตรวจค่าตาม registry.js แล้วบันทึก + audit
 // POST {action:'upload', key:'login_mascot', id, pose, data}  Owner → อัปโหลดภาพ Mascot (assets.ts) → { url }
+// POST {action:'upload', key:'unlock_screen', id, pose:iphone|android|ipad_p|ipad_l, data}  Owner → วอลเปเปอร์หน้าปลดล็อก → { url }
 // ตาราง public.theme_settings (1 key = 1 แถว) / public.theme_settings_audit — ใช้ผ่านฟังก์ชันนี้เท่านั้น (RLS ไม่มี policy)
 // ระบบใหม่: เพิ่ม key ใน registry.js (ไม่ต้องแก้ไฟล์นี้ / ไม่ต้องสร้างตารางใหม่)
 import postgres from "npm:postgres@3.4.5";
 import { THEMES, isKey } from "./registry.js";
-import { AssetError, sweepMascot, uploadMascot } from "./assets.ts";   // ภาพ Mascot ที่ Owner อัปโหลด (20 ธ.ค. 2569)
+import { AssetError, sweepMascot, sweepUnlock, uploadMascot, uploadUnlock } from "./assets.ts";   // ภาพ Mascot ที่ Owner อัปโหลด (20 ธ.ค. 2569)
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const DB_URL = Deno.env.get("SUPABASE_DB_URL") || "";
@@ -56,8 +57,8 @@ Deno.serve(async (req: Request) => {
     }
     const body = await req.json().catch(() => ({}));
     if (body.action === "upload") {
-      if (body.key !== "login_mascot") throw new HttpError(400, "อัปโหลดได้เฉพาะ Mascot");
-      try { return reply({ ok: true, ...(await uploadMascot(body)) }, 200, origin); }
+      if (body.key !== "login_mascot" && body.key !== "unlock_screen") throw new HttpError(400, "อัปโหลดได้เฉพาะ Mascot / วอลเปเปอร์หน้าปลดล็อก");
+      try { return reply({ ok: true, ...(await (body.key === "unlock_screen" ? uploadUnlock(body) : uploadMascot(body))) }, 200, origin); }
       catch (e) { if (e instanceof AssetError) throw new HttpError(e.status, e.message); throw e; }
     }
     const key = keyOf(body.key);
@@ -73,6 +74,7 @@ Deno.serve(async (req: Request) => {
       return row;
     });
     if (key === "login_mascot") await sweepMascot(saved.config);   // ลบภาพที่ไม่ใช้แล้ว (ไม่ทำให้การบันทึกล้ม)
+    if (key === "unlock_screen") await sweepUnlock(saved.config);   // วอลเปเปอร์ที่ไม่ใช้แล้ว (20 ธ.ค. 2569)
     return reply({ ok: true, key, ...saved, notice: "บันทึกแล้ว · หน้าที่เกี่ยวข้องจะเปลี่ยนภายใน 1–2 นาที" }, 200, origin);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
