@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T03:11:57.965Z",
+ "generated_at": "2026-12-20T03:27:56.923Z",
  "rules": [
   {
    "code": "script-missing",
@@ -84,7 +84,7 @@
   "tables": 102,
   "edges": 616,
   "errors": 0,
-  "warns": 2,
+  "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -305,8 +305,8 @@
   },
   {
    "id": "fn:wx-api",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "wx-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
@@ -6187,19 +6187,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "fn-unregistered|wx-api",
-   "code": "fn-unregistered",
-   "level": "warn",
-   "at": [
-    "fn:wx-api"
-   ],
-   "title": "ยังไม่มีบันทึกการ deploy",
-   "detail": "ฟังก์ชัน wx-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
-   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp wx-api",
-   "where": "supabase/functions/wx-api/index.ts",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
