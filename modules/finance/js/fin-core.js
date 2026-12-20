@@ -199,11 +199,13 @@
     const rolePages = {
       manager: ['dashboard', 'expflow', 'wht50', 'statement', 'document', 'payments', 'verification', 'assets', 'asset'],   // สินทรัพย์ของสาขา: ดู + แจ้งชำรุด (14 ธ.ค. 2569) · บิลผู้ขาย / รายได้อื่น = Owner · ฝ่ายบัญชี (14 ธ.ค. 2569)
       staff: ['expflow', 'wht50', 'statement', 'document', 'payments', 'verification'],
-      viewer: ['expflow'],   // HR Controller: เฉพาะเบิก–เคลียร์ของตนเอง
+      viewer: ['expflow'],   // บทบาท Finance viewer ทั่วไป: เฉพาะเบิก–เคลียร์ของตนเอง
       // verifier = Finance Controller (15 ธ.ค. 2569): เห็นทุกหน้าเหมือน Owner (คู่กับ finance-api limitedReads)
     };
     // Staff / ผู้ตรวจสุดท้าย เริ่มที่หน้าเบิก–เคลียร์ (งานหลักของบทบาท)
     if (role === 'staff' && key === 'dashboard') { key = 'expflow'; W.location.hash = EMB ? '#fin/expflow' : '#expflow'; return go('#' + key, opt0); }
+    // HR Controller (viewer + กลุ่มระบบ verifier) ดูภาพรวม + งบกำไรขาดทุนได้ (20 ธ.ค. 2569 · คู่กับ finance-api/pnl-view.ts · อ่านอย่างเดียว)
+    if (role === 'viewer' && FIN.session.actor.cmsRole === 'verifier') rolePages.viewer = ['expflow', 'dashboard', 'profit-loss'];
     if (rolePages[role] && !rolePages[role].includes(key)) {
       content.innerHTML = head('FINANCE', 'ไม่มีสิทธิ์เข้าถึง') + errorBox('บทบาทของคุณไม่มีสิทธิ์เข้าถึงหน้านี้');
       return;

@@ -11,5 +11,15 @@ ok('ทุกรายการมีใน READ ของ finance-api', list.ev
 ok('ทุกรายการผูกเมนู Executive Access (Owner ยังปิดได้)', list.every(a => new RegExp(`(^|[\\s{,])"?${a.replace('.', '\\.')}"?:`).test(map)), list);
 ok('เปิดเฉพาะ HR Controller (viewer + verifier) · ก่อนตรวจรายการอ่าน', /user\.role === "viewer" && user\.cmsRole === "verifier"\) limitedReads\.viewer = limitedReads\.viewer\.concat\(PNL_VIEW_READS\)/.test(idx) && idx.indexOf('concat(PNL_VIEW_READS)') < idx.indexOf('const allowedReads'));
 ok('หน้ากำไรขาดทุน/วิเคราะห์ฝั่งเซิร์ฟเวอร์ยอม Controller', /ownerOrCtrl\(u: User\) \{ if \(u\.role !== "owner" && u\.cmsRole !== "verifier"\)/.test(pnl) && /ownerOrCtrl\(u: User\) \{ if \(u\.role !== "owner" && u\.cmsRole !== "verifier"\)/.test(ins));
+// 20 ธ.ค. 2569 (เจ้าของร้าน "บักไหม ต้อง Read ได้สิ HR Controller"): หน้า Finance & Accounting › ภาพรวม ขึ้น "ไม่มีสิทธิ์เข้าถึง"
+//   ต้นเหตุ: หน้าเว็บจำกัดบทบาท viewer ไว้แค่ expflow ทั้งที่เซิร์ฟเวอร์เปิดให้อ่านแล้ว → HR Controller (viewer + verifier) เปิดภาพรวม + งบกำไรขาดทุน
+const core = fs.readFileSync(new URL('../../modules/finance/js/fin-core.js', import.meta.url), 'utf8');
+const emb = fs.readFileSync(new URL('../../js/finance-embed.js', import.meta.url), 'utf8');
+const main = fs.readFileSync(new URL('../../modules/finance/js/fin-pages-main.js', import.meta.url), 'utf8');
+const ctrlPages = src => { const m = src.match(/role === 'viewer' && [^\n]*cmsRole === 'verifier'\) [a-zA-Z.]+ = (\[[^\]]*\])/); return m ? JSON.parse(m[1].replace(/'/g, '"')) : []; };
+ok('หน้าเว็บ Finance (fin-core): HR Controller เปิดภาพรวม + งบกำไรขาดทุนได้', ['dashboard', 'profit-loss', 'expflow'].every(k => ctrlPages(core).includes(k)), ctrlPages(core));
+ok('เมนู Finance ในหลังร้าน (finance-embed): ตรงกับ fin-core', JSON.stringify(ctrlPages(emb)) === JSON.stringify(ctrlPages(core)), [ctrlPages(emb), ctrlPages(core)]);
+ok('เฉพาะ viewer ที่เป็นกลุ่มระบบ verifier (viewer ทั่วไปยังเห็นแค่เบิก–เคลียร์)', /viewer: \['expflow'\]/.test(core) && /viewer: \['expflow'\]/.test(emb));
+ok('หน้าภาพรวมอ่านแค่ summary (อยู่ในรายการที่เซิร์ฟเวอร์เปิด)', /api\.get\('summary'\)/.test(main) && list.includes('summary') && list.includes('profit-loss'));
 console.log(`ผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail ? 1 : 0);
