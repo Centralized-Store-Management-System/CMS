@@ -35,7 +35,8 @@
     return j.data;
   }
   function load(m, force) {
-    if (P.loading[m] || (P.data[m] && !force)) return;
+    // ได้ข้อผิดพลาดแล้ว (เช่น 403 ไม่มีสิทธิ์) = ไม่ยิงซ้ำเองทุกครั้งที่วาดหน้า · กด "ลองใหม่" (force) เท่านั้น (20 ธ.ค. 2569 · เคยยิงวนนาทีละ ~80 ครั้ง)
+    if (P.loading[m] || ((P.data[m] || P.err[m]) && !force)) return;
     P.loading[m] = true; P.err[m] = '';
     call('GET', { action: 'pnl-month', month: m }).then(d => { P.data[m] = d; }).catch(e => { P.err[m] = e.message; })
       .finally(() => { P.loading[m] = false; if (S.route && S.route.sub === 'pnlm') App.render(); });

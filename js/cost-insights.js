@@ -27,7 +27,8 @@
   }
   const rerender = () => { if (S.route && S.route.sub === 'insights') App.render(); };
   function load(force) {
-    const n = C.n; if (C.loading[n] || (C.data[n] && !force)) return;
+    // ได้ข้อผิดพลาดแล้ว = ไม่ยิงซ้ำเองทุกครั้งที่วาดหน้า · กด "ลองใหม่" (force) เท่านั้น (20 ธ.ค. 2569)
+    const n = C.n; if (C.loading[n] || ((C.data[n] || C.err[n]) && !force)) return;
     C.loading[n] = true; C.err[n] = '';
     call('GET', { action: 'cost-insights', months: n }).then(d => { C.data[n] = d; if (d.latest && (!C.ai || C.ai.months !== n || !card(C.ai))) C.ai = d.latest; autoRun(d, n); })
       .catch(e => { C.err[n] = e.message; }).finally(() => { C.loading[n] = false; rerender(); });

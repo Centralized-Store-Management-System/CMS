@@ -3297,7 +3297,7 @@
    "from": "index.html",
    "to": "js/pnl-month.js",
    "kind": "script",
-   "note": "v=1.5.0"
+   "note": "v=1.5.1"
   },
   {
    "from": "index.html",
@@ -3315,7 +3315,7 @@
    "from": "index.html",
    "to": "js/cost-insights.js",
    "kind": "script",
-   "note": "v=1.4.3"
+   "note": "v=1.4.4"
   },
   {
    "from": "index.html",

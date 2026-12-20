@@ -1,5 +1,12 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 20 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- งานที่เจ้าของอนุมัติ 3 รายการ (ลบประวัติงานตั้งเวลา · ย้ายยอดหัวหมวด 5300 · INSIGHT-360) ทำเสร็จตั้งแต่ 19 ธ.ค. แล้ว → ปรับสถานะในหน้า CMS Connect Claude เป็น done
+- ผลงานเมื่อวาน (#282 ข้อตรวจทุก ~5 นาที) ได้ผล: `private.iam_cycle_log` ~2–6 ครั้ง/ชม. (เดิม ~17)
+- **PR fix/pnl-no-retry-loop**: `js/pnl-month.js` 1.5.1 + `js/cost-insights.js` 1.4.4 — `load()` ได้ข้อผิดพลาดแล้วไม่ยิงซ้ำเองทุกครั้งที่วาดหน้า (กด "ลองใหม่" เท่านั้น)
+  หลักฐาน: 19 ธ.ค. 09:29–11:35 UTC แท็บเดียว (HR Controller ก่อน finance-api v66) ยิง pnl-month ได้ 403 = 9,570 ครั้ง + cost-insights 840 ครั้ง · ชุดทดสอบ `tests/finance/pnl_no_retry_loop_test.py` (โค้ดเดิม 0/16 · ใหม่ 16/16)
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว (`db-backup.yml` ล้มทุกวัน) · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 19 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ผลงานเมื่อวาน (#278) ได้ผลจริง: คำขอจากชุดทดสอบที่หลุดเข้าเซิร์ฟเวอร์จริง ~1,500 ครั้ง/ชม. → ~0 ตั้งแต่ 17:00 UTC 18 ธ.ค.
 - PR #283 `fix/positions-no-retry-403`: `js/positions-sync.js` 1.1.3 — บัญชีที่ได้ 403/401 จาก hr-position-api ไม่ลองใหม่ทุก 5 นาที (เดิมยิง + วาดหน้าใหม่ทั้งคืน) · ชุดทดสอบ `tests/hr/positions_forbidden_test.py`
