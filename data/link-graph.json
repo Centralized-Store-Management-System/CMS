@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T16:31:49.856Z",
+ "generated_at": "2026-12-20T01:29:09.915Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 200,
+  "scripts": 201,
   "functions": 25,
   "tables": 101,
-  "edges": 602,
+  "edges": 603,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1237,6 +1237,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-nav-fold.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-nav-keep.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-nav-keep.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3111,7 +3119,7 @@
    "from": "index.html",
    "to": "js/login-mascot.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "index.html",
@@ -4035,7 +4043,7 @@
    "from": "owner.html",
    "to": "js/owner-mascot.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.1.0"
   },
   {
    "from": "owner.html",
@@ -4060,6 +4068,12 @@
    "to": "js/owner-nav-fold.js",
    "kind": "script",
    "note": "v=1.1.1"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-nav-keep.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",

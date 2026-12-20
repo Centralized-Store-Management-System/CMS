@@ -160,12 +160,12 @@
       "note": "v1: Executive Access API — my / admin / save · ซิงก์ทะเบียนเมนู (PR #252)"
     },
     "theme-api": {
-      "sha256": "1df94f9f826c6e8f9024b5202775c4cbf8868481cf30af963e5689305026a237",
-      "version": 5,
-      "deployed_at": "2026-12-19",
+      "sha256": "2bff585778aa904e6878da67873bc34af760dac14dbfce9bd392d6aaf225d3b2",
+      "version": 6,
+      "deployed_at": "2026-12-20",
       "verified": true,
-      "pinned_sha": "8d1d7fdeb6c15f64872a1727a7f0555b2ca832c0",
-      "note": "v5: เพิ่ม key login_mascot (ตัวการ์ตูนหน้าเข้าสู่ระบบ · on/size/react) · ทดสอบ GET login_mascot/login_screen 200 · v4: ภาพ 12 แบบ (เพิ่ม beans matcha night sunrise bakery drip frappe) · v3: setup_screen ใช้กติกา/ภาพเดียวกับ login_screen · v2: เพิ่ม key setup_screen (หน้าตั้ง PIN ครั้งแรก) · ทดสอบ GET setup_screen/login_screen 200 · deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
+      "pinned_sha": "72c90f2cdbe561420c55ff5fd266bb7e639cffad",
+      "note": "v6: คลัง Mascot 20 แบบ (action upload → bucket theme-assets · assets.ts · เก็บกวาดไฟล์ไม่ใช้) · ทดสอบ GET login_mascot/login_screen 200 · upload ไม่มี session 401 · v5: เพิ่ม key login_mascot (ตัวการ์ตูนหน้าเข้าสู่ระบบ · on/size/react) · ทดสอบ GET login_mascot/login_screen 200 · v4: ภาพ 12 แบบ (เพิ่ม beans matcha night sunrise bakery drip frappe) · v3: setup_screen ใช้กติกา/ภาพเดียวกับ login_screen · v2: เพิ่ม key setup_screen (หน้าตั้ง PIN ครั้งแรก) · ทดสอบ GET setup_screen/login_screen 200 · deploy v1 · ตาราง theme_settings (migration theme_settings) · ทดสอบ GET key=login_screen 200 · key แปลก 400 · admin/POST ไม่มี session 401"
     },
     "ai-agent-api": {
       "sha256": "d3b496d96eb2293bc3c120896b4e85b3979a271ccdc3511b0c7f06608e2f5c11",
