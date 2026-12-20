@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T01:29:09.915Z",
+ "generated_at": "2026-12-20T03:11:57.965Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,12 +79,12 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 201,
-  "functions": 25,
-  "tables": 101,
-  "edges": 603,
+  "scripts": 204,
+  "functions": 26,
+  "tables": 102,
+  "edges": 616,
   "errors": 0,
-  "warns": 1,
+  "warns": 2,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -302,6 +302,15 @@
    "label": "theme-api",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/theme-api/index.ts"
+  },
+  {
+   "id": "fn:wx-api",
+   "status": "warn",
+   "issues": 1,
+   "kind": "fn",
+   "label": "wx-api",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)",
+   "file": "supabase/functions/wx-api/index.ts"
   },
   {
    "id": "contract:groups",
@@ -912,6 +921,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "js/login-weather.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/login-weather.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "js/menu-arrange.js",
    "status": "ok",
    "issues": 0,
@@ -1285,6 +1302,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-tabs.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-weather.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-weather.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2024,6 +2049,14 @@
    "layer": "ไฟล์โปรแกรม"
   },
   {
+   "id": "supabase/functions/wx-api/index.ts",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "supabase/functions/wx-api/index.ts",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
    "id": "tbl:backoffice.books",
    "status": "ok",
    "issues": 0,
@@ -2720,6 +2753,14 @@
    "layer": "ฐานข้อมูล"
   },
   {
+   "id": "tbl:public.login_wx",
+   "status": "ok",
+   "issues": 0,
+   "kind": "table",
+   "label": "public.login_wx",
+   "layer": "ฐานข้อมูล"
+  },
+  {
    "id": "tbl:public.orders",
    "status": "ok",
    "issues": 0,
@@ -3120,6 +3161,12 @@
    "to": "js/login-mascot.js",
    "kind": "script",
    "note": "v=1.1.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/login-weather.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3989,7 +4036,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.5.0"
+   "note": "v=5.6.0"
   },
   {
    "from": "owner.html",
@@ -4044,6 +4091,12 @@
    "to": "js/owner-mascot.js",
    "kind": "script",
    "note": "v=1.1.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-weather.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",
@@ -5798,6 +5851,41 @@
    "kind": "sql"
   },
   {
+   "from": "fn:wx-api",
+   "to": "supabase/functions/wx-api/index.ts",
+   "kind": "source"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.login_wx",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.login_wx",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.login_wx",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.theme_settings",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.login_wx",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:wx-api",
+   "to": "tbl:public.login_wx",
+   "kind": "sql"
+  },
+  {
    "from": "js/app-scope.js",
    "to": "fn:backoffice",
    "kind": "call"
@@ -5913,6 +6001,16 @@
    "kind": "call"
   },
   {
+   "from": "js/login-weather.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/login-weather.js",
+   "to": "fn:wx-api",
+   "kind": "call"
+  },
+  {
    "from": "js/mod-hr.js",
    "to": "fn:hr-position-api",
    "kind": "call"
@@ -5975,6 +6073,16 @@
   {
    "from": "js/owner-setup-screen.js",
    "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-weather.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-weather.js",
+   "to": "fn:wx-api",
    "kind": "call"
   },
   {
@@ -6079,6 +6187,19 @@
   }
  ],
  "issues": [
+  {
+   "key": "fn-unregistered|wx-api",
+   "code": "fn-unregistered",
+   "level": "warn",
+   "at": [
+    "fn:wx-api"
+   ],
+   "title": "ยังไม่มีบันทึกการ deploy",
+   "detail": "ฟังก์ชัน wx-api ไม่มีลายเซ็นใน data/deploy-state.json จึงบอกไม่ได้ว่าของที่รันอยู่ตรงกับ repo หรือไม่",
+   "fix": "deploy แล้วบันทึกลายเซ็นด้วย node tools/link-check.mjs --stamp wx-api",
+   "where": "supabase/functions/wx-api/index.ts",
+   "baselined": false
+  },
   {
    "key": "group|server-pending",
    "code": "group-server",

@@ -1,0 +1,44 @@
+/* login-weather.css — ลูกเล่นสภาพอากาศ/ฤดูกาล/เทศกาลบนฝั่งภาพหน้าเข้าสู่ระบบ (js/login-weather.js · 20 ธ.ค. 2569 · เจ้าของร้าน)
+ * อยู่ใน .lh-side เท่านั้น (คอม = ฝั่งภาพ · มือถือ = แถบภาพด้านบน) · ไม่แตะฝั่งช่องกรอก · ลดการเคลื่อนไหว = ภาพนิ่ง */
+.login.lh .lh-side>.lw-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.lh-side>.lh-top,.lh-side>.lh-bottom{z-index:1}
+.lw-fx>*{position:absolute;will-change:transform,top,opacity}
+.lw-fx.lw-paused>*{animation-play-state:paused!important}
+.lw-greet{margin:10px 0 0;max-width:24em;font:500 18px/1.45 var(--display,inherit);color:rgba(255,255,255,.92);text-wrap:balance}
+.lw-temp{display:block;margin-top:4px;font:400 13px/1.4 var(--font,inherit);color:rgba(255,255,255,.72)}
+.login.lh[data-lh="8"] .lw-greet,.login.lh[data-lh="35"] .lw-greet{color:#24392F}
+.login.lh[data-lh="8"] .lw-temp,.login.lh[data-lh="35"] .lw-temp{color:#4B5F55}
+/* ปุ่มหมุดจางๆ (ดูอากาศที่นี่) — เล็ก กลืนกับพื้น · ใกล้/กด = ชัด */
+.lw-here{position:absolute;z-index:3;left:18px;bottom:16px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.lw-here button{pointer-events:auto;display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;opacity:.45;transition:opacity .2s,background .2s;position:relative}
+.lw-here button::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.lw-here button:hover,.lw-here button:focus-visible,.lw-here button[aria-pressed="true"]{opacity:1;background:rgba(255,255,255,.18)}
+.lw-here button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lw-here svg{width:11px;height:11px}
+.lw-here span{color:rgba(255,255,255,.88);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.35);white-space:nowrap}
+.lw-here .lw-spin{width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lw-spin .8s linear infinite}
+.login.lh[data-lh="8"] .lw-here button,.login.lh[data-lh="35"] .lw-here button{color:#24392F;border-color:rgba(36,57,47,.25);background:rgba(36,57,47,.06)}
+.login.lh[data-lh="8"] .lw-here span,.login.lh[data-lh="35"] .lw-here span{color:#24392F;text-shadow:none}
+@media (max-width:959px){.lw-greet{font-size:14px;margin-top:6px}.lw-here{left:auto;right:16px;bottom:auto}.lw-here button{width:20px;height:20px}.lw-here svg{width:10px;height:10px}.lw-here span{font-size:11px}}
+/* พื้นสว่าง (Pastel · Bakery): ฝน/หิมะสีเข้มขึ้นให้เห็น */
+.lw-fx.lw-light .lw-rain{background:linear-gradient(rgba(40,80,110,0),rgba(40,80,110,.45))}
+.lw-fx.lw-light .lw-snow{background:#c9dbe8;box-shadow:none}
+.lw-rain{top:-20%;width:1.6px;border-radius:2px;background:linear-gradient(rgba(255,255,255,0),rgba(220,240,255,.75));transform:rotate(14deg);animation:lw-fall linear infinite}
+.lw-drop{top:-10%;width:7px;height:10px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:rgba(170,220,255,.85);box-shadow:0 0 6px rgba(170,220,255,.6);animation:lw-fall linear infinite}
+.lw-snow{top:-8%;border-radius:50%;background:#fff;filter:blur(.4px);box-shadow:0 0 6px rgba(255,255,255,.8);animation:lw-snow linear infinite}
+.lw-leaf{top:-8%;border-radius:2px 70% 2px 70%;animation:lw-leaf linear infinite}
+.lw-cloud{border-radius:999px;background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0));animation:lw-drift linear infinite}
+.lw-fog{left:-60%;width:220%;border-radius:50%;background:radial-gradient(closest-side,rgba(235,242,238,.42),rgba(235,242,238,0));filter:blur(6px);animation:lw-fog ease-in-out infinite alternate}
+.lw-star{border-radius:50%;background:#fff;animation:lw-twinkle ease-in-out infinite}.lw-mote{border-radius:50%;animation:lw-mote ease-in-out infinite}
+.lw-spark{width:4px;height:4px;border-radius:50%;opacity:0;animation:lw-spark ease-out infinite}
+.lw-lantern{top:-6px;transform-origin:50% 0;animation:lw-sway ease-in-out infinite alternate}.lw-khom{bottom:-14%;border-radius:40% 40% 30% 30%;background:radial-gradient(circle at 50% 70%,#ffe7a3,#f5a13c 60%,#c2571a);box-shadow:0 0 18px 6px rgba(255,190,90,.45);animation:lw-rise linear infinite}
+.lw-heart{bottom:-10%;animation:lw-rise linear infinite}.lw-ripple{border-radius:50%;border:2px solid rgba(190,230,255,.7);opacity:0;animation:lw-ripple ease-out infinite}
+.lw-rays{right:-30%;top:-40%;width:110%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,236,170,.16) 0 6deg,rgba(255,236,170,0) 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent 72%);mask:radial-gradient(closest-side,#000 20%,transparent 72%);animation:lw-spin 80s linear infinite}
+.lw-flash{inset:0;background:#eaf3ff;opacity:0;animation:lw-flash 7s infinite}.lw-shoot{width:120px;height:2px;background:linear-gradient(90deg,#fff,rgba(255,255,255,0));top:18%;left:70%;transform:rotate(-18deg);opacity:0;animation:lw-shoot 9s ease-in infinite}
+.lw-haze{left:0;right:0;bottom:0;height:38%;background:linear-gradient(0deg,rgba(255,170,80,.22),rgba(255,170,80,0));filter:blur(4px);animation:lw-haze 3.5s ease-in-out infinite alternate}
+@keyframes lw-fall{from{top:-20%}to{top:112%}}@keyframes lw-snow{0%{top:-8%;transform:translateX(0)}50%{transform:translateX(26px)}100%{top:108%;transform:translateX(-10px)}}@keyframes lw-leaf{0%{top:-8%;transform:translateX(0) rotate(0)}50%{transform:translateX(60px) rotate(200deg)}100%{top:108%;transform:translateX(10px) rotate(420deg)}}
+@keyframes lw-drift{from{transform:translateX(-40%)}to{transform:translateX(160%)}}@keyframes lw-fog{from{transform:translateX(0)}to{transform:translateX(18%)}}@keyframes lw-twinkle{50%{opacity:.15}}@keyframes lw-mote{50%{transform:translateY(-18px);opacity:.25}}
+@keyframes lw-spark{0%{opacity:1;transform:rotate(var(--a)) translateX(0)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) translateY(14px)}}@keyframes lw-sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes lw-rise{0%{bottom:-14%;transform:translateX(0)}50%{transform:translateX(22px)}100%{bottom:112%;transform:translateX(-8px)}}@keyframes lw-ripple{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes lw-spin{to{transform:rotate(360deg)}}@keyframes lw-flash{0%,61%,67%,100%{opacity:0}62%{opacity:.55}63%{opacity:.08}64%{opacity:.4}}@keyframes lw-shoot{0%,78%{opacity:0;transform:rotate(-18deg) translateX(0)}82%{opacity:1}92%,100%{opacity:0;transform:rotate(-18deg) translateX(-260px)}}@keyframes lw-haze{to{transform:scaleY(1.12) translateY(-6px);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.lw-fx>*{animation:none!important}.lw-fx .lw-flash,.lw-fx .lw-shoot,.lw-fx .lw-spark{display:none}}
