@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/login_weather_test.py  # ลูกเล่นสภาพอากาศ/เทศกาลบนฝั่งภาพหน้าเข้าสู่ระบบ: อยู่ในภาพเท่านั้นทุกจอ · ปุ่มหมุดเล็กจาง · คำทักทายวันละแบบ/AI · Theme › Weather Effects (20 ธ.ค. 2569)
   tests/finance/pnl_no_retry_loop_test.py  # Monthly P&L / Cost Insights ได้ 403/500 ไม่ยิง finance-api วนทุกครั้งที่วาดหน้า · ปุ่มลองใหม่ยังทำงาน (20 ธ.ค. 2569)
   tests/web/username_prefix_test.py  # คำนำหน้าชื่อผู้ใช้ครั้งเดียว: Create/Edit/Duplicate · Controller f_/h_ ตามแผนก · ชื่อเดิม (fv_) ไม่ถูกเปลี่ยน (19 ธ.ค. 2569)
   tests/web/owner_nav_keep_test.py  # แอป Owner: กดเมนูท้ายแถบ (Mascot ฯลฯ) แถบเมนูไม่ดีดกลับต้นแถบ (20 ธ.ค. 2569)
@@ -100,6 +101,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/web/login_weather_config_test.mjs  # Weather Effects: ตรวจค่า key login_weather + เทศกาล/ช่วงเวลา/อากาศกรมอุตุฯ/คำ AI ของ wx-api (20 ธ.ค. 2569)
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/web/login_mascot_config_test.mjs  # Theme › Mascot: ตรวจค่า key login_mascot ที่เซิร์ฟเวอร์ (19 ธ.ค. 2569)
   tests/web/setup_screen_config_test.mjs  # Set PIN Screen: กติกาเดียวกับ Log in Screen แต่เก็บแยก key · หน้าเข้าสู่ระบบไม่แต่งซ้ำ (19 ธ.ค. 2569)

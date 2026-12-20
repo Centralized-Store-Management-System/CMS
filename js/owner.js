@@ -7,7 +7,7 @@ const ocChip = s => `<span class="chip ${s === 'ok' ? 'ok' : s === 'warn' ? 'war
 const ocCall = (op, x = {}) => API.call('it', { t: S.token, op, ...x });
 const ocCan = me => !!me && (me.role === 'owner' || (me.role === 'admin' && OC.it === true));   // แอป Owner: Owner + Role Manager ของแผนก IT (10 ธ.ค. 2569)
 /* IT Manager: ถามเซิร์ฟเวอร์ (it-monitor ?access=1 → private.it_access) ไม่เดาจากหน้าเว็บ · หน้าเว็บใช้ซ่อนเมนู ทุก Edge Function ตรวจซ้ำเอง */
-const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec', 'apps', 'loginscreen', 'setupscreen', 'mascot', 'claude'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
+const OC_OWNER_ONLY = ['control', 'auth', 'devices', 'exec', 'apps', 'loginscreen', 'setupscreen', 'mascot', 'weather', 'claude'];   // ธีมหน้าตา · วิธีเข้าระบบ (รวมลบบัญชี) · อุปกรณ์ = Owner คนเดียว
 const ocIsOwner = () => !!(OC.me && OC.me.role === 'owner');
 async function ocItCheck(me, token) {
   OC.it = false;
@@ -96,6 +96,7 @@ function ocShell(main) {
     ['loginscreen', 'Log in Screen', 'design', 'Login'],   // ภาพหน้าเข้าสู่ระบบหลัก (js/owner-login-screen.js)
     ['setupscreen', 'Set PIN Screen', 'design', 'Set PIN'],   // ภาพหน้าตั้ง PIN ครั้งแรก (js/owner-setup-screen.js · 19 ธ.ค. 2569)
     ['mascot', 'Mascot', 'design', 'Mascot'],   // ตัวการ์ตูนบนการ์ดหน้าเข้าสู่ระบบ (js/owner-mascot.js · 19 ธ.ค. 2569)
+    ['weather', 'Weather Effects', 'design', 'Weather'],   // ลูกเล่นสภาพอากาศ/เทศกาล + คำทักทาย บนฝั่งภาพหน้าเข้าสู่ระบบ (js/owner-weather.js · 20 ธ.ค. 2569)
   ];
   if (!ocIsOwner()) nav.splice(nav.findIndex(n => n[0] === 'it'), 0, ['ai', 'AI Analysis', 'admin', 'AI']);   // IT Manager: หน้าแรกคือ AI Analysis (เซิร์ฟเวอร์ Edge Function เปิดให้แล้ว) ต้องมีทางเข้าที่เมนูซ้าย
   if (!ocIsOwner()) { for (let i = nav.length - 1; i >= 0; i--) { if (OC_OWNER_ONLY.includes(nav[i][0])) nav.splice(i, 1); } for (let i = nav.length - 1; i >= 0; i--) { if (!nav[i][0] && (!nav[i + 1] || !nav[i + 1][0])) nav.splice(i, 1); } }   // IT: ไม่เห็นเมนูของ Owner
@@ -155,6 +156,8 @@ async function ocGo(view) {
       if (typeof ocSetupScreenLoad === 'function') await ocSetupScreenLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Set PIN Screen (js/owner-setup-screen.js)</p>'); }
     if (view === 'mascot') { for (let i = 0; i < 20 && typeof ocMascotLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));
       if (typeof ocMascotLoad === 'function') await ocMascotLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Mascot (js/owner-mascot.js)</p>'); }
+    if (view === 'weather') { for (let i = 0; i < 20 && typeof ocWeatherLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));
+      if (typeof ocWeatherLoad === 'function') await ocWeatherLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Weather Effects (js/owner-weather.js)</p>'); }
     if (view === 'claude') { for (let i = 0; i < 20 && typeof ocClaudeLoad !== 'function'; i++) await new Promise(r => setTimeout(r, 100));
       if (typeof ocClaudeLoad === 'function') { CLA.data = null; await ocClaudeLoad(); } else ocMain('<p class="status bad">ไม่พบหน้า CMS Connect Claude (js/owner-claude.js)</p>'); }
     if (view === 'exec') { if (typeof ocExecLoad === 'function') await ocExecLoad(); else ocMain('<p class="status bad">ไม่พบหน้า Executive Access (js/owner-exec-access.js)</p>'); }
