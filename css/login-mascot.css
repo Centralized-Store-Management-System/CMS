@@ -2,12 +2,13 @@
 .login.lh .login-card.lm-on{position:relative}
 .login-card.lm-on .lh-sub{padding-right:calc(var(--lm-w, 0px) + 8px);text-wrap:balance}   /* ข้อความใต้ Sign in ไม่วิ่งเข้าใต้ตัวการ์ตูน */
 .lm{position:absolute;z-index:2;pointer-events:none;transform-origin:50% 100%;animation:lm-in .55s cubic-bezier(.2,1.4,.4,1) both}
-.lm img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  filter:drop-shadow(0 6px 6px rgba(16,36,27,.16))}
+.lm-clip{position:absolute;inset:0;overflow:hidden;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 6px 6px rgba(16,36,27,.16))}
+.lm-clip img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+.lm-clip canvas{position:absolute;left:0;top:0;pointer-events:none}
 .lm::after{content:"";position:absolute;left:22%;right:22%;bottom:1px;height:7px;border-radius:50%;background:radial-gradient(closest-side,rgba(16,36,27,.22),transparent);z-index:-1}   /* เงาที่เท้า */
-.lm.lm-cheer img{animation:lm-pop .35s ease-out}
+.lm.lm-cheer .lm-clip{animation:lm-pop .35s ease-out}
 .lm.lm-shake{animation:lm-shake .5s ease-in-out}
 @keyframes lm-in{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes lm-pop{0%{transform:scale(1)}45%{transform:scale(1.08) translateY(-4px)}100%{transform:none}}
 @keyframes lm-shake{0%,100%{transform:none}20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
-@media (prefers-reduced-motion:reduce){.lm,.lm img,.lm.lm-shake{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.lm,.lm .lm-clip,.lm.lm-shake{animation:none!important}}

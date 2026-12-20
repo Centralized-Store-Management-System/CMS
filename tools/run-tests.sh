@@ -18,6 +18,7 @@ sleep 2
 PY_TESTS=(
   tests/finance/pnl_no_retry_loop_test.py  # Monthly P&L / Cost Insights ได้ 403/500 ไม่ยิง finance-api วนทุกครั้งที่วาดหน้า · ปุ่มลองใหม่ยังทำงาน (20 ธ.ค. 2569)
   tests/web/username_prefix_test.py  # คำนำหน้าชื่อผู้ใช้ครั้งเดียว: Create/Edit/Duplicate · Controller f_/h_ ตามแผนก · ชื่อเดิม (fv_) ไม่ถูกเปลี่ยน (19 ธ.ค. 2569)
+  tests/web/owner_nav_keep_test.py  # แอป Owner: กดเมนูท้ายแถบ (Mascot ฯลฯ) แถบเมนูไม่ดีดกลับต้นแถบ (20 ธ.ค. 2569)
   tests/web/login_mascot_test.py  # ตัวการ์ตูนบนช่อง Username มุมขวา: ไม่ทับข้อความ/ช่องกรอกทุกจอ · ดีใจ/ส่ายตัว · ภาพนิ่งเมื่อลดการเคลื่อนไหว · Theme › Mascot (19 ธ.ค. 2569)
   tests/web/font_standard_test.py  # ตัวหนังสือชุดเดียว Anuphan/Prompt ทุกหน้าจอ + ปุ่มติดตั้งแอปเป็นไอคอน ไม่มีตัวหนังสือ (19 ธ.ค. 2569)
   tests/web/setup_hero_test.py  # หน้าตั้ง PIN ครั้งแรก: เต็มจอแบบหน้าเข้าสู่ระบบ · กล่องตัวเลข 6 ช่อง → setupPin เดิม · Theme Set PIN Screen · ?shr= ดูตัวอย่าง (19 ธ.ค. 2569)
