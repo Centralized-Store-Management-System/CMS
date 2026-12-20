@@ -80,7 +80,7 @@ with sync_playwright() as p:
     STATE['config'] = {}
     c, pg = ctx(b, ls={'amz.dev': DEV('staff_x')}); pg.goto(BASE + 'clock.html?app=1'); pg.wait_for_timeout(1800)
     g = pg.evaluate(LOCK)
-    ok('ยังไม่ตั้งค่า: ป่าใบไม้ + กระจกฝ้า (= หน้าตาเดิม)', g and 'ut-pad-glass' in g['cls'] and '23, 105, 74' in g['bg'] or (g and '#17694A' in g['bg']), g)
+    ok('ยังไม่ตั้งค่า (ป่าใบไม้ + กระจกฝ้า) = ไม่แต่งทับ ใช้หน้าตาเดิม/Theme ของระบบ', g and 'ut' not in g['cls'].split() and not g['bg'], g)
     # ปลดล็อกยังทำงาน: กดรหัส 6 หลักได้ (ปุ่มไม่ถูกบัง)
     for k in '123456': pg.click(f'#applock .al-pad button:has-text("{k}")')
     ok('กดปุ่มรหัสได้ครบ 6 หลัก (ชั้นวอลเปเปอร์ไม่บังปุ่ม)', pg.evaluate("document.querySelectorAll('#applock .al-dots i.on').length") == 6 or pg.evaluate("!!document.querySelector('#applock .al-spin')"))
@@ -92,6 +92,16 @@ with sync_playwright() as p:
     o = pg.evaluate("(() => { const l = document.getElementById('owner-lock'); return { cls: l.className, before: getComputedStyle(l, '::before').display, t: getComputedStyle(l.querySelector('.ol-t')).color, br: getComputedStyle(l.querySelector('.ol-pad button:not(.ol-x)')).borderTopLeftRadius }; })()")
     ok('แอป Owner บนมือถือ: หินอ่อน (ตัวหนังสือเข้ม) + ปุ่มแคปซูล · ไม่มีพื้นเขียวเดิม', 'ut-pad-pill' in o['cls'] and 'ut-ink-d' in o['cls'] and o['before'] == 'none' and o['t'] == 'rgb(31, 45, 39)' and o['br'] != '50%', o)
     c.close()
+    # 4c) มี Theme Forest ของระบบ (ตั้งหน้ารหัสด้วย !important) — แบบที่ Owner เลือกต้องชนะ (21 ธ.ค. 2569 · เจ้าของร้าน "ไม่เห็นเหมือน" · ภูเขาหมอก + แผ่นด้านล่าง)
+    STATE['config'] = {'apps': {'owner': {'mode': 'fixed', 'picks': ['mist'], 'pad': 'sheet'}, 'staff': {'mode': 'fixed', 'picks': ['mist'], 'pad': 'sheet'}}}
+    for page, sel, tt in (('owner.html', '#owner-lock', '.ol-t'), ('clock.html?app=1', '#applock', '.al-hi')):
+        c, pg = ctx(b, ls={'amz.unlock.v1': STATE['config'], 'amz.dev': DEV('staff_somchai')}); pg.goto(BASE + page); pg.wait_for_timeout(1500)
+        pg.evaluate("(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/theme-forest.css'; document.head.appendChild(l); })()"); pg.wait_for_timeout(500)
+        if sel == '#owner-lock': pg.evaluate("OWNER_PWA_LOCK.pad({ title: 'ปลดล็อกแอป Owner', sub: 'ใส่รหัส 6 หลัก', onCode: () => true })")
+        pg.wait_for_timeout(500)
+        f = pg.evaluate(f"(() => {{ const l = document.querySelector('{sel}'), cs = getComputedStyle(l); return {{ img: cs.backgroundImage.slice(0, 80), t: getComputedStyle(l.querySelector('{tt}')).color, padbg: getComputedStyle(l.querySelector('{sel} ' + ('{sel}' === '#applock' ? '.al-pad' : '.ol-pad'))).backgroundColor }}; }})()")
+        ok(f'{page}: ชนะ Theme Forest — พื้นภูเขาหมอก (ไม่ใช่ลายใบไม้) · หัวข้อสีเข้มอ่านได้ · แผ่นปุ่มสีขาว', 'forest/lock.svg' not in f['img'] and 'linear-gradient' in f['img'] and f['t'] == 'rgb(31, 45, 39)' and f['padbg'].startswith('rgba(255, 255, 255'), f)
+        c.close()
     # 5) หน้าตั้งค่า (Owner)
     STATE['config'] = {}
     c, pg = ctx(b, dev=None, tok='tok_owner'); pg.goto(BASE + 'owner.html#unlock'); pg.wait_for_timeout(3500)

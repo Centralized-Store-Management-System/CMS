@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T16:33:51.741Z",
+ "generated_at": "2026-12-20T22:28:53.054Z",
  "rules": [
   {
    "code": "script-missing",
@@ -2952,7 +2952,7 @@
    "from": "clock.html",
    "to": "js/unlock-theme.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "clock.html",
@@ -3234,7 +3234,7 @@
    "from": "index.html",
    "to": "js/unlock-theme.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "index.html",
@@ -4056,7 +4056,7 @@
    "from": "owner.html",
    "to": "js/unlock-theme.js",
    "kind": "script",
-   "note": "v=1.0.0"
+   "note": "v=1.0.1"
   },
   {
    "from": "owner.html",
