@@ -104,6 +104,7 @@ PY_TESTS=(
   tests/finance/module_version_test.py  # หน้า Finance (MODULES ใน fin-core.js): แก้ไฟล์แล้วต้องเพิ่ม ?v= (บั๊ก 12 ธ.ค. 2569 หน้าเบิกไม่โชว์สาขา)
 )
 NODE_TESTS=(
+  tests/server/it_monitor_order_pay_test.mjs  # ระบบ IT: เตือนออเดอร์เสร็จแต่ยังไม่ได้รับเงิน / ยกเลิกแต่จ่ายแล้ว (21 ธ.ค. 2569)
   tests/web/unlock_screen_config_test.mjs  # Unlock Screen: ตรวจค่า key unlock_screen · รหัสวอลเปเปอร์ตรงหน้าเว็บ · อัปโหลดเฉพาะ theme-assets/unlock/ (20 ธ.ค. 2569)
   tests/web/login_weather_config_test.mjs  # Weather Effects: ตรวจค่า key login_weather + เทศกาล/ช่วงเวลา/อากาศกรมอุตุฯ/คำ AI ของ wx-api (20 ธ.ค. 2569)
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
