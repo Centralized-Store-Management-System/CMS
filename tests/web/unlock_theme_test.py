@@ -4,7 +4,7 @@
 #  2. รูปของร้าน: ใช้รูปของอุปกรณ์นั้น · ไม่มี = รูปที่ใกล้ที่สุด · คอม = หน้ารหัสเดิม · ไม่แตะการปลดล็อก
 #  3. หน้าตั้งค่าเฉพาะ Owner: เลือกแอป/วอลเปเปอร์/ปุ่ม · อัปโหลดรูป (ครอปเป็น JPG) · บันทึก key unlock_screen
 # รัน: python3 tests/hr/mock.py (8798) + python3 -m http.server 8767 ที่ root repo
-import json, re, base64
+import os, json, re, base64
 from playwright.sync_api import sync_playwright
 R = []; ERR = []
 def ok(n, c, x=''): R.append(bool(c)); print(('✓ ' if c else '✗ ') + n, '' if c else x)
@@ -101,6 +101,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         f = pg.evaluate(f"(() => {{ const l = document.querySelector('{sel}'), cs = getComputedStyle(l); return {{ img: cs.backgroundImage.slice(0, 80), t: getComputedStyle(l.querySelector('{tt}')).color, padbg: getComputedStyle(l.querySelector('{sel} ' + ('{sel}' === '#applock' ? '.al-pad' : '.ol-pad'))).backgroundColor }}; }})()")
         ok(f'{page}: ชนะ Theme Forest — พื้นภูเขาหมอก (ไม่ใช่ลายใบไม้) · หัวข้อสีเข้มอ่านได้ · แผ่นปุ่มสีขาว', 'forest/lock.svg' not in f['img'] and 'linear-gradient' in f['img'] and f['t'] == 'rgb(31, 45, 39)' and f['padbg'].startswith('rgba(255, 255, 255'), f)
+        # แผ่นด้านล่าง ต้องชิดขอบล่าง เต็มความกว้าง มุมบนโค้ง มุมล่างตรง (21 ธ.ค. 2569 · เจ้าของร้าน "ทำไมไม่อยู่ด้านล่างแบบในรูป")
+        pc = '.al-pad' if sel == '#applock' else '.ol-pad'
+        d = pg.evaluate(f"(() => {{ const p = document.querySelector('{sel} {pc}').getBoundingClientRect(), cs = getComputedStyle(document.querySelector('{sel} {pc}')), t = document.querySelector('{sel} {tt}').getBoundingClientRect(); return {{ b: Math.round(innerHeight - p.bottom), l: Math.round(p.left), w: Math.round(p.width), vw: innerWidth, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, gap: Math.round(p.top - t.bottom) }}; }})()")
+        ok(f'{page}: แผ่นปุ่มชิดขอบล่าง เต็มจอ มุมบนโค้ง · ไม่ทับหัวข้อ', abs(d['b']) <= 1 and d['l'] == 0 and d['w'] == d['vw'] and d['tl'] != '0px' and d['bl'] == '0px' and d['gap'] > 0, d)
+        if os.environ.get('SHOT'): pg.screenshot(path=f"/tmp/sheet-{sel[1:]}.png")
         c.close()
     # 5) หน้าตั้งค่า (Owner)
     STATE['config'] = {}
