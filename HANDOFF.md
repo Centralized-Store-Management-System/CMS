@@ -1,5 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 21 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · log 24 ชม. ปกติ (503 ×5 ตอน deploy 20 ธ.ค. 05:54 UTC หายเอง) · `iam_cycle_log` 2–6 ครั้ง/ชม. คงที่
+- **PR #316 `feat/it-monitor-order-pay` (ยังไม่ merge)**: it-monitor เตือน `ORDER_DONE_UNPAID` / `ORDER_CANCEL_PAID` (ออเดอร์ 7 วันล่าสุด · `it-monitor/order-pay.ts` · ชุดทดสอบ `tests/server/it_monitor_order_pay_test.mjs`)
+  รอบอัตโนมัติ deploy Edge Function เองไม่ได้ (ถูกระงับ) → จด pending_approval ในหน้า CMS Connect Claude · **ถ้าอนุมัติ: deploy `it-monitor` ปักที่ commit ของ PR → `node tools/link-check.mjs --stamp it-monitor` (verified + pinned_sha) → commit → CI → merge** (merge ก่อน deploy = link-check fn-drift)
+- คำเตือน advisor `update_order_status` SECURITY DEFINER: ตรวจแล้วมีกันสิทธิ์ (`is_active_staff` + สาขาของพนักงาน) — ตั้งใจ ไม่ต้องแก้
+- ค่าเฉลี่ย 971 ms ของคำค้น it-monitor ใน pg_stat_statements เป็นตัวเลขสะสมก่อนลบประวัติงานตั้งเวลา — ตอนนี้วัดได้ ~50 ms
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว (`db-backup.yml` ล้มทุกวันตั้งแต่ 11 ธ.ค.) · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 20 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - งานที่เจ้าของอนุมัติ 3 รายการ (ลบประวัติงานตั้งเวลา · ย้ายยอดหัวหมวด 5300 · INSIGHT-360) ทำเสร็จตั้งแต่ 19 ธ.ค. แล้ว → ปรับสถานะในหน้า CMS Connect Claude เป็น done
 - ผลงานเมื่อวาน (#282 ข้อตรวจทุก ~5 นาที) ได้ผล: `private.iam_cycle_log` ~2–6 ครั้ง/ชม. (เดิม ~17)
