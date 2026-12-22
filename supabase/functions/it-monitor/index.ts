@@ -1,4 +1,5 @@
 import postgres from "npm:postgres@3.4.5";
+import { ORDER_PAY_DAYS, orderPayFindings } from "./order-pay.ts";
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -85,6 +86,15 @@ async function runMonitor() {
         -- ตัวซิงก์สิทธิ์อัตโนมัติ + ตัวกวาดข้อมูลข้ามระบบ (private.iam_auto_cycle ทุกนาที — migration 20261209_iam_auto_propagate)
         (select row_to_json(s) from (select last_run_at, last_change_at, last_error, findings, findings_at, last_result->'changes' as last_changes from public.iam_sync_state where id=1) s) as iam
     `;
+    // ออเดอร์ที่สถานะเงินไม่ตรงกับสถานะออเดอร์ (order-pay.ts · 21 ธ.ค. 2569) — แสดงแค่เลขออเดอร์ ไม่มีชื่อลูกค้า
+    const payRows = await tx`select order_status, payment_status, count(*)::int as n,
+        string_agg(order_number, ',' order by created_at desc) filter (where order_number is not null) as sample
+      from public.orders
+      where created_at > now() - make_interval(days => ${ORDER_PAY_DAYS})
+        and ((order_status = 'completed' and coalesce(payment_status,'') <> 'paid')
+          or (order_status = 'cancelled' and payment_status = 'paid'))
+      group by 1, 2`;
+    const pay = orderPayFindings(payRows);
     const supa = safeJson(data.supa_it) as Record<string, unknown>;
     const order = safeJson(data.order_it) as Record<string, unknown>;
     const sync = safeJson(data.order_sync_last) as Record<string, unknown>;
@@ -110,6 +120,7 @@ async function runMonitor() {
     if (syncErrors > 0) add("critical","ORDER_SYNC_ERRORS","การซิงก์ CMS กับ Order มีข้อผิดพลาด",syncErrors+" รายการในรอบล่าสุด","ตรวจ ORDER_SYNC_LAST ก่อนสั่งซิงก์ใหม่");
     if (ssoFailures > 0) add("warning","ORDER_SSO_FAILURES","พบการเข้า Order SSO ไม่สำเร็จ",ssoFailures+" ครั้งใน 24 ชั่วโมง","ตรวจ ORDER_SSO_LOG และสิทธิ์บัญชี");
     if (Number(data.stale_orders) > 0) add("warning","STALE_ORDERS","พบออเดอร์ค้างนาน",Number(data.stale_orders)+" ออเดอร์ค้างเกิน 90 นาที","ตรวจหน้า Live Orders และสถานะออเดอร์");
+    for (const x of pay.findings) add(x.level as Finding["level"], x.code, x.title, x.detail, x.action);
     if (!data.hr_private_bucket_ready) add("info","HR_BUCKET_NOT_INITIALIZED","พื้นที่เอกสาร HR ยังไม่ถูกสร้าง","จะสร้าง Private Bucket เมื่อมีการอัปโหลดเอกสาร HR ครั้งแรก","ไม่ต้องดำเนินการจนกว่าจะเริ่มใช้งานเอกสาร HR");
     // สิทธิ์/ข้อมูลข้ามระบบ: ตัวซิงก์ทำงานไหม + สิ่งที่ตัวกวาดเจอ (ที่แก้อัตโนมัติไม่ได้)
     const iam = (data.iam || {}) as { last_run_at?: string; last_change_at?: string; findings?: Finding[]; last_changes?: unknown[] };
@@ -127,6 +138,8 @@ async function runMonitor() {
       outboxErrors24h: Number(data.outbox_errors_24h),
       orders24h: Number(data.orders_24h),
       staleOrders: Number(data.stale_orders),
+      ordersDoneUnpaid: pay.unpaidDone,
+      ordersCancelPaid: pay.paidCancel,
       activeBranches: Number(data.active_branches),
       backofficeCronActive: Boolean(data.backoffice_cron_active),
       backofficeCronLastAt: data.backoffice_cron_last_at,
