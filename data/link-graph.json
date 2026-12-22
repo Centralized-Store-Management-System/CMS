@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T23:24:35.775Z",
+ "generated_at": "2026-12-22T00:20:28.666Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,7 +82,7 @@
   "scripts": 208,
   "functions": 26,
   "tables": 102,
-  "edges": 625,
+  "edges": 626,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -5302,6 +5302,11 @@
   {
    "from": "fn:it-monitor",
    "to": "tbl:public.iam_sync_state",
+   "kind": "sql"
+  },
+  {
+   "from": "fn:it-monitor",
+   "to": "tbl:public.orders",
    "kind": "sql"
   },
   {
