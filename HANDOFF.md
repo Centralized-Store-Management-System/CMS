@@ -1,5 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 22 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- **งานที่เจ้าของอนุมัติ (#316) เสร็จ**: deploy `it-monitor` v12 ปัก `8b89b24` (commit ใน PR · ห้ามลบ branch `feat/it-monitor-order-pay` ถ้ายังไม่ deploy ใหม่) → บันทึก `data/deploy-state.json` เอง (`--stamp` ยังไม่มีในโค้ด link-check — แก้ไฟล์มือ: sha256 ของ index.ts) → merged `61398ee`
+  ตรวจจริง: รอบ 07:20 น. metrics `ordersDoneUnpaid` = 0 · `ordersCancelPaid` = 0 (ไม่มีออเดอร์ใหม่ตั้งแต่ 8 ธ.ค.)
+- **link-check ในเครื่องขึ้น pin-stale เพราะ clone แบบตื้น** → `git fetch --unshallow` แล้วรันใหม่ = ตรงกับ CI (สาเหตุของหมายเหตุ 19 ธ.ค.)
+- `it_monitor_runs.findings` / `metrics` เก็บเป็นสตริง JSON (jsonb ชนิด string) ไม่ใช่ object — คำค้นต้อง `(findings #>> '{}')::jsonb`
+- ไอเดียใหม่ (จดใน CMS Connect Claude): line-webhook ตอบ OPTIONS 405 ทุกครั้งที่ ping (ทุก 30 นาที) · it-monitor เฉลี่ย ~4 วิ/รอบ · เตือนเมื่อสาขาเปิดแต่ไม่มีออเดอร์เกิน 3 วัน
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 21 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · log 24 ชม. ปกติ (503 ×5 ตอน deploy 20 ธ.ค. 05:54 UTC หายเอง) · `iam_cycle_log` 2–6 ครั้ง/ชม. คงที่
 - **PR #316 `feat/it-monitor-order-pay` (ยังไม่ merge)**: it-monitor เตือน `ORDER_DONE_UNPAID` / `ORDER_CANCEL_PAID` (ออเดอร์ 7 วันล่าสุด · `it-monitor/order-pay.ts` · ชุดทดสอบ `tests/server/it_monitor_order_pay_test.mjs`)
