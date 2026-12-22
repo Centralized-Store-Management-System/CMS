@@ -51,12 +51,12 @@
       "note": "deploy v6 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
     },
     "it-monitor": {
-      "sha256": "282c3e76afdfee3965286861c491f4774add0edb79edb3dde999ec1af937691c",
-      "version": 8,
-      "deployed_at": "2026-12-10",
+      "sha256": "c519a04e003233669ccf8006a94ca5e3e1e0299fa8a46b131c4f070acfec3792",
+      "version": 12,
+      "deployed_at": "2026-12-22",
       "verified": true,
-      "pinned_sha": "aa665c348ed04d8e1c9d496c3d6ec401b0a487e9",
-      "note": "deploy v8 · Owner หรือ IT Manager (private.it_access) · ทดสอบ session ผิด → 403"
+      "pinned_sha": "8b89b240a54ea7b6acfc20ee45c965c3fcfaf179",
+      "note": "deploy v12 · เพิ่มเตือน ORDER_DONE_UNPAID / ORDER_CANCEL_PAID (order-pay.ts) · เจ้าของอนุมัติ 21 ธ.ค. 2569"
     },
     "it-ops-control-center": {
       "sha256": "29f14719132a17a37b36518a0ef1df1206d255ac9e5eeee87a8654c4809ac07c",
