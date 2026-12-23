@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T00:34:46.413Z",
+ "generated_at": "2026-12-23T00:37:28.048Z",
  "rules": [
   {
    "code": "script-missing",
@@ -80,9 +80,9 @@
  "summary": {
   "pages": 13,
   "scripts": 210,
-  "functions": 25,
+  "functions": 26,
   "tables": 102,
-  "edges": 637,
+  "edges": 638,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -106,6 +106,14 @@
    "label": "backoffice",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/backoffice/index.ts"
+  },
+  {
+   "id": "pin:backoffice",
+   "status": "ok",
+   "issues": 0,
+   "kind": "fn",
+   "label": "backoffice → server/runtime.js, server/store-pg.js, server/order-link.js",
+   "layer": "เซิร์ฟเวอร์ (Edge Function)"
   },
   {
    "id": "fn:backoffice-cron",
@@ -6321,6 +6329,12 @@
    "from": "modules/finance/js/fin-core.js",
    "to": "fn:finance-api",
    "kind": "call"
+  },
+  {
+   "from": "fn:backoffice",
+   "to": "pin:backoffice",
+   "kind": "pin",
+   "note": "60c04ae"
   },
   {
    "from": "contract:groups",
