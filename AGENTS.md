@@ -225,6 +225,8 @@
 - ฝั่ง HR `js/recruit-online.js`: ปุ่ม "ลิงก์สมัครงาน" (QR) · "ดูใบสมัครเต็ม" + พิมพ์ · "รับเข้าทำงาน" เติมข้อมูลลงโปรไฟล์ · ตำแหน่งที่รับสมัคร = ตำแหน่งแผนกหน้าร้าน (OPER*) ระดับ Staff / Assistant
 
 ## ความปลอดภัย (รอบ 1 · 10 ธ.ค. 2569)
+- **โหลดสคริปต์พร้อมกัน (preload ก่อนแท็ก CSP)** (23 ธ.ค. 2569 · เจ้าของร้าน "Load ช้ามาก"): แท็ก CSP ทำให้เบราว์เซอร์เลิกอ่านล่วงหน้า → โหลดสคริปต์ทีละไฟล์ (เน็ตมือถือ owner.html ~10 วิ · index.html ~22 วิ) · แก้ = บล็อก `<!-- preload:start -->…<!-- preload:end -->` ต่อจาก `<meta charset>` ใน index · owner · clock · staff-portal · finance-controller · hr-controller
+  **เพิ่ม/ลบสคริปต์ หรือเปลี่ยน `?v=` ในหน้าเหล่านี้ = รัน `node tools/preload-sync.mjs` แล้ว commit** (ชุดทดสอบ `preload_sync_test.mjs` ล้มถ้าไม่ตรง · `?v=` ไม่ตรง = โหลดซ้ำ 2 รอบ) · ห้ามย้ายบล็อกไปหลังแท็ก CSP · ชุดทดสอบที่นับ/หาตำแหน่งสคริปต์ใน html ให้หา `<script src="js/…` ไม่ใช่แค่ชื่อไฟล์
 - **CSP ทุกหน้า html** (`<meta http-equiv="Content-Security-Policy">`): สคริปต์โหลดได้เฉพาะเว็บตัวเอง · *.supabase.co · cdnjs · cdn.jsdelivr.net · LINE (line-scdn, liff) · script.google(usercontent) · ห้าม object/embed · base-uri self
   **ใช้ไลบรารีจากโดเมนใหม่ = เพิ่มในทุกหน้า** แล้วรัน `tests/security/csp_test.py` · หน้า html ใหม่ต้องใส่ CSP เดียวกัน
 - Edge Function **`backoffice` ซอร์สอยู่ใน repo แล้ว** (`supabase/functions/backoffice/index.ts` + `security.ts`) · deploy = import บรรทัดเดียวจาก jsDelivr ปัก SHA (ดู `data/deploy-state.json`) · `server/*.js` ยังปัก ac379f7
