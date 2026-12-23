@@ -1,0 +1,33 @@
+{
+  "id": "./hr-controller.html",
+  "name": "HR Controller App",
+  "short_name": "HR Controller",
+  "description": "แอปของ HR Controller (งานบุคคลและเงินเดือน) · หน้าจอชุดเดียวกับ Owner · ไม่มีระบบ IT",
+  "lang": "th",
+  "start_url": "../../../hr-controller.html?src=app",
+  "scope": "../../../",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f7f4",
+  "theme_color": "#7A2E5C",
+  "icons": [
+    {
+      "src": "./ctrl-hr-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ctrl-hr-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ctrl-hr-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

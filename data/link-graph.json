@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T00:20:28.666Z",
+ "generated_at": "2026-12-23T00:37:28.048Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 208,
+  "scripts": 210,
   "functions": 26,
   "tables": 102,
-  "edges": 626,
+  "edges": 638,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -430,6 +430,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/alert.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/app-icon.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/app-icon.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -1142,6 +1150,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/ot-report.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-appicon.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-appicon.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -2932,6 +2948,12 @@
   },
   {
    "from": "clock.html",
+   "to": "js/app-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "clock.html",
    "to": "js/app-scope.js",
    "kind": "script",
    "note": "v=1.0.7"
@@ -3142,6 +3164,18 @@
   },
   {
    "from": "finance-controller.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
+  },
+  {
+   "from": "finance-controller.html",
+   "to": "js/app-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "finance-controller.html",
    "to": "js/font-standard.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3166,6 +3200,18 @@
   },
   {
    "from": "hr-controller.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/app-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "hr-controller.html",
    "to": "js/font-standard.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3187,6 +3233,12 @@
    "to": "js/controller-app.js",
    "kind": "script",
    "note": "v=1.2.0"
+  },
+  {
+   "from": "index.html",
+   "to": "js/app-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "index.html",
@@ -3952,6 +4004,12 @@
   },
   {
    "from": "owner.html",
+   "to": "js/app-icon.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
    "to": "js/app-scope.js",
    "kind": "script",
    "note": "v=1.0.7"
@@ -4104,7 +4162,7 @@
    "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
-   "note": "v=5.7.0"
+   "note": "v=5.8.0"
   },
   {
    "from": "owner.html",
@@ -4169,6 +4227,12 @@
   {
    "from": "owner.html",
    "to": "js/owner-unlock.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-appicon.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -4271,6 +4335,18 @@
   {
    "from": "register.html",
    "to": "js/font-standard.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/app-icon.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
@@ -5965,6 +6041,11 @@
    "kind": "sql"
   },
   {
+   "from": "js/app-icon.js",
+   "to": "fn:theme-api",
+   "kind": "call"
+  },
+  {
    "from": "js/app-scope.js",
    "to": "fn:backoffice",
    "kind": "call"
@@ -6112,6 +6193,11 @@
   {
    "from": "js/onboard-docs.js",
    "to": "fn:hr-forms",
+   "kind": "call"
+  },
+  {
+   "from": "js/owner-appicon.js",
+   "to": "fn:theme-api",
    "kind": "call"
   },
   {
