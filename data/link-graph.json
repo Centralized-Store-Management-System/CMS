@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T02:13:20.891Z",
+ "generated_at": "2026-12-23T13:38:22.694Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 211,
+  "scripts": 212,
   "functions": 26,
   "tables": 102,
-  "edges": 639,
+  "edges": 640,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1278,6 +1278,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-mascot.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-menu-early.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-menu-early.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -3600,7 +3608,7 @@
    "from": "index.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.1.3"
+   "note": "v=1.1.4"
   },
   {
    "from": "index.html",
@@ -4168,6 +4176,12 @@
   },
   {
    "from": "owner.html",
+   "to": "js/owner-menu-early.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
    "to": "js/owner.js",
    "kind": "script",
    "note": "v=5.8.0"
@@ -4296,7 +4310,7 @@
    "from": "owner.html",
    "to": "js/owner-session.js",
    "kind": "script",
-   "note": "v=1.1.3"
+   "note": "v=1.1.4"
   },
   {
    "from": "owner.html",
