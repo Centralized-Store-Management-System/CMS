@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T00:15:38.393Z",
+ "generated_at": "2026-12-23T00:26:18.529Z",
  "rules": [
   {
    "code": "script-missing",
@@ -80,13 +80,13 @@
  "summary": {
   "pages": 13,
   "scripts": 210,
-  "functions": 26,
+  "functions": 25,
   "tables": 102,
-  "edges": 638,
-  "errors": 1,
+  "edges": 637,
+  "errors": 0,
   "warns": 1,
   "debt": 13,
-  "version_rule": "ตรวจแล้วเทียบกับ origin/main"
+  "version_rule": "ข้าม (ไม่มีฐานเทียบใน git)"
  },
  "nodes": [
   {
@@ -100,20 +100,12 @@
   },
   {
    "id": "fn:backoffice",
-   "status": "bad",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "fn",
    "label": "backoffice",
    "layer": "เซิร์ฟเวอร์ (Edge Function)",
    "file": "supabase/functions/backoffice/index.ts"
-  },
-  {
-   "id": "pin:backoffice",
-   "status": "bad",
-   "issues": 1,
-   "kind": "fn",
-   "label": "backoffice → server/runtime.js, server/store-pg.js, server/order-link.js",
-   "layer": "เซิร์ฟเวอร์ (Edge Function)"
   },
   {
    "id": "fn:backoffice-cron",
@@ -6331,12 +6323,6 @@
    "kind": "call"
   },
   {
-   "from": "fn:backoffice",
-   "to": "pin:backoffice",
-   "kind": "pin",
-   "note": "60c04ae"
-  },
-  {
    "from": "contract:groups",
    "to": "js/role-groups.js",
    "kind": "uses",
@@ -6362,20 +6348,6 @@
   }
  ],
  "issues": [
-  {
-   "key": "pin-stale|backoffice",
-   "code": "pin-stale",
-   "level": "error",
-   "at": [
-    "fn:backoffice",
-    "pin:backoffice"
-   ],
-   "title": "โค้ดเซิร์ฟเวอร์เปลี่ยนแล้วแต่ฟังก์ชันยังปักที่ commit เก่า",
-   "detail": "backoffice import server/runtime.js, server/store-pg.js, server/order-link.js ที่ commit 60c04ae แต่ไฟล์เหล่านี้มี commit ใหม่กว่าอีก 1 ครั้ง · ของที่รันอยู่จริงยังเป็นโค้ดเก่า",
-   "fix": "deploy ฟังก์ชัน backoffice ใหม่ให้ชี้ commit ล่าสุด แล้วอัปเดต pinned_commit ใน data/deploy-state.json",
-   "where": "data/deploy-state.json",
-   "baselined": false
-  },
   {
    "key": "group|server-pending",
    "code": "group-server",
