@@ -12,7 +12,7 @@ BASE = 'http://localhost:8767/'
 html = {f: open(f, encoding='utf-8').read() for f in ['index.html', 'owner.html']}
 ok('ไฟล์เก่า owner-home.js / owner-moved.js ถูกลบ และไม่มีหน้าไหนโหลด', not os.path.exists('js/owner-home.js') and not os.path.exists('js/owner-moved.js')
    and not any(re.search(r'owner-(home|moved)\.js', h) for h in html.values()))
-ok('owner-session.js โหลดทั้ง index.html และ owner.html (ครั้งเดียวต่อหน้า)', all(h.count('js/owner-session.js') == 1 for h in html.values()))
+ok('owner-session.js โหลดทั้ง index.html และ owner.html (ครั้งเดียวต่อหน้า)', all(h.count('<script src="js/owner-session.js') == 1 for h in html.values()))
 src = open('js/owner-session.js', encoding='utf-8').read()
 ok('ทางออกของ Owner อยู่ที่ไฟล์เดียว (wrap logout + ปุ่มออกของระบบ IT)', 'logout = function' in src and "'#oc-out, #oc-out2'" in src)
 

@@ -31,7 +31,7 @@ for (const s of STYLES.slice(1)) {
 }
 ok("ทุกแบบมีไอคอน 5 แอป × 3 ขนาด + manifest 6 ไฟล์ · id / หน้าแอป / ชื่อเดิม (เครื่องถือเป็นแอปเดียวกัน)", miss.length === 0, miss.slice(0, 6));
 for (const f of ["index.html", "owner.html", "clock.html", "staff-portal.html", "finance-controller.html", "hr-controller.html"]) {
-  const s = readFileSync(f, "utf8"), a = s.indexOf("js/app-icon.js?v="), m = s.indexOf('rel="manifest"'), b = s.indexOf("<body");
+  const s = readFileSync(f, "utf8"), a = s.indexOf('<script src="js/app-icon.js?v='), m = s.indexOf('rel="manifest"'), b = s.indexOf("<body");
   ok(`${f}: โหลด app-icon.js ใน <head> ต่อจาก manifest`, a > m && m > 0 && a < b);
 }
 console.log(`ผ่าน ${R.filter(Boolean).length} / ${R.length}`);
