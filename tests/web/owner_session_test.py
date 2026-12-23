@@ -116,6 +116,15 @@ with sync_playwright() as p:
     pg.fill('#au-otp', '246813'); pg.wait_for_timeout(4000)
     ok('Owner Sign in + Authenticator → เมนู 2 ปุ่มทันที · ไม่แสดงหลังร้านก่อน', path(pg) == 'owner.html' and land(pg) and sawBO(pg) is None and ssv(pg, 'amz.tok') == 'tok_owner', pg.url)
     c.close()
+    # 23 ธ.ค. 2569 (เจ้าของร้าน "หลัง log in ยังมีแว็บๆ เข้าไปเว็บหลังบ้าน ก่อนวิ่งมาที่ 2 เมนู"): owner.html#menu — เซิร์ฟเวอร์ตอบ "me" ก่อน owner-session.js โหลด
+    # → ocGo ตัวเดิมวาดหน้าระบบ IT ก่อนสลับเป็นเมนู · owner-menu-early.js ต้องซ่อนไว้จนเมนูขึ้น (หน้าระบบ IT ต้องไม่ปรากฏให้เห็นเลย)
+    SAWIT = "new MutationObserver(() => { const e = document.querySelector('#root>.oc'); if (e && getComputedStyle(e).visibility !== 'hidden') localStorage.setItem('t.sawIT', location.hash || '-'); }).observe(document, { childList: true, subtree: true, attributes: true });"
+    c, pg = signin('owner', {'login': OWN}, SAWIT); pg.wait_for_timeout(4500)
+    ok('Owner Sign in → owner.html#menu: หน้าระบบ IT ไม่แวบให้เห็นก่อนเมนู 2 ปุ่ม', path(pg) == 'owner.html' and land(pg) and pg.evaluate("localStorage.getItem('t.sawIT')") is None and pg.evaluate("document.documentElement.classList.contains('om-boot')") is False, pg.evaluate("localStorage.getItem('t.sawIT')"))
+    c.close()
+    c, pg = ctx(b, 'tok_owner', 'window.__OS_TEST = true;'); go(pg, 'owner.html#it', 3000)
+    ok('เปิด owner.html#it ตรง (ไม่ใช่ #menu) → หน้าระบบ IT แสดงตามปกติ ไม่ถูกซ่อน', pg.locator('#root>.oc').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#root>.oc')).visibility") == 'visible')
+    c.close()
     c, pg = signin('staff_ton', {'login': {'token': 'tok_staff', 'role': 'staff', 'uid': 'u2', 'code': 'staff_ton', 'name': 'Ton'}}); pg.wait_for_timeout(4000)
     ok('Staff Sign in → หลังร้านเหมือนเดิม (ไม่ถูกพาไปเมนู Owner)', path(pg) == 'index.html' and not loginform(pg) and sawBO(pg) == '1', pg.url)
     c.close()
