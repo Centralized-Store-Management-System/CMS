@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T00:08:48.717Z",
+ "generated_at": "2026-12-23T00:15:38.393Z",
  "rules": [
   {
    "code": "script-missing",
@@ -82,9 +82,9 @@
   "scripts": 210,
   "functions": 26,
   "tables": 102,
-  "edges": 635,
+  "edges": 638,
   "errors": 1,
-  "warns": 2,
+  "warns": 1,
   "debt": 13,
   "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
@@ -434,8 +434,8 @@
   },
   {
    "id": "js/app-icon.js",
-   "status": "warn",
-   "issues": 1,
+   "status": "ok",
+   "issues": 0,
    "kind": "script",
    "label": "js/app-icon.js",
    "layer": "ไฟล์โปรแกรม"
@@ -3164,6 +3164,12 @@
   },
   {
    "from": "finance-controller.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
+  },
+  {
+   "from": "finance-controller.html",
    "to": "js/app-icon.js",
    "kind": "script",
    "note": "v=1.0.0"
@@ -3191,6 +3197,12 @@
    "to": "js/controller-app.js",
    "kind": "script",
    "note": "v=1.2.0"
+  },
+  {
+   "from": "hr-controller.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
   },
   {
    "from": "hr-controller.html",
@@ -4325,6 +4337,12 @@
    "to": "js/font-standard.js",
    "kind": "script",
    "note": "v=1.0.0"
+  },
+  {
+   "from": "staff-portal.html",
+   "to": "js/config.js",
+   "kind": "script",
+   "note": "v=4.6.1"
   },
   {
    "from": "staff-portal.html",
@@ -6356,19 +6374,6 @@
    "detail": "backoffice import server/runtime.js, server/store-pg.js, server/order-link.js ที่ commit 60c04ae แต่ไฟล์เหล่านี้มี commit ใหม่กว่าอีก 1 ครั้ง · ของที่รันอยู่จริงยังเป็นโค้ดเก่า",
    "fix": "deploy ฟังก์ชัน backoffice ใหม่ให้ชี้ commit ล่าสุด แล้วอัปเดต pinned_commit ใน data/deploy-state.json",
    "where": "data/deploy-state.json",
-   "baselined": false
-  },
-  {
-   "key": "api-hardcoded|js/app-icon.js",
-   "code": "api-hardcoded",
-   "level": "warn",
-   "at": [
-    "js/app-icon.js"
-   ],
-   "title": "ฝังที่อยู่เซิร์ฟเวอร์ไว้ในไฟล์",
-   "detail": "js/app-icon.js มี https://ytxbnqosenolojifeikf.supabase.co เขียนไว้ตรงๆ (เป็นค่าสำรองหลังอ่านจาก config)",
-   "fix": "อ่านจาก AMZ_API ใน js/config.js ตามกติกาใน AGENTS.md",
-   "where": "js/app-icon.js",
    "baselined": false
   },
   {
