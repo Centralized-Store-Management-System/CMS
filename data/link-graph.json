@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T00:26:18.529Z",
+ "generated_at": "2026-12-23T00:34:46.413Z",
  "rules": [
   {
    "code": "script-missing",
@@ -86,7 +86,7 @@
   "errors": 0,
   "warns": 1,
   "debt": 13,
-  "version_rule": "ข้าม (ไม่มีฐานเทียบใน git)"
+  "version_rule": "ตรวจแล้วเทียบกับ origin/main"
  },
  "nodes": [
   {
