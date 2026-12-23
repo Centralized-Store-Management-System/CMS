@@ -30,6 +30,7 @@ PY_TESTS=(
   tests/web/insight360_ui_test.py  # INSIGHT-360: การ์ดรายวัน · หมวดตามลำดับ · ข่าวภายนอกไม่รันเป็นโค้ด · ไม่เกี่ยว = ซ่อน · Owner เท่านั้น (19 ธ.ค. 2569)
   tests/_guard/guard_test.py  # ชุดทดสอบต้องไม่ยิงเข้า Supabase จริง (ตัวกันทำงาน · ของจำลองของชุดทดสอบยังมาก่อน)
   tests/web/claude_connect_test.py  # CMS Connect Claude: สวิตช์ + บันทึกรายวัน + ตัวจดฐานข้อมูล · Owner เท่านั้น (18 ธ.ค. 2569)
+  tests/web/claude_group_test.py  # CMS Connect Claude: รวมรายการฐานข้อมูลที่เกิดพร้อมกันเป็นบรรทัดเดียว (23 ธ.ค. 2569)
   tests/server/cron_prune_test.py  # ประวัติงานตั้งเวลาถูกลบเป็นรอบ ไม่โตไม่หยุด (18 ธ.ค. 2569)
   tests/staff-request/notifications_test.py  # Notification Center · recipient scope · Web Push · sensitive data guard
   tests/staff-request/push_dispatch_test.py  # แจ้งเตือนหน้าจอล็อก: ไม่มีกระดิ่งลอย · Finance · เกินกำหนด 7 วัน · ส่ง Push ทุกนาที (16 ธ.ค. 2569)
