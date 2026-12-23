@@ -1,5 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 23 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · รายการ #122 (deploy #316) ปรับเป็น done
+- **PR #320 `feat/claude-log-group` (merged `4d53ea2`)**: `js/owner-claude-group.js` ห่อ `claPage()` รวมรายการ ddl ที่ติดกัน + `at` ตรงกัน (ชุดคำสั่งเดียว) เป็น 1 บรรทัด · ชุดทดสอบ `tests/web/claude_group_test.py`
+- CI regression ล้มแบบสุ่มคนละไฟล์ (ไม่เกี่ยวกับงาน · ผ่านในเครื่อง): `tests/recruit/ui_test.py` (กดปิดแท็บพิมพ์หมดเวลา) · `owner_login_screen_test.py` ข้อ "กำลังพิมพ์อยู่" (รอ 150 ms ก่อนพิมพ์ — แข่งเวลา) → ควรทำให้ 2 ข้อนี้รอเงื่อนไขแทนรอเวลา
+- งาน `feat/app-icons` (Theme › App Icon · #319) ของอีกรอบ merged แล้วระหว่างรอบนี้ → #320 ต้อง rebase + สร้าง `data/link-graph.json` ใหม่ (ไฟล์นี้ชนกันบ่อย: เอาของ main แล้วรัน link-check ใหม่)
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×47 (ping) + 503 ×2 ตอน 17:14 UTC (แพลตฟอร์ม)
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 22 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - **งานที่เจ้าของอนุมัติ (#316) เสร็จ**: deploy `it-monitor` v12 ปัก `8b89b24` (commit ใน PR · ห้ามลบ branch `feat/it-monitor-order-pay` ถ้ายังไม่ deploy ใหม่) → บันทึก `data/deploy-state.json` เอง (`--stamp` ยังไม่มีในโค้ด link-check — แก้ไฟล์มือ: sha256 ของ index.ts) → merged `61398ee`
   ตรวจจริง: รอบ 07:20 น. metrics `ordersDoneUnpaid` = 0 · `ordersCancelPaid` = 0 (ไม่มีออเดอร์ใหม่ตั้งแต่ 8 ธ.ค.)
