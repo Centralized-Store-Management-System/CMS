@@ -1,0 +1,33 @@
+{
+  "id": "./finance-controller.html",
+  "name": "Finance Controller App",
+  "short_name": "Finance Controller",
+  "description": "แอปของ Finance Controller (งานการเงินและบัญชี) · หน้าจอชุดเดียวกับ Owner · ไม่มีระบบ IT",
+  "lang": "th",
+  "start_url": "../../../finance-controller.html?src=app",
+  "scope": "../../../",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f7f4",
+  "theme_color": "#1F4E8C",
+  "icons": [
+    {
+      "src": "./ctrl-fin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ctrl-fin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ctrl-fin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
