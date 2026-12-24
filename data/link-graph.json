@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T15:40:59.789Z",
+ "generated_at": "2026-12-24T12:24:38.128Z",
  "rules": [
   {
    "code": "script-missing",
@@ -4286,7 +4286,7 @@
    "from": "owner.html",
    "to": "js/owner-nav-fold.js",
    "kind": "script",
-   "note": "v=1.1.1"
+   "note": "v=1.2.0"
   },
   {
    "from": "owner.html",
