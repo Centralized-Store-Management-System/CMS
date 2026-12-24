@@ -1,5 +1,15 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 24 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
+- **PR `test/stable-flaky-waits`**: ชุดทดสอบ 2 ไฟล์ที่ล้มแบบสุ่มบน CI (หมายเหตุ 23 ธ.ค.) รอเงื่อนไขแทนรอเวลา
+  `tests/web/owner_login_screen_test.py` ข้อ "กำลังพิมพ์อยู่": พักคำตอบ theme-api (`STATE['hold']`) จนพิมพ์เสร็จ แล้วค่อยปล่อย · `tests/recruit/ui_test.py`: `expect_event('close')` + `click(no_wait_after=True)`
+  ห้ามใช้ `wait_for_function(<สตริง>)` ในหน้าที่มี CSP — ขึ้น pageerror unsafe-eval (ให้วนด้วย `evaluate` แทน)
+- **รอบซิงก์สิทธิ์ช้า**: ตั้งแต่ ~12:30 UTC 23 ธ.ค. ขั้นข้อตรวจ (findings) ใช้ 1–3.5 วิ ทุกรอบ (12 ครั้ง/ชม. → IT Monitor ขึ้น `IAM_CYCLE_SLOW`) · รันเองในหน้าต่างคำสั่ง = ~0.1 วิ (ทุกฟังก์ชันย่อย < 110 ms) · งานตั้งเวลาอื่นไม่ช้า → ยังไม่พบต้นเหตุ (สงสัยต้นทุนเริ่มการเชื่อมต่อใหม่ของงานตั้งเวลา) · คำค้น `pg_database_size … outbox_errors` เฉลี่ย 1.3 วิ ×4,262 ครั้ง ควรดูต่อว่าใครเรียก
+- `tests/_guard/__pycache__/*.pyc` ถูกเก็บใน git — รันชุดทดสอบแล้วไฟล์เปลี่ยน อย่า commit (ควรลบออกจาก repo + .gitignore)
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×47 (ping) · hr-position-api 403 ×11 (บัญชีไม่มีสิทธิ์ HR) · payment-portal retry 520 ×1
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 23 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · รายการ #122 (deploy #316) ปรับเป็น done
 - **PR #320 `feat/claude-log-group` (merged `4d53ea2`)**: `js/owner-claude-group.js` ห่อ `claPage()` รวมรายการ ddl ที่ติดกัน + `at` ตรงกัน (ชุดคำสั่งเดียว) เป็น 1 บรรทัด · ชุดทดสอบ `tests/web/claude_group_test.py`

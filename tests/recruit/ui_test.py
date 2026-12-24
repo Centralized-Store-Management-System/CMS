@@ -55,7 +55,10 @@ with sync_playwright() as p:
     w = np.value; w.wait_for_load_state(); wt = w.inner_text('body')
     ok('พิมพ์ / PDF: เปิดเอกสารใบสมัครในแท็บใหม่ (ใช้ได้บน iPad) มีข้อมูลครบ', 'ใบสมัครงาน · สมชาย ใจดี' in wt and 'ร้าน A' in wt and 'ยินยอมแล้ว' in wt and 'พิมพ์ / บันทึก PDF' in wt, wt[:300])
     ok('เอกสารพิมพ์มีปุ่มปิด และกดแล้วแท็บปิดจริง', w.locator('button.close').count() == 1)
-    w.click('button.close'); pg.wait_for_timeout(600)
+    # รอให้แท็บปิดจริง (ไม่ใช่รอเวลาตายตัว · CI ช้ากว่าเครื่อง) · no_wait_after = ไม่รอหน้าที่กำลังปิด
+    try:
+        with w.expect_event('close', timeout=8000): w.locator('button.close').click(no_wait_after=True)
+    except Exception: pass
     ok('กดปิดแล้วกลับหน้าเดิม', w.is_closed(), 'ยังไม่ปิด')
     if not w.is_closed(): w.close()
     pg.evaluate("closeSheet()"); pg.evaluate("openApp('webTEST123456')"); pg.wait_for_timeout(600)
