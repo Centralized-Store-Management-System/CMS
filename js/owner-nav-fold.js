@@ -1,6 +1,7 @@
 /* owner-nav-fold.js — เมนูซ้ายของแอป Owner ย่อ/ขยายเป็นกลุ่ม (18 ธ.ค. 2569 · เจ้าของร้าน: "เมนูยาวมากแล้ว")
  * แตะหัวกลุ่ม (Home · System Health · Connections · Setup · Theme) เพื่อย่อ/ขยาย · จำไว้ในเครื่อง
- * กลุ่มที่มีหน้าที่เปิดอยู่ขยายเสมอ · ค่าเริ่ม: ขยายเฉพาะกลุ่มของหน้าที่เปิดอยู่
+ * ค่าเริ่ม: ขยายเฉพาะกลุ่มของหน้าที่เปิดอยู่ · ย่อกลุ่มของหน้าที่เปิดอยู่ได้ (24 ธ.ค. 2569 · เจ้าของร้าน "กดกลับ ย่อไม่ได้")
+ *   เปลี่ยนไปหน้าใหม่ในกลุ่มที่ย่อไว้ = กลุ่มนั้นขยายให้เอง (เห็นเมนูของหน้าที่เปิด)
  * เฉพาะจอกว้าง (PC/iPad แนวนอน) — มือถือเมนูเป็นแถบล่าง ไม่มีหัวกลุ่ม (owner-tabs.js) จึงไม่ยุ่ง
  * หน้าตาเหมือนเมนู Finance & Accounting ในหลังร้าน (หัวกลุ่มเป็นแถวเมนู · เมนูย่อยเยื้องมีเส้นนำ)
  * ไม่แก้ owner.js: จัดรูปหลังเมนูวาดเสร็จ (owner.js วาดเมนูใหม่ทุกครั้งที่เปลี่ยนหน้า) */
@@ -45,10 +46,13 @@
     g.head.setAttribute('aria-expanded', open ? 'true' : 'false');
     g.links.forEach(a => a.classList.toggle('onf-hide', !open));
   }
+  let lastView = null;
   function fold() {
     const side = document.querySelector('.oc-side');
     if (!side) return;
     const state = load();
+    const cur = side.querySelector('a[data-oc][aria-current="page"]'), view = cur ? cur.dataset.oc : '';
+    const moved = view !== lastView; lastView = view;   // เปิดหน้าใหม่ = ขยายกลุ่มของหน้านั้น · วาดเมนูซ้ำหน้าเดิม = คงที่ผู้ใช้ย่อไว้
     groups(side).forEach(g => {
       if (!g.links.length) return;
       const active = g.links.some(a => a.getAttribute('aria-current') === 'page');
@@ -58,13 +62,14 @@
         const ic = typeof icon === 'function' ? icon(ICON[g.name] || 'menu') : '';
         g.head.innerHTML = `<span class="onf-ico">${ic}</span><span class="onf-l">${g.head.textContent}</span>${CHEV}`;
         g.links.forEach((a, i) => { a.classList.add('onf-child'); a.classList.toggle('onf-last', i === g.links.length - 1); });
-        const toggle = () => { const s = load(); const open = g.head.getAttribute('aria-expanded') !== 'true'; s[g.name] = open; save(s); apply(g, open || g.links.some(a => a.getAttribute('aria-current') === 'page')); };
+        const toggle = () => { const s = load(); const open = g.head.getAttribute('aria-expanded') !== 'true'; s[g.name] = open; save(s); apply(g, open); };
         g.head.addEventListener('click', toggle);
         g.head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
       }
       const row = side.querySelector('a[data-oc]:not([aria-current])');   // ขนาดตัวอักษร = แถวเมนู (ตามธีม)
       if (row) g.head.style.fontSize = getComputedStyle(row).fontSize;
-      apply(g, active || state[g.name] === true);
+      if (active && moved && state[g.name] === false) { state[g.name] = true; save(state); }
+      apply(g, state[g.name] === undefined ? active : state[g.name] === true);
     });
   }
   window.OC_NAV_FOLD = fold;
