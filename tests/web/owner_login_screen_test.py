@@ -29,6 +29,9 @@ def api(route):
         body = json.loads(rq.post_data or '{}'); STATE['posts'].append(body); assert body.get('key') == 'login_screen'; STATE['config'] = body['config']; STATE['version'] += 1
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'config': STATE['config'], 'updated_by': 'Authority_Pae', 'updated_at': '2026-12-18T08:00:00Z', 'version': STATE['version'], 'notice': 'บันทึกแล้ว'}))
     STATE.setdefault('gets', []).append(rq.url)
+    if STATE.get('hold') is not None: return STATE['hold'].append(route)  # พักคำตอบไว้ ให้ชุดทดสอบปล่อยเอง (ไม่แข่งเวลา)
+    reply(route)
+def reply(route):
     route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'config': STATE['config'], 'version': STATE['version'], 'updated_by': None, 'updated_at': None, 'audit': []}))
 
 def ctx(b, tok):
@@ -78,7 +81,18 @@ with sync_playwright() as p:
     pg.goto(BASE + 'index.html?lh=cart'); pg.wait_for_timeout(1500)
     ok('?lh=cart ดูตัวอย่างได้ ไม่สนค่าที่ตั้ง', pg.evaluate("document.querySelector('.login.lh').dataset.lh") == '18')
     STATE['config'] = {'mode': 'fixed', 'design': 'latte'}
-    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(150); pg.fill('#lg-code', 'staff_x'); pg.wait_for_timeout(2000)
+    # พักคำตอบเซิร์ฟเวอร์ไว้จนพิมพ์เสร็จ (เดิมรอ 150 ms แล้วหวังว่าพิมพ์ทันก่อนคำตอบมา — ล้มแบบสุ่มบน CI)
+    STATE['hold'] = []
+    pg.goto(BASE + 'index.html'); pg.wait_for_selector('#lg-code'); pg.fill('#lg-code', 'staff_x')
+    for _ in range(100):
+        if STATE['hold']: break
+        pg.wait_for_timeout(100)
+    held, STATE['hold'] = STATE['hold'], None
+    for r in held: reply(r)
+    for _ in range(80):  # รอจนหน้าจำค่าใหม่ (ไม่ใช้ wait_for_function — ติด CSP unsafe-eval)
+        if (json.loads(pg.evaluate("localStorage.getItem('amz.login.screen.v1') || '{}'")) or {}).get('design') == 'latte': break
+        pg.wait_for_timeout(100)
+    pg.wait_for_timeout(300)
     ok('กำลังพิมพ์อยู่ → ไม่เปลี่ยนภาพกลางคัน (ใช้รอบหน้า)', pg.evaluate("document.querySelector('.login.lh').dataset.lh") == '8' and json.loads(pg.evaluate("localStorage.getItem('amz.login.screen.v1')"))['design'] == 'latte')
     c.close()
     b.close()
