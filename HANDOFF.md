@@ -1,5 +1,14 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 25 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
+- **รอบซิงก์สิทธิ์ช้า (ต่อ)**: `iam_cycle_log` ช้ามาตั้งแต่ 18 ธ.ค. (ไม่ใช่เพิ่งเริ่ม 23 ธ.ค.) · ขั้น findings ~3 วิ เฉพาะในงานตั้งเวลา · รันเองบนการเชื่อมต่อใหม่ = 0.18 วิ · ตอนรันจริงไม่มี wait event (ใช้ CPU) และจบพร้อมคำค้น it-monitor (`pg_database_size … outbox_errors` ~2.5 วิ ช่วงนั้น · ปกติ 7 ms) · jit ปิดทั้งระบบ · ยังไม่ทราบต้นเหตุ
+  ดู `pg_stat_activity` ใน DO ต้อง `pg_stat_clear_snapshot()` ทุกรอบ ไม่งั้นได้ภาพเดิม · `execute_sql` ตัดเวลา < 120 วิ (ให้ sleep ใน bash ก่อน)
+- **PR #326 (merged `7ce8f2c`)**: `supabase/migrations/20261225_iam_findings_parts.sql` จับเวลาข้อตรวจทีละตัว → คอลัมน์ใหม่ `iam_cycle_log.parts` · ชุดทดสอบ `tests/iam/findings_parts_test.mjs`
+  **ยังไม่ได้ apply** — `apply_migration` ถามยืนยันผู้ใช้แล้วหมดเวลา (รอบอัตโนมัติไม่มีคน) · ระบบจริงยังเป็นรุ่น 19 ธ.ค. · รอบถัดไป apply แล้วดู `parts` ของรอบที่ช้า
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×48 (ping) เท่านั้น · db-backup ยังล้ม (ไม่มี secrets)
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 24 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
 - **PR `test/stable-flaky-waits`**: ชุดทดสอบ 2 ไฟล์ที่ล้มแบบสุ่มบน CI (หมายเหตุ 23 ธ.ค.) รอเงื่อนไขแทนรอเวลา
