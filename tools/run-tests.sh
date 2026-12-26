@@ -147,6 +147,7 @@ NODE_TESTS=(
   tests/server/gas_overlay_test.mjs  # HR Controller เห็นเงินเดือนทุกคน: โค้ดเสริมเซิร์ฟเวอร์ backoffice gas-overlay.ts + ธง salaryAll (19 ธ.ค. 2569)
   tests/finance/adjust_test.mjs  # ขอลบ/แก้ไขค่าใช้จ่ายที่ลงบัญชีแล้ว: Finance Controller ขอ → Owner อนุมัติ · ลงเดือนเดิม · งบที่ปิดแล้วอัปเดต + แถวปรับปรุงพร้อมเหตุผล (19 ธ.ค. 2569)
   tests/finance/finance-calculations.test.cjs
+  tests/repo/no_pyc_test.mjs  # ไฟล์แคช Python ไม่อยู่ใน git (26 ธ.ค. 2569)
 )
 fail=0; summary=()
 for t in "${PY_TESTS[@]}"; do
