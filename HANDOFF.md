@@ -1,5 +1,14 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 27 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
+- **พบต้นเหตุ `IAM_CYCLE_SLOW`**: `iam_cycle_log` 24 ชม. = 288 รอบช้า (~3.2 วิ) **ทุกรอบอยู่นาทีหาร 5 ลงตัว** = ชนกับ pg_cron `it-monitor-every-5-minutes` + `it-ops-orchestrator-every-5-minutes` (`*/5`) · เงื่อนไขเดิม 270 วิ ทำให้ข้อตรวจไปตกนาทีหาร 5 ทุกครั้ง
+- **PR #330 `perf/findings-offset-minute`**: migration `20261227_iam_findings_offset.sql` ข้อตรวจไปนาทีที่ 2, 7, 12 … (+ กันพลาด 9 นาที · ข้อมูลเปลี่ยน = ทันที) · **รวม `parts` ของ 20261225 ไว้แล้ว — apply ไฟล์นี้ไฟล์เดียวพอ** · ชุดทดสอบ `tests/iam/findings_offset_test.mjs`
+  **ยังไม่ได้ apply (วันที่ 3)** — `apply_migration` ถามยืนยันผู้ใช้แล้วหมดเวลา · ต้องทำในรอบที่มีคนอยู่ · หลัง apply ดู `iam_cycle_log` ว่ารอบช้าหายไหม (ถ้ายังช้าที่นาที 2/7 = ต้นเหตุอื่น ดู `parts`)
+- คำค้นของ it-monitor (`pg_database_size … outbox_errors`) เฉลี่ย 1.37 วิ: อ่าน `cron.job_run_details` (~84,000 แถว ไม่มีดัชนี jobid) ทั้งตาราง 3 ครั้ง → ควรรวมเป็นครั้งเดียว (ต้อง deploy it-monitor)
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×47 (ping) เท่านั้น · db-backup ยังล้ม (ไม่มี secrets) · advisors เหมือนเดิม
+- ยังค้าง (เจ้าของ): secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 26 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
 - **migration `20261225_iam_findings_parts.sql` (#326) ยังไม่ได้ apply (วันที่ 2)** — `apply_migration` ถามยืนยันผู้ใช้แล้วหมดเวลาอีก · ห้ามเลี่ยงด้วย `execute_sql` · ต้องทำในรอบที่มีคนอยู่ (แจ้งเจ้าของแล้ว) · ระบบจริงยังไม่มีคอลัมน์ `iam_cycle_log.parts`
