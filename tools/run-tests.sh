@@ -123,6 +123,7 @@ NODE_TESTS=(
   tests/iam/cycle_timing_test.mjs  # รอบซิงก์สิทธิ์: lock_timeout + เวลาทีละขั้น + เตือนรอบช้า (12 ธ.ค. 2569)
   tests/iam/findings_cadence_test.mjs  # ข้อตรวจทุก ~5 นาที · ซิงก์สิทธิ์ยังทุกนาที · ข้อตรวจครบทุกตัว (19 ธ.ค. 2569)
   tests/iam/findings_parts_test.mjs  # รอบซิงก์สิทธิ์: จับเวลาข้อตรวจทีละตัว (parts) · ทำงานเหมือนเดิมทุกข้อ (25 ธ.ค. 2569)
+  tests/iam/findings_offset_test.mjs  # ข้อตรวจไปนาทีที่ 2, 7, 12 … ไม่ชนงาน 5 นาที (it-monitor) · ทำงานเหมือนเดิมทุกข้อ (27 ธ.ค. 2569)
   tests/finance/statement_test.mjs
   tests/finance/branch_helper_test.mjs  # fin-branch อ่าน `const S` ของหลังร้าน (ไม่ใช่ window.S) · ค่าเริ่มต้นสาขา + ชื่อสาขา (บั๊ก 12 ธ.ค. 2569)
   tests/directors/director_app_test.mjs  # Director ใช้แอป Owner (จัดการร้าน · ไม่มี IT) + Finance เห็นทุกหน้า (15 ธ.ค. 2569)
