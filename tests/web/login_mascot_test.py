@@ -107,9 +107,10 @@ with sync_playwright() as p:
     c.close()
     STATE['config'] = dict(lib, mode='random', pick='builtin', pool=[])
     seen = set()
-    for i in range(8):
-        c, pg = ctx(b); pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1300); seen.add(pg.evaluate("() => document.querySelector('.lm') && document.querySelector('.lm').dataset.m")); c.close()
-        if len(seen) == 2: break
+    # กำหนดค่าสุ่มของแต่ละรอบเอง (ต้นแถว / ท้ายแถว) — เดิมเปิด 8 ครั้งแล้วหวังว่าจะได้ครบ 2 แบบ = ล้มแบบสุ่ม ~1% บน CI
+    for rv in (0.01, 0.99):
+        c, pg = ctx(b); pg.add_init_script('Math.random = () => %s;' % rv)
+        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1300); seen.add(pg.evaluate("() => document.querySelector('.lm') && document.querySelector('.lm').dataset.m")); c.close()
     ok('สุ่มทุกครั้ง: เปิดหลายครั้งได้ทั้ง 2 แบบ', seen == {'builtin', 'mtest01'}, seen)
     STATE['config'] = dict(lib, mode='daily', pick='builtin', pool=['builtin', 'mtest01'])
     c, pg = ctx(b); pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
