@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T12:24:38.128Z",
+ "generated_at": "2026-12-30T00:16:56.839Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 212,
+  "scripts": 213,
   "functions": 26,
   "tables": 102,
-  "edges": 640,
+  "edges": 641,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -1190,6 +1190,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/owner-branches.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/owner-claude-blocked.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/owner-claude-blocked.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -4225,6 +4233,12 @@
   {
    "from": "owner.html",
    "to": "js/owner-claude-group.js",
+   "kind": "script",
+   "note": "v=1.0.0"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/owner-claude-blocked.js",
    "kind": "script",
    "note": "v=1.0.0"
   },
