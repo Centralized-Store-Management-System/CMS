@@ -19,6 +19,8 @@ SEED_OT = """(()=>{const m=S.month, d=n=>m+'-'+String(n).padStart(2,'0');
  S.t.otreq=L; App.render();})()"""
 def ctx(p, tok, dl=None):
     b=p.chromium.launch(); c=b.new_context(viewport={'width':1366,'height':900}, service_workers='block', accept_downloads=True)
+    # ข้อมูลตัวอย่างอิงเดือน ธ.ค. 2569 (วันที่ 3 = พฤหัสบดี) → ตรึงนาฬิกาเบราว์เซอร์ ไม่ให้ล้มเมื่อขึ้นเดือน/ปีใหม่ (ล้ม 1 ม.ค. 2570)
+    c.clock.set_fixed_time('2026-12-20T05:00:00Z')
     c.route(SUPA+'backoffice**', lambda r: r.fulfill(response=r.fetch(url=r.request.url.replace(SUPA+'backoffice','http://127.0.0.1:8798/functions/v1/backoffice'))))
     c.route(SUPA+'*-api**',lambda r:r.fulfill(status=403,body='{"ok":false}',headers={'access-control-allow-origin':'*'}))
     c.route(SUPA+'hr-position-api**',lambda r:r.fulfill(status=200,body=json.dumps(POS),headers={'access-control-allow-origin':'*','content-type':'application/json'}))

@@ -19,7 +19,9 @@ def fin2(r):
         return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'ok': True, 'data': fix_for(m)}))
     return fin(r)
 def ctx2(p, b, dev=None):
-    c, pg = ctx(p, b, dev); c.unroute(SUPA + 'finance-api**'); c.route(SUPA + 'finance-api**', fin2); return c, pg
+    c, pg = ctx(p, b, dev); c.unroute(SUPA + 'finance-api**'); c.route(SUPA + 'finance-api**', fin2)
+    c.clock.set_fixed_time('2026-12-20T05:00:00Z')   # ข้อมูลตัวอย่าง = ปี 2569 (CUR ธ.ค.) → ตรึงนาฬิกา ไม่ล้มเมื่อขึ้นปีใหม่ (1 ม.ค. 2570)
+    return c, pg
 with sync_playwright() as p:
     b = p.chromium.launch()
     c, pg = ctx2(p, b); login(pg, 'tok_owner', '#acct/pnlytd'); pg.wait_for_timeout(2500)
