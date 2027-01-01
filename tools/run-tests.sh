@@ -110,6 +110,7 @@ NODE_TESTS=(
   tests/web/preload_sync_test.mjs  # โหลดสคริปต์พร้อมกัน: รายการ preload ก่อนแท็ก CSP ตรงกับสคริปต์ทุกหน้า (23 ธ.ค. 2569 · Load ช้า)
   tests/web/app_icons_config_test.mjs  # App Icon: ตรวจค่า key app_icons · รหัสแบบตรง 3 ที่ · ไฟล์ไอคอน/manifest ทุกแบบครบ ชี้หน้าแอปเดิม (23 ธ.ค. 2569)
   tests/server/it_monitor_order_pay_test.mjs  # ระบบ IT: เตือนออเดอร์เสร็จแต่ยังไม่ได้รับเงิน / ยกเลิกแต่จ่ายแล้ว (21 ธ.ค. 2569)
+  tests/server/it_monitor_order_quiet_test.mjs  # ระบบ IT: เตือนสาขาเปิดแต่ไม่มีออเดอร์นาน + อ่านประวัติงานตั้งเวลาครั้งเดียว (1 ม.ค. 2570)
   tests/web/unlock_screen_config_test.mjs  # Unlock Screen: ตรวจค่า key unlock_screen · รหัสวอลเปเปอร์ตรงหน้าเว็บ · อัปโหลดเฉพาะ theme-assets/unlock/ (20 ธ.ค. 2569)
   tests/web/login_weather_config_test.mjs  # Weather Effects: ตรวจค่า key login_weather + เทศกาล/ช่วงเวลา/อากาศกรมอุตุฯ/คำ AI ของ wx-api (20 ธ.ค. 2569)
   tests/web/insight360_test.mjs  # INSIGHT-360: RSS · กันซ้ำลิงก์/หัวข่าว · หมวดสำรอง · รูปปกสุ่มรายวัน · Owner เท่านั้น (19 ธ.ค. 2569)
