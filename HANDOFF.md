@@ -1,5 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 1 ม.ค. 2570 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง
+- **migration #330 ยังไม่ได้ apply (วันที่ 8)** — ฟังก์ชันจริงยังมีเงื่อนไข 270 วิ · ไม่ได้ลองซ้ำ · จด blocked ref `330` แล้ว · `iam_cycle_log` 24 ชม. = 291 รอบช้า (เฉลี่ย 2.3 วิ) · 288 รอบนาทีหาร 5
+- **PR #336 `feat/it-monitor-order-quiet` (ยังไม่ merge · pending_approval ref `336`)**: it-monitor ข้อตรวจ `ORDER_QUIET` (info · สาขา is_active ที่เคยมีออเดอร์แต่ไม่มี ≥ 3 วัน · `it-monitor/order-quiet.ts`) + metrics `quietBranches` / `daysSinceLastOrder` + คำค้นหลักอ่าน `cron.job_run_details` ครั้งเดียว (46 → 23 ms) · ชุดทดสอบ `tests/server/it_monitor_order_quiet_test.mjs`
+  **ถ้าอนุมัติ: deploy `it-monitor` ปักที่ commit ล่าสุดของ PR → แก้ `data/deploy-state.json` มือ (sha256 ของ index.ts · version 13 · pinned_sha) → CI → merge** · ห้าม merge ก่อน deploy (fn-drift) · ORDER_QUIET จะเป็น incident ระดับ info ใน it-ops-orchestrator (ไม่มี SAFE_ACTIONS → ไม่เสนองาน)
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×47 (ping) เท่านั้น · CI main ผ่าน · db-backup ยังล้ม (ไม่มี secrets)
+- ยังค้าง (เจ้าของ): apply #330 · deploy #336 · secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 31 ธ.ค. 2569 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · ไม่มีรายการรออนุมัติ
 - **migration #330 ยังไม่ได้ apply (วันที่ 7)** — ฟังก์ชันจริงยังมีเงื่อนไข 270 วิ · ไม่ได้ลองซ้ำ · จด blocked ref `330` แล้ว (กล่อง "รอคุณอยู่หน้าจอ")
