@@ -16,6 +16,7 @@ start python3 -m http.server 8767              # หน้าเว็บ :8767
 sleep 2
 
 PY_TESTS=(
+  tests/web/it_fix_links_test.py  # ระบบ IT › Background IT Monitor: ปุ่ม "ไปหน้าที่ต้องแก้ ›" ต่อท้ายข้อค้นพบ · ปลายทางมีจริง · ไม่มีรหัสที่รู้จัก = หน้าเดิม (2 ม.ค. 2570)
   tests/web/app_icon_test.py  # ไอคอนแอป 12 แบบ แยก 5 แอป รวม Controller: manifest / iPhone / favicon / รูปบนหน้า · Owner App › Theme › App Icon (23 ธ.ค. 2569)
   tests/web/unlock_theme_test.py  # Theme หน้าปลดล็อกแอปบนมือถือ/iPad: วอลเปเปอร์+ปุ่มรหัสตามแอป · รูปของร้านตามอุปกรณ์ · Owner App › Theme › Unlock Screen (20 ธ.ค. 2569)
   tests/web/app_lock_early_test.py  # แอปพนักงานที่ติดตั้ง: ไม่เห็นหน้าเข้าสู่ระบบแวบก่อนหน้าใส่รหัส 6 หลัก (clock + index · 20 ธ.ค. 2569)

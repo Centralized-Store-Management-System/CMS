@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T00:16:56.839Z",
+ "generated_at": "2027-01-02T00:37:41.830Z",
  "rules": [
   {
    "code": "script-missing",
@@ -79,10 +79,10 @@
  ],
  "summary": {
   "pages": 13,
-  "scripts": 213,
+  "scripts": 214,
   "functions": 26,
   "tables": 102,
-  "edges": 641,
+  "edges": 642,
   "errors": 0,
   "warns": 1,
   "debt": 13,
@@ -822,6 +822,14 @@
    "issues": 0,
    "kind": "script",
    "label": "js/it-dialog.js",
+   "layer": "ไฟล์โปรแกรม"
+  },
+  {
+   "id": "js/it-fix-links.js",
+   "status": "ok",
+   "issues": 0,
+   "kind": "script",
+   "label": "js/it-fix-links.js",
    "layer": "ไฟล์โปรแกรม"
   },
   {
@@ -4157,6 +4165,12 @@
    "to": "js/it-ai.js",
    "kind": "script",
    "note": "v=1.0.3"
+  },
+  {
+   "from": "owner.html",
+   "to": "js/it-fix-links.js",
+   "kind": "script",
+   "note": "v=1.0.0"
   },
   {
    "from": "owner.html",

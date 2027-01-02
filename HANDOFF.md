@@ -1,5 +1,13 @@
 # HANDOFF — สถานะล่าสุด (สำหรับ AI ตัวถัดไป: ChatGPT/Codex, Claude)
 
+## รอบประจำวัน 2 ม.ค. 2570 เช้า (Claude Opus · อัตโนมัติ)
+- ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง · #336 ยังรออนุมัติ (ยังไม่ merge · ห้าม merge ก่อน deploy it-monitor)
+- **migration #330 ยังไม่ได้ apply (วันที่ 9)** — ฟังก์ชันจริงยังมีเงื่อนไข 270 วิ · `iam_cycle_log` 24 ชม. = 293 รอบช้า (เฉลี่ย 2.4 วิ) · 288 รอบนาทีหาร 5 · จด blocked ref `330`
+- **งานใหม่ `feat/it-fix-links`**: `js/it-fix-links.js` (โหลดต่อจาก it-ai.js ใน owner.html) ห่อ `ocAiBackgroundHtml` → ข้อค้นพบใน Background IT Monitor ที่รหัสอยู่ในตาราง `FIX` มีปุ่ม "ไปหน้าที่ต้องแก้ ›" (`index.html?from=owner#…`) · รหัสอื่น/ไม่มีรหัสที่รู้จัก = หน้าเดิมทุกตัวอักษร · ชุดทดสอบ `tests/web/it_fix_links_test.py` ตรวจว่าปลายทางมีจริง + รหัสมีในข้อตรวจฐานข้อมูล
+  ข้อตรวจใหม่ที่มีหน้าแก้ชัดเจน → เพิ่มใน `FIX` · หน้า System Map (`it-network.js`) ยังไม่มีปุ่ม
+- ข้อมูล: ออเดอร์ล่าสุด 8 ธ.ค. · ไม่มี pending · 4xx/5xx 24 ชม. = line-webhook OPTIONS 405 ×47 (ping) เท่านั้น · advisors เหมือนเดิม · CI main ผ่าน · db-backup ยังล้ม (ไม่มี secrets)
+- ยังค้าง (เจ้าของ): apply #330 · อนุมัติ/deploy #336 · secrets สำรองฐานข้อมูล 4 ตัว · `LINE_CHANNEL_SECRETS` · secrets Cloudflare AI
+
 ## รอบประจำวัน 1 ม.ค. 2570 เช้า (Claude Opus · อัตโนมัติ)
 - ไม่มีงานที่เจ้าของกดอนุมัติ/ไม่อนุมัติค้าง
 - **migration #330 ยังไม่ได้ apply (วันที่ 8)** — ฟังก์ชันจริงยังมีเงื่อนไข 270 วิ · ไม่ได้ลองซ้ำ · จด blocked ref `330` แล้ว · `iam_cycle_log` 24 ชม. = 291 รอบช้า (เฉลี่ย 2.3 วิ) · 288 รอบนาทีหาร 5
